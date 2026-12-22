@@ -107,7 +107,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 Under `[events]`, a handler runs when something happens, such as a task finishing. The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
 
-## Usage limits
+### Usage limits
 
 To move tasks to another account when theirs hits a usage limit, name it in the `on_limit` step:
 
