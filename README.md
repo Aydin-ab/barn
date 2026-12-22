@@ -98,7 +98,7 @@ Each step of a task's life has a plain default, such as the folder its session s
 ```toml
 [steps]
 # start each task in its own git worktree
-setup = { shell = 'git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
+setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
 # open each session in a new tmux window
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
@@ -131,7 +131,7 @@ to = { description = "the account to move tasks to at a limit" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-List the recipes every task gets in your config, with their inputs:
+List the recipes every task gets at the top of your config, with their inputs:
 
 ```toml
 recipes = ["auto-switch"]
