@@ -12,6 +12,7 @@ build:
 install:
 	go build -o $(HOME)/.local/bin/barn ./cmd/barn
 coverage:
-	sh scripts/coverage.sh
+	go test -count=1 -coverprofile="$${TMPDIR:-/tmp}/barn-cover.out" ./...
+	go tool cover -func="$${TMPDIR:-/tmp}/barn-cover.out" | tail -1
 demo: build
 	vhs docs/pages/assets/demo.tape
