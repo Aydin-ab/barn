@@ -1,0 +1,121 @@
+#!/bin/sh
+# A stand-in for Claude Code, for the README demo only: no agent runs.
+# It plays back the output recorded in internal/harness/claudecode/testdata/claude_code.json.
+
+set -eu
+
+fail() {
+	echo "$1" >&2
+	exit 1
+}
+
+if [ "${1-}" = --version ]; then
+	echo "2.1.352 (Claude Code)"
+	exit
+fi
+
+# Each account's config folder holds its own usage and sessions. There is no default folder, so ~/.claude is never used.
+# usage has the used share of the 5-hour and weekly windows, as in "0.88 0.41".
+# sessions/<id> has a session's id, start time, folder and name, one per line; stopping it renames it <id>.stopped.
+config=${CLAUDE_CONFIG_DIR:?the demo stand-in needs an account folder}
+sessions=$config/sessions
+mkdir -p "$sessions"
+
+quote() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+
+window() { # SHARE RESETS_AT
+	if [ "${1#0.}" != "$1" ] && [ "$(printf '%.0f' "${1}e2")" -lt 75 ]; then
+		printf '{"utilization": %s, "resetsAt": %s, "status": "allowed"}' "$1" "$2"
+	else
+		printf '{"utilization": %s, "resetsAt": %s, "status": "allowed_warning", "surpassedThreshold": 0.75}' "$1" "$2"
+	fi
+}
+
+usage() {
+	read -r five seven <"$config/usage"
+	now=$(date +%s)
+	printf '{"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "resetsAt": %s, ' $((now + 7200))
+	printf '"rateLimitType": "five_hour", "utilization": %s, "isUsingOverage": false, "unifiedWindows": ' "$five"
+	printf '{"five_hour": %s, "seven_day": %s}}}\n' "$(window "$five" $((now + 7200)))" "$(window "$seven" $((now + 259200)))"
+}
+
+load() { # FILE
+	{ read -r uuid && read -r started && read -r cwd && read -r name; } <"$1"
+}
+
+# The pid is above any a system gives, so Barn never waits on an unrelated process.
+agents() {
+	sep=
+	printf '['
+	for file in "$sessions"/*; do
+		case $file in *.stopped | *'/*') continue ;; esac
+		load "$file"
+		printf '%s{"pid": 99999999, "id": "%s", "cwd": "%s", "kind": "background", "startedAt": %s, ' \
+			"$sep" "${file##*/}" "$(quote "$cwd")" "$started"
+		printf '"sessionId": "%s", "name": "%s", "status": "idle", "state": "done"}' "$uuid" "$(quote "$name")"
+		sep=', '
+	done
+	echo ']'
+}
+
+backgrounded() { # ID [NAME]
+	echo "backgrounded · $1${2:+ · $2}"
+	echo "  claude agents             list sessions"
+	echo "  claude attach $1    open in this terminal"
+	echo "  claude logs $1      show recent output"
+	echo "  claude stop $1      stop this session"
+}
+
+launch() { # NAME: sets id
+	uuid=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n' |
+		sed 's/^\(.\{8\}\)\(....\).\(...\).\(...\)\(.\{12\}\)$/\1-\2-4\3-a\4-\5/')
+	id=${uuid%%-*}
+	printf '%s\n' "$uuid" "$(date +%s)000" "$PWD" "$1" >"$sessions/$id"
+}
+
+resume() { # SESSION_ID: a stopped session goes on under its own id, and a running one gets a copy
+	old=${1%%-*}
+	if [ -e "$sessions/$old.stopped" ]; then
+		mv "$sessions/$old.stopped" "$sessions/$old"
+		load "$sessions/$old"
+		backgrounded "$old" "$name"
+	elif [ -e "$sessions/$old" ]; then
+		load "$sessions/$old"
+		launch "$name"
+		printf 'note: session %s is already running in the background, so this started a copy as %s. ' "$old" "$id"
+		echo "\`claude attach $old\` opens the original."
+		backgrounded "$id"
+	else
+		fail "No conversation found with session ID: $1"
+	fi
+}
+
+case "${1-} ${2-}" in
+"auth status")
+	printf '{"loggedIn": true, "authMethod": "claude.ai", "apiProvider": "firstParty", "configDirectory": "%s", ' \
+		"$(quote "$config")"
+	echo '"orgName": "Example Org", "subscriptionType": "team", "email": "user@example.com"}'
+	;;
+"-p "*) usage ;;
+"agents --json") agents ;;
+"--bg -n")
+	cat >/dev/null # the prompt
+	launch "$3"
+	backgrounded "$id" "$3"
+	;;
+"--bg --resume")
+	cat >/dev/null
+	resume "$3"
+	;;
+"stop "?*)
+	[ -e "$sessions/$2" ] || fail "No session matching '$2'"
+	mv "$sessions/$2" "$sessions/$2.stopped"
+	echo "stopped $2"
+	;;
+"attach "?*)
+	[ -e "$sessions/$2" ] || fail "No session matching '$2'"
+	load "$sessions/$2"
+	echo "$name · $2"
+	;;
+*) fail "the demo stand-in doesn't answer: claude $*" ;;
+esac

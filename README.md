@@ -2,7 +2,7 @@
 
 Organize, launch and watch your coding agents' tasks, on any harness, account or org.
 
-![A terminal recording: barn creates the task fix-login, starts it on one account, shows it in progress with each account's usage, switches it to a second account, finishes it, and shows it done.](docs/pages/assets/demo.gif)
+![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](docs/pages/assets/demo.gif)
 
 Barn keeps each task as a folder, starts it as Claude Code's, Codex's or Grok Build's own background session on the account you pick, and shows what runs where, for how long, and how close each account is to its limits. When an account hits a limit, Barn can move its tasks to another. Every opinionated step is yours to replace with a shell command or a prompt, bundled into recipes you can share.
 
