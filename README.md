@@ -6,11 +6,11 @@ A task manager for your coding agents.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](docs/pages/assets/demo.gif)
 
-Barn starts each task as your coding agent's own background session, Claude Code for example, on the account you choose.
+Barn starts your coding agents' tasks in the background and keeps track of them.
 
-- **See it all:** what's running where, for how long, and how close each account is to its limits.
-- **Any harness, any account:** run tasks side by side across agents and orgs, work and personal alike.
-- **Your rules:** when an account hits its limit, Barn can move its tasks to another one automatically.
+- See what's running, on which account, and how close each account is to its limits.
+- Run several agents and accounts side by side, such as Claude Code on a work and a personal account.
+- Move a task to another account when one hits its limit, by hand or automatically.
 
 ## Install
 
