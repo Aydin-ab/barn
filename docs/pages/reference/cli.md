@@ -133,7 +133,7 @@ Stops the current session as `finish` does, unless `--keep-session`, and moves t
 | `barn`, `barn status` | The dashboard: In progress, To do, Done and Accounts |
 | `barn accounts [--refresh]` | Each account: installed, signed in, usage and limits. `--refresh` reads usage now instead of using the cache. The last column, `Note`, shows `at limit`, or why an account can't run tasks: `not installed`, `not signed in` or `can't tell if signed in`. `--json` has the probe's full `detail`. The dashboard's Accounts table keeps `Limit`, which only ever shows `at limit` |
 | `barn events [--tail N] [--since WHEN] [--until WHEN] [--kind K] [--task T] [--follow]` | The event log, newest last. [Picking events](#picking-events) has `--tail`, `--since`, `--until` and `--follow`. `--task` looks for a current task's exact name, then an exact name in the log, such as a removed task's, then a unique prefix of a current task (`E002` when several match). A name that matches none shows nothing. `--follow` looks once, at the start, and waits for a name that matches none. |
-| `barn watch [--once] [--every DURATION]` | Polls each account's harness for events such as `harness.limit`, logs them and runs their handlers. `--every` takes a [duration](config.md#durations), `[watch] every` by default, or 60 s |
+| `barn watch [--once] [--every DURATION]` | Polls each account's harness for events such as `harness.limit` once per `usage_every`, logs them and runs their handlers. `--every` sets how often it checks whether a poll is due: a [duration](config.md#durations), `[watch] every` by default, or 60 s |
 
 The dashboard prints each section as a title, then its table, or a line such as `Nothing in progress.`, indented two spaces.
 

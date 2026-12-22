@@ -116,7 +116,7 @@ on_limit = { switch_to = "claude-code:personal" }
 ```
 
 > [!TIP]
-> Keep `barn watch` running in a spare terminal: it checks usage every minute and runs `on_limit` when an account hits its limit.
+> Keep `barn watch` running in a spare terminal: it reads each account's usage every 15 minutes and runs `on_limit` when one hits its limit.
 
 See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
 

@@ -117,7 +117,7 @@ and keep `barn watch` running, for example in a spare terminal:
 barn watch
 ```
 
-`barn watch` polls each account every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
+`barn watch` reads each account's usage every 15 minutes (`usage_every`). It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
 
 ## Events and handlers
 
