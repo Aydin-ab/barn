@@ -667,6 +667,9 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		}
 		for _, a := range named.Items() {
 			name := fmt.Sprint(a.Key)
+			if !validAccountName(name) {
+				return nil, problem(fmt.Sprintf(`accounts.%s: %s isn't an account name (not empty, . or .., and no /, \ or NUL)`, harness, Repr(name)))
+			}
 			folder, isStr := a.Value.(string)
 			if !isStr || folder == "" {
 				return nil, problem("accounts." + harness + "." + name + " must be a folder path")
@@ -837,6 +840,11 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		return nil, err
 	}
 	return cfg, nil
+}
+
+// validAccountName reports whether name is safe in a file name, since an account's cache file is named after it.
+func validAccountName(name string) bool {
+	return name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\\\x00")
 }
 
 func isStep(name string) bool { return contains(Steps, name) }

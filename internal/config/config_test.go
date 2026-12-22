@@ -439,3 +439,25 @@ func TestReprIsTOML(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAccountNameUnsafeInAPathIsRefused(t *testing.T) {
+	testutil.Isolated(t)
+	for _, c := range []struct{ key, shown string }{
+		{`""`, `""`},
+		{`"."`, `"."`},
+		{`".."`, `".."`},
+		{`"a/b"`, `"a/b"`},
+		{`"/a"`, `"/a"`},
+		{`"x/../../../../Tasks/todo/t/.barn"`, `"x/../../../../Tasks/todo/t/.barn"`},
+		{`'a\b'`, `"a\\b"`},
+		{`"a\u0000b"`, `"a\u0000b"`},
+	} {
+		for _, harness := range []string{"claude-code", "codex", "grok", "fake"} {
+			_, err := LoadConfig(write(t, t.TempDir(), "[accounts."+harness+"]\n"+c.key+" = \"~/x\"\n"), nil)
+			e := code(t, err)
+			if want := "accounts." + harness + ": " + c.shown + " isn't an account name"; e.Code != "E005" || !strings.Contains(e.Message, want) {
+				t.Errorf("%s: %s %q, want E005 with %q", c.key, e.Code, e.Message, want)
+			}
+		}
+	}
+}

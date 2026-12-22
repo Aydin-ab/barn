@@ -90,6 +90,8 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 
 One line per account: `<name> = "<folder>"`, the folder that account signs in with. The harness is `claude-code`, `codex`, `grok` or `fake`. Any other is `E005`.
 
+The name becomes part of a cache file's name, so an empty name, `.`, `..`, or one with a `/`, a `\` or a NUL character is `E005`. Quote a name that has a `.` in it, as in `"team.a" = "~/.claude-team"`.
+
 | Harness | The folder is | The harness's own default |
 |---|---|---|
 | `claude-code` | Its `CLAUDE_CONFIG_DIR` | `~/.claude` |

@@ -257,7 +257,11 @@
         ]
       }
     },
-    "accounts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/folder"}},
+    "accounts": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[^/\\\\\\x00]+$", "not": {"enum": [".", ".."]}},
+      "additionalProperties": {"$ref": "#/$defs/folder"}
+    },
     "harness": {
       "type": "object",
       "additionalProperties": false,
