@@ -150,6 +150,8 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order, and one can include others. To share yours, put them in a git repo as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).
 
+Starter recipes are in the community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
+
 ## Task folders
 
 `barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there.

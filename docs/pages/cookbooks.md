@@ -4,6 +4,12 @@ A cookbook is a set of [recipes](recipes.md) someone shares, usually as a git re
 
 Barn never fetches, updates or installs anything: git fetches and updates, and you install what the cookbook needs.
 
+The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: a git worktree per task, a tmux window per session, a switch at a usage limit and a summary when a task finishes.
+
+```sh
+git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
+```
+
 ## The layout
 
 ```text
