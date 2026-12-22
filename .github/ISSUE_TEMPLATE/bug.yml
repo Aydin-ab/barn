@@ -10,6 +10,17 @@ body:
       placeholder: the output of barn --version
     validations:
       required: true
+  - type: dropdown
+    id: installed-with
+    attributes:
+      label: Installed with
+      options:
+        - Homebrew
+        - go install
+        - from source
+        - other
+    validations:
+      required: true
   - type: input
     id: os
     attributes:
@@ -25,7 +36,6 @@ body:
         - Claude Code
         - Codex
         - Grok Build
-        - fake
         - none, or it doesn't matter
     validations:
       required: true
