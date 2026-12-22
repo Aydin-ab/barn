@@ -1,6 +1,6 @@
 # Barn
 
-Organize, launch and watch your coding agents' tasks, on any harness, account or org.
+A task manager for your coding agents.
 
 **[Documentation](https://aydin-ab.github.io/barn/)**
 
@@ -25,7 +25,7 @@ brew install Aydin-ab/tap/barn
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-It needs the Go version in [`go.mod`](go.mod).
+It needs Go 1.27 or newer.
 
 </details>
 
@@ -35,8 +35,6 @@ It needs the Go version in [`go.mod`](go.mod).
 ```sh
 git clone https://github.com/Aydin-ab/barn.git && cd barn && make install
 ```
-
-It builds `~/.local/bin/barn`.
 
 </details>
 
