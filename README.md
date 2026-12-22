@@ -23,7 +23,7 @@ barn doctor    # checks the config, accounts and tasks
 
 Tab completion for fish and zsh: `barn completion fish` and `barn completion zsh` print the scripts, and the [install page](https://aydin-ab.github.io/barn/install/#tab-completion) says where to put them.
 
-With [fzf](https://github.com/junegunn/fzf) installed, leave out a task, account or recipe to pick it from a list; a [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) makes `barn cd` change folder.
+With [fzf](https://github.com/junegunn/fzf) installed, leave out a task, account or recipe to pick it from a list. A [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) makes `barn cd` change folder.
 
 ## Quick start
 

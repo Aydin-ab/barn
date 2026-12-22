@@ -18,7 +18,7 @@ An event is a record of something that happened. Barn appends one per line to `e
 | `at` | string | ISO 8601 time with its offset |
 | `task` | string or null | The task's name |
 | `account` | string or null | `harness:account` |
-| `data` | object | Per kind, below; `{}` when none |
+| `data` | object | Per kind, below. `{}` when none |
 
 Every `task.*` event's `data` carries `path`, the task folder after the change (for `task.removed`, the folder it was in), and `session`, the current session id or null.
 
@@ -26,7 +26,7 @@ Every `task.*` event's `data` carries `path`, the task folder after the change (
 
 | Kind | Raised by | Data |
 |---|---|---|
-| `task.created` | `barn new`, once `TASK.md` exists; a prompt intake still running raises nothing | `session` (null) |
+| `task.created` | `barn new`, once `TASK.md` exists. A prompt intake still running raises nothing | `session` (null) |
 | `task.started` | `barn start` | `folder`, `session` |
 | `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session` (the new one), `previous_session` (the one switched from, or null) |
 | `task.finished` | `barn finish` | `session` (the one stopped, or kept), `stopped`: true when Barn stopped the session, false with `--keep-session` or when the harness couldn't stop it |
@@ -42,7 +42,7 @@ Kinds are an open set: a harness can add its own, and a `"*"` handler gets every
 
 A shell handler reads the event as JSON on stdin, plus a top-level `vars` object holding the command's `--var` values (`{}` when none). Vars are only in this payload, and in the `$BARN_VAR_<KEY>` that a shell command, a prompt or a message names: Barn never writes them to the event log or any file.
 
-It also gets the run's values as `BARN_` variables; [Values](config.md#values) lists them.
+It also gets the run's values as `BARN_` variables. [Values](config.md#values) lists them.
 
 A step handler gets an event of kind `step.<step>`, such as `step.setup`, built for the handler and never logged. It carries `task`, `account` once chosen, and `data.path`, plus `folder` once `setup` has answered, `text` and `link` for `intake`, and `attach` for `open`.
 
@@ -63,7 +63,7 @@ barn events --follow --json    # one JSON event per line, as they come
 ```
 
 - Lines are in the order they were appended. Two Barn runs at once can interleave lines but never split one.
-- Barn never rotates or trims the log. At about 200 bytes a line it grows slowly; you can move it away at any time.
+- Barn never rotates or trims the log. At about 200 bytes a line it grows slowly. You can move it away at any time.
 - A line that won't parse is skipped by `barn events` with a warning.
 - Readers keep unknown fields and kinds, so a newer Barn's log reads in an older one.
 

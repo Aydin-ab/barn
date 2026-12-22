@@ -17,7 +17,7 @@ barn-cookbook/            # cloned to ~/.config/barn/cookbooks/<name>/
   auto-switch/            # recipe.toml with [inputs]
 ```
 
-Each subfolder holding a `recipe.toml` is a recipe, one level deep. Barn ignores everything else, so the README, `install.sh` and `LICENSE` are for people to read. A cookbook's folder name is lowercase letters, digits and `-`; `barn doctor` warns about any other folder and skips it.
+Each subfolder holding a `recipe.toml` is a recipe, one level deep. Barn ignores everything else, so the README, `install.sh` and `LICENSE` are for people to read. A cookbook's folder name is lowercase letters, digits and `-`. `barn doctor` warns about any other folder and skips it.
 
 Cookbook recipe names work everywhere a recipe name does: in `recipes`, `--recipe`, `--no-recipe`, `includes` and `[recipe."<name>"]`.
 
@@ -92,7 +92,7 @@ recipes = ["alice/daily"]
 to = "claude-code:personal"
 ```
 
-To stop using it, take it out of `recipes`; `--no-recipe alice/daily` drops it for one task, with everything it includes. `git pull` in its folder updates it.
+To stop using it, take it out of `recipes`. `--no-recipe alice/daily` drops it for one task, with everything it includes. `git pull` in its folder updates it.
 
 ## Includes
 
@@ -118,7 +118,7 @@ window = { description = "the tmux window name", default = "barn" }
 
 - An input name is lowercase letters, digits and `_`, and every input needs a `description`.
 - An input without a `default` is required.
-- Users set inputs in their config, one `[recipe."<name>"]` table per recipe, as strings; a value starting with `~/` means their home folder.
+- Users set inputs in their config, one `[recipe."<name>"]` table per recipe, as strings. A value starting with `~/` means their home folder.
 - A recipe's shell commands, prompts, messages, `args`, `account` and `switch_to` use them as `$BARN_INPUT_<NAME>`. Using an input it doesn't declare is `E005` when the recipe loads.
 - Inputs belong to their recipe: setting one for `alice/daily` doesn't set it for what `alice/daily` includes.
 
@@ -126,7 +126,7 @@ window = { description = "the tmux window name", default = "barn" }
 
 ## Writing a cookbook
 
-- **Defaults are for everyone.** Give a default only for a value right for everyone. Never put your own account names, paths or profiles in a default; make them required inputs.
+- **Defaults are for everyone.** Give a default only for a value right for everyone. Never put your own account names, paths or profiles in a default: make them required inputs.
 - **Document every dependency.** List everything a recipe needs in the README, with install steps: command-line tools, and anything the harness itself needs, such as plugins or MCP servers. There's no `requires` key.
 - **Keep install optional.** An `install.sh` is optional. Your users read it, then run it themselves.
 - **Fail early.** Check a dependency in the recipe's `queue` step, such as `queue = { shell = '"$BARN_RECIPE/check.sh"' }`, so a task is refused before anything changes, with a clear message on stderr.
