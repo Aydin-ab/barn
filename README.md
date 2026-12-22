@@ -118,7 +118,9 @@ See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](ht
 
 ## Recipes
 
-A recipe bundles [handlers](#handlers) into a folder you can share: a `recipe.toml` and any scripts it needs, in your recipes folder. This one moves tasks at a limit, to an account each user picks:
+A recipe bundles [handlers](#handlers) into a folder: a `recipe.toml` and any scripts it needs.
+
+This one moves tasks at a limit, to an account each user picks:
 
 ```toml
 # auto-switch/recipe.toml, in your recipes folder
@@ -150,11 +152,11 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order, and one can include others. To share yours, put them in a git repo as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).
 
-Starter recipes are in the community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
+You can contribute your recipes to the [community cookbook repository](https://github.com/Aydin-ab/barn-cookbook).
 
 ## Task folders
 
-`barn cd fix-login` prints the task's path. To go there, run `cd "$(barn cd fix-login)"`.
+`barn cd fix-login` prints the task's path. To actually go there, run `cd "$(barn cd fix-login)"`.
 
 Or [install the shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) so `barn cd fix-login` takes you there directly.
 
