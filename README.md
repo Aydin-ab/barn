@@ -154,9 +154,9 @@ Starter recipes are in the community cookbook, [barn-cookbook](https://github.co
 
 ## Task folders
 
-`barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there.
+`barn cd fix-login` prints the task's path. To go there, run `cd "$(barn cd fix-login)"`.
 
-To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
+Or [install the shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) so `barn cd fix-login` takes you there directly.
 
 ## Shell completions
 
