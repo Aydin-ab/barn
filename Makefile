@@ -15,4 +15,4 @@ coverage:
 	go test -count=1 -coverprofile="$${TMPDIR:-/tmp}/barn-cover.out" ./...
 	go tool cover -func="$${TMPDIR:-/tmp}/barn-cover.out" | tail -1
 demo: build
-	vhs docs/pages/assets/demo.tape
+	vhs docs/demo/demo.tape
