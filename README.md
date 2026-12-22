@@ -25,7 +25,7 @@ brew install Aydin-ab/tap/barn
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-It needs Go 1.27 or newer.
+Needs Go >= 1.27.
 
 </details>
 

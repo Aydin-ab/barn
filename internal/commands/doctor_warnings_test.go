@@ -260,7 +260,7 @@ func TestTheReadmeNamesGoModsGoVersion(t *testing.T) {
 	if want == nil {
 		t.Fatal("no go line in go.mod")
 	}
-	named := regexp.MustCompile(`\bGo v?(\d+(?:\.\d+)*)`).FindAllSubmatch(readme, -1)
+	named := regexp.MustCompile(`\bGo (?:(?:>=|≥) ?)?v?(\d+(?:\.\d+)*)`).FindAllSubmatch(readme, -1)
 	if len(named) == 0 {
 		t.Errorf("the README names no Go version; go.mod has %s", want[1])
 	}
