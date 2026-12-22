@@ -16,3 +16,4 @@ coverage:
 	go tool cover -func="$${TMPDIR:-/tmp}/barn-cover.out" | tail -1
 demo: build
 	vhs docs/demo/demo.tape
+	vhs docs/demo/status.tape

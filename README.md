@@ -68,6 +68,88 @@ barn finish fix-login                                               # move it to
 > [!TIP]
 > Add `--json` to any command for machine-readable output.
 
+## See what's running
+
+`barn` shows each task in progress with its account and how long it has run, what's to do and done, and how close each account is to its limits:
+
+![barn's dashboard: three tasks in progress on Claude Code's work and personal accounts, two to do, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
+
+`barn events` lists what happened, such as tasks started, switched or finished and limits hit. Add `--follow` to keep watching.
+
+## Task lifecycle
+
+A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/`, and it moves only when you run a command:
+
+| Command | What it does |
+|---|---|
+| `barn new <name> "<text>"` | Creates it in `todo/` |
+| `barn start <task>` | Moves it to `in-progress/` and starts its session |
+| `barn attach <task>` | Opens its session |
+| `barn switch <task> <account>` | Moves it to another account, where a new session carries on |
+| `barn reset <task>` | Moves it back to `todo/` and stops its session |
+| `barn finish <task>` | Moves it to `done/` and stops its session |
+| `barn reopen <task>` | Moves it from `done/` back to `in-progress/` |
+| `barn rm <task>` | Deletes it |
+
+## Customize each step
+
+Each step of a task's life has a plain default, such as the folder its session starts in or how it opens. A shell command or a prompt under `[steps]` in `~/.config/barn/config.toml` replaces it. For example, to give each task its own worktree and each session its own tmux window:
+
+```toml
+[steps]
+# start each task in its own git worktree
+setup = { shell = 'git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
+# open each session in a new tmux window
+open = { shell = 'tmux new-window "$BARN_ATTACH"' }
+```
+
+Handlers under `[events]` work the same way and run when something happens, such as a task finishing. The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
+
+## Switch accounts at a limit
+
+To move tasks to another account when theirs hits a usage limit, name it in the `on_limit` step:
+
+```toml
+[steps]
+on_limit = { switch_to = "claude-code:personal" }
+```
+
+Then keep `barn watch` running, for example in a spare terminal. It checks each account every minute, and when one hits a limit, it switches every task on it to the account you named.
+
+## Recipes
+
+A recipe bundles handlers into a folder you can share: a `recipe.toml` and any scripts it needs, in `~/.config/barn/recipes/<name>/`. This one moves tasks at a limit, to an account each user picks:
+
+```toml
+# ~/.config/barn/recipes/auto-switch/recipe.toml
+description = "Move tasks to another account at a limit"
+
+[inputs]
+to = { description = "the account to move tasks to at a limit" }
+
+[steps]
+on_limit = { switch_to = "$BARN_INPUT_TO" }
+```
+
+List the recipes every task gets in your config, with their inputs:
+
+```toml
+recipes = ["auto-switch"]
+
+[recipe.auto-switch]
+to = "claude-code:personal"
+```
+
+Or plug one in or out for a single task:
+
+```sh
+barn recipe show auto-switch                    # what it would run, without running it
+barn start fix-login --recipe auto-switch       # add it to this task
+barn start fix-login --no-recipe auto-switch    # or leave it out
+```
+
+Recipes apply in order, and one can include others. To share yours, put them in a git repo as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).
+
 ## Jump to a task's folder
 
 `barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there. To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
