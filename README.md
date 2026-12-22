@@ -61,7 +61,7 @@ barn finish fix-login                                               # move it to
 
 ## Shell completions
 
-Barn completes commands, options, tasks, accounts and recipes in fish and zsh. With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, to pick one from a list.
+Barn completes commands, options, tasks, accounts and recipes in fish and zsh:
 
 ```sh
 # fish
@@ -69,12 +69,11 @@ barn completion fish > ~/.config/fish/completions/barn.fish
 
 # zsh, with Homebrew
 barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
-
-# the picker, for either shell
-brew install fzf
 ```
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#tab-completion).
+
+Install [fzf](https://github.com/junegunn/fzf) to pick tasks, accounts and recipes from a list: run `barn start` without a task, for example.
 
 ## Tips
 
