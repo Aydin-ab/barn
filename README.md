@@ -72,7 +72,7 @@ barn finish fix-login                                               # move it to
 
 ## Dashboard
 
-`barn` shows each task in progress with its account and how long it has run, what's to do and done, and how close each account is to its limits:
+`barn` shows each task with its account, how long it has run, and how close each account is to its limits:
 
 ![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, one with a due date, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
 
