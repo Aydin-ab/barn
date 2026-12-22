@@ -2,7 +2,7 @@
 // grok's own headless command, detached in its own process group, with a session id Barn chooses.
 //
 // Every command runs through the Runner with GROK_HOME set to the account's folder. A prompt goes in a file
-// under the adapter's state folder, never in argv, and the file goes once grok has it. Tests replay
+// under the adapter's cache folder, never in argv, and the file goes once grok has it. Tests replay
 // testdata/grok.json.
 package grok
 
@@ -57,12 +57,12 @@ const unusable = "the session id in .barn.json isn't a Grok Build session id; Ba
 type Grok struct {
 	Settings map[string]any
 	Runner   run.Runner
-	StateDir string
+	CacheDir string
 }
 
 // New builds the adapter: settings is the config's [harness.grok] table.
-func New(settings map[string]any, runner run.Runner, stateDir string) *Grok {
-	return &Grok{Settings: settings, Runner: runner, StateDir: stateDir}
+func New(settings map[string]any, runner run.Runner, cacheDir string) *Grok {
+	return &Grok{Settings: settings, Runner: runner, CacheDir: cacheDir}
 }
 
 func (g *Grok) Name() string { return "grok" }
@@ -234,10 +234,10 @@ func (g *Grok) endedEarly(d run.Detached, files runFiles) string {
 
 type runFiles struct{ dir, prompt, stdout, stderr string }
 
-// runFiles are a new folder under <state>/sessions for one run's prompt and logs.
+// runFiles are a new folder under <cache>/sessions for one run's prompt and logs.
 func (g *Grok) runFiles() (runFiles, error) {
-	parent := filepath.Join(g.StateDir, "sessions")
-	if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(g.StateDir)), parent); err != nil {
+	parent := filepath.Join(g.CacheDir, "sessions")
+	if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(g.CacheDir)), parent); err != nil {
 		return runFiles{}, err
 	}
 	dir, err := os.MkdirTemp(parent, "run-")

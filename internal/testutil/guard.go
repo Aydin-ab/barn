@@ -13,11 +13,11 @@ import (
 )
 
 // Main runs a package's tests with HOME, the XDG folders and TMPDIR in a scratch folder, and fails the run when a
-// real Barn folder (~/.config/barn, ~/.local/state/barn) gained anything that names that scratch folder, or was
+// real Barn folder (~/.config/barn, ~/.local/state/barn, ~/.cache/barn) gained anything that names that scratch folder, or was
 // created. Every package's TestMain is os.Exit(testutil.Main(m)).
 func Main(m interface{ Run() int }) int {
 	env := map[string]string{}
-	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME"} {
+	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"} {
 		env[name] = os.Getenv(name)
 	}
 	account := ""
@@ -56,7 +56,7 @@ func Main(m interface{ Run() int }) int {
 	return guard(roots, filepath.Base(scratch), m, os.Stderr)
 }
 
-// realBarnFolders are Barn's config and state folders for the environment the tests started in and for the
+// realBarnFolders are Barn's config, state and cache folders for the environment the tests started in and for the
 // account's own home, which os/user finds whatever HOME says.
 func realBarnFolders(env map[string]string, account string) []string {
 	seen := map[string]bool{}
@@ -71,9 +71,10 @@ func realBarnFolders(env map[string]string, account string) []string {
 		if home != "" {
 			add(filepath.Join(home, ".config", "barn"))
 			add(filepath.Join(home, ".local", "state", "barn"))
+			add(filepath.Join(home, ".cache", "barn"))
 		}
 	}
-	for _, name := range []string{"XDG_CONFIG_HOME", "XDG_STATE_HOME"} {
+	for _, name := range []string{"XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"} {
 		if env[name] != "" {
 			add(filepath.Join(env[name], "barn"))
 		}

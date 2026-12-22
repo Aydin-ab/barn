@@ -1,7 +1,7 @@
 // Package accounts is each configured account as the dashboard and `barn accounts` show it: probe plus
 // usage, cached.
 //
-// The cache is <state>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage_every (default 15m),
+// The cache is <cache>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage_every (default 15m),
 // so `barn` and `barn status` don't run the harness on every call. A probe that found the harness not
 // installed or the account not signed in isn't reused, so signing in shows at once. Adapters read live;
 // caching is Barn's.
@@ -63,7 +63,7 @@ func (v AccountView) ToJSON() *model.Dict {
 }
 
 func cachePath(b *app.Barn, account model.Account) string {
-	return filepath.Join(b.Config.StateDir, "accounts", account.Harness+"-"+account.Name+".json")
+	return filepath.Join(b.Config.CacheDir, "accounts", account.Harness+"-"+account.Name+".json")
 }
 
 func writeAtomic(path string, data *model.Dict) error {

@@ -20,7 +20,7 @@ var (
 
 func init() { grok.RealHarness = realHarness }
 
-func realHarness(t *testing.T, on, stateDir string) (harness.Harness, model.Account) {
+func realHarness(t *testing.T, on, cacheDir string) (harness.Harness, model.Account) {
 	if realHome != "" {
 		t.Setenv("HOME", realHome)
 	}
@@ -32,7 +32,7 @@ func realHarness(t *testing.T, on, stateDir string) (harness.Harness, model.Acco
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := registry.GetHarness(account.Harness, cfg.HarnessSettings(account.Harness), run.SubprocessRunner{}, stateDir)
+	h, err := registry.GetHarness(account.Harness, cfg.HarnessSettings(account.Harness), run.SubprocessRunner{}, cacheDir)
 	if err != nil {
 		t.Fatal(err)
 	}

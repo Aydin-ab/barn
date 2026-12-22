@@ -109,8 +109,9 @@ func TestMainPointsHomeAndTempIntoAScratchFolder(t *testing.T) {
 }
 
 func TestRealBarnFoldersCoverTheAccountsHome(t *testing.T) {
-	got := realBarnFolders(map[string]string{"HOME": "/h", "XDG_STATE_HOME": "/x/state"}, "/u")
-	for _, want := range []string{"/h/.config/barn", "/h/.local/state/barn", "/x/state/barn", "/u/.config/barn", "/u/.local/state/barn"} {
+	got := realBarnFolders(map[string]string{"HOME": "/h", "XDG_STATE_HOME": "/x/state", "XDG_CACHE_HOME": "/x/cache"}, "/u")
+	for _, want := range []string{"/h/.config/barn", "/h/.local/state/barn", "/h/.cache/barn", "/x/state/barn", "/x/cache/barn",
+		"/u/.config/barn", "/u/.local/state/barn", "/u/.cache/barn"} {
 		found := false
 		for _, g := range got {
 			found = found || g == want

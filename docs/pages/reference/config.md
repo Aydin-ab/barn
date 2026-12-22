@@ -7,7 +7,8 @@ Every setting Barn reads, its default and what it does. It all lives in one TOML
 | What | Path | Override |
 |---|---|---|
 | Config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`) | `--config`, then `BARN_CONFIG` |
-| State: `events.jsonl`, account caches, `watch.json` | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn/`) | The `state_dir` key |
+| State: `events.jsonl`, `watch.json` | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn/`) | The `state_dir` key |
+| Caches: `accounts/`, `harness/` | `~/.cache/barn/` (`$XDG_CACHE_HOME/barn/`) | The `cache_dir` key |
 | Recipes | `recipes/` next to the config | The `recipes_dir` key |
 | Cookbooks | `cookbooks/` next to the config | The `cookbooks_dir` key |
 
@@ -77,7 +78,8 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 | Key | Default | Meaning |
 |---|---|---|
 | `tasks_dir` | `"~/Tasks"` | The tasks folder, with `todo/`, `in-progress/` and `done/` |
-| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | Where Barn keeps the event log, account caches and `watch.json` |
+| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | Where Barn keeps the event log and `watch.json` |
+| `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | Where Barn keeps the account caches and each harness's cache folder |
 | `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
 | `recent_done` | `5` | How many done tasks the dashboard shows |
 | `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches. A recipe not listed applies only when picked |
@@ -104,7 +106,7 @@ Barn runs every harness command with that variable set to the folder, so each ac
 | `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage. Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
 | `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
 | `args` | `[]` | A list of strings, the harness's command-line arguments for every session Barn launches on it: a task's, and a prompt handler's. They come first, before a recipe's `args`, then the command's own `-- <args>` or the prompt handler's `args`. See [Args](#args). `options` here is `E005`: it was renamed `args` |
-| `dir` | `<state>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
+| `dir` | `<cache>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
 
 The harness is `claude-code`, `codex`, `grok` or `fake`. A table for any other is `E005`, and so is any other key.
 

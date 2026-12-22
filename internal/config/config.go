@@ -29,7 +29,7 @@ import (
 var Steps = []string{"intake", "queue", "choose", "setup", "prompt", "open", "handoff", "on_limit", "finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
-var keys = []string{"tasks_dir", "state_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",
+var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",
 	"recipes", "recipes_dir", "cookbooks_dir", "recipe", "watch"}
 
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
@@ -61,6 +61,7 @@ type Config struct {
 	Path         string
 	TasksDir     string
 	StateDir     string
+	CacheDir     string
 	DefaultOn    string
 	RecentDone   int
 	Accounts     *model.Dict
@@ -139,6 +140,14 @@ func StateDir(env map[string]string) string {
 		return cleanPath(v + "/barn")
 	}
 	return cleanPath(home(env) + "/.local/state/barn")
+}
+
+// CacheDir is $XDG_CACHE_HOME/barn, else ~/.cache/barn. A nil env reads the process environment.
+func CacheDir(env map[string]string) string {
+	if v := getenv(env, "XDG_CACHE_HOME"); v != "" {
+		return cleanPath(v + "/barn")
+	}
+	return cleanPath(home(env) + "/.cache/barn")
 }
 
 func home(env map[string]string) string {
@@ -613,6 +622,14 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		}
 		state = s
 	}
+	cache := ""
+	if v, ok := raw.Lookup("cache_dir"); ok {
+		s, isStr := v.(string)
+		if !isStr || s == "" {
+			return nil, problem("cache_dir must be a folder path")
+		}
+		cache = s
+	}
 	defaultOn := ""
 	if v, ok := raw.Lookup("default_account"); ok {
 		s, isStr := v.(string)
@@ -779,10 +796,15 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	if state != "" {
 		stateDir = expandPath(state, env)
 	}
+	cacheDir := CacheDir(env)
+	if cache != "" {
+		cacheDir = expandPath(cache, env)
+	}
 	cfg := &Config{
 		Path:         path,
 		TasksDir:     expandPath(tasksDir, env),
 		StateDir:     stateDir,
+		CacheDir:     cacheDir,
 		DefaultOn:    defaultOn,
 		RecentDone:   recentDone,
 		Accounts:     accounts,

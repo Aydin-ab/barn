@@ -30,7 +30,7 @@ func writeJSON(path string, data *model.Dict) error {
 	return frontmatter.WriteAtomic(path, []byte(model.DumpsIndent(data, 2)+"\n"))
 }
 
-// FakeHarness keeps sessions under BARN_FAKE_DIR, else settings["dir"], else its state folder.
+// FakeHarness keeps sessions under BARN_FAKE_DIR, else settings["dir"], else its cache folder.
 //
 // Usage reads usage-<account>.json and Events reads events-<account>.jsonl from that folder; tests write
 // them. Events also raises harness.limit for each usage window at its limit, as Claude Code's does.
@@ -38,12 +38,12 @@ func writeJSON(path string, data *model.Dict) error {
 type FakeHarness struct {
 	Settings map[string]any
 	Runner   run.Runner
-	StateDir string
+	CacheDir string
 }
 
 // New builds a FakeHarness; it fits harness.Constructor.
-func New(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-	return &FakeHarness{Settings: settings, Runner: runner, StateDir: stateDir}
+func New(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+	return &FakeHarness{Settings: settings, Runner: runner, CacheDir: cacheDir}
 }
 
 func (h *FakeHarness) Name() string { return "fake" }
@@ -57,7 +57,7 @@ func (h *FakeHarness) Folder() string {
 		}
 	}
 	if configured == "" {
-		return h.StateDir
+		return h.CacheDir
 	}
 	return cleanPath(expandUser(configured))
 }

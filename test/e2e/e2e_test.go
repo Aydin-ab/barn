@@ -170,6 +170,7 @@ func (w *world) env() []string {
 		"HOME=" + w.home,
 		"XDG_CONFIG_HOME=" + filepath.Join(w.home, ".config"),
 		"XDG_STATE_HOME=" + filepath.Join(w.home, ".local", "state"),
+		"XDG_CACHE_HOME=" + filepath.Join(w.home, ".cache"),
 		"BARN_CONFIG=" + w.config,
 		"BARN_FAKE_DIR=" + w.fake,
 		"BARN_E2E_NOW=" + w.now.Format(time.RFC3339Nano),

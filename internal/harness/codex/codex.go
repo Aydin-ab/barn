@@ -1,6 +1,6 @@
 // Package codex is the Codex adapter. Codex has no background sessions of its own, so a session
 // is `codex exec --json` started detached, in its own process group, with the prompt on stdin from a file and
-// its output in log files under the adapter's state folder.
+// its output in log files under the adapter's cache folder.
 //
 // Every command runs through the Runner with CODEX_HOME set to the account's folder. Tests replay
 // testdata/codex.json.
@@ -60,12 +60,12 @@ var sleep = time.Sleep
 type Codex struct {
 	Settings map[string]any
 	Runner   run.Runner
-	StateDir string
+	CacheDir string
 }
 
 // New builds the adapter: settings is the config's [harness.codex] table.
-func New(settings map[string]any, runner run.Runner, stateDir string) *Codex {
-	return &Codex{Settings: settings, Runner: runner, StateDir: stateDir}
+func New(settings map[string]any, runner run.Runner, cacheDir string) *Codex {
+	return &Codex{Settings: settings, Runner: runner, CacheDir: cacheDir}
 }
 
 func (c *Codex) Name() string { return "codex" }
@@ -263,10 +263,10 @@ func waitForRollout(codexHome *string, id string) {
 	}
 }
 
-// runDir is a new folder under the state folder for one process's prompt and logs.
+// runDir is a new folder under the cache folder for one process's prompt and logs.
 func (c *Codex) runDir() (string, error) {
-	parent := filepath.Join(c.StateDir, "sessions")
-	if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(c.StateDir)), parent); err != nil {
+	parent := filepath.Join(c.CacheDir, "sessions")
+	if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(c.CacheDir)), parent); err != nil {
 		return "", err
 	}
 	return os.MkdirTemp(parent, "run-")

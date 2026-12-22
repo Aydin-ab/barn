@@ -43,9 +43,9 @@ func recorded(t *testing.T) subject {
 	return subject{New(map[string]any{}, r, filepath.Join(tmp, "state")), account, tmp, nil}
 }
 
-// RealHarness builds the real subject's adapter for the account on, in its state folder. The registry
+// RealHarness builds the real subject's adapter for the account on, in its cache folder. The registry
 // imports this package, so contract_real_test.go sets it from package codex_test.
-var RealHarness func(t *testing.T, on, stateDir string) (harness.Harness, model.Account)
+var RealHarness func(t *testing.T, on, cacheDir string) (harness.Harness, model.Account)
 
 func realSubject(t *testing.T) subject {
 	if !strings.HasPrefix(real, "codex:") {

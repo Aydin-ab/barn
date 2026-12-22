@@ -222,12 +222,12 @@ func truthy(v any) bool {
 type ClaudeCode struct {
 	Settings map[string]any
 	Runner   run.Runner
-	StateDir string
+	CacheDir string
 }
 
 // New builds the adapter: settings is the config's [harness.claude-code] table.
-func New(settings map[string]any, runner run.Runner, stateDir string) *ClaudeCode {
-	return &ClaudeCode{Settings: settings, Runner: runner, StateDir: stateDir}
+func New(settings map[string]any, runner run.Runner, cacheDir string) *ClaudeCode {
+	return &ClaudeCode{Settings: settings, Runner: runner, CacheDir: cacheDir}
 }
 
 func (c *ClaudeCode) Name() string { return "claude-code" }

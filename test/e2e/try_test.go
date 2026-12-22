@@ -101,7 +101,10 @@ func TestTryCheckPasses(t *testing.T) {
 	if !exists(filepath.Join(folder, "state", "events.jsonl")) {
 		t.Fatal("no events.jsonl")
 	}
-	for _, p := range []string{"Tasks", ".config/barn", ".local/state/barn"} {
+	if !exists(filepath.Join(folder, "cache", "accounts", "fake-demo.json")) {
+		t.Fatal("no account cache in the try folder")
+	}
+	for _, p := range []string{"Tasks", ".config/barn", ".local/state/barn", ".cache/barn"} {
 		if exists(filepath.Join(isolated, p)) {
 			t.Fatalf("try.sh wrote %s in the home", p)
 		}

@@ -19,8 +19,8 @@ var account = model.Account{Harness: "fake", Name: "work", ConfigDir: "/cfg/work
 
 var _ harness.Constructor = New
 
-func newFake(settings map[string]any, stateDir string) *FakeHarness {
-	return New(settings, &run.ScriptedRunner{}, stateDir).(*FakeHarness)
+func newFake(settings map[string]any, cacheDir string) *FakeHarness {
+	return New(settings, &run.ScriptedRunner{}, cacheDir).(*FakeHarness)
 }
 
 func setup(t *testing.T) (*FakeHarness, string) {

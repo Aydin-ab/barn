@@ -117,7 +117,7 @@ func (r *logRunner) Detach(argv []string, opts run.DetachOptions) (run.Detached,
 	return d, nil
 }
 
-// stateFiles are the files and folders left under the state folder's sessions folder.
+// stateFiles are the files and folders left under the cache folder's sessions folder.
 func stateFiles(e env) []string {
 	var files []string
 	sessions := filepath.Join(e.state, "sessions")

@@ -7,8 +7,8 @@
 # accounts and three sample tasks. Then prints the commands to try. With --check it also runs them itself
 # and fails loudly on the first one that doesn't do what it should.
 #
-# It never touches ~/Tasks, ~/.config/barn, ~/.local/state/barn or any harness config: BARN_CONFIG points
-# into FOLDER, and the config's tasks_dir and state_dir do too.
+# It never touches ~/Tasks, ~/.config/barn, ~/.local/state/barn, ~/.cache/barn or any harness config:
+# BARN_CONFIG points into FOLDER, and the config's tasks_dir, state_dir and cache_dir do too.
 
 set -eu
 
@@ -67,6 +67,7 @@ cat >"$BARN_CONFIG" <<EOF
 # A scratch Barn, made by scripts/try.sh. Everything it writes stays in $dir.
 tasks_dir = "$dir/Tasks"
 state_dir = "$dir/state"
+cache_dir = "$dir/cache"
 default_account = "fake:demo"
 
 [accounts.fake]

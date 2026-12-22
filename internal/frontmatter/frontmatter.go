@@ -118,9 +118,10 @@ func checkUTF8(data []byte) error {
 }
 
 // MkdirPrivate makes dir and the folders above it down from root at 0700, and tightens to 0700 each
-// existing folder below root on the way to dir that is open to others. root itself, the state folder, is
-// tightened only when it is Barn's default ($XDG_STATE_HOME/barn, else ~/.local/state/barn): a configured
-// state_dir may be a shared folder, so its mode is the user's.
+// existing folder below root on the way to dir that is open to others. root itself, the state or
+// cache folder, is tightened only when it is Barn's default ($XDG_STATE_HOME/barn or $XDG_CACHE_HOME/barn, else
+// ~/.local/state/barn or ~/.cache/barn): a configured state_dir or cache_dir may be a shared folder, so its mode
+// is the user's.
 func MkdirPrivate(root, dir string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -128,7 +129,7 @@ func MkdirPrivate(root, dir string) error {
 	root = filepath.Clean(root)
 	for p := filepath.Clean(dir); ; p = filepath.Dir(p) {
 		inside := strings.HasPrefix(p, root+string(filepath.Separator))
-		if !inside && (p != root || p != defaultStateDir()) {
+		if !inside && (p != root || !isDefaultDir(p)) {
 			return nil
 		}
 		info, err := os.Stat(p)
@@ -146,13 +147,19 @@ func MkdirPrivate(root, dir string) error {
 	}
 }
 
-func defaultStateDir() string {
-	if v := os.Getenv("XDG_STATE_HOME"); v != "" {
+// isDefaultDir is whether p is Barn's default state or cache folder.
+func isDefaultDir(p string) bool {
+	return p == defaultDir("XDG_STATE_HOME", ".local", "state") || p == defaultDir("XDG_CACHE_HOME", ".cache")
+}
+
+// defaultDir is $<variable>/barn, else barn in the folder below home.
+func defaultDir(variable string, below ...string) string {
+	if v := os.Getenv(variable); v != "" {
 		return filepath.Join(v, "barn")
 	}
 	home := os.Getenv("HOME")
 	if home == "" {
 		home, _ = os.UserHomeDir()
 	}
-	return filepath.Join(home, ".local", "state", "barn")
+	return filepath.Join(home, filepath.Join(below...), "barn")
 }

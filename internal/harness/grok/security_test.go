@@ -15,7 +15,7 @@ import (
 const marker = "SECRET-PROMPT-MARKER"
 
 // The prompt reaches grok on stdin from a 0600 file, and after Launch or Resume, ended
-// well or not, no prompt, log or run folder is left in the state folder.
+// well or not, no prompt, log or run folder is left in the cache folder.
 func TestNoPromptOrTranscriptIsKept(t *testing.T) {
 	for name, r := range map[string]*logRunner{
 		"running":       logged(launchRunner(true), marker, marker),

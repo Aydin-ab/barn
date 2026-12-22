@@ -236,6 +236,7 @@ func TestTheSchemasRefuseWhatTheLoaderRefuses(t *testing.T) {
 		"tasks_dir = 1",
 		"tasks_dir = \"\"",
 		"state_dir = \"\"",
+		"cache_dir = \"\"",
 		"recipes_dir = \"\"",
 		"cookbooks_dir = false",
 		"default_account = 1",

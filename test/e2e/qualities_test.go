@@ -86,7 +86,7 @@ func TestEveryCommandAnswersAnErrorAsJSON(t *testing.T) {
 }
 
 // After init and every command but watch, nothing Barn started still runs, and nothing is written
-// outside the config, state and tasks folders (the fake harness's own folder and the exec stub's record aside).
+// outside the config, state, cache and tasks folders (the fake harness's own folder and the exec stub's record aside).
 func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	w := newWorld(t)
 	before := snapshot(t, w.root)
@@ -121,7 +121,7 @@ func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	}
 
 	allowed := []string{w.config, filepath.Join(w.root, "config.schema.json"), filepath.Join(w.root, "recipe.schema.json"), w.tasks, initTasks, filepath.Join(w.home, ".config"), filepath.Join(w.home, ".local", "state"),
-		w.fake, filepath.Join(w.root, "execs")}
+		filepath.Join(w.home, ".cache", "barn"), w.fake, filepath.Join(w.root, "execs")}
 	for path, mod := range snapshot(t, w.root) {
 		if was, ok := before[path]; ok && was.Equal(mod) {
 			continue
@@ -162,7 +162,7 @@ func snapshot(t *testing.T, root string) map[string]time.Time {
 	return files
 }
 
-// A prompt reaches the session but no file in the state folder and no sidecar.
+// A prompt reaches the session but no file in the state or cache folder and no sidecar.
 func TestPromptsAreNotStored(t *testing.T) {
 	const marker = "PROMPT-MARKER-7f3a"
 	w := readyWorld(t)
@@ -171,16 +171,20 @@ func TestPromptsAreNotStored(t *testing.T) {
 	w.ok("start", "fix-auth", "--no-open")
 	w.ok("switch", "fix-auth", "fake:second", "--no-open")
 	w.ok("finish", "fix-auth")
+	w.ok("accounts")
 
 	equal(t, loads(t, w.read(filepath.Join(w.fake, "sessions", "f0001.json")))["prompts"], []any{"Do it " + marker})
 	equal(t, loads(t, w.read(filepath.Join(w.fake, "sessions", "f0002.json")))["prompts"], []any{"Carry on " + marker})
 
 	state := filepath.Join(w.home, ".local", "state")
-	if len(snapshot(t, state)) == 0 {
-		t.Fatal("nothing in the state folder")
+	cache := filepath.Join(w.home, ".cache", "barn")
+	for _, dir := range []string{state, cache} {
+		if len(snapshot(t, dir)) == 0 {
+			t.Fatalf("nothing in %s", dir)
+		}
 	}
 	var sidecars int
-	for _, root := range []string{state, w.tasks} {
+	for _, root := range []string{state, cache, w.tasks} {
 		for path := range snapshot(t, root) {
 			if root == w.tasks && filepath.Base(path) != ".barn.json" {
 				continue
