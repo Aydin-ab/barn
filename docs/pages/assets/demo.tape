@@ -1,5 +1,5 @@
 # The README's terminal demo, on the fake harness. Render it again with `make demo`, from the repo's root.
-Output "docs/assets/demo.gif"
+Output "docs/pages/assets/demo.gif"
 
 Require bash
 

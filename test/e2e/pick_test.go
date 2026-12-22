@@ -37,7 +37,7 @@ func (w *world) onTerminal(wait, keys string, argv ...string) string {
 // wrapper is the function for shell in the install page, by its first line.
 func wrapper(t *testing.T, start string) string {
 	t.Helper()
-	page, err := os.ReadFile(filepath.Join(repo, "docs", "install.md"))
+	page, err := os.ReadFile(filepath.Join(repo, "docs", "pages", "install.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

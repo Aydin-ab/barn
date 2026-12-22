@@ -14,4 +14,4 @@ install:
 coverage:
 	sh scripts/coverage.sh
 demo: build
-	vhs docs/assets/demo.tape
+	vhs docs/pages/assets/demo.tape

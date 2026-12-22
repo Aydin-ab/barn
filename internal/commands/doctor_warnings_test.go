@@ -183,7 +183,7 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	block := regexp.MustCompile("(?s)```toml\n(.*?)```")
 	inRecipe := regexp.MustCompile(`(?m)^(description|when|includes) = |^\[inputs\]|\$BARN_RECIPE`)
 	configs, recipes := 0, 0
-	for _, glob := range []string{"../../docs/*.md", "../../docs/reference/*.md", "../../README.md"} {
+	for _, glob := range []string{"../../docs/pages/*.md", "../../docs/pages/reference/*.md", "../../README.md"} {
 		pages, err := filepath.Glob(glob)
 		if err != nil {
 			t.Fatal(err)

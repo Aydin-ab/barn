@@ -12,9 +12,9 @@ Barn organizes, launches and watches agent tasks on any harness, account or org.
 
 ## The reference
 
-- **Source of truth** — `docs/reference/` (commands, config, events, errors) and the other pages in `docs/` say what Barn does. Read the page for the part you change, and update it in the same pull request.
+- **Source of truth** — `docs/pages/reference/` (commands, config, events, errors) and the other pages in `docs/pages/` say what Barn does. Read the page for the part you change, and update it in the same pull request.
 - **Settled names** — keep the names and signatures in `internal/`; add unexported helpers freely.
-- **No invented public names** — a command, flag, config key, event kind, error code, package, exported type or JSON key that `docs/reference/` lacks goes under Questions in the pull request; meanwhile use the closest settled name or an unexported helper.
+- **No invented public names** — a command, flag, config key, event kind, error code, package, exported type or JSON key that `docs/pages/reference/` lacks goes under Questions in the pull request; meanwhile use the closest settled name or an unexported helper.
 - **Gaps** — a gap or a contradiction in the docs also goes under Questions; the maintainer settles it at review.
 
 ## Code rules
@@ -48,7 +48,7 @@ Barn organizes, launches and watches agent tasks on any harness, account or org.
 
 ```
 Items: <the issue, or what it changes>
-Builds from: <docs/reference pages>
+Builds from: <docs/pages/reference pages>
 
 ## What changed
 ## Tests
