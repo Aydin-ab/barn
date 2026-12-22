@@ -6,7 +6,7 @@ repo_name: Aydin-ab/barn
 edit_uri: ""
 copyright: Barn is MIT licensed.
 
-docs_dir: docs
+docs_dir: pages
 
 theme:
   name: material

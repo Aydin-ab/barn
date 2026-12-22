@@ -25,7 +25,7 @@ Run `make check` and `try.sh --check` before you push (CI runs them on Linux and
 The docs site is built from `docs/` with [Zensical](https://zensical.org). Preview it at <http://localhost:8000> with:
 
 ```sh
-uvx zensical serve
+uvx zensical serve -f docs/mkdocs.yml
 ```
 
 To re-record the README's GIF, run `make demo` (needs [VHS](https://github.com/charmbracelet/vhs)).

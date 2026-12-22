@@ -89,7 +89,7 @@ func examples(t *testing.T) []example {
 		}
 		rel, _ := filepath.Rel(root, path)
 		if d.IsDir() {
-			if slices.Contains([]string{".git", ".claude", "site", "scratch", "bin", "dist", filepath.Join("docs", "spec")}, rel) {
+			if slices.Contains([]string{".git", ".claude", "bin", "dist", filepath.Join("docs", "site"), filepath.Join("docs", "spec")}, rel) {
 				return fs.SkipDir
 			}
 			return nil
