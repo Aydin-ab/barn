@@ -10,9 +10,29 @@ Barn keeps each task as a folder, starts it as Claude Code's, Codex's or Grok Bu
 
 ```sh
 brew install Aydin-ab/tap/barn
-go install github.com/Aydin-ab/barn/cmd/barn@latest     # needs the Go version in go.mod
-git clone https://github.com/Aydin-ab/barn.git && cd barn && make install   # builds ~/.local/bin/barn
 ```
+
+<details>
+<summary>With <code>go install</code></summary>
+
+```sh
+go install github.com/Aydin-ab/barn/cmd/barn@latest
+```
+
+It needs the Go version in [`go.mod`](go.mod).
+
+</details>
+
+<details>
+<summary>From source</summary>
+
+```sh
+git clone https://github.com/Aydin-ab/barn.git && cd barn && make install
+```
+
+It builds `~/.local/bin/barn`.
+
+</details>
 
 Then:
 
