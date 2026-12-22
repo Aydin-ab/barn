@@ -58,20 +58,25 @@ barn switch fix-login claude-code:personal                          # carry on o
 barn finish fix-login                                               # move it to done
 ```
 
-## Tab completion
+## Shell completions
 
-Barn completes commands, options, tasks, accounts and recipes in fish and zsh. Install it with:
+Barn completes commands, options, tasks, accounts and recipes in fish and zsh. With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, to pick one from a list.
 
 ```sh
-barn completion fish > ~/.config/fish/completions/barn.fish                # fish
-barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"    # zsh, with Homebrew
+# fish
+barn completion fish > ~/.config/fish/completions/barn.fish
+
+# zsh, with Homebrew
+barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
+
+# the picker, for either shell
+brew install fzf
 ```
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#tab-completion).
 
 ## Tips
 
-- With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, and pick one from a list.
 - `barn cd fix-login` prints the task's folder. Add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page to make it change into that folder.
 - For scripts and other tools, every command takes `--json` and prints one JSON object, as in `barn status --json`.
 
