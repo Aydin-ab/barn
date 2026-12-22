@@ -393,7 +393,8 @@ func window(w *model.Dict, status string) (model.UsageWindow, bool) {
 		return model.UsageWindow{}, false
 	}
 	name := "window"
-	if mins, ok := intOf(w.Get("windowDurationMins")); ok {
+	mins, ok := intOf(w.Get("windowDurationMins"))
+	if ok {
 		switch mins {
 		case 300:
 			name = "5-hour"
@@ -403,7 +404,7 @@ func window(w *model.Dict, status string) (model.UsageWindow, bool) {
 			name = strconv.Itoa(mins) + "-minute"
 		}
 	}
-	return model.UsageWindow{Name: name, UsedPct: used, ResetsAt: resetsAt(w), Status: status}, true
+	return model.UsageWindow{Name: name, UsedPct: used, ResetsAt: resetsAt(w), Status: status, Minutes: max(mins, 0)}, true
 }
 
 func spendLimit(w *model.Dict, status string) (model.UsageWindow, bool) {

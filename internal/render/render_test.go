@@ -53,11 +53,10 @@ func TestDuration(t *testing.T) {
 func TestUsageCell(t *testing.T) {
 	berlin(t)
 	at := iso(t, "2026-12-19T10:00:00+00:00")
-	check(t, UsageCell(&model.UsageWindow{Name: "weekly", UsedPct: 80.6, ResetsAt: at, Status: "allowed"}), "80% · Sat 11:00")
-	check(t, UsageCell(&model.UsageWindow{Name: "weekly", UsedPct: 99.6, Status: "allowed"}), "99%")
-	check(t, UsageCell(&model.UsageWindow{Name: "weekly", UsedPct: 100, Status: "rejected"}), "100%")
-	check(t, UsageCell(&model.UsageWindow{Name: "5-hour", UsedPct: 2.4, Status: "unknown"}), "2%")
-	check(t, UsageCell(nil), "unknown")
+	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 80.6, ResetsAt: at, Status: "allowed"}), "80% · Sat 11:00")
+	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 99.6, Status: "allowed"}), "99%")
+	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 100, Status: "rejected"}), "100%")
+	check(t, UsageCell(model.UsageWindow{Name: "5-hour", UsedPct: 2.4, Status: "unknown"}), "2%")
 }
 
 func TestUsageCellWritesADateBeyondAWeek(t *testing.T) {
@@ -66,8 +65,8 @@ func TestUsageCellWritesADateBeyondAWeek(t *testing.T) {
 	t.Cleanup(func() { clock.Set(time.Time{}) })
 	soon := iso(t, "2026-12-19T10:00:00+00:00")
 	later := iso(t, "2027-01-15T09:00:00+00:00")
-	check(t, UsageCell(&model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: soon}), "40% · Sat 11:00")
-	check(t, UsageCell(&model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: later}), "40% · 2027-01-15")
+	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: soon}), "40% · Sat 11:00")
+	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: later}), "40% · 2027-01-15")
 }
 
 func TestTilde(t *testing.T) {
@@ -94,18 +93,4 @@ func TestBoardHelpers(t *testing.T) {
 	check(t, signedIn(&yes)+signedIn(&no)+signedIn(nil), "yesnounknown")
 	check(t, section("Done", []string{"Task"}, nil, "Nothing done yet."), "Done\nNothing done yet.")
 	check(t, section("Done", []string{"Task", "Finished"}, [][]string{{"z", "—"}}, ""), "Done\nTask  Finished\nz     —")
-
-	account := model.NewDict("usage", model.NewDict("windows", []any{
-		model.NewDict("name", "5-hour", "used_pct", 12.0, "resets_at", "2026-12-19T02:00:00+01:00"),
-		model.NewDict("name", "weekly", "used_pct", 100.0, "resets_at", "2026-12-19T11:00:00+01:00"),
-	}))
-	w, err := window(account, "weekly")
-	if err != nil {
-		t.Fatal(err)
-	}
-	check(t, UsageCell(w), "100% · Sat 11:00")
-	w, err = window(model.NewDict("usage", nil), "weekly")
-	if err != nil || w != nil {
-		t.Fatalf("window %v, %v", w, err)
-	}
 }

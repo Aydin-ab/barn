@@ -212,7 +212,7 @@ func View(b *app.Barn, account model.Account, refresh, withUsage bool) (AccountV
 	}
 	var usageJSON any
 	if usage != nil {
-		usageJSON = usage.ToJSON()
+		usageJSON = usage.CacheJSON()
 	}
 	err := writeAtomic(path, model.NewDict(
 		"probe", probe.ToJSON(),

@@ -70,6 +70,41 @@ func TestAccountsTable(t *testing.T) {
 	}
 }
 
+// The columns are ordered by window length on a live read and on the cached one after it, in both tables,
+// and --json doesn't show the length.
+func TestUsageColumnsFollowTheWindows(t *testing.T) {
+	b := accountsBarn(t)
+	usage := model.Usage{Windows: []model.UsageWindow{
+		{Name: "spend limit", UsedPct: 2, Status: "allowed"},
+		{Name: "5-hour", UsedPct: 12, Status: "allowed", Minutes: 300},
+		{Name: "60-minute", UsedPct: 7, Status: "allowed", Minutes: 60},
+	}, ReadAt: clock.Now()}
+	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), model.Dumps(usage.CacheJSON()))
+	for _, read := range []string{"live", "cached"} {
+		_, out, _ := barn(t, "accounts")
+		got := lines(out)
+		if want := []string{"Account", "Installed", "Signed in", "60-minute", "5-hour", "Spend limit", "Note"}; !reflect.DeepEqual(cells(got[0]), want) {
+			t.Errorf("%s: header %q", read, got[0])
+		}
+		if want := []string{"fake:second", "fake", "no", "unknown", "unknown", "unknown", "not signed in"}; !reflect.DeepEqual(cells(got[1]), want) {
+			t.Errorf("%s: second %q", read, got[1])
+		}
+		if want := []string{"fake:work", "fake", "yes", "7%", "12%", "2%"}; !reflect.DeepEqual(cells(got[2]), want) {
+			t.Errorf("%s: work %q", read, got[2])
+		}
+	}
+	_, out, _ := barn(t, "status")
+	if got := lines(out); !reflect.DeepEqual(cells(got[len(got)-3]), []string{"Account", "Signed in", "60-minute", "5-hour", "Spend limit", "Limit"}) {
+		t.Errorf("status: %q", out)
+	}
+	for _, command := range []string{"accounts", "status"} {
+		_, data := runJSON(t, command)
+		if got := model.Dumps(dig(data, "accounts", 1, "usage")); got != model.Dumps(usage.ToJSON()) {
+			t.Errorf("%s --json: %s", command, got)
+		}
+	}
+}
+
 func TestAccountsAtLimitAndRefresh(t *testing.T) {
 	b := accountsBarn(t)
 	writeUsage(t, b, "work", 81, "allowed_warning")
@@ -93,11 +128,11 @@ func TestAccountsUnknownSignedIn(t *testing.T) {
 	named.Set("work", model.Account{Harness: "nope", Name: "work", ConfigDir: filepath.Join(t.TempDir(), "n")})
 	b.Config.Accounts.Set("nope", named)
 	_, out, _ := barn(t, "accounts")
-	if got := cells(lines(out)[1]); !reflect.DeepEqual(got, []string{"nope:work", "unknown", "unknown", "unknown", "unknown", "not installed"}) || strings.Contains(out, "?") {
+	if got := cells(lines(out)[1]); !reflect.DeepEqual(got, []string{"nope:work", "unknown", "unknown", "unknown", "not installed"}) || strings.Contains(out, "?") {
 		t.Errorf("got %q", out)
 	}
 	_, out, _ = barn(t, "status")
-	if !strings.HasSuffix(out, "\nnope:work  unknown    unknown  unknown\n") || strings.Contains(out, "?") {
+	if !strings.HasSuffix(out, "\nnope:work  unknown    unknown\n") || strings.Contains(out, "?") {
 		t.Errorf("status: %q", out)
 	}
 }

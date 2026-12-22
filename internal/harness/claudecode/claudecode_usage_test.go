@@ -66,7 +66,7 @@ func usageAdapter(stdout, tmp string, code int, settings map[string]any) (*Claud
 }
 
 func sameWindow(a, b model.UsageWindow) bool {
-	return a.Name == b.Name && a.UsedPct == b.UsedPct && a.ResetsAt.Equal(b.ResetsAt) && a.Status == b.Status
+	return a.Name == b.Name && a.UsedPct == b.UsedPct && a.ResetsAt.Equal(b.ResetsAt) && a.Status == b.Status && a.Minutes == b.Minutes
 }
 
 func TestUsageReadsRateLimitEvent(t *testing.T) {
@@ -78,8 +78,8 @@ func TestUsageReadsRateLimitEvent(t *testing.T) {
 		t.Fatalf("usage %v err %v", usage, err)
 	}
 	want := []model.UsageWindow{
-		{Name: "5-hour", UsedPct: 2.0, ResetsAt: fiveHourReset, Status: "allowed"},
-		{Name: "weekly", UsedPct: 81.0, ResetsAt: weeklyReset, Status: "allowed_warning"},
+		{Name: "5-hour", UsedPct: 2.0, ResetsAt: fiveHourReset, Status: "allowed", Minutes: 300},
+		{Name: "weekly", UsedPct: 81.0, ResetsAt: weeklyReset, Status: "allowed_warning", Minutes: 10080},
 	}
 	if !slices.EqualFunc(usage.Windows, want, sameWindow) || !usage.ReadAt.Equal(clock.Now()) {
 		t.Errorf("got %s", model.Dumps(usage.ToJSON()))

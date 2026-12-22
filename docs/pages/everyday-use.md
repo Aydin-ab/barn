@@ -46,9 +46,9 @@ The dashboard has four parts:
 - **In progress**: each task, its account, its folder and how long it has run, longest first.
 - **To do**: each task with its priority, due date and what it's waiting on, marking a name no task has as `(missing)`.
 - **Done**: the last few (`recent_done` in the config, 5 by default).
-- **Accounts**: each account, whether it's signed in, its 5-hour and weekly usage with when each resets, and `at limit` when it's at one.
+- **Accounts**: each account, whether it's signed in, its usage with when it resets, and `at limit` when it's at one. Usage has a column for each window the accounts report, such as `5-hour`, `Weekly` or Codex's `Spend limit`, and an account without that window shows `-`.
 
-`barn status` is the same. `barn accounts` shows the accounts alone, with each harness's version and a `Note` column: `at limit`, or why the account can't run tasks, such as `not installed`. `--refresh` reads usage again instead of using the cached read.
+`barn status` is the same. `barn accounts` shows the accounts alone, with the same usage columns, each harness's version and a `Note` column: `at limit`, or why the account can't run tasks, such as `not installed`. `--refresh` reads usage again instead of using the cached read.
 
 ## Attach
 

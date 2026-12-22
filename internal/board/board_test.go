@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
@@ -21,12 +22,14 @@ func berlin(t *testing.T) {
 	t.Cleanup(func() { time.Local = old })
 }
 
+var stubView = accounts.AccountView{Account: model.Account{Harness: "fake", Name: "work"}, ReadAt: testutil.FixedNow}
+
 func stubViews(t *testing.T) *[]bool {
 	seen := &[]bool{}
 	old := views
-	views = func(b *app.Barn, refresh bool) ([]*model.Dict, error) {
+	views = func(b *app.Barn, refresh bool) ([]accounts.AccountView, error) {
 		*seen = append(*seen, refresh)
-		return []*model.Dict{model.NewDict("account", "fake:work", "signed_in", true)}, nil
+		return []accounts.AccountView{stubView}, nil
 	}
 	t.Cleanup(func() { views = old })
 	return seen
@@ -140,7 +143,7 @@ func TestEmptyBoard(t *testing.T) {
 	if len(board.InProgress)+len(board.Todo)+len(board.Done) != 0 {
 		t.Fatal(board)
 	}
-	same(t, board.ToJSON().Get("accounts"), []any{model.NewDict("account", "fake:work", "signed_in", true)})
+	same(t, board.ToJSON().Get("accounts"), []any{stubView.ToJSON()})
 	if !board.At.Equal(now) {
 		t.Fatal(board.At)
 	}
@@ -294,17 +297,17 @@ func TestToJSON(t *testing.T) {
 	same(t, data.Get("done"), []any{
 		model.NewDict("name", "c", "finished_at", "2026-12-18T22:00:00+01:00", "finished_estimate", nil),
 	})
-	same(t, data.Get("accounts"), []any{model.NewDict("account", "fake:work", "signed_in", true)})
+	same(t, data.Get("accounts"), []any{stubView.ToJSON()})
 }
 
 func TestAccountsThroughTheRealViews(t *testing.T) {
 	b, tmp := makeBarn(t, 5)
 	b.Config.Accounts = model.NewDict("fake", model.NewDict("work", model.Account{Harness: "fake", Name: "work", ConfigDir: filepath.Join(tmp, "fw")}))
 	view := build(t, b, false).Accounts
-	if len(view) != 1 || view[0].Get("account") != "fake:work" {
+	if len(view) != 1 || view[0].Account.On() != "fake:work" {
 		t.Fatal(view)
 	}
-	if view[0].Get("signed_in") != true || view[0].Get("version") != "fake" {
+	if signedIn := view[0].Probe.SignedIn; signedIn == nil || !*signedIn || view[0].Probe.Version != "fake" {
 		t.Fatal(view[0])
 	}
 }

@@ -136,6 +136,8 @@ Stops the current session as `finish` does, unless `--keep-session`, and moves t
 
 On a terminal, each table of the dashboard fits the terminal's width: `COLUMNS` when it's a positive number, else the terminal's own size, else 80. A table that's too wide has its cells cut with `…`: first the Folder column, from the start of the path (`…/barn/feature1`), then Waiting on, from the end (`fix-the-login-…`). Widths are terminal columns, so a wide character such as 日 counts two. No cell gets shorter than 8 columns or its header. Task and the other columns, and the headers, are never cut. A table that still doesn't fit wraps. Piped or redirected output and `--json` are never cut.
 
+The usage columns of the dashboard's Accounts table and of `barn accounts` follow the windows the listed accounts report: one column per window name, its first letter a capital (`5-hour`, `Weekly`, `Spend limit`), shortest window first and a window with no length, such as a spend limit, last. A cell has the percent used and when the window resets, `-` when the account reports usage but not that window, or `unknown` when its usage couldn't be read. When no account reports a window, there's a single `Usage` column of `unknown`.
+
 Usage percentages in text (the dashboard, `barn accounts`, `barn events` and `barn watch`) round down, so 99.6% reads `99%` and only a window at its limit reads `100%`. `--json` keeps the exact number.
 
 ### Picking events

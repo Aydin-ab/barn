@@ -386,7 +386,7 @@ func TestEmptySectionsAreOneSentence(t *testing.T) {
 // and on the dashboard.
 func TestUnknownUsageReadsUnknown(t *testing.T) {
 	w := homeWorld(t)
-	for argv, want := range map[string]string{"accounts": `(?m)^fake:work +fake +yes +unknown +unknown$`, "": `(?m)^fake:work +yes +unknown +unknown$`} {
+	for argv, want := range map[string]string{"accounts": `(?m)^fake:work +fake +yes +unknown$`, "": `(?m)^fake:work +yes +unknown$`} {
 		_, out, _ := w.run(strings.Fields(argv)...)
 		if !regexp.MustCompile(want).MatchString(out) {
 			t.Errorf("barn %s: %q", argv, out)

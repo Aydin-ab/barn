@@ -38,7 +38,10 @@ var ReservedArgs = []string{
 	"-r", "--resume", "-c", "--continue", "--session-id",
 }
 
-var windows = []struct{ key, name string }{{"five_hour", "5-hour"}, {"seven_day", "weekly"}}
+var windows = []struct {
+	key, name string
+	minutes   int
+}{{"five_hour", "5-hour", 5 * 60}, {"seven_day", "weekly", 7 * 24 * 60}}
 
 const (
 	usageTimeout = 90 * time.Second
@@ -497,6 +500,7 @@ func (c *ClaudeCode) Usage(account model.Account) (*model.Usage, error) {
 	for _, w := range windows {
 		if d, ok := ws.Get(w.key).(*model.Dict); ok {
 			if parsed, ok := window(w.name, d); ok {
+				parsed.Minutes = w.minutes
 				found = append(found, parsed)
 			}
 		}
