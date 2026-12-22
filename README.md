@@ -95,7 +95,9 @@ A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/` depending on it
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs for you. Under `[steps]` in `~/.config/barn/config.toml`, it replaces a step's plain default, such as the folder a session starts in or how it opens. For example, to give each task its own worktree and each session its own tmux window:
+A handler is a shell command or a prompt that Barn runs for you.
+
+Under `[steps]` in your config, it replaces a step's default:
 
 ```toml
 [steps]
@@ -105,7 +107,9 @@ setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-Under `[events]`, a handler runs when something happens, such as a task finishing. The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
+Under `[events]`, it runs when something happens, such as a task finishing.
+
+The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
 
 ### Usage limits
 
