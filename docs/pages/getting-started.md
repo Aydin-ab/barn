@@ -10,11 +10,11 @@ Install Barn one of the ways on the [install page](install.md), then:
 barn init
 ```
 
-It prints where it wrote the config and the tasks folder.
+It prints where it put [your config and your tasks folder](install.md#where-barn-keeps-things).
 
 ## 2. Name your accounts
 
-Open the config:
+Open your config:
 
 ```sh
 barn config --edit
@@ -48,7 +48,7 @@ barn doctor
 
 Each line starts with `ok` or `fail`, and warnings come on stderr as `barn: warning: …`. Fix any `fail` before you go on: an account that isn't signed in, a config file others can write, a folder that's missing.
 
-For Claude Code, trust the tasks folder once per account, as shown in [Folder trust](install.md#folder-trust-for-claude-code).
+For Claude Code, trust your tasks folder once per account, as shown in [Folder trust](install.md#folder-trust-for-claude-code).
 
 ## 4. Capture a task
 
@@ -60,7 +60,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 Created fix-login.
 ```
 
-This creates `~/Tasks/todo/fix-login/` with a `TASK.md`, written from your text and flags, and an empty `refs/` folder for anything the agent should read. Open `TASK.md` and add detail if you like. It's plain Markdown with a short YAML header:
+This creates `todo/fix-login/` in your tasks folder, with a `TASK.md`, written from your text and flags, and an empty `refs/` folder for anything the agent should read. Open `TASK.md` and add detail if you like. It's plain Markdown with a short YAML header:
 
 ```markdown
 ---

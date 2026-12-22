@@ -131,9 +131,9 @@ barn init
 barn doctor
 ```
 
-`barn init` writes a starter config at `~/.config/barn/config.toml` and creates the tasks folder, `~/Tasks`, with its `todo/`, `in-progress/` and `done/` folders. When `claude` is on your `PATH`, the starter config has one account for it, `claude-code:default`, pointing at `~/.claude`. `barn init --force` writes the starter config again over an existing one.
+`barn init` writes a starter config and creates [your tasks folder](#where-barn-keeps-things), with its `todo/`, `in-progress/` and `done/` folders. When `claude` is on your `PATH`, the starter config has one account for it, `claude-code:default`, pointing at `~/.claude`. `barn init --force` writes the starter config again over an existing one.
 
-Then add your accounts to the config (`barn config --edit` opens it). One line per sign-in, the account's name and its config folder:
+Then add your accounts to your config (`barn config --edit` opens it). One line per sign-in, the account's name and its config folder:
 
 ```toml
 default_account = "claude-code:work"
@@ -145,7 +145,7 @@ personal = "~/.claude-personal"
 
 Rename the starter's `default` account, or keep it. An account is written `harness:name`, such as `claude-code:work`. The [configuration reference](reference/config.md) has every key.
 
-`barn doctor` checks the config, the tasks folder, each account, your handlers and recipes, and every `TASK.md`. It fails when the config file can be written by others, since they could then run commands as you. Fix that with:
+`barn doctor` checks your config, your tasks folder, each account, your handlers and recipes, and every `TASK.md`. It fails when the config file can be written by others, since they could then run commands as you. Fix that with:
 
 ```sh
 chmod 600 ~/.config/barn/config.toml
@@ -153,7 +153,7 @@ chmod 600 ~/.config/barn/config.toml
 
 ## Folder trust for Claude Code
 
-Claude Code must trust the tasks folder, once for each Claude Code account. In the tasks folder, run `claude` with that account's config folder and accept its prompt:
+Claude Code must trust your tasks folder, once for each Claude Code account. In that folder, run `claude` with that account's config folder and accept its prompt:
 
 ```sh
 cd ~/Tasks
@@ -165,17 +165,22 @@ Use the folders your config lists under `[accounts.claude-code]`. Without this, 
 
 ## Where Barn keeps things
 
-| What | Where |
-|---|---|
-| The config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`). `BARN_CONFIG` or `--config` points elsewhere |
-| Your recipes and cookbooks | `~/.config/barn/recipes/` and `~/.config/barn/cookbooks/` |
-| Tasks | `~/Tasks` (the `tasks_dir` key) |
-| The event log | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn`, or the `state_dir` key) |
-| Caches | `~/.cache/barn/` (`$XDG_CACHE_HOME/barn`, or the `cache_dir` key) |
+The docs call each location by its name here. A variable, when set, replaces the start of the default path, and the last column wins over both.
+
+| Location | Default path | With the XDG variable | What moves it |
+|---|---|---|---|
+| **Your config** | `~/.config/barn/config.toml` | `$XDG_CONFIG_HOME/barn/config.toml` | `--config`, else `BARN_CONFIG` |
+| **Your recipes folder** | `~/.config/barn/recipes/`, next to your config | `$XDG_CONFIG_HOME/barn/recipes/` | The `recipes_dir` key, or moving your config |
+| **Your cookbooks folder** | `~/.config/barn/cookbooks/`, next to your config | `$XDG_CONFIG_HOME/barn/cookbooks/` | The `cookbooks_dir` key, or moving your config |
+| **Your tasks folder** | `~/Tasks/` | None | The `tasks_dir` key |
+| **The state folder**: the event log (`events.jsonl`) and `watch.json` | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
+| **The cache folder**: what Barn can read again, such as each account's usage | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
+
+The keys go in your config, as the [configuration reference](reference/config.md#top-level-keys) says.
 
 ## Uninstall
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`. If you added tab completion, delete `barn.fish` or `_barn` too, and the `barn` function if you added it.
-2. Optionally, remove `~/.config/barn` (the config, recipes and cookbooks), `~/.local/state/barn` (the event log) and `~/.cache/barn` (caches).
+2. Optionally, remove your config with the two schema files next to it, your recipes and cookbooks folders, the state folder and the cache folder. [The table above](#where-barn-keeps-things) says where they are.
 
 Your task folders stay as they are, apart from a `.barn.json` file in each, which Barn uses to remember sessions and can stay.

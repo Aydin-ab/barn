@@ -1,6 +1,6 @@
 # Events
 
-An event is a record of something that happened. Barn appends one per line to `events.jsonl` in the state folder (`~/.local/state/barn/` by default), and `barn events` prints them. `[events]` handlers in the config or a recipe run for each event of their kind.
+An event is a record of something that happened. Barn appends one per line to `events.jsonl` in [the state folder](../install.md#where-barn-keeps-things), and `barn events` prints them. `[events]` handlers in your config or a recipe run for each event of their kind.
 
 ## The record
 
@@ -48,7 +48,7 @@ A step handler gets an event of kind `step.<step>`, such as `step.setup`, built 
 
 ```sh
 #!/bin/sh
-# ~/.config/barn/log-done.sh: append each finished task to a log
+# log-done.sh, next to your config: append each finished task to a log
 jq -r '"\(.at) \(.task) on \(.account)"' >> ~/barn-done.log
 ```
 

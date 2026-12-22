@@ -4,13 +4,7 @@ Every setting Barn reads, its default and what it does. It all lives in one TOML
 
 ## Where settings live
 
-| What | Path | Override |
-|---|---|---|
-| Config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`) | `--config`, then `BARN_CONFIG` |
-| State: `events.jsonl`, `watch.json` | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn/`) | The `state_dir` key |
-| Caches: `accounts/`, `harness/` | `~/.cache/barn/` (`$XDG_CACHE_HOME/barn/`) | The `cache_dir` key |
-| Recipes | `recipes/` next to the config | The `recipes_dir` key |
-| Cookbooks | `cookbooks/` next to the config | The `cookbooks_dir` key |
+The install page's table, [Where Barn keeps things](../install.md#where-barn-keeps-things), gives the default path of your config, your tasks, recipes and cookbooks folders, the state folder and the cache folder, and what moves each one.
 
 When the file at the default path doesn't exist, Barn uses the defaults. A file named by `--config` or `BARN_CONFIG` must exist: a missing one is `E005` (`no such file`).
 
@@ -77,14 +71,14 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 
 | Key | Default | Meaning |
 |---|---|---|
-| `tasks_dir` | `"~/Tasks"` | The tasks folder, with `todo/`, `in-progress/` and `done/` |
-| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | Where Barn keeps the event log and `watch.json` |
-| `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | Where Barn keeps the account caches and each harness's cache folder |
+| `tasks_dir` | `"~/Tasks"` | Your tasks folder, with `todo/`, `in-progress/` and `done/` |
+| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | The state folder, with the event log (`events.jsonl`) and `watch.json` |
+| `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | The cache folder, with the account caches (`accounts/`) and each harness's cache folder (`harness/`) |
 | `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
 | `recent_done` | `5` | How many done tasks the dashboard shows |
 | `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches. A recipe not listed applies only when picked |
-| `recipes_dir` | `recipes/` next to the config | Where your recipe folders live |
-| `cookbooks_dir` | `cookbooks/` next to the config | Where cookbooks live, one folder each |
+| `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
+| `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |
 
 ## `[accounts.<harness>]`
 

@@ -4,10 +4,10 @@ A recipe bundles handlers for [steps](everyday-use.md#steps) and events, so your
 
 ## What a recipe is
 
-A recipe is a folder in `~/.config/barn/recipes/` (the `recipes_dir` key moves it) holding a `recipe.toml` and any scripts it needs. Its name is lowercase letters, digits and `-`.
+A recipe is a folder in [your recipes folder](install.md#where-barn-keeps-things), holding a `recipe.toml` and any scripts it needs. Its name is lowercase letters, digits and `-`.
 
 ```toml
-# ~/.config/barn/recipes/repo-folder/recipe.toml
+# repo-folder/recipe.toml, in your recipes folder
 description = "Work in a folder of its own for a task with a repo"
 when = { repo = "*" }
 
@@ -33,7 +33,7 @@ A step handler is a table: `{ shell = "…" }` for a shell command or `{ prompt 
 
 ```sh
 #!/bin/sh
-# ~/.config/barn/recipes/repo-folder/make-folder.sh
+# repo-folder/make-folder.sh, in your recipes folder
 set -e
 repo=$(sed -n 's/^repo: *//p' "$BARN_TASK_PATH/TASK.md")
 dir="$HOME/worktrees/$1"
@@ -64,7 +64,7 @@ To have your editor check a `recipe.toml` as you write it, start it with a [`#:s
 
 ## Which recipes a task gets
 
-- **Defaults.** List them in the config, in order: `recipes = ["repo-folder", "notify"]`. A default with no `when` applies to every task.
+- **Defaults.** List them in your config, in order: `recipes = ["repo-folder", "notify"]`. A default with no `when` applies to every task.
 - **`when`.** A table of `TASK.md` keys, all of which must match: `"*"` means the key is there and not empty, a string means equal, a list means any of them. A missing key never matches. `barn new` has no `TASK.md` yet, so only defaults without `when`, and picks, apply to its intake.
 - **Per task.** `--recipe <name>` picks a recipe, whatever its `when` says. `--no-recipe <name>` drops one. On `barn new` and `barn start` the choice is remembered until the task is done. On `switch`, `reopen`, `finish` and `reset` it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
 
@@ -122,7 +122,7 @@ Here a `guard` recipe's `queue` step can refuse to start unless `$BARN_VAR_CONFI
 For a small fix, skip your usual intake, prompt and open with a recipe that turns them back to Barn's defaults:
 
 ```toml
-# ~/.config/barn/recipes/quick/recipe.toml
+# quick/recipe.toml, in your recipes folder
 description = "Fast track: Barn's built-in intake, prompt and open"
 
 [steps]

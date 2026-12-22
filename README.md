@@ -52,7 +52,7 @@ git clone https://github.com/Aydin-ab/barn.git && cd barn && make install
 Then:
 
 ```sh
-barn init      # a starter config and the tasks folder, ~/Tasks
+barn init      # a starter config and your tasks folder
 barn doctor    # checks the config, accounts and tasks
 ```
 
@@ -80,7 +80,7 @@ barn finish fix-login                                               # move it to
 
 ## Task lifecycle
 
-A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/` depending on its current status.
+A task is a folder in `todo/`, `in-progress/` or `done/`, inside [your tasks folder](https://aydin-ab.github.io/barn/install/#where-barn-keeps-things), depending on its current status.
 
 | Command | What it does |
 |---|---|
@@ -118,10 +118,10 @@ See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](ht
 
 ## Recipes
 
-A recipe bundles [handlers](#handlers) into a folder you can share: a `recipe.toml` and any scripts it needs, in `~/.config/barn/recipes/<name>/`. This one moves tasks at a limit, to an account each user picks:
+A recipe bundles [handlers](#handlers) into a folder you can share: a `recipe.toml` and any scripts it needs, in your recipes folder. This one moves tasks at a limit, to an account each user picks:
 
 ```toml
-# ~/.config/barn/recipes/auto-switch/recipe.toml
+# auto-switch/recipe.toml, in your recipes folder
 description = "Move tasks to another account at a limit"
 
 [inputs]

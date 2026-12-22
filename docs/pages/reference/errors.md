@@ -26,7 +26,7 @@ Every error a user can see, with its code, message and fix.
 | `E011` | `<name>: TASK.md: <problem>` | A bad or missing `TASK.md`, a bad task name, or a sidecar Barn can't read | Fix the file, then `barn validate` |
 | `E012` | `other tasks depend on <name>; use -f` | `barn rm` on a task others depend on | Finish or remove those first, or `-f` |
 | `E013` | `<name> has no session` | `barn attach` on a task never started, or whose session id in `.barn.json` isn't one of the harness's (`<name> has no session: "<id>" in .barn.json isn't a <h> session id`) | `barn start`, or fix the id |
-| `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as the tasks folder | Read the reason. See [Folder trust](../install.md#folder-trust-for-claude-code) |
+| `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as [your tasks folder](../install.md#where-barn-keeps-things) | Read the reason. See [Folder trust](../install.md#folder-trust-for-claude-code) |
 | `E015` | `event log: <problem>` | `events.jsonl` can't be written | Check the state folder's space and permissions |
 
 `E015` comes after the command's change is on disk, so the change stands and only its event is missing.

@@ -10,7 +10,7 @@ Every command exits 0 on success, 1 on an error (`barn: E### <message>` on stder
 barn new fix-login "Fix the login redirect loop" --priority high
 ```
 
-This creates `~/Tasks/todo/fix-login/` with a `TASK.md` written from your text and flags, and an empty `refs/`. `--from <link>` keeps a link the task came from, such as an issue. `--type`, `--priority` and `--due YYYY-MM-DD` fill those fields.
+This creates `todo/fix-login/` in [your tasks folder](install.md#where-barn-keeps-things), with a `TASK.md` written from your text and flags, and an empty `refs/`. `--from <link>` keeps a link the task came from, such as an issue. `--type`, `--priority` and `--due YYYY-MM-DD` fill those fields.
 
 Put the text in quotes, as one argument. Leave the name out and Barn names the task from its text, up to six words: `barn new "write the release notes"` creates `write-the-release-notes`. Add `--start` to start it at once.
 
@@ -28,7 +28,7 @@ barn start fix-login --account claude-code:work
 
 The task moves to in progress and starts as the harness's own background session on that account, then Barn opens the session in this terminal.
 
-- Without `--account`, Barn uses `default_account` from the config.
+- Without `--account`, Barn uses `default_account` from your config.
 - `--folder <folder>` starts the session in another folder, such as the repo the task is about.
 - `--no-open` starts it without opening it.
 - Anything after `--` goes to the harness as extra args: `barn start fix-login -- --model opus`.
@@ -45,7 +45,7 @@ The dashboard has four parts:
 
 - **In progress**: each task, its account, its folder and how long it has run, longest first.
 - **To do**: each task with its priority, due date and what it's waiting on, marking a name no task has as `(missing)`.
-- **Done**: the last few (`recent_done` in the config, 5 by default).
+- **Done**: the last few (`recent_done` in your config, 5 by default).
 - **Accounts**: each account, whether it's signed in, its usage with when it resets, and `at limit` when it's at one. Usage has a column for each window the accounts report, such as `5-hour`, `Weekly` or Codex's `Spend limit`, and an account without that window shows `-`.
 
 `barn status` is the same. `barn accounts` shows the accounts alone, with the same usage columns, each harness's version and a `Note` column: `at limit`, or why the account can't run tasks, such as `not installed`. `--refresh` reads usage again instead of using the cached read.
@@ -67,7 +67,7 @@ barn switch fix-login claude-code:personal
 Barn stops the current session where the harness can, then starts a new one on the other account, in the same folder, with the prompt "Do the task in TASK.md at `<path>`. Continue where the last session stopped." The task stays in progress. You can switch across harnesses too, as in `barn switch fix-login codex:work`.
 
 !!! note
-    A second Claude Code account must trust the tasks folder first, or Claude Code refuses the switch with `E014`. See [Folder trust](install.md#folder-trust-for-claude-code).
+    A second Claude Code account must trust your tasks folder first, or Claude Code refuses the switch with `E014`. See [Folder trust](install.md#folder-trust-for-claude-code).
 
 ## Finish
 
@@ -121,7 +121,7 @@ barn watch
 
 ## Events and handlers
 
-Every change, such as a task started, switched or finished, or a limit hit, is logged to `events.jsonl` in the state folder (`~/.local/state/barn/`).
+Every change, such as a task started, switched or finished, or a limit hit, is logged to `events.jsonl` in the state folder.
 
 ```sh
 barn events --tail 50                           # the last 50 (20 by default), newest last

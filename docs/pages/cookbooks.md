@@ -1,6 +1,6 @@
 # Cookbooks
 
-A cookbook is a set of [recipes](recipes.md) someone shares, usually as a git repo. You clone it into `~/.config/barn/cookbooks/<name>/` (the `cookbooks_dir` key moves it), and its recipes are named `<name>/<recipe>`, such as `alice/daily`. Your own recipes keep their plain names.
+A cookbook is a set of [recipes](recipes.md) someone shares, usually as a git repo. You clone it into [your cookbooks folder](install.md#where-barn-keeps-things), as `<name>/`, and its recipes are named `<name>/<recipe>`, such as `alice/daily`. Your own recipes keep their plain names.
 
 Barn never fetches, updates or installs anything: git fetches and updates, and you install what the cookbook needs.
 
@@ -13,7 +13,7 @@ git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/com
 ## The layout
 
 ```text
-barn-cookbook/            # cloned to ~/.config/barn/cookbooks/<name>/
+barn-cookbook/            # cloned as <name>/, in your cookbooks folder
   README.md               # what each recipe does and needs, with install steps
   install.sh              # optional: the user reads it, then runs it
   LICENSE                 # if it's public
