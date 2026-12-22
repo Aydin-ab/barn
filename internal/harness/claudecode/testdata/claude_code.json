@@ -1,0 +1,57 @@
+{
+  "bg_launch_stdout": "backgrounded \u00b7 46457969 \u00b7 barn-spike\n  claude agents             list sessions\n  claude attach 46457969    open in this terminal\n  claude logs 46457969      show recent output\n  claude stop 46457969      stop this session\n",
+  "bg_resume_running_stdout": "note: session 46457969 is already running in the background, so this started a copy as 68c6a4d0. `claude attach 46457969` opens the original.\nbackgrounded \u00b7 68c6a4d0\n  claude agents             list sessions\n  claude attach 68c6a4d0    open in this terminal\n  claude logs 68c6a4d0      show recent output\n  claude stop 68c6a4d0      stop this session\n",
+  "agents_json": [
+    {
+      "pid": 69349,
+      "id": "46457969",
+      "cwd": "/home/user/work/demo",
+      "kind": "background",
+      "startedAt": 1797631629965,
+      "sessionId": "46457969-e64c-45cb-a2f5-9edf1f6d64d9",
+      "name": "barn-spike",
+      "status": "idle",
+      "state": "done"
+    }
+  ],
+  "stop_stdout": "stopped 46457969\n",
+  "rm_stdout": "removed 46457969\n",
+  "auth_status_json": {
+    "loggedIn": true,
+    "authMethod": "claude.ai",
+    "apiProvider": "firstParty",
+    "configDirectory": "/home/user/.claude",
+    "orgName": "Example Org",
+    "subscriptionType": "team",
+    "email": "user@example.com"
+  },
+  "rate_limit_event": {
+    "type": "rate_limit_event",
+    "rate_limit_info": {
+      "status": "allowed_warning",
+      "resetsAt": 1797674400,
+      "rateLimitType": "seven_day",
+      "utilization": 0.81,
+      "overageStatus": "rejected",
+      "overageDisabledReason": "group_zero_credit_limit",
+      "isUsingOverage": false,
+      "surpassedThreshold": 0.75,
+      "unifiedWindows": {
+        "five_hour": {
+          "utilization": 0.02,
+          "resetsAt": 1797648600,
+          "status": "allowed"
+        },
+        "seven_day": {
+          "utilization": 0.81,
+          "resetsAt": 1797674400,
+          "status": "allowed_warning",
+          "surpassedThreshold": 0.75
+        }
+      },
+      "overageEnabled": true
+    },
+    "written_at": "2026-12-18T22:09:27.540Z"
+  },
+  "bg_untrusted_stderr": "Workspace not trusted. Run `claude` in /home/user/Tasks/in-progress/demo once to trust it.\n"
+}

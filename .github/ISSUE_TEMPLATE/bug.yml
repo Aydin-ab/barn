@@ -1,0 +1,51 @@
+name: Bug report
+description: Barn did something wrong.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Barn version
+      description: The output of `barn --version`.
+      placeholder: the output of barn --version
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: macOS 15.2, Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Harness
+      options:
+        - Claude Code
+        - Codex
+        - Grok Build
+        - fake
+        - none, or it doesn't matter
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The commands you ran and what Barn printed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: barn doctor
+      description: The output of `barn doctor`. Remove anything private, such as folder, account or organization names.
+      render: text

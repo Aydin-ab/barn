@@ -1,0 +1,93 @@
+// Package registry finds adapters by name. Go has no entry points, so the built-ins are every adapter.
+package registry
+
+import (
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/claudecode"
+	"github.com/Aydin-ab/barn/internal/harness/codex"
+	"github.com/Aydin-ab/barn/internal/harness/fake"
+	"github.com/Aydin-ab/barn/internal/harness/grok"
+	"github.com/Aydin-ab/barn/internal/run"
+)
+
+// Builtins are the adapters Barn ships, by name.
+var Builtins = map[string]harness.Constructor{
+	"claude-code": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
+		return claudecode.New(settings, runner, stateDir)
+	},
+	"codex": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
+		return codex.New(settings, runner, stateDir)
+	},
+	"fake": fake.New,
+	"grok": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
+		return grok.New(settings, runner, stateDir)
+	},
+}
+
+// reserved are each adapter's flags that a session's args can't set; the fake harness runs no command.
+var reserved = map[string][]string{
+	"claude-code": claudecode.ReservedArgs,
+	"codex":       codex.ReservedArgs,
+	"grok":        grok.ReservedArgs,
+}
+
+// settings are each adapter's keys under [harness.<h>].
+var settings = map[string][]string{
+	"claude-code": claudecode.SettingKeys,
+	"codex":       codex.SettingKeys,
+	"fake":        fake.SettingKeys,
+	"grok":        grok.SettingKeys,
+}
+
+// SettingKeys are the keys that [harness.<name>] takes.
+func SettingKeys(name string) []string { return settings[name] }
+
+// EventKinds are the kinds the adapters raise: every EventKinds of their probes.
+var EventKinds = []string{"harness.limit"}
+
+// ReservedArg is the first flag in args, alone or as --flag=value, that the harness name reserves, or "". A --
+// ends the flags.
+func ReservedArg(name string, args []string) string {
+	for _, arg := range args {
+		if arg == "--" {
+			break
+		}
+		flag, _, _ := strings.Cut(arg, "=")
+		if slices.Contains(reserved[name], flag) {
+			return flag
+		}
+	}
+	return ""
+}
+
+func HarnessNames() []string {
+	names := make([]string, 0, len(Builtins))
+	for name := range Builtins {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func HarnessClass(name string) (harness.Constructor, error) {
+	if c, ok := Builtins[name]; ok {
+		return c, nil
+	}
+	return nil, errs.New("E006", name)
+}
+
+// GetHarness builds the adapter called name. stateDir is Barn's state folder; the adapter gets
+// <stateDir>/harness/<name>.
+func GetHarness(name string, settings map[string]any, runner run.Runner, stateDir string) (harness.Harness, error) {
+	c, err := HarnessClass(name)
+	if err != nil {
+		return nil, err
+	}
+	return c(settings, runner, filepath.Join(stateDir, "harness", name)), nil
+}

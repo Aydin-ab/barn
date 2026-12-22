@@ -1,0 +1,232 @@
+package config
+
+import (
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/Aydin-ab/barn/internal/testutil"
+)
+
+const userConfig = `
+tasks_dir = "~/Tasks"
+default_account = "claude-code:work"
+recent_done = 5
+recipes = ["create-task", "worktree", "auto-switch"]
+
+[accounts.claude-code]
+work = "~/.claude"
+personal = "~/.config/claude-personal"
+
+[recipe.create-task]
+account = "claude-code:work"
+
+[recipe.worktree]
+root = "~/Coding"
+
+[recipe.auto-switch]
+to = "claude-code:personal"
+`
+
+// A config shaped like a real user's loads.
+func TestUserShapedConfigLoads(t *testing.T) {
+	testutil.Isolated(t)
+	cfg := mustLoad(t, write(t, t.TempDir(), userConfig))
+	if cfg.DefaultOn != "claude-code:work" || cfg.RecentDone != 5 || len(cfg.Recipes) != 3 || len(cfg.AllAccounts()) != 2 {
+		t.Fatal(cfg.DefaultOn, cfg.RecentDone, cfg.Recipes, cfg.AllAccounts())
+	}
+	if cfg.inputs.Len() != 3 {
+		t.Fatal(cfg.inputs)
+	}
+}
+
+// Every documented config key loads.
+func TestEveryListedKeyLoads(t *testing.T) {
+	testutil.Isolated(t)
+	text := "state_dir = \"~/state\"\nrecipes_dir = \"~/recipes\"\ncookbooks_dir = \"~/cookbooks\"\n" + userConfig + `
+[accounts.codex]
+main = "~/.codex"
+
+[accounts.grok]
+main = "~/.grok"
+
+[harness.claude-code]
+usage = "probe"
+usage_every = "15m"
+args = ["--verbose"]
+
+[harness.codex]
+usage = "off"
+
+[harness.grok]
+args = []
+
+[harness.fake]
+dir = "~/fake"
+
+[steps]
+intake = { prompt = "/my-intake $BARN_TEXT", account = "claude-code:work" }
+on_limit = { switch_to = "claude-code:personal" }
+open = [{ shell = 'notify "$BARN_TASK"' }, { shell = 'open "$BARN_ATTACH"' }]
+
+[events]
+"task.finished" = [{ shell = "log-done" }]
+"*" = [{ shell = "all" }]
+
+[watch]
+every = "60s"
+`
+	mustLoad(t, write(t, t.TempDir(), text))
+}
+
+// An unknown top-level key, a [harness.<h>] table for a harness Barn doesn't have, and a
+// usage other than probe or off are E005 with the config's path.
+func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
+	testutil.Isolated(t)
+	for text, want := range map[string]string{
+		"taks_dir = \"~/Tasks\"\n":                     `unknown key "taks_dir" (did you mean "tasks_dir"?); the config has tasks_dir, state_dir, default_account`,
+		"[harness.nope]\nusage = \"probe\"\n":          `unknown harness "nope" in [harness.nope]; the harnesses are claude-code, codex, fake, grok`,
+		"[harness.claude-code]\nusage = \"on\"\n":      `harness.claude-code.usage = "on": write "probe" or "off"`,
+		"[harness.codex]\nusage = false\n":             `harness.codex.usage = false: write "probe" or "off"`,
+		"[watch]\nevry = \"30s\"\n":                    `unknown key "evry" (did you mean "every"?) in [watch]; it has every`,
+		"[harness.codex]\nusage_evry = \"30m\"\n":      `unknown key "usage_evry" (did you mean "usage_every"?) in [harness.codex]; it has usage, usage_every, args`,
+		"[harness.claude-code]\ndir = \"~/x\"\n":       `unknown key "dir" in [harness.claude-code]; it has usage, usage_every, args`,
+		"[harness.grok]\ncolour = 1\n":                 `unknown key "colour" in [harness.grok]; it has usage, usage_every, args`,
+		"[harness.fake]\ndri = \"~/x\"\n":              `unknown key "dri" (did you mean "dir"?) in [harness.fake]; it has usage, usage_every, args, dir`,
+		"[harness.fake]\ndir = 1\n":                    `harness.fake.dir must be a folder path`,
+		"[harness.fake]\n\n[colour]\nsky = \"blue\"\n": `unknown key "colour"`,
+	} {
+		path := write(t, t.TempDir(), text)
+		_, err := LoadConfig(path, nil)
+		if err == nil {
+			t.Errorf("%q loaded", text)
+			continue
+		}
+		e := code(t, err)
+		if e.Code != "E005" || !strings.Contains(e.Message, want) || !strings.Contains(e.Message, path) {
+			t.Errorf("%q: %s %s", text, e.Code, e.Message)
+		}
+	}
+}
+
+// A step that answers with output or an exit status refuses a prompt handler, in [steps] and in a
+// recipe, saying which; intake, open and on_limit still take one.
+func TestAnswerStepRefusesPromptHandler(t *testing.T) {
+	testutil.Isolated(t)
+	for _, step := range []string{"choose", "setup", "prompt", "handoff", "queue", "finish"} {
+		value := `{ prompt = "/pick", account = "claude-code:work" }`
+		if step == "queue" || step == "finish" {
+			value = "[" + value + "]"
+		}
+		want := "steps." + step + " can't take a prompt handler: it answers with a handler's output"
+		if step == "queue" || step == "finish" {
+			want = "steps." + step + " can't take a prompt handler: it answers with a handler's exit status"
+		}
+		_, err := LoadConfig(write(t, t.TempDir(), "[steps]\n"+step+" = "+value+"\n"), nil)
+		if err == nil {
+			t.Errorf("config %s took a prompt handler", step)
+		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, want) {
+			t.Errorf("config %s: %s %s", step, e.Code, e.Message)
+		}
+
+		dir := t.TempDir()
+		recipe(t, dir, "r", "[steps]\n"+step+" = "+value+"\n")
+		cfg := mustLoad(t, write(t, dir, ""))
+		_, err = cfg.LoadRecipe("r", "--recipe")
+		if err == nil {
+			t.Errorf("recipe %s took a prompt handler", step)
+		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, "recipe r: "+want) ||
+			!strings.Contains(e.Message, filepath.Join(dir, "recipes", "r", RecipeFile)) {
+			t.Errorf("recipe %s: %s %s", step, e.Code, e.Message)
+		}
+	}
+
+	const account = "[accounts.claude-code]\nwork = \"~/.claude\"\n"
+	steps := "[steps]\n" +
+		"intake = { prompt = \"/create-task $BARN_TEXT\", account = \"claude-code:work\" }\n" +
+		"open = { prompt = \"/look\", account = \"claude-code:work\" }\n" +
+		"on_limit = { prompt = \"/limit\", account = \"claude-code:work\" }\n"
+	cfg := mustLoad(t, write(t, t.TempDir(), account+steps))
+	if got := cfg.Steps.Get("intake").(RecipeStep).Handlers[0]; !reflect.DeepEqual(got, HandlerSpec{Kind: "prompt", Value: "/create-task $BARN_TEXT", On: "claude-code:work"}) {
+		t.Error(got)
+	}
+	dir := t.TempDir()
+	recipe(t, dir, "create-task", steps)
+	cfg = mustLoad(t, write(t, dir, account))
+	r, err := cfg.LoadRecipe("create-task", "--recipe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Steps.Get("intake").(RecipeStep).Handlers[0]; got.Kind != "prompt" || got.On != "claude-code:work" {
+		t.Error(got)
+	}
+}
+
+// An [accounts.<h>] table for a harness Barn doesn't have is E005 when the config loads.
+func TestUnknownAccountsHarnessIsE005(t *testing.T) {
+	testutil.Isolated(t)
+	path := write(t, t.TempDir(), "[accounts.nope]\nwork = \"~/nope\"\n")
+	_, err := LoadConfig(path, nil)
+	if err == nil {
+		t.Fatal("[accounts.nope] loaded")
+	}
+	want := `unknown harness "nope" in [accounts.nope]; the harnesses are claude-code, codex, fake, grok`
+	if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, want) || !strings.Contains(e.Message, path) {
+		t.Errorf("%s %s", e.Code, e.Message)
+	}
+}
+
+// switch_to works only on on_limit: on any other step, alone or in a list, and on any event, alone or in a
+// list, the config and a recipe refuse it when they load; on_limit still takes it.
+func TestSwitchToOutsideOnLimitIsRefusedWhenLoading(t *testing.T) {
+	testutil.Isolated(t)
+	const switchTo = `{ switch_to = "claude-code:x" }`
+	cases := map[string]string{
+		"[steps]\nchoose = " + switchTo + "\n":                                   "steps.choose can't take switch_to: it works only on on_limit",
+		"[steps]\nintake = " + switchTo + "\n":                                   "steps.intake can't take switch_to: it works only on on_limit",
+		"[steps]\nqueue = [{ shell = 'exit 0' }, " + switchTo + "]\n":            "steps.queue can't take switch_to: it works only on on_limit",
+		"[steps]\nopen = [" + switchTo + "]\n":                                   "steps.open can't take switch_to: it works only on on_limit",
+		"[steps]\nfinish = [" + switchTo + "]\n":                                 "steps.finish can't take switch_to: it works only on on_limit",
+		"[events]\n\"task.created\" = " + switchTo + "\n":                        `events."task.created" can't take switch_to: it works only on on_limit`,
+		"[events]\n\"*\" = [{ shell = 'echo hi' }, " + switchTo + "]\n":          `events."*" can't take switch_to: it works only on on_limit`,
+		"[events]\n\"harness.limit\" = [" + switchTo + ", { prompt = \"p\" }]\n": `events."harness.limit" can't take switch_to: it works only on on_limit`,
+	}
+	for text, want := range cases {
+		path := write(t, t.TempDir(), text)
+		_, err := LoadConfig(path, nil)
+		if err == nil {
+			t.Errorf("config %q loaded", text)
+		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, want) || !strings.Contains(e.Message, path) {
+			t.Errorf("config %q: %s %s", text, e.Code, e.Message)
+		}
+
+		dir := t.TempDir()
+		recipe(t, dir, "r", text)
+		cfg := mustLoad(t, write(t, dir, ""))
+		_, err = cfg.LoadRecipe("r", "--recipe")
+		if err == nil {
+			t.Errorf("recipe %q loaded", text)
+		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, "recipe r: "+want) ||
+			!strings.Contains(e.Message, filepath.Join(dir, "recipes", "r", RecipeFile)) {
+			t.Errorf("recipe %q: %s %s", text, e.Code, e.Message)
+		}
+	}
+
+	const account = "[accounts.claude-code]\nx = \"~/.claude\"\n"
+	onLimit := "[steps]\non_limit = " + switchTo + "\n"
+	cfg := mustLoad(t, write(t, t.TempDir(), account+onLimit))
+	if got := cfg.Steps.Get("on_limit").(RecipeStep).Handlers[0]; got.Kind != "switch_to" || got.Value != "claude-code:x" {
+		t.Error(got)
+	}
+	dir := t.TempDir()
+	recipe(t, dir, "r", onLimit)
+	cfg = mustLoad(t, write(t, dir, account))
+	r, err := cfg.LoadRecipe("r", "--recipe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Steps.Get("on_limit").(RecipeStep).Handlers[0]; got.Kind != "switch_to" || got.Value != "claude-code:x" {
+		t.Error(got)
+	}
+}

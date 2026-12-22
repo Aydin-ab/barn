@@ -1,0 +1,55 @@
+# Barn
+
+Organize, launch and watch your coding agents' tasks, on any harness, account or org.
+
+![A terminal recording: barn creates the task fix-login, starts it on one account, shows it in progress with each account's usage, switches it to a second account, finishes it, and shows it done.](docs/assets/demo.gif)
+
+Barn keeps each task as a folder, starts it as Claude Code's, Codex's or Grok Build's own background session on the account you pick, and shows what runs where, for how long, and how close each account is to its limits. When an account hits a limit, Barn can move its tasks to another. Every opinionated step is yours to replace with a shell command or a prompt, bundled into recipes you can share.
+
+## Install
+
+```sh
+brew install Aydin-ab/tap/barn
+go install github.com/Aydin-ab/barn/cmd/barn@latest     # Go 1.27 or newer
+git clone https://github.com/Aydin-ab/barn.git && cd barn && make install   # builds ~/.local/bin/barn
+```
+
+Then:
+
+```sh
+barn init      # a starter config and the tasks folder, ~/Tasks
+barn doctor    # checks the config, accounts and tasks
+```
+
+Tab completion for fish and zsh: `barn completion fish` and `barn completion zsh` print the scripts, and the [install page](https://aydin-ab.github.io/barn/install/#tab-completion) says where to put them.
+
+With [fzf](https://github.com/junegunn/fzf) installed, leave out a task, account or recipe to pick it from a list; a [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) makes `barn cd` change folder.
+
+## Quick start
+
+```sh
+barn new fix-login "Fix the login redirect loop" --priority high   # a task in to do
+barn start fix-login --account claude-code:work                     # launch it and open its session
+barn                                                                # the dashboard
+barn attach fix-login                                               # open its session again
+barn switch fix-login claude-code:personal                          # carry on on another account
+barn finish fix-login                                               # move it to done
+```
+
+Every command takes `--json` and prints one JSON object.
+
+## Documentation
+
+The full docs are at **<https://aydin-ab.github.io/barn/>**: install, getting started, everyday use, recipes, cookbooks, and the command, config, event and error references.
+
+To try Barn without any real harness, `scripts/try.sh` builds it into a scratch folder and walks the main commands on a stand-in harness.
+
+## Develop
+
+```sh
+make check     # gofmt, go vet and go test, with the end-to-end tests
+```
+
+## License
+
+MIT.

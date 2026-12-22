@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A Barn recipe's recipe.toml",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "description": {"type": "string", "description": "One line, shown by barn config and barn recipe show."},
+    "when": {
+      "type": "object",
+      "description": "TASK.md keys that must all match for the recipe to apply to a task.",
+      "additionalProperties": {
+        "description": "\"*\" means present and not empty, a string means equal, a list means equal to any.",
+        "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]
+      }
+    },
+    "includes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/recipeName"},
+      "description": "Recipes applied before this one. A bare name is in this recipe's own place."
+    },
+    "inputs": {
+      "type": "object",
+      "description": "Values each user gives the recipe, used as $BARN_INPUT_<NAME>.",
+      "propertyNames": {"pattern": "^[a-z0-9_]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description"],
+        "additionalProperties": false,
+        "properties": {
+          "description": {"type": "string", "description": "What the input is."},
+          "default": {
+            "type": "string",
+            "description": "Its value when the user gives none; without a default, the input is required."
+          }
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "description": "Arguments by harness.",
+      "additionalProperties": false,
+      "properties": {
+        "claude-code": {"$ref": "#/$defs/harness"},
+        "codex": {"$ref": "#/$defs/harness"},
+        "grok": {"$ref": "#/$defs/harness"},
+        "fake": {"$ref": "#/$defs/harness"}
+      }
+    },
+    "steps": {"$ref": "#/$defs/steps"},
+    "events": {"$ref": "#/$defs/events"}
+  },
+  "$defs": {
+    "account": {
+      "type": "string",
+      "pattern": "^[^:]+:.+|\\$\\{?BARN_(RECIPE|INPUT_)",
+      "description": "An account, as harness:account, such as \"$BARN_INPUT_TO\" when an input names it."
+    },
+    "args": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Command-line arguments for the harness, one string each, such as [\"--model\", \"opus\"]. $NAME and ${NAME} are filled in at launch; there's no shell."
+    },
+    "recipeName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$",
+      "description": "A recipe's name, or <cookbook>/<recipe>: lowercase letters, digits and -."
+    },
+    "off": {"const": false, "description": "Barn's own default for this step."},
+    "shell": {
+      "type": "object",
+      "description": "A shell command.",
+      "required": ["shell"],
+      "additionalProperties": false,
+      "properties": {
+        "shell": {
+          "type": "string",
+          "description": "The command, run by sh -c in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as \"$BARN_TASK\": keep the double quotes."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "description": "A prompt, run as a background session.",
+      "required": ["prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {"type": "string", "description": "The prompt, with values such as $BARN_TASK filled in."},
+        "account": {"$ref": "#/$defs/account"},
+        "args": {"$ref": "#/$defs/args"}
+      }
+    },
+    "switchTo": {
+      "type": "object",
+      "description": "Moves every task on the limited account to another account.",
+      "required": ["switch_to"],
+      "additionalProperties": false,
+      "properties": {"switch_to": {"$ref": "#/$defs/account"}}
+    },
+    "message": {
+      "type": "object",
+      "description": "The message a session starts with: a skill, one of text, file and shell, or both.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^/|^\\$\\{?BARN_(RECIPE|INPUT_)",
+          "description": "A skill or slash command to start with, such as \"/work-on-task\"."
+        },
+        "text": {"type": "string", "description": "Literal text, with values such as $BARN_TASK filled in."},
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A file whose contents are sent as written. A relative path starts from the recipe's folder."
+        },
+        "shell": {"type": "string", "description": "A shell command whose output is sent."}
+      },
+      "allOf": [
+        {"not": {"required": ["text", "file"]}},
+        {"not": {"required": ["text", "shell"]}},
+        {"not": {"required": ["file", "shell"]}}
+      ]
+    },
+    "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]},
+    "steps": {
+      "type": "object",
+      "description": "Handlers that replace the steps' defaults; false means Barn's own default.",
+      "additionalProperties": false,
+      "properties": {
+        "intake": {
+          "description": "barn new: writes TASK.md.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]
+        },
+        "queue": {
+          "description": "barn start, before anything changes: a command that exits non-zero refuses the start.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
+          ]
+        },
+        "choose": {
+          "description": "barn start without --account: a command that prints harness:account.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
+        },
+        "setup": {
+          "description": "barn start: a command that prints the folder the session starts in.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
+        },
+        "prompt": {
+          "description": "barn start: the message the session starts with.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        },
+        "open": {
+          "description": "After a launch, unless --no-open or --json: opens the session.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"$ref": "#/$defs/session"},
+            {"type": "array", "items": {"$ref": "#/$defs/event"}, "description": "Handlers, run in order."}
+          ]
+        },
+        "handoff": {
+          "description": "barn switch and barn reopen: the message the next session gets.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        },
+        "on_limit": {
+          "description": "An account at its usage limit, seen by barn watch.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/switchTo"},
+            {"$ref": "#/$defs/shell"},
+            {"$ref": "#/$defs/session"}
+          ]
+        },
+        "finish": {
+          "description": "barn finish: a command that exits non-zero stops the finish, unless --force.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
+          ]
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "description": "Handlers by event kind, such as \"task.finished\"; \"*\" gets every kind.",
+      "propertyNames": {
+        "anyOf": [
+          {
+            "enum": [
+              "task.created",
+              "task.started",
+              "task.switched",
+              "task.finished",
+              "task.reopened",
+              "task.reset",
+              "task.removed",
+              "barn.handler_failed"
+            ]
+          },
+          {"not": {"pattern": "^(task|barn)\\."}}
+        ]
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {"$ref": "#/$defs/event"},
+          {"type": "array", "items": {"$ref": "#/$defs/event"}, "description": "Handlers, run in order."}
+        ]
+      }
+    },
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "args": {
+          "$ref": "#/$defs/args",
+          "description": "Arguments for the task's own sessions on this harness while the recipe is in effect, after the config's."
+        }
+      }
+    }
+  }
+}

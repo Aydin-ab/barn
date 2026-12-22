@@ -1,0 +1,631 @@
+// Package claudecode is the Claude Code adapter, on Claude Code's own background sessions.
+//
+// Every command runs through the Runner, with CLAUDE_CONFIG_DIR set to the account's config folder, or removed
+// when that folder is ~/.claude (the default sign-in). Tests replay testdata/claude_code.json.
+package claudecode
+
+import (
+	"math"
+	"math/big"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
+)
+
+// UsageArgv is the cheap run whose stream-json output carries the account's rate_limit_event.
+var UsageArgv = []string{
+	"claude", "-p", "Reply ok.", "--output-format", "stream-json", "--verbose", "--model", "haiku",
+	"--strict-mcp-config", "--setting-sources", "project", "--disable-slash-commands",
+	"--no-session-persistence", "--tools", "",
+}
+
+// SettingKeys are the keys of the harness's table in the config.
+var SettingKeys = []string{"usage", "usage_every", "args"}
+
+// ReservedArgs are the flags a session's args can't set: the ones Barn sets on a session, and the ones that
+// make it another kind of run or open another session.
+var ReservedArgs = []string{
+	"--bg", "-n", "--name", "-p", "--print", "--output-format", "--input-format",
+	"-r", "--resume", "-c", "--continue", "--session-id",
+}
+
+var windows = []struct{ key, name string }{{"five_hour", "5-hour"}, {"seven_day", "weekly"}}
+
+const (
+	usageTimeout = 90 * time.Second
+	quickTimeout = 30 * time.Second
+	bgTimeout    = 120 * time.Second
+	stopTimeout  = 60 * time.Second
+	stopWait     = 10 * time.Second
+	pollEvery    = 250 * time.Millisecond
+)
+
+var sleep = time.Sleep
+
+// pySpace is the characters Python's str.isspace and \s accept that Go's \s doesn't.
+const pySpace = `\s\x0b\x1c-\x1f\x85\pZ`
+
+var (
+	backgrounded = regexp.MustCompile(`(?m)^backgrounded · ([^` + pySpace + `]+)`)
+	versionRe    = regexp.MustCompile(`^[` + pySpace + `]*(\p{Nd}+(?:\.\p{Nd}+)*)`)
+	shortIDRe    = regexp.MustCompile(`^[0-9a-f]{8}$`)
+	uuidRe       = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+)
+
+// validShortID and validSessionID are the forms of Claude Code's ids: no other text reaches argv or env.
+func validShortID(id string) bool { return shortIDRe.MatchString(id) }
+
+func validSessionID(v any) bool {
+	id, ok := v.(string)
+	return ok && uuidRe.MatchString(id)
+}
+
+// unusable is why Barn doesn't use a session whose sidecar id isn't one Claude Code gives.
+func unusable(what string) string {
+	return "the " + what + " in .barn.json isn't a Claude Code id; Barn doesn't use that session"
+}
+
+func isPySpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f) }
+
+// splitLines is Python's str.splitlines.
+func splitLines(s string) []string {
+	var lines []string
+	start := 0
+	rs := []rune(s)
+	for i := 0; i < len(rs); i++ {
+		switch rs[i] {
+		case '\n', '\r', '\v', '\f', 0x1c, 0x1d, 0x1e, 0x85, 0x2028, 0x2029:
+			lines = append(lines, string(rs[start:i]))
+			if rs[i] == '\r' && i+1 < len(rs) && rs[i+1] == '\n' {
+				i++
+			}
+			start = i + 1
+		}
+	}
+	if start < len(rs) {
+		lines = append(lines, string(rs[start:]))
+	}
+	return lines
+}
+
+func firstLine(text string) string {
+	for _, line := range splitLines(text) {
+		if s := strings.TrimFunc(line, isPySpace); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// pathStr is str(Path(p)): repeated slashes, "." parts and a trailing slash go; ".." stays.
+func pathStr(p string) string {
+	if p == "" {
+		return "."
+	}
+	lead := ""
+	switch {
+	case strings.HasPrefix(p, "//") && !strings.HasPrefix(p, "///"):
+		lead = "//"
+	case strings.HasPrefix(p, "/"):
+		lead = "/"
+	}
+	var parts []string
+	for _, part := range strings.Split(p, "/") {
+		if part != "" && part != "." {
+			parts = append(parts, part)
+		}
+	}
+	out := lead + strings.Join(parts, "/")
+	if out == "" {
+		return "."
+	}
+	return out
+}
+
+func home() string {
+	if h := os.Getenv("HOME"); h != "" {
+		return h
+	}
+	h, _ := os.UserHomeDir()
+	return h
+}
+
+// expandUser is str(Path(p).expanduser()) for "~" and "~/...".
+func expandUser(p string) string {
+	p = pathStr(p)
+	if p != "~" && !strings.HasPrefix(p, "~/") {
+		return p
+	}
+	return pathStr(home() + p[1:])
+}
+
+// resolve is Path.resolve(): absolute, with every symlink of the part that exists resolved.
+func resolve(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return p
+	}
+	rest := ""
+	for cur := abs; ; {
+		if real, err := filepath.EvalSymlinks(cur); err == nil {
+			return filepath.Join(real, rest)
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return abs
+		}
+		rest = filepath.Join(filepath.Base(cur), rest)
+		cur = parent
+	}
+}
+
+func isDefaultDir(configDir string) bool {
+	return resolve(expandUser(configDir)) == resolve(filepath.Join(home(), ".claude"))
+}
+
+func envForDir(configDir any) map[string]*string {
+	dir, ok := configDir.(string)
+	if !ok {
+		return map[string]*string{}
+	}
+	if isDefaultDir(dir) {
+		return map[string]*string{"CLAUDE_CONFIG_DIR": nil}
+	}
+	value := expandUser(dir)
+	return map[string]*string{"CLAUDE_CONFIG_DIR": &value}
+}
+
+func envArgv(configDir any) []string {
+	dir, ok := configDir.(string)
+	if !ok {
+		return []string{}
+	}
+	if isDefaultDir(dir) {
+		return []string{"env", "-u", "CLAUDE_CONFIG_DIR"}
+	}
+	return []string{"env", "CLAUDE_CONFIG_DIR=" + expandUser(dir)}
+}
+
+// truthy is Python's bool() of a plain value.
+func truthy(v any) bool {
+	switch v := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return v
+	case int:
+		return v != 0
+	case *big.Int:
+		return v.Sign() != 0
+	case float64:
+		return v != 0
+	case string:
+		return v != ""
+	case []any:
+		return len(v) > 0
+	case *model.Dict:
+		return v.Len() > 0
+	}
+	return true
+}
+
+// ClaudeCode is the claude-code harness.
+type ClaudeCode struct {
+	Settings map[string]any
+	Runner   run.Runner
+	StateDir string
+}
+
+// New builds the adapter: settings is the config's [harness.claude-code] table.
+func New(settings map[string]any, runner run.Runner, stateDir string) *ClaudeCode {
+	return &ClaudeCode{Settings: settings, Runner: runner, StateDir: stateDir}
+}
+
+func (c *ClaudeCode) Name() string { return "claude-code" }
+
+func (c *ClaudeCode) usageOff() bool {
+	v, ok := c.Settings["usage"].(string)
+	return ok && v == "off"
+}
+
+// EnvFor is CLAUDE_CONFIG_DIR for the account: removed for ~/.claude, set otherwise.
+func (c *ClaudeCode) EnvFor(account model.Account) map[string]*string {
+	return envForDir(pathStr(account.ConfigDir))
+}
+
+func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
+	env := c.EnvFor(account)
+	caps := map[string]bool{"stop": true, "resume": true}
+	if !c.usageOff() {
+		caps["usage"] = true
+		caps["events"] = true
+	}
+	kinds := map[string]bool{"harness.limit": true}
+	version := c.Runner.Run([]string{"claude", "--version"}, run.Options{Env: env, Timeout: quickTimeout})
+	if version.Returncode != 0 {
+		detail := firstLine(version.Stderr)
+		if detail == "" {
+			detail = "not installed"
+		}
+		return model.Probe{Capabilities: caps, EventKinds: kinds, Detail: detail}, nil
+	}
+	v := ""
+	if m := versionRe.FindStringSubmatch(version.Stdout); m != nil {
+		v = m[1]
+	}
+	status := c.Runner.Run([]string{"claude", "auth", "status"}, run.Options{Env: env, Timeout: quickTimeout})
+	parsed, err := model.Loads(status.Stdout)
+	auth, ok := parsed.(*model.Dict)
+	if err != nil || !ok {
+		return model.Probe{Installed: true, Version: v, Capabilities: caps, EventKinds: kinds}, nil
+	}
+	signedIn := truthy(auth.Get("loggedIn"))
+	detail := ""
+	if org := auth.Get("orgName"); truthy(org) {
+		detail = model.PyStr(org)
+	}
+	return model.Probe{
+		Installed:    true,
+		SignedIn:     &signedIn,
+		Version:      v,
+		Capabilities: caps,
+		EventKinds:   kinds,
+		Detail:       detail,
+	}, nil
+}
+
+// Launch passes the prompt on stdin, never in argv, where ps would show it.
+func (c *ClaudeCode) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
+	argv := append([]string{"claude", "--bg", "-n", spec.Name}, spec.Args...)
+	return c.background(argv, spec, nil)
+}
+
+// ValidID tells whether id has the form of a session id AttachArgv takes; barn attach refuses any other.
+func (c *ClaudeCode) ValidID(id string) bool { return validShortID(id) }
+
+// AttachArgv leaves out an id that isn't Claude Code's, so the command opens no session.
+func (c *ClaudeCode) AttachArgv(ref model.SessionRef) []string {
+	argv := append(envArgv(ref.Extra.Get("config_dir")), "claude", "attach")
+	if !validShortID(ref.ID) {
+		errs.Warn(unusable("session id"))
+		return argv
+	}
+	return append(argv, ref.ID)
+}
+
+func (c *ClaudeCode) Stop(ref model.SessionRef) error {
+	if !validShortID(ref.ID) {
+		return errs.New("E008", ref.On(), unusable("session id"))
+	}
+	env := envForDir(ref.Extra.Get("config_dir"))
+	pid, started := c.process(ref.ID, env)
+	done := c.Runner.Run([]string{"claude", "stop", ref.ID}, run.Options{Env: env, Timeout: stopTimeout})
+	if done.Returncode == 0 || strings.Contains(done.Stdout+done.Stderr, "No session matching") {
+		if started != "" {
+			c.waitExit(ref.ID, pid, started)
+		} else {
+			c.waitGone(ref.ID, env)
+		}
+		return nil
+	}
+	problem := firstLine(done.Stderr)
+	if problem == "" {
+		problem = "claude stop exited " + strconv.Itoa(done.Returncode)
+	}
+	return errs.New("E008", ref.On(), problem)
+}
+
+// process is the pid `claude agents --json` gives the session and its start time, or 0 and "" when the
+// list fails, has no pid for it, or ps can't tell.
+func (c *ClaudeCode) process(id string, env map[string]*string) (int, string) {
+	done := c.Runner.Run([]string{"claude", "agents", "--json"}, run.Options{Env: env, Timeout: quickTimeout})
+	if done.Returncode != 0 {
+		return 0, ""
+	}
+	agent := entry(done.Stdout, id)
+	if agent == nil {
+		return 0, ""
+	}
+	pid := pidOf(agent.Get("pid"))
+	if pid <= 0 {
+		return 0, ""
+	}
+	return pid, run.StartTime(c.Runner, pid)
+}
+
+// waitExit waits until the session's process exits: Claude Code drops the session from its list at once
+// but its process runs on a while, and a resume meanwhile starts a copy. It only watches the pid; a pid
+// that runs with another start time is another process, so the wait ends.
+func (c *ClaudeCode) waitExit(id string, pid int, started string) {
+	for waited := time.Duration(0); ; waited += pollEvery {
+		if run.StartTime(c.Runner, pid) != started {
+			return
+		}
+		if waited >= stopWait {
+			errs.Warn("session " + id + " is still stopping")
+			return
+		}
+		sleep(pollEvery)
+	}
+}
+
+// waitGone, for a session whose process Stop couldn't find, waits until `claude agents --json` no longer
+// lists it. The list drops a session before its process exits, so this wait can end too soon. A failing
+// list ends the wait.
+func (c *ClaudeCode) waitGone(id string, env map[string]*string) {
+	for waited := time.Duration(0); ; waited += pollEvery {
+		done := c.Runner.Run([]string{"claude", "agents", "--json"}, run.Options{Env: env, Timeout: quickTimeout})
+		if done.Returncode != 0 || entry(done.Stdout, id) == nil {
+			return
+		}
+		if waited >= stopWait {
+			errs.Warn("session " + id + " is still stopping")
+			return
+		}
+		sleep(pollEvery)
+	}
+}
+
+// entry is the agents list's entry with the id, or nil; output that isn't a list holds none.
+func entry(stdout, id string) *model.Dict {
+	parsed, err := model.Loads(stdout)
+	if err != nil {
+		return nil
+	}
+	agents, _ := parsed.([]any)
+	for _, a := range agents {
+		if agent, ok := a.(*model.Dict); ok && model.PyStr(agent.Get("id")) == id {
+			return agent
+		}
+	}
+	return nil
+}
+
+// pidOf is a JSON pid as an int, or 0 when it isn't a whole number in range.
+func pidOf(v any) int {
+	switch n := v.(type) {
+	case int:
+		return n
+	case *big.Int:
+		if n.IsInt64() && n.Int64() <= math.MaxInt32 {
+			return int(n.Int64())
+		}
+	}
+	return 0
+}
+
+func (c *ClaudeCode) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	sessionID := ref.Extra.Get("session_id")
+	if !truthy(sessionID) {
+		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
+	}
+	if !validSessionID(sessionID) {
+		errs.Warn(unusable("session_id"))
+		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
+	}
+	// Each session keeps its saved args, and any flag on --resume starts a copy.
+	argv := []string{"claude", "--bg", "--resume", sessionID.(string)}
+	return c.background(argv, spec, &ref)
+}
+
+func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model.SessionRef) (model.SessionRef, error) {
+	account := spec.Account
+	env := c.EnvFor(account)
+	for k, v := range spec.Env {
+		env[k] = &v
+	}
+	prompt := spec.Prompt
+	done := c.Runner.Run(argv, run.Options{Cwd: spec.Folder, Env: env, Stdin: &prompt, Timeout: bgTimeout})
+	var ids []string
+	for _, m := range backgrounded.FindAllStringSubmatch(done.Stdout, -1) {
+		if validShortID(m[1]) {
+			ids = append(ids, m[1])
+		}
+	}
+	if done.Returncode != 0 || len(ids) == 0 {
+		var reason string
+		if done.Returncode != 0 && strings.Contains(strings.ToLower(done.Stdout+done.Stderr), "not trusted") {
+			reason = "Claude Code doesn't trust " + spec.Folder + "; run claude there once, " +
+				"or in a parent such as your tasks folder, and accept its prompt"
+		} else if reason = firstLine(done.Stderr); reason == "" {
+			reason = "no session id"
+		}
+		return model.SessionRef{}, errs.New("E014", account.On(), reason)
+	}
+	last := ids[len(ids)-1]
+	extra := model.NewDict("config_dir", pathStr(account.ConfigDir))
+	var sessionID any
+	if id := c.sessionID(account, last); id != "" {
+		sessionID = id
+	} else if old != nil && last == old.ID {
+		sessionID = old.Extra.Get("session_id")
+	}
+	if truthy(sessionID) {
+		extra.Set("session_id", sessionID)
+	}
+	return model.SessionRef{Harness: c.Name(), Account: account.Name, ID: last, Extra: extra, StartedAt: clock.Now()}, nil
+}
+
+func (c *ClaudeCode) sessionID(account model.Account, shortID string) string {
+	done := c.Runner.Run([]string{"claude", "agents", "--json"}, run.Options{Env: c.EnvFor(account), Timeout: quickTimeout})
+	parsed, err := model.Loads(done.Stdout)
+	if err != nil {
+		return ""
+	}
+	agents, ok := parsed.([]any)
+	if !ok {
+		return ""
+	}
+	for _, a := range agents {
+		agent, ok := a.(*model.Dict)
+		if ok && model.PyStr(agent.Get("id")) == shortID && validSessionID(agent.Get("sessionId")) {
+			return agent.Get("sessionId").(string)
+		}
+	}
+	return ""
+}
+
+func (c *ClaudeCode) Usage(account model.Account) (*model.Usage, error) {
+	if c.usageOff() {
+		return nil, nil
+	}
+	empty, err := os.MkdirTemp("", "tmp")
+	if err != nil {
+		return nil, errs.New("E000", err)
+	}
+	done := c.Runner.Run(UsageArgv, run.Options{Cwd: empty, Env: c.EnvFor(account), Timeout: usageTimeout})
+	os.RemoveAll(empty)
+	// At a limit claude -p exits non-zero, and its rate_limit_event still counts.
+	info := rateLimitInfo(done.Stdout)
+	if info == nil {
+		return nil, nil
+	}
+	ws, ok := info.Get("unifiedWindows").(*model.Dict)
+	if !ok {
+		return nil, nil
+	}
+	found := []model.UsageWindow{}
+	for _, w := range windows {
+		if d, ok := ws.Get(w.key).(*model.Dict); ok {
+			if parsed, ok := window(w.name, d); ok {
+				found = append(found, parsed)
+			}
+		}
+	}
+	return &model.Usage{Windows: found, ReadAt: clock.Now()}, nil
+}
+
+func (c *ClaudeCode) Events(account model.Account, since time.Time) ([]model.Event, error) {
+	usage, err := c.Usage(account)
+	if err != nil {
+		return nil, err
+	}
+	events := []model.Event{}
+	if usage == nil {
+		return events, nil
+	}
+	for _, w := range usage.Windows {
+		if !w.AtLimit() {
+			continue
+		}
+		var resetsAt any
+		if !w.ResetsAt.IsZero() {
+			resetsAt = model.IsoFormat(w.ResetsAt)
+		}
+		events = append(events, model.Event{
+			Kind:    "harness.limit",
+			Source:  c.Name(),
+			At:      clock.Now(),
+			Account: account.On(),
+			Data:    model.NewDict("window", w.Name, "used_pct", w.UsedPct, "resets_at", resetsAt, "status", w.Status),
+		})
+	}
+	return events, nil
+}
+
+func rateLimitInfo(stdout string) *model.Dict {
+	for _, line := range splitLines(stdout) {
+		obj, err := model.Loads(line)
+		if err != nil {
+			continue
+		}
+		if d, ok := obj.(*model.Dict); ok && d.Get("type") == "rate_limit_event" {
+			info, _ := d.Get("rate_limit_info").(*model.Dict)
+			return info
+		}
+	}
+	return nil
+}
+
+func window(name string, w *model.Dict) (model.UsageWindow, bool) {
+	utilization, ok := w.Lookup("utilization")
+	if !ok {
+		return model.UsageWindow{}, false
+	}
+	u, ok := pyFloat(utilization)
+	if !ok {
+		return model.UsageWindow{}, false
+	}
+	var resetsAt time.Time
+	if resets := w.Get("resetsAt"); resets != nil {
+		f, ok := pyFloat(resets)
+		if !ok {
+			return model.UsageWindow{}, false
+		}
+		if resetsAt, ok = fromTimestamp(f); !ok {
+			return model.UsageWindow{}, false
+		}
+	}
+	status := "unknown"
+	if s := w.Get("status"); truthy(s) {
+		status = model.PyStr(s)
+	}
+	return model.UsageWindow{Name: name, UsedPct: round1(u * 100), ResetsAt: resetsAt, Status: status}, true
+}
+
+// round1 is Python's round(f, 1): correctly rounded, ties to even.
+func round1(f float64) float64 {
+	if math.IsInf(f, 0) || math.IsNaN(f) {
+		return f
+	}
+	r, _ := strconv.ParseFloat(strconv.FormatFloat(f, 'f', 1, 64), 64)
+	return r
+}
+
+// pyFloat is Python's float() of a plain value; false where Python raises.
+func pyFloat(v any) (float64, bool) {
+	switch v := v.(type) {
+	case float64:
+		return v, true
+	case int:
+		return float64(v), true
+	case bool:
+		if v {
+			return 1, true
+		}
+		return 0, true
+	case *big.Int:
+		f, _ := new(big.Float).SetInt(v).Float64()
+		return f, !math.IsInf(f, 0)
+	case string:
+		s := strings.TrimFunc(v, isPySpace)
+		if strings.ContainsAny(s, "xX") {
+			return 0, false
+		}
+		f, err := strconv.ParseFloat(strings.ReplaceAll(s, "_", ""), 64)
+		if err != nil && !strings.Contains(err.Error(), "out of range") {
+			return 0, false
+		}
+		return f, true
+	}
+	return 0, false
+}
+
+// fromTimestamp is datetime.fromtimestamp(f).astimezone(): local time, to the microsecond; false where
+// Python raises.
+func fromTimestamp(f float64) (time.Time, bool) {
+	if math.IsNaN(f) || math.IsInf(f, 0) || math.Abs(f) > 1e15 {
+		return time.Time{}, false
+	}
+	sec, frac := math.Modf(f)
+	us := math.RoundToEven(frac * 1e6)
+	if us >= 1e6 {
+		sec, us = sec+1, us-1e6
+	} else if us < 0 {
+		sec, us = sec-1, us+1e6
+	}
+	t := time.Unix(int64(sec), int64(us)*1000).Local()
+	if t.Year() < 1 || t.Year() > 9999 {
+		return time.Time{}, false
+	}
+	return t, true
+}

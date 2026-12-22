@@ -1,0 +1,772 @@
+package claudecode
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
+	"github.com/Aydin-ab/barn/internal/testutil"
+)
+
+const (
+	sessionID     = "46457969-e64c-45cb-a2f5-9edf1f6d64d9"
+	copySessionID = "68c6a4d0-1b2c-4d3e-8f40-5a6b7c8d9e0f"
+)
+
+func ok(stdout string) []run.Completed { return []run.Completed{{Stdout: stdout}} }
+
+func fail(stdout, stderr string, code int) []run.Completed {
+	return []run.Completed{{Returncode: code, Stdout: stdout, Stderr: stderr}}
+}
+
+func fixtures(t *testing.T) *model.Dict {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", "claude_code.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := model.LoadsDict(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func fixture(t *testing.T, key string) string {
+	t.Helper()
+	switch v := fixtures(t).Get(key).(type) {
+	case string:
+		return v
+	default:
+		return model.Dumps(v)
+	}
+}
+
+type env struct {
+	home, tmp string
+	second    model.Account
+	def       model.Account
+}
+
+func setup(t *testing.T) env {
+	t.Helper()
+	home := testutil.Isolated(t)
+	return env{
+		home:   home,
+		tmp:    t.TempDir(),
+		second: model.Account{Harness: "claude-code", Name: "second", ConfigDir: filepath.Join(home, ".config", "claude-second")},
+		def:    model.Account{Harness: "claude-code", Name: "work", ConfigDir: filepath.Join(home, ".claude")},
+	}
+}
+
+func adapter(script map[string][]run.Completed, e env) (*ClaudeCode, *run.ScriptedRunner) {
+	runner := &run.ScriptedRunner{Script: script}
+	return New(map[string]any{}, runner, filepath.Join(e.tmp, "state")), runner
+}
+
+func envStr(m map[string]*string) string {
+	var parts []string
+	for k, v := range m {
+		if v == nil {
+			parts = append(parts, k+"=<removed>")
+		} else {
+			parts = append(parts, k+"="+*v)
+		}
+	}
+	sort.Strings(parts)
+	return "{" + strings.Join(parts, ", ") + "}"
+}
+
+func callStr(c run.Call) string {
+	s := fmt.Sprintf("%q cwd=%q env=%s timeout=%v", c.Argv, c.Cwd, envStr(c.Env), c.Timeout)
+	if c.Stdin != nil && *c.Stdin != "" {
+		s += fmt.Sprintf(" stdin=%q", *c.Stdin)
+	}
+	return s
+}
+
+func call(argv []string, cwd string, env map[string]*string, timeout time.Duration) string {
+	return callStr(run.Call{Argv: argv, Cwd: cwd, Env: env, Timeout: timeout})
+}
+
+func callIn(argv []string, cwd string, env map[string]*string, timeout time.Duration, stdin string) string {
+	return callStr(run.Call{Argv: argv, Cwd: cwd, Env: env, Timeout: timeout, Stdin: &stdin})
+}
+
+func checkCalls(t *testing.T, runner *run.ScriptedRunner, want ...string) {
+	t.Helper()
+	var got []string
+	for _, c := range runner.Calls {
+		got = append(got, callStr(c))
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("calls:\n got %q\nwant %q", got, want)
+	}
+}
+
+func dirEnv(dir string, extra ...string) map[string]*string {
+	m := map[string]*string{"CLAUDE_CONFIG_DIR": &dir}
+	for i := 0; i < len(extra); i += 2 {
+		m[extra[i]] = &extra[i+1]
+	}
+	return m
+}
+
+func checkRef(t *testing.T, got, want model.SessionRef) {
+	t.Helper()
+	if got.Harness != want.Harness || got.Account != want.Account || got.ID != want.ID ||
+		!got.StartedAt.Equal(want.StartedAt) || got.Ended != want.Ended || !model.Equal(got.Extra, want.Extra) {
+		t.Errorf("ref:\n got %s\nwant %s", model.Dumps(got.ToDict()), model.Dumps(want.ToDict()))
+	}
+}
+
+func barnError(t *testing.T, err error, code, message string) {
+	t.Helper()
+	var e *errs.Error
+	if !errors.As(err, &e) {
+		t.Fatalf("want %s, got %v", code, err)
+	}
+	if e.Code != code || (message != "" && e.Message != message) {
+		t.Errorf("got %s %q, want %s %q", e.Code, e.Message, code, message)
+	}
+}
+
+func set(keys ...string) map[string]bool {
+	m := map[string]bool{}
+	for _, k := range keys {
+		m[k] = true
+	}
+	return m
+}
+
+func sameSet(a, b map[string]bool) bool {
+	n := 0
+	for k, v := range a {
+		if v {
+			n++
+			if !b[k] {
+				return false
+			}
+		}
+	}
+	for _, v := range b {
+		if v {
+			n--
+		}
+	}
+	return n == 0
+}
+
+func TestRegistryBuildsClaudeCode(t *testing.T) {
+	var build harness.Constructor = func(s map[string]any, r run.Runner, d string) harness.Harness { return New(s, r, d) }
+	h := build(map[string]any{}, &run.ScriptedRunner{}, t.TempDir())
+	if _, ok := h.(*ClaudeCode); !ok || h.Name() != "claude-code" {
+		t.Fatalf("got %T %q", h, h.Name())
+	}
+	for _, c := range model.Capabilities {
+		if !harness.Can(h, c, nil) {
+			t.Errorf("claude-code can't %s", c)
+		}
+	}
+}
+
+func TestEnvFor(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(nil, e)
+	if got, want := envStr(cc.EnvFor(e.second)), envStr(dirEnv(e.second.ConfigDir)); got != want {
+		t.Errorf("second: got %s, want %s", got, want)
+	}
+	removed := envStr(map[string]*string{"CLAUDE_CONFIG_DIR": nil})
+	if got := envStr(cc.EnvFor(e.def)); got != removed {
+		t.Errorf("default: got %s", got)
+	}
+	if got := envStr(cc.EnvFor(model.Account{Harness: "claude-code", Name: "w", ConfigDir: "~/.claude"})); got != removed {
+		t.Errorf("~/.claude: got %s", got)
+	}
+	got := envStr(cc.EnvFor(model.Account{Harness: "claude-code", Name: "w", ConfigDir: "~/x"}))
+	if want := envStr(dirEnv(filepath.Join(e.home, "x"))); got != want {
+		t.Errorf("~/x: got %s, want %s", got, want)
+	}
+}
+
+func TestProbe(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude --version":   ok("2.1.352 (Claude Code)\n"),
+		"claude auth status": ok(fixture(t, "auth_status_json")),
+	}, e)
+	p, err := cc.Probe(e.second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Installed || p.SignedIn == nil || !*p.SignedIn {
+		t.Errorf("installed %v signed in %v", p.Installed, p.SignedIn)
+	}
+	if p.Version != "2.1.352" || p.Detail != "Example Org" {
+		t.Errorf("version %q detail %q", p.Version, p.Detail)
+	}
+	if !sameSet(p.Capabilities, set("stop", "resume", "usage", "events")) || !sameSet(p.EventKinds, set("harness.limit")) {
+		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
+	}
+	env := dirEnv(e.second.ConfigDir)
+	checkCalls(t, runner,
+		call([]string{"claude", "--version"}, "", env, 30*time.Second),
+		call([]string{"claude", "auth", "status"}, "", env, 30*time.Second),
+	)
+}
+
+func TestProbeSignedOutWithoutOrg(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude --version":   ok("2.1.352 (Claude Code)\n"),
+		"claude auth status": fail(`{"loggedIn": false}`, "", 1),
+	}, e)
+	p, _ := cc.Probe(e.second)
+	if !p.Installed || p.SignedIn == nil || *p.SignedIn || p.Detail != "" {
+		t.Errorf("got %s", model.Dumps(p.ToJSON()))
+	}
+}
+
+func TestProbeBadJson(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude --version":   ok("2.1.352 (Claude Code)\n"),
+		"claude auth status": ok("nope"),
+	}, e)
+	p, _ := cc.Probe(e.second)
+	if !p.Installed || p.SignedIn != nil || p.Version != "2.1.352" {
+		t.Errorf("got %s", model.Dumps(p.ToJSON()))
+	}
+}
+
+func TestProbeNotInstalled(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(nil, e)
+	p, _ := cc.Probe(e.second)
+	if p.Installed || p.SignedIn != nil {
+		t.Errorf("got %s", model.Dumps(p.ToJSON()))
+	}
+	if len(runner.Calls) != 1 {
+		t.Errorf("calls: %d", len(runner.Calls))
+	}
+}
+
+func TestProbeUsageOffDropsUsageAndEvents(t *testing.T) {
+	e := setup(t)
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
+		"claude --version":   ok("2.1.352 (Claude Code)\n"),
+		"claude auth status": ok(fixture(t, "auth_status_json")),
+	}}
+	p, _ := New(map[string]any{"usage": "off"}, runner, filepath.Join(e.tmp, "state")).Probe(e.second)
+	if !sameSet(p.Capabilities, set("stop", "resume")) {
+		t.Errorf("capabilities %v", p.Capabilities)
+	}
+}
+
+func launchScript(t *testing.T, bg string) map[string][]run.Completed {
+	return map[string][]run.Completed{
+		"claude --bg":          ok(fixture(t, bg)),
+		"claude agents --json": ok(fixture(t, "agents_json")),
+	}
+}
+
+func TestLaunch(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(launchScript(t, "bg_launch_stdout"), e)
+	work := filepath.Join(e.tmp, "work")
+	ref, err := cc.Launch(model.LaunchSpec{
+		Account: e.second, Folder: work, Prompt: "Do it.", Name: "fix-auth",
+		Args: []string{"--model", "opus"}, Env: map[string]string{"X": "1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkRef(t, ref, model.SessionRef{
+		Harness: "claude-code", Account: "second", ID: "46457969",
+		Extra:     model.NewDict("config_dir", e.second.ConfigDir, "session_id", sessionID),
+		StartedAt: clock.Now(),
+	})
+	checkCalls(t, runner,
+		callIn([]string{"claude", "--bg", "-n", "fix-auth", "--model", "opus"}, work,
+			dirEnv(e.second.ConfigDir, "X", "1"), 120*time.Second, "Do it."),
+		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
+	)
+}
+
+func TestLaunchDefaultDirRemovesEnv(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(launchScript(t, "bg_launch_stdout"), e)
+	if _, err := cc.Launch(model.LaunchSpec{Account: e.def, Folder: e.tmp, Prompt: "p", Name: "n"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := envStr(runner.Calls[0].Env); got != envStr(map[string]*string{"CLAUDE_CONFIG_DIR": nil}) {
+		t.Errorf("env %s", got)
+	}
+}
+
+func TestLaunchWithoutAgentEntry(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude agents --json"] = ok("[]")
+	cc, _ := adapter(script, e)
+	ref, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref.ID != "46457969" || ref.Extra.Has("session_id") {
+		t.Errorf("got %s", model.Dumps(ref.ToDict()))
+	}
+}
+
+func TestLaunchFails(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude --bg": fail("", "Error: bad option\nmore\n", 1)}, e)
+	_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+	barnError(t, err, "E014", "launch on claude-code:second failed: Error: bad option")
+}
+
+func untrusted(folder string) string {
+	return "launch on claude-code:second failed: Claude Code doesn't trust " + folder + "; run claude there once, " +
+		"or in a parent such as your tasks folder, and accept its prompt"
+}
+
+func TestLaunchUntrustedNamesTheFix(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude --bg": fail("", fixture(t, "bg_untrusted_stderr"), 1)}, e)
+	folder := filepath.Join(e.tmp, "demo")
+	_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: folder, Prompt: "p", Name: "n"})
+	barnError(t, err, "E014", untrusted(folder))
+}
+
+func TestResumeUntrustedNamesTheFix(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude --bg": fail(strings.ToUpper(fixture(t, "bg_untrusted_stderr")), "", 1),
+	}, e)
+	folder := filepath.Join(e.tmp, "demo")
+	_, err := cc.Resume(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
+		model.LaunchSpec{Account: e.second, Folder: folder, Prompt: "p", Name: "n"},
+	)
+	barnError(t, err, "E014", untrusted(folder))
+}
+
+func TestLaunchWithoutID(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude --bg": ok("something else\n")}, e)
+	_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+	barnError(t, err, "E014", "launch on claude-code:second failed: no session id")
+}
+
+func TestAttachArgv(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(nil, e)
+	ref := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("config_dir", e.second.ConfigDir)}
+	want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach", "46457969"}
+	if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+	ref = model.SessionRef{Harness: "claude-code", Account: "work", ID: "46457969", Extra: model.NewDict("config_dir", e.def.ConfigDir)}
+	want = []string{"env", "-u", "CLAUDE_CONFIG_DIR", "claude", "attach", "46457969"}
+	if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func secondRef(e env) model.SessionRef {
+	return model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("config_dir", e.second.ConfigDir)}
+}
+
+// noSleep swaps the sleep hook for one that only counts, and points errs.Stderr at a buffer.
+func noSleep(t *testing.T) (*[]time.Duration, *strings.Builder) {
+	t.Helper()
+	var slept []time.Duration
+	var stderr strings.Builder
+	savedSleep, savedStderr := sleep, errs.Stderr
+	sleep, errs.Stderr = func(d time.Duration) { slept = append(slept, d) }, &stderr
+	t.Cleanup(func() { sleep, errs.Stderr = savedSleep, savedStderr })
+	return &slept, &stderr
+}
+
+func stopCall(e env) string {
+	return call([]string{"claude", "stop", "46457969"}, "", dirEnv(e.second.ConfigDir), 60*time.Second)
+}
+
+func agentsCall(e env) string {
+	return call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second)
+}
+
+func repeat(s string, n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = s
+	}
+	return out
+}
+
+const started = "Sat Dec 19 11:30:00 2026"
+
+func psCall() string {
+	c, utc := "C", "UTC"
+	return call([]string{"ps", "-o", "lstart=", "-p", "69349"}, "", map[string]*string{"LC_ALL": &c, "TZ": &utc}, 10*time.Second)
+}
+
+func running(n int) []run.Completed {
+	out := make([]run.Completed, n)
+	for i := range out {
+		out[i] = run.Completed{Stdout: started + "\n"}
+	}
+	return out
+}
+
+var exited = run.Completed{Returncode: 1}
+
+// noPid is an agents list whose entry for the session has no pid.
+func noPid() string {
+	return model.Dumps([]any{model.NewDict("id", "46457969", "sessionId", sessionID, "kind", "background")})
+}
+
+func checkQuiet(t *testing.T, slept *[]time.Duration, stderr *strings.Builder, sleeps int) {
+	t.Helper()
+	if want := repeat("250ms", sleeps); fmt.Sprint(*slept) != fmt.Sprint(want) {
+		t.Errorf("slept %v, want %v", *slept, want)
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestStopWaitsForTheProcessToExit(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     append(running(4), exited),
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, append([]string{agentsCall(e), psCall(), stopCall(e)}, repeat(psCall(), 4)...)...)
+	checkQuiet(t, slept, stderr, 3)
+}
+
+func TestStopProcessStillRunningWarns(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     running(1),
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, append([]string{agentsCall(e), psCall(), stopCall(e)}, repeat(psCall(), 41)...)...)
+	var total time.Duration
+	for _, d := range *slept {
+		total += d
+	}
+	if len(*slept) != 40 || total != 10*time.Second {
+		t.Errorf("slept %d times, %v in all", len(*slept), total)
+	}
+	if got, want := stderr.String(), "barn: warning: session 46457969 is still stopping\n"; got != want {
+		t.Errorf("stderr %q, want %q", got, want)
+	}
+}
+
+func TestStopReusedPidEndsWait(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     {{Stdout: started + "\n"}, {Stdout: "Sat Dec 19 11:31:02 2026\n"}},
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, agentsCall(e), psCall(), stopCall(e), psCall())
+	checkQuiet(t, slept, stderr, 0)
+}
+
+func TestStopGoneIsFine(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     append(running(2), exited),
+		"claude stop":          fail("", "No session matching 46457969\n", 1),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, agentsCall(e), psCall(), stopCall(e), psCall(), psCall())
+	checkQuiet(t, slept, stderr, 1)
+}
+
+func TestStopWithoutPidWaitsForTheList(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	listed := noPid()
+	other := model.Dumps([]any{model.NewDict("id", "68c6a4d0", "sessionId", "other-session")})
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": {{Stdout: listed}, {Stdout: listed}, {Stdout: listed}, {Stdout: listed}, {Stdout: other}},
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, append([]string{agentsCall(e), stopCall(e)}, repeat(agentsCall(e), 4)...)...)
+	checkQuiet(t, slept, stderr, 3)
+}
+
+func TestStopUnknownStartTimeWaitsForTheList(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	listed := fixture(t, "agents_json")
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": {{Stdout: listed}, {Stdout: "[]"}},
+		"ps -o lstart= -p":     fail("", "ps: not found", 127),
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, agentsCall(e), psCall(), stopCall(e), agentsCall(e))
+	checkQuiet(t, slept, stderr, 0)
+}
+
+func TestStopAgentsFailingBeforeStopWaitsForTheList(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": {{Returncode: 1, Stderr: "Error: boom\n"}, {Stdout: noPid()}, {Stdout: "[]"}},
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, agentsCall(e), stopCall(e), agentsCall(e), agentsCall(e))
+	checkQuiet(t, slept, stderr, 1)
+}
+
+func TestStopListStillListingWarns(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(noPid()),
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, append([]string{agentsCall(e), stopCall(e)}, repeat(agentsCall(e), 41)...)...)
+	if len(*slept) != 40 {
+		t.Errorf("slept %d times", len(*slept))
+	}
+	if got, want := stderr.String(), "barn: warning: session 46457969 is still stopping\n"; got != want {
+		t.Errorf("stderr %q, want %q", got, want)
+	}
+}
+
+func TestStopAgentsFailingEndsListWait(t *testing.T) {
+	e := setup(t)
+	slept, stderr := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": {{Stdout: noPid()}, {Returncode: 1, Stdout: noPid(), Stderr: "Error: boom\n"}},
+		"claude stop":          ok(fixture(t, "stop_stdout")),
+	}, e)
+	if err := cc.Stop(secondRef(e)); err != nil {
+		t.Fatal(err)
+	}
+	checkCalls(t, runner, agentsCall(e), stopCall(e), agentsCall(e))
+	checkQuiet(t, slept, stderr, 0)
+}
+
+func TestStopFails(t *testing.T) {
+	e := setup(t)
+	slept, _ := noSleep(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     running(1),
+		"claude stop":          fail("", "Error: boom\n", 1),
+	}, e)
+	barnError(t, cc.Stop(secondRef(e)), "E008", "claude-code:second: Error: boom")
+	checkCalls(t, runner, agentsCall(e), psCall(), stopCall(e))
+	if len(*slept) != 0 {
+		t.Errorf("slept %v", *slept)
+	}
+}
+
+// Resume drops the launch args, since any flag on --resume starts a copy of the session.
+func TestResumeRunningRecordsCopy(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_resume_running_stdout")
+	agents := fixtures(t).Get("agents_json").([]any)
+	agents = append(agents, model.NewDict("id", "68c6a4d0", "sessionId", copySessionID))
+	script["claude agents --json"] = ok(model.Dumps(agents))
+	cc, runner := adapter(script, e)
+	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+	w := filepath.Join(e.tmp, "w")
+	ref, err := cc.Resume(old, model.LaunchSpec{
+		Account: e.second, Folder: w, Prompt: "Continue.", Name: "fix-auth",
+		Args: []string{"--model", "opus"}, Env: map[string]string{"X": "1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkRef(t, ref, model.SessionRef{
+		Harness: "claude-code", Account: "second", ID: "68c6a4d0",
+		Extra:     model.NewDict("config_dir", e.second.ConfigDir, "session_id", copySessionID),
+		StartedAt: clock.Now(),
+	})
+	checkCalls(t, runner,
+		callIn([]string{"claude", "--bg", "--resume", sessionID}, w,
+			dirEnv(e.second.ConfigDir, "X", "1"), 120*time.Second, "Continue."),
+		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
+	)
+}
+
+func TestResumeCopyNotListedHasNoSessionID(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(launchScript(t, "bg_resume_running_stdout"), e)
+	ref, err := cc.Resume(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
+		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref.ID != "68c6a4d0" || ref.Extra.Has("session_id") {
+		t.Errorf("got %s", model.Dumps(ref.ToDict()))
+	}
+}
+
+func TestResumeSameIDNotListedKeepsSessionID(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude agents --json"] = ok("[]")
+	cc, _ := adapter(script, e)
+	ref, err := cc.Resume(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
+		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref.ID != "46457969" || ref.Extra.Get("session_id") != sessionID {
+		t.Errorf("got %s", model.Dumps(ref.ToDict()))
+	}
+}
+
+func TestResumeNeedsSessionID(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(nil, e)
+	_, err := cc.Resume(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969"},
+		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"},
+	)
+	barnError(t, err, "E010", "claude-code can't resume this session")
+	if len(runner.Calls) != 0 {
+		t.Errorf("calls: %d", len(runner.Calls))
+	}
+}
+
+// The prompt goes on stdin, so ps never shows it; a prompt that starts with a dash is no option.
+func TestThePromptGoesOnStdinNeverInArgv(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(launchScript(t, "bg_launch_stdout"), e)
+	if _, err := cc.Launch(model.LaunchSpec{
+		Account: e.second, Folder: e.tmp, Prompt: "-p SECRET-PROMPT-MARKER", Name: "n", Args: []string{"--add-dir", "x"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cc.Resume(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
+		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "-p SECRET-PROMPT-MARKER", Name: "n"},
+	); err != nil {
+		t.Fatal(err)
+	}
+	launches := 0
+	for _, c := range runner.Calls {
+		if strings.Contains(strings.Join(c.Argv, " "), "SECRET-PROMPT-MARKER") {
+			t.Errorf("prompt in argv: %q", c.Argv)
+		}
+		if len(c.Argv) > 1 && c.Argv[1] == "--bg" {
+			launches++
+			if c.Stdin == nil || *c.Stdin != "-p SECRET-PROMPT-MARKER" || slices.Contains(c.Argv, "--") {
+				t.Errorf("launch %q stdin %v", c.Argv, c.Stdin)
+			}
+		}
+	}
+	if launches != 2 {
+		t.Errorf("launches %d", launches)
+	}
+	want := []string{"claude", "--bg", "-n", "n", "--add-dir", "x"}
+	if got := runner.Calls[0].Argv; !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}
+
+// Only an 8-hex short id is taken from "backgrounded · <id>", and only a UUID from the agents list.
+func TestLaunchTakesOnlyStrictIDs(t *testing.T) {
+	for _, bad := range []string{"x'$(:>PWNED)'y", "4645796", "464579690", "4645796G", "ABCDEF12", "-rf", "../../x"} {
+		e := setup(t)
+		cc, _ := adapter(map[string][]run.Completed{"claude --bg": ok("backgrounded · " + bad + " · n\n")}, e)
+		_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+		barnError(t, err, "E014", "launch on claude-code:second failed: no session id")
+	}
+	for _, bad := range []any{"x'$(:>PWNED)'y", "copy-session", "../../etc", 7} {
+		e := setup(t)
+		script := launchScript(t, "bg_launch_stdout")
+		script["claude agents --json"] = ok(model.Dumps([]any{model.NewDict("id", "46457969", "sessionId", bad)}))
+		cc, _ := adapter(script, e)
+		ref, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ref.ID != "46457969" || ref.Extra.Has("session_id") {
+			t.Errorf("%v: got %s", bad, model.Dumps(ref.ToDict()))
+		}
+	}
+}
+
+// A sidecar id that isn't Claude Code's reaches no argv: Resume says it can't (a fresh launch
+// follows), Stop warns through E008, and attach leaves the id out.
+func TestASidecarIDThatIsntClaudeCodesIsNotUsed(t *testing.T) {
+	e := setup(t)
+	_, stderr := noSleep(t)
+	cc, runner := adapter(launchScript(t, "bg_launch_stdout"), e)
+	for _, bad := range []string{"x'$(:>PWNED)'y", "--help", "46457969 ", "../x"} {
+		_, err := cc.Resume(
+			model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", bad)},
+			model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"},
+		)
+		barnError(t, err, "E010", "claude-code can't resume this session")
+		ref := model.SessionRef{Harness: "claude-code", Account: "second", ID: bad, Extra: model.NewDict("config_dir", e.second.ConfigDir)}
+		barnError(t, cc.Stop(ref), "E008",
+			"claude-code:second: the session id in .barn.json isn't a Claude Code id; Barn doesn't use that session")
+		want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach"}
+		if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
+			t.Errorf("attach %q", got)
+		}
+	}
+	if len(runner.Calls) != 0 {
+		t.Errorf("calls: %q", runner.Calls[0].Argv)
+	}
+	if !strings.Contains(stderr.String(), "isn't a Claude Code id") {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}

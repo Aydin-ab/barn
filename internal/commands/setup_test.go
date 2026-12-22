@@ -1,0 +1,620 @@
+package commands_test
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/BurntSushi/toml"
+
+	"github.com/Aydin-ab/barn/internal/accounts"
+	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/commands"
+	"github.com/Aydin-ab/barn/internal/config"
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
+	"github.com/Aydin-ab/barn/internal/testutil"
+)
+
+// configFile isolates the test and points BARN_CONFIG at tmp/cfg/config.toml, not written yet. It returns
+// the path and the home folder.
+func configFile(t *testing.T) (string, string) {
+	t.Helper()
+	home := testutil.Isolated(t)
+	path := filepath.Join(t.TempDir(), "cfg", "config.toml")
+	t.Setenv("BARN_CONFIG", path)
+	return path, home
+}
+
+func noClaude(t *testing.T) {
+	commands.SetWhich(t, func(string) string { return "" })
+}
+
+func entries(t *testing.T, dir string) []string {
+	t.Helper()
+	found, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range found {
+		out = append(out, e.Name())
+	}
+	sort.Strings(out)
+	return out
+}
+
+func loadConfig(t *testing.T, path string) *config.Config {
+	t.Helper()
+	cfg, err := config.LoadConfig(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}
+
+func TestInitWritesAStarterConfigAndTheStatusFolders(t *testing.T) {
+	path, home := configFile(t)
+	noClaude(t)
+	code, out, _ := barn(t, "init", "--json")
+	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", filepath.Join(home, "Tasks"),
+		"wrote", []any{filepath.Join(filepath.Dir(path), "config.schema.json"), filepath.Join(filepath.Dir(path), "recipe.schema.json"), path})) + "\n"
+	if code != 0 || out != want {
+		t.Errorf("got %d %q", code, out)
+	}
+	text, _ := os.ReadFile(path)
+	for _, part := range []string{`tasks_dir = "~/Tasks"`, "# [steps]", "# [events]", `# state_dir = "~/.local/state/barn"`} {
+		if !strings.Contains(string(text), part) {
+			t.Errorf("no %q in %q", part, text)
+		}
+	}
+	if !strings.Contains(string(text), "# Steps replace Barn's naive defaults. A handler is a shell command or a prompt.\n") || strings.Contains(string(text), "Python") {
+		t.Errorf("the [steps] comment still offers a Python handler: %q", text)
+	}
+	if loadConfig(t, path).Raw.Has("default_account") {
+		t.Error("default_account is set")
+	}
+	if got := entries(t, filepath.Join(home, "Tasks")); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
+		t.Errorf("Tasks: %v", got)
+	}
+	if got := entries(t, filepath.Dir(path)); !reflect.DeepEqual(got, []string{"config.schema.json", "config.toml", "recipe.schema.json"}) {
+		t.Errorf("cfg: %v", got)
+	}
+}
+
+func TestInitDetectsClaude(t *testing.T) {
+	path, home := configFile(t)
+	commands.SetWhich(t, func(name string) string {
+		if name == "claude" {
+			return "/usr/local/bin/claude"
+		}
+		return ""
+	})
+	if code, _, errOut := barn(t, "init"); code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	cfg := loadConfig(t, path)
+	account, err := cfg.Account("claude-code:default")
+	if cfg.DefaultOn != "claude-code:default" || err != nil || account.ConfigDir != filepath.Join(home, ".claude") {
+		t.Errorf("got %q %+v %v", cfg.DefaultOn, account, err)
+	}
+}
+
+// With a config, init refreshes the schema files and makes the missing status folders, and only --force replaces it.
+func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
+	path, _ := configFile(t)
+	noClaude(t)
+	tasks := filepath.Join(t.TempDir(), "T")
+	mine := "recent_done = 9\ntasks_dir = \"" + tasks + "\"\n"
+	write(t, path, mine)
+	write(t, filepath.Join(tasks, "todo", "a", "TASK.md"), "x")
+	code, out, errOut := barn(t, "init")
+	if want := "Refreshed config.schema.json and recipe.schema.json; kept " + path + " (--force replaces it).\n"; code != 0 || out != want || errOut != "" {
+		t.Errorf("got %d %q %q", code, out, errOut)
+	}
+	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
+		t.Errorf("tasks: %v", got)
+	}
+	dir := filepath.Dir(path)
+	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", tasks,
+		"wrote", []any{filepath.Join(dir, "config.schema.json"), filepath.Join(dir, "recipe.schema.json")})) + "\n"
+	if code, out, _ := barn(t, "init", "--json"); code != 0 || out != want {
+		t.Errorf("--json: %d %q", code, out)
+	}
+	if text, _ := os.ReadFile(path); string(text) != mine {
+		t.Errorf("overwritten: %q", text)
+	}
+	if code, _, _ := barn(t, "init", "--force"); code != 0 {
+		t.Errorf("--force: %d", code)
+	}
+	if n := loadConfig(t, path).RecentDone; n != 5 {
+		t.Errorf("recent_done %d", n)
+	}
+}
+
+func TestInitKeepsExistingTasks(t *testing.T) {
+	_, home := configFile(t)
+	noClaude(t)
+	task := filepath.Join(home, "Tasks", "todo", "a")
+	if err := os.MkdirAll(task, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := barn(t, "init"); code != 0 || !isDir(task) {
+		t.Errorf("got %d", code)
+	}
+}
+
+func TestConfigPath(t *testing.T) {
+	path, _ := configFile(t)
+	if code, out, _ := barn(t, "config", "--path"); code != 0 || strings.TrimSpace(out) != path {
+		t.Errorf("got %d %q", code, out)
+	}
+	if code, data := runJSON(t, "config", "--path"); code != 0 || data.Get("path") != path {
+		t.Errorf("got %d %s", code, model.Dumps(data))
+	}
+}
+
+func TestConfigFlagOverridesThePath(t *testing.T) {
+	testutil.Isolated(t)
+	other := filepath.Join(t.TempDir(), "other.toml")
+	if code, out, _ := barn(t, "config", "--path", "--config", other); code != 0 || strings.TrimSpace(out) != other {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestConfigEditRunsTheEditorThroughTheRunner(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "")
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"my-editor": {{}}}}
+	commands.SetLoad(t, app.FromConfig(loadConfig(t, path), runner))
+	t.Setenv("EDITOR", "my-editor --wait")
+	if code, _, errOut := barn(t, "config", "--edit"); code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	want := []run.Call{{Argv: []string{"my-editor", "--wait", path}, Env: map[string]*string{}, Exec: true}}
+	if !reflect.DeepEqual(runner.Calls, want) {
+		t.Errorf("got %+v", runner.Calls)
+	}
+}
+
+const fullConfig = `
+tasks_dir = "~/T"
+state_dir = "~/S"
+default_account = "fake:a"
+[accounts.fake]
+a = "~/fa"
+[steps]
+setup = { shell = "make-tree" }
+intake = { prompt = "do $BARN_TEXT", account = "fake:a" }
+[events]
+"task.finished" = [{ shell = "log-it" }, { prompt = "tell me" }]
+[watch]
+every = "2m"
+`
+
+func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
+	path, home := configFile(t)
+	write(t, path, fullConfig)
+	code, out, _ := barn(t, "config")
+	if code != 0 {
+		t.Fatalf("got %d", code)
+	}
+	for _, line := range []string{
+		`tasks_dir = "~/T"`,
+		`state_dir = "~/S"`,
+		`default_account = "fake:a"`,
+		`accounts.fake.a = "~/fa"`,
+		`steps.setup = { shell = "make-tree" }`,
+		`steps.intake = { prompt = "do $BARN_TEXT", account = "fake:a" }`,
+		`events."task.finished" = [{ shell = "log-it" }, { prompt = "tell me" }]`,
+		`watch.every = "120s"`,
+	} {
+		if !strings.Contains(out, line) {
+			t.Errorf("no %q in %q", line, out)
+		}
+	}
+	code, data := runJSON(t, "config")
+	cfg := data.Get("config").(*model.Dict)
+	if code != 0 || data.Get("path") != path {
+		t.Errorf("got %d %s", code, model.Dumps(data))
+	}
+	for key, want := range map[string]string{
+		"accounts":  model.Dumps(model.NewDict("fake", model.NewDict("a", filepath.Join(home, "fa")))),
+		"watch":     `{"every": 120.0}`,
+		"state_dir": model.Dumps(filepath.Join(home, "S")),
+	} {
+		if got := model.Dumps(cfg.Get(key)); got != want {
+			t.Errorf("%s: got %s, want %s", key, got, want)
+		}
+	}
+	if got := model.Dumps(dig(cfg, "steps", "setup")); got != `{"shell": "make-tree"}` {
+		t.Errorf("steps.setup: %s", got)
+	}
+}
+
+func TestConfigPrintsPathsAsBarnUsesThem(t *testing.T) {
+	path, _ := configFile(t)
+	t.Setenv("BARN_TEST_DIR", "work")
+	elsewhere := t.TempDir()
+	write(t, path, fmt.Sprintf("tasks_dir = \"$HOME/${BARN_TEST_DIR}/Tasks\"\n"+
+		"recipes_dir = \"%s/r\"\n[accounts.fake]\na = \"~/./fa/\"\n", elsewhere))
+	code, out, errOut := barn(t, "config")
+	if code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	for _, line := range []string{
+		`tasks_dir = "~/work/Tasks"`,
+		fmt.Sprintf(`recipes_dir = "%s/r"`, elsewhere),
+		`accounts.fake.a = "~/fa"`,
+	} {
+		if !strings.Contains(out, line+"\n") {
+			t.Errorf("no %q in\n%s", line, out)
+		}
+	}
+}
+
+func TestConfigWithAPythonHandlerIsE005(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "[events]\n\"*\" = [{ python = \"m:f\" }]\n")
+	code, _, errOut := barn(t, "config")
+	want := `bad handler {python = "m:f"}: python handlers were removed; run it as a shell handler, such as { shell = "python3 -m m" }`
+	if code != 1 || !strings.HasPrefix(errOut, "barn: E005") || !strings.Contains(errOut, want) {
+		t.Errorf("got %d %q", code, errOut)
+	}
+}
+
+func TestConfigWithBadTomlIsE005(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "x = = 1")
+	code, _, errOut := barn(t, "config")
+	if code != 1 || !strings.Contains(errOut, "E005") || !strings.Contains(errOut, path) {
+		t.Errorf("got %d %q", code, errOut)
+	}
+}
+
+func checksOf(t *testing.T, argv ...string) (int, map[string]*model.Dict, []*model.Dict) {
+	t.Helper()
+	code, data := runJSON(t, argv...)
+	byName := map[string]*model.Dict{}
+	var list []*model.Dict
+	for _, c := range data.Get("checks").([]any) {
+		d := c.(*model.Dict)
+		byName[d.Get("name").(string)] = d
+		list = append(list, d)
+	}
+	return code, byName, list
+}
+
+func ok(c *model.Dict) bool { return c != nil && c.Get("ok") == true }
+
+func TestDoctorPassesOnAFreshInit(t *testing.T) {
+	configFile(t)
+	noClaude(t)
+	barn(t, "init")
+	code, out, _ := barn(t, "doctor")
+	got := lines(out)
+	if code != 0 || len(got) != 7 || !strings.HasPrefix(got[0], "ok   config") {
+		t.Fatalf("got %d %q", code, out)
+	}
+	for _, line := range got {
+		if !strings.HasPrefix(line, "ok ") {
+			t.Errorf("not ok: %q", line)
+		}
+	}
+	if !strings.HasPrefix(got[1], "ok   config not writable by others: ") || got[6] != "ok   tasks valid: 0 tasks, 0 warnings" {
+		t.Errorf("got %q", out)
+	}
+}
+
+func TestDoctorReportsMissingFoldersAndBadHandlers(t *testing.T) {
+	path, _ := configFile(t)
+	dir := t.TempDir()
+	tasks := filepath.Join(dir, "T")
+	if err := os.MkdirAll(filepath.Join(tasks, "todo"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	hook := filepath.Join(dir, "hook.sh")
+	script(t, hook)
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nqueue = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
+		"finish = { shell = \"sh -c true\" }\nopen = { prompt = \"p\" }\n")
+	code, checks, _ := checksOf(t, "doctor")
+	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) || !ok(checks["tasks_dir/todo"]) {
+		t.Errorf("got %d %v", code, checks)
+	}
+	if ok(checks["tasks_dir/in-progress"]) || ok(checks["tasks_dir/done"]) {
+		t.Error("missing folders pass")
+	}
+	if !ok(checks["step setup"]) || !ok(checks["step finish"]) {
+		t.Errorf("setup %v, finish %v", checks["step setup"], checks["step finish"])
+	}
+	if ok(checks["step queue"]) || !strings.Contains(checks["step queue"].Get("detail").(string), "no-such-cmd-xyz") {
+		t.Errorf("queue: %v", model.Dumps(checks["step queue"]))
+	}
+	if _, found := checks["step open"]; found || len(checks) != 10 {
+		t.Errorf("%d checks", len(checks))
+	}
+}
+
+func TestDoctorListsEachEventHandler(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "[events]\n\"*\" = [{ shell = \"true\" }, { shell = \"no_such_cmd_xyz --f\" }, { shell = \"/nope/x\" }]\n")
+	_, _, list := checksOf(t, "doctor")
+	var got []bool
+	for _, c := range list {
+		if c.Get("name") == "event *" {
+			got = append(got, ok(c))
+		}
+	}
+	if !reflect.DeepEqual(got, []bool{true, false, false}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestDoctorOnABadConfig(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "[steps]\nlaunch = 'x'\n")
+	code, out, _ := barn(t, "doctor")
+	if code != 1 || !strings.HasPrefix(out, `fail config: config: unknown step "launch"`) {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestDoctorOnAMissingNamedConfig(t *testing.T) {
+	path, _ := configFile(t)
+	code, out, _ := barn(t, "doctor")
+	if code != 1 || !strings.HasPrefix(out, "fail config: config: no such file (in "+path+")\n") {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestAMissingNamedConfigIsE005(t *testing.T) {
+	path, _ := configFile(t)
+	code, out, errOut := barn(t, "list")
+	if code != 1 || out != "" || errOut != "barn: E005 config: no such file (in "+path+")\n" {
+		t.Errorf("BARN_CONFIG: got %d %q %q", code, out, errOut)
+	}
+	other := filepath.Join(t.TempDir(), "other.toml")
+	code, _, errOut = barn(t, "list", "--config", other)
+	if code != 1 || errOut != "barn: E005 config: no such file (in "+other+")\n" {
+		t.Errorf("--config: got %d %q", code, errOut)
+	}
+}
+
+// An [accounts.<h>] table for a harness Barn doesn't have is a config problem doctor reports.
+func TestDoctorOnAnUnknownAccountsHarness(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "[accounts.nope]\nx = \"~/nope\"\n")
+	code, out, _ := barn(t, "doctor")
+	if code != 1 || !strings.HasPrefix(out, `fail config: config: unknown harness "nope" in [accounts.nope]`) {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestDoctorChecksEachAccount(t *testing.T) {
+	path, _ := configFile(t)
+	dir := t.TempDir()
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[accounts.fake]\nwork = \"%s\"\nout = \"%s\"\n[harness.fake]\nsigned_out = [\"out\"]\n",
+		filepath.Join(dir, "T"), filepath.Join(dir, "a"), filepath.Join(dir, "b")))
+	code, checks, _ := checksOf(t, "doctor")
+	if code != 1 {
+		t.Errorf("got %d", code)
+	}
+	for name, want := range map[string]string{
+		"account fake:work": `{"name": "account fake:work", "ok": true, "detail": "fake"}`,
+		"account fake:out":  `{"name": "account fake:out", "ok": false, "detail": "not signed in"}`,
+	} {
+		if got := model.Dumps(checks[name]); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}
+
+func TestDoctorAccountDetailIsVersionAndOrg(t *testing.T) {
+	path, _ := configFile(t)
+	yes := true
+	commands.SetAccountView(t, func(b *app.Barn, account model.Account, refresh, withUsage bool) (accounts.AccountView, error) {
+		if !refresh || withUsage {
+			t.Errorf("refresh %v, with usage %v", refresh, withUsage)
+		}
+		return accounts.AccountView{Account: account, Probe: model.Probe{Installed: true, SignedIn: &yes, Version: "2.1.352", Detail: "Acme"}, ReadAt: clock.Now()}, nil
+	})
+	write(t, path, fmt.Sprintf("[accounts.claude-code]\nwork = \"%s\"\n", filepath.Join(t.TempDir(), "cc")))
+	_, checks, _ := checksOf(t, "doctor")
+	want := `{"name": "account claude-code:work", "ok": true, "detail": "2.1.352, Acme"}`
+	if got := model.Dumps(checks["account claude-code:work"]); got != want {
+		t.Errorf("got %s", got)
+	}
+}
+
+func TestDoctorFailsOnAConfigOthersCanWrite(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "recent_done = 5\n")
+	name := "config not writable by others"
+	for _, mode := range []os.FileMode{0o664, 0o646} {
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+		code, checks, _ := checksOf(t, "doctor")
+		c := checks[name]
+		if code != 1 || ok(c) || !strings.Contains(c.Get("detail").(string), fmt.Sprintf("%04o", mode)) {
+			t.Errorf("%04o: got %d %s", mode, code, model.Dumps(c))
+		}
+	}
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, checks, _ := checksOf(t, "doctor"); !ok(checks[name]) {
+		t.Errorf("0644: %s", model.Dumps(checks[name]))
+	}
+}
+
+func TestDoctorChecksTheModeOfABadConfigToo(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "x = = 1")
+	if err := os.Chmod(path, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	_, checks, _ := checksOf(t, "doctor")
+	if ok(checks["config"]) || ok(checks["config not writable by others"]) {
+		t.Errorf("got %v", checks)
+	}
+}
+
+func TestDoctorPassesTheModeCheckOnAMissingConfig(t *testing.T) {
+	configFile(t)
+	_, checks, _ := checksOf(t, "doctor")
+	c := checks["config not writable by others"]
+	if !ok(c) || !strings.Contains(c.Get("detail").(string), "missing") {
+		t.Errorf("got %s", model.Dumps(c))
+	}
+}
+
+func writeTask(t *testing.T, root, status, name, frontmatter string) {
+	t.Helper()
+	write(t, filepath.Join(root, status, name, "TASK.md"), "---\n"+frontmatter+"---\n")
+}
+
+func TestDoctorCountsWarningsButPasses(t *testing.T) {
+	path, _ := configFile(t)
+	tasks := filepath.Join(t.TempDir(), "T")
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
+	writeTask(t, tasks, "todo", "a", "type: other\ncreated: 2026-12-01\nprioirty: high\n")
+	writeTask(t, tasks, "done", "b", "type: other\ncreated: 2026-12-01\n")
+	if err := os.Mkdir(filepath.Join(tasks, "in-progress"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	code, out, _ := barn(t, "doctor")
+	got := lines(out)
+	if code != 0 || got[len(got)-1] != "ok   tasks valid: 2 tasks, 1 warning" {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
+	path, _ := configFile(t)
+	tasks := filepath.Join(t.TempDir(), "T")
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
+	writeTask(t, tasks, "todo", "a", "type: 3\ncreated: 2026-12-01\n")
+	writeTask(t, tasks, "todo", "b", "created: 2026-12-01\nfodler: 1\npriority: urgent\n")
+	writeTask(t, tasks, "done", "c", "type: [x]\n")
+	writeTask(t, tasks, "in-progress", "d", "type: other\ncreated: soon\n")
+	code, _, list := checksOf(t, "doctor")
+	want := model.Dumps(model.NewDict("name", "tasks valid", "ok", false, "detail",
+		"4 errors: a: type 3 isn't text; b: priority 'urgent' isn't one of low, medium, high; "+
+			"c: type ['x'] isn't text; … (4 tasks, 1 warning)"))
+	if got := model.Dumps(list[len(list)-1]); code != 1 || got != want {
+		t.Errorf("got %d %s", code, got)
+	}
+}
+
+func TestDoctorExpandsVarsAndTildeInTheFirstWord(t *testing.T) {
+	home := testutil.Isolated(t)
+	setup := filepath.Join(home, "bin", "setup.sh")
+	script(t, setup)
+	t.Setenv("HOOKS", filepath.Dir(setup))
+	for _, command := range []string{"$HOME/bin/setup.sh --x", "${HOOKS}/setup.sh", "~/bin/setup.sh"} {
+		if c := commands.ShellCheck("step setup", command); !ok(c) {
+			t.Errorf("%s: %s", command, model.Dumps(c))
+		}
+	}
+	missing := commands.ShellCheck("step setup", "$HOME/bin/nope.sh")
+	if ok(missing) || !strings.Contains(missing.Get("detail").(string), filepath.Join(home, "bin", "nope.sh")) {
+		t.Errorf("got %s", model.Dumps(missing))
+	}
+}
+
+func TestDoctorPassesShellBuiltinsAssignmentsAndSyntax(t *testing.T) {
+	noClaude(t)
+	for _, command := range []string{
+		"cd /nope-xyz && make",
+		"export A=1",
+		": nothing",
+		". ./env.sh",
+		"source ./env.sh",
+		"if true; then x; fi",
+		"for f in a b; do echo $f; done",
+		"test -f x",
+		"[ -f x ]",
+		"exec no-such-cmd-xyz",
+		"true",
+		"false",
+		"echo hi",
+		"printf hi",
+		"A=1 no-such-cmd-xyz",
+		"no-such-cmd-xyz; true",
+		"no-such-cmd-xyz | cat",
+		"no-such-cmd-xyz && true",
+		"no-such-cmd-xyz $(date)",
+	} {
+		if c := commands.ShellCheck("step finish", command); !ok(c) {
+			t.Errorf("%s: %s", command, model.Dumps(c))
+		}
+	}
+}
+
+func TestDoctorStillFailsAPlainMissingCommand(t *testing.T) {
+	noClaude(t)
+	if c := commands.ShellCheck("step finish", "no-such-cmd-xyz --flag"); ok(c) {
+		t.Errorf("got %s", model.Dumps(c))
+	}
+}
+
+func TestShlexSplit(t *testing.T) {
+	noClaude(t)
+	c := commands.ShellCheck("step x", `"unclosed`)
+	if ok(c) || c.Get("detail") != `can't parse '"unclosed': No closing quotation` {
+		t.Errorf("got %s", model.Dumps(c))
+	}
+}
+
+func TestConfigTextIsTOMLThatReadsBackTheSameValues(t *testing.T) {
+	path, home := configFile(t)
+	odd := filepath.Join(home, `say "hi" \ there`)
+	write(t, path, fmt.Sprintf(`tasks_dir = %s
+state_dir = %s
+[accounts.fake]
+"a.b" = %s
+[harness.fake]
+dir = "line one\nline two \"quoted\""
+[steps]
+setup = { shell = "printf 'a\tb\n'" }
+[events]
+"odd.\"x\"" = [{ shell = "echo \"hi\"" }]
+`, config.Repr(odd), config.Repr(odd+"S"), config.Repr(odd+"A")))
+	code, out, errOut := barn(t, "config")
+	if code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	var got map[string]any
+	if _, err := toml.Decode(out, &got); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, c := range []struct {
+		keys []string
+		want any
+	}{
+		{[]string{"tasks_dir"}, `~/say "hi" \ there`},
+		{[]string{"state_dir"}, `~/say "hi" \ thereS`},
+		{[]string{"accounts", "fake", "a.b"}, `~/say "hi" \ thereA`},
+		{[]string{"harness", "fake", "dir"}, "line one\nline two \"quoted\""},
+		{[]string{"steps", "setup", "shell"}, "printf 'a\tb\n'"},
+	} {
+		var v any = got
+		for _, k := range c.keys {
+			m, _ := v.(map[string]any)
+			v = m[k]
+		}
+		if v != c.want {
+			t.Errorf("%v: got %#v, want %#v\n%s", c.keys, v, c.want, out)
+		}
+	}
+	handlers, _ := got["events"].(map[string]any)[`odd."x"`].([]any)
+	if len(handlers) != 1 || handlers[0].(map[string]any)["shell"] != `echo "hi"` {
+		t.Errorf("events: %#v\n%s", got["events"], out)
+	}
+}

@@ -1,0 +1,109 @@
+// Package commands holds every command's body, one file per command group. Each command is a Func.
+//
+// tasks: new, list, show, cd, validate, rm · setup: init, config, doctor · events: events
+// lifecycle: start, attach, finish, reopen, reset, switch · overview: status, accounts · watch: watch
+// completion: completion
+package commands
+
+import (
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/model"
+)
+
+// ApiVersion is the api_version every --json object carries.
+const ApiVersion = 1
+
+// Args is a parsed command line: the command, the global options and each command's own.
+// An option that wasn't given holds its zero value; Every is nil unless --every was given.
+type Args struct {
+	Command     string
+	JSON        bool
+	Config      string
+	HarnessArgs []string // the harness args after "--"
+
+	Name        string
+	Text        string
+	Link        string
+	Type        string
+	Priority    string
+	Due         string
+	All         bool
+	Status      string
+	Task        string
+	Force       bool
+	Account     string // harness:account, for start, switch and new --start
+	Folder      string
+	NoOpen      bool
+	KeepSession bool
+	Fresh       bool
+	Refresh     bool
+	Tail        *int      // events --tail, nil unless given
+	Since       time.Time // events --since, zero unless given
+	Until       time.Time // events --until, zero unless given
+	Kind        string
+	Follow      bool
+	Once        bool
+	Every       *string
+	Path        bool
+	Edit        bool
+	Schema      bool // config --schema
+	Start       bool
+	Vars        *model.Dict // --var key=value, for this command's handlers only; never written anywhere
+	Action      string      // barn recipe's subcommand: show or schema
+	Shell       string      // barn completion's shell: fish or zsh
+	Recipes     []string    // --recipe, in the order given
+	NoRecipes   []string    // --no-recipe
+
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
+	Width  int // the terminal's width that human text fits, 0 when stdout isn't a terminal or with --json
+}
+
+// Func is a command: it returns the exit code, or an error that the CLI prints.
+type Func func(args *Args) (int, error)
+
+// load builds the Barn a command works through; tests replace it.
+var load = func(args *Args) (*app.Barn, error) {
+	b, err := app.Load(args.Config, nil)
+	if err != nil {
+		return nil, err
+	}
+	b.Hooks.Stderr = args.Stderr
+	return b, nil
+}
+
+// loadVars is load, with the command's vars given to its handlers.
+func loadVars(args *Args) (*app.Barn, error) {
+	b, err := load(args)
+	if err != nil {
+		return nil, err
+	}
+	b.Hooks.Vars = args.Vars
+	return b, nil
+}
+
+// picks gives the Barn the command's --recipe and --no-recipe names.
+func picks(b *app.Barn, args *Args) *app.Barn {
+	b.RecipePicks = append([]string{}, args.Recipes...)
+	b.RecipeDrops = append([]string{}, args.NoRecipes...)
+	return b
+}
+
+// Reply prints data as one JSON object (with api_version) under --json, else text. It returns 0.
+func Reply(args *Args, data *model.Dict, text string) int {
+	if args.JSON {
+		out := model.NewDict("api_version", ApiVersion)
+		for _, item := range data.Items() {
+			out.Set(item.Key, item.Value)
+		}
+		fmt.Fprintln(args.Stdout, model.Dumps(out))
+	} else if text != "" {
+		fmt.Fprintln(args.Stdout, text)
+	}
+	return 0
+}

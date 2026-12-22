@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Barn's config.toml",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tasks_dir": {
+      "$ref": "#/$defs/folder",
+      "default": "~/Tasks",
+      "description": "The tasks folder, with todo/, in-progress/ and done/."
+    },
+    "state_dir": {
+      "$ref": "#/$defs/folder",
+      "description": "Where Barn keeps the event log, account caches and watch.json. $XDG_STATE_HOME/barn by default, else ~/.local/state/barn."
+    },
+    "default_account": {
+      "$ref": "#/$defs/account",
+      "description": "The account barn start uses without --account, as harness:account."
+    },
+    "recent_done": {"type": "integer", "minimum": 0, "default": 5, "description": "How many done tasks the dashboard shows."},
+    "recipes": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/recipeName"},
+      "default": [],
+      "description": "The default recipes, in order."
+    },
+    "recipes_dir": {
+      "$ref": "#/$defs/folder",
+      "description": "Where your recipe folders live. recipes/ next to the config by default."
+    },
+    "cookbooks_dir": {
+      "$ref": "#/$defs/folder",
+      "description": "Where cookbooks live, one folder each. cookbooks/ next to the config by default."
+    },
+    "accounts": {
+      "type": "object",
+      "description": "Accounts by harness: <name> = \"<folder>\", the folder the account signs in with.",
+      "additionalProperties": false,
+      "properties": {
+        "claude-code": {
+          "$ref": "#/$defs/accounts",
+          "description": "<name> = \"<folder>\". The folder is: its CLAUDE_CONFIG_DIR."
+        },
+        "codex": {"$ref": "#/$defs/accounts", "description": "<name> = \"<folder>\". The folder is: its CODEX_HOME."},
+        "grok": {"$ref": "#/$defs/accounts", "description": "<name> = \"<folder>\". The folder is: its GROK_HOME."},
+        "fake": {
+          "$ref": "#/$defs/accounts",
+          "description": "<name> = \"<folder>\". The folder is: a folder of the stand-in harness."
+        }
+      }
+    },
+    "harness": {
+      "type": "object",
+      "description": "Settings by harness.",
+      "additionalProperties": false,
+      "properties": {
+        "claude-code": {"$ref": "#/$defs/harness"},
+        "codex": {"$ref": "#/$defs/harness"},
+        "grok": {"$ref": "#/$defs/harness"},
+        "fake": {"$ref": "#/$defs/fakeHarness"}
+      }
+    },
+    "steps": {"$ref": "#/$defs/steps"},
+    "events": {"$ref": "#/$defs/events"},
+    "recipe": {
+      "type": "object",
+      "description": "Recipes' inputs, one table per recipe, such as [recipe.\"alice/auto-switch\"].",
+      "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}
+    },
+    "watch": {
+      "type": "object",
+      "description": "Settings of barn watch.",
+      "additionalProperties": false,
+      "properties": {
+        "every": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."}
+      }
+    }
+  },
+  "$defs": {
+    "folder": {"type": "string", "minLength": 1},
+    "account": {
+      "type": "string",
+      "pattern": "^[^:]+:.+",
+      "description": "An account, as harness:account, such as \"claude-code:work\"."
+    },
+    "args": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Command-line arguments for the harness, one string each, such as [\"--model\", \"opus\"]. $NAME and ${NAME} are filled in at launch; there's no shell."
+    },
+    "duration": {
+      "description": "A duration, more than 0: \"20s\", \"30m\", \"1.5h\", \"3d\", \"2h40m50s\", or a number of seconds.",
+      "anyOf": [
+        {
+          "type": "string",
+          "allOf": [
+            {
+              "pattern": "^(?:0*[0-9]{1,10}(?:\\.[0-9]*)?[sS]?|0*[0-9]{1,9}(?:\\.[0-9]*)?[mM]|0*[0-9]{1,7}(?:\\.[0-9]*)?[hH]|0*[0-9]{1,6}(?:\\.[0-9]*)?[dD]|\\.[0-9]+[dhmsDHMS]?|0*[0-9]{1,6}[dD](?:0*[0-9]{1,10}[sS]|0*[0-9]{1,9}[mM](?:0*[0-9]{1,10}[sS]?)?|0*[0-9]{1,7}(?:[hH](?:0*[0-9]{1,10}[sS]|0*[0-9]{1,9}(?:[mM](?:0*[0-9]{1,10}[sS]?)?)?)?)?)?|0*[0-9]{1,7}[hH](?:0*[0-9]{1,10}[sS]|0*[0-9]{1,9}(?:[mM](?:0*[0-9]{1,10}[sS]?)?)?)?|0*[0-9]{1,9}[mM](?:0*[0-9]{1,10}[sS]?)?)$"
+            },
+            {"pattern": "[1-9]"}
+          ]
+        },
+        {"type": "number", "exclusiveMinimum": 0, "maximum": 9223372036}
+      ]
+    },
+    "recipeName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)?$",
+      "description": "A recipe's name, or <cookbook>/<recipe>: lowercase letters, digits and -."
+    },
+    "off": {"const": false, "description": "Barn's own default for this step."},
+    "shell": {
+      "type": "object",
+      "description": "A shell command.",
+      "required": ["shell"],
+      "additionalProperties": false,
+      "properties": {
+        "shell": {
+          "type": "string",
+          "description": "The command, run by sh -c in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as \"$BARN_TASK\": keep the double quotes."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "description": "A prompt, run as a background session.",
+      "required": ["prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {"type": "string", "description": "The prompt, with values such as $BARN_TASK filled in."},
+        "account": {"$ref": "#/$defs/account"},
+        "args": {"$ref": "#/$defs/args"}
+      }
+    },
+    "switchTo": {
+      "type": "object",
+      "description": "Moves every task on the limited account to another account.",
+      "required": ["switch_to"],
+      "additionalProperties": false,
+      "properties": {"switch_to": {"$ref": "#/$defs/account"}}
+    },
+    "message": {
+      "type": "object",
+      "description": "The message a session starts with: a skill, one of text, file and shell, or both.",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "skill": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "A skill or slash command to start with, such as \"/work-on-task\"."
+        },
+        "text": {"type": "string", "description": "Literal text, with values such as $BARN_TASK filled in."},
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A file whose contents are sent as written. A relative path starts from the config's folder."
+        },
+        "shell": {"type": "string", "description": "A shell command whose output is sent."}
+      },
+      "allOf": [
+        {"not": {"required": ["text", "file"]}},
+        {"not": {"required": ["text", "shell"]}},
+        {"not": {"required": ["file", "shell"]}}
+      ]
+    },
+    "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]},
+    "steps": {
+      "type": "object",
+      "description": "Handlers that replace the steps' defaults; false means Barn's own default.",
+      "additionalProperties": false,
+      "properties": {
+        "intake": {
+          "description": "barn new: writes TASK.md.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]
+        },
+        "queue": {
+          "description": "barn start, before anything changes: a command that exits non-zero refuses the start.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
+          ]
+        },
+        "choose": {
+          "description": "barn start without --account: a command that prints harness:account.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
+        },
+        "setup": {
+          "description": "barn start: a command that prints the folder the session starts in.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
+        },
+        "prompt": {
+          "description": "barn start: the message the session starts with.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        },
+        "open": {
+          "description": "After a launch, unless --no-open or --json: opens the session.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"$ref": "#/$defs/session"},
+            {"type": "array", "items": {"$ref": "#/$defs/event"}, "description": "Handlers, run in order."}
+          ]
+        },
+        "handoff": {
+          "description": "barn switch and barn reopen: the message the next session gets.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        },
+        "on_limit": {
+          "description": "An account at its usage limit, seen by barn watch.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/switchTo"},
+            {"$ref": "#/$defs/shell"},
+            {"$ref": "#/$defs/session"}
+          ]
+        },
+        "finish": {
+          "description": "barn finish: a command that exits non-zero stops the finish, unless --force.",
+          "anyOf": [
+            {"$ref": "#/$defs/off"},
+            {"$ref": "#/$defs/shell"},
+            {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
+          ]
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "description": "Handlers by event kind, such as \"task.finished\"; \"*\" gets every kind.",
+      "propertyNames": {
+        "anyOf": [
+          {
+            "enum": [
+              "task.created",
+              "task.started",
+              "task.switched",
+              "task.finished",
+              "task.reopened",
+              "task.reset",
+              "task.removed",
+              "barn.handler_failed"
+            ]
+          },
+          {"not": {"pattern": "^(task|barn)\\."}}
+        ]
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {"$ref": "#/$defs/event"},
+          {"type": "array", "items": {"$ref": "#/$defs/event"}, "description": "Handlers, run in order."}
+        ]
+      }
+    },
+    "accounts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/folder"}},
+    "harness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usage": {"$ref": "#/$defs/usage"},
+        "usage_every": {"$ref": "#/$defs/usageEvery"},
+        "args": {"$ref": "#/$defs/harnessArgs"}
+      }
+    },
+    "fakeHarness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "usage": {"$ref": "#/$defs/usage"},
+        "usage_every": {"$ref": "#/$defs/usageEvery"},
+        "args": {"$ref": "#/$defs/harnessArgs"},
+        "dir": {"type": "string", "description": "Its sessions folder."},
+        "installed": {"description": "For tests: false makes its accounts not installed."},
+        "signed_out": {"description": "For tests: the names of its accounts that aren't signed in."}
+      }
+    },
+    "usage": {
+      "enum": ["probe", "off"],
+      "default": "probe",
+      "description": "\"probe\" reads the account's usage and limits; \"off\" doesn't."
+    },
+    "usageEvery": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused."},
+    "harnessArgs": {
+      "$ref": "#/$defs/args",
+      "default": [],
+      "description": "The harness's command-line arguments for every session Barn launches on it."
+    }
+  }
+}

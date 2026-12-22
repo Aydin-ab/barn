@@ -1,0 +1,69 @@
+// Package harness is the one code interface an adapter implements to bring a harness to Barn.
+package harness
+
+import (
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
+)
+
+// Harness is an adapter for one harness. Build one with a Constructor.
+//
+// Stop, Resume, Usage and Events are optional: an adapter has one when it implements Stopper, Resumer,
+// UsageReader or EventReader and its Probe's Capabilities name it.
+type Harness interface {
+	Name() string
+	// Probe finds out: installed, signed in, version, capabilities and the harness.* event kinds it raises.
+	Probe(account model.Account) (model.Probe, error)
+	// Launch starts a background session and returns at once.
+	Launch(spec model.LaunchSpec) (model.SessionRef, error)
+	// AttachArgv is the command that opens the session in a terminal.
+	AttachArgv(ref model.SessionRef) []string
+}
+
+// Constructor builds an adapter. settings is the config's [harness.<name>] table; runner runs every
+// subprocess; stateDir is a folder of the adapter's own under Barn's state folder, for caches.
+type Constructor func(settings map[string]any, runner run.Runner, stateDir string) Harness
+
+// Stopper is an adapter with the "stop" capability.
+type Stopper interface {
+	Stop(ref model.SessionRef) error
+}
+
+// Resumer is an adapter with the "resume" capability.
+type Resumer interface {
+	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
+}
+
+// UsageReader is an adapter with the "usage" capability; nil when it has no reading.
+type UsageReader interface {
+	Usage(account model.Account) (*model.Usage, error)
+}
+
+// EventReader is an adapter with the "events" capability: the harness's events after since.
+type EventReader interface {
+	Events(account model.Account, since time.Time) ([]model.Event, error)
+}
+
+// Can reports whether h has an optional capability: declared in probe (when given) and implemented.
+func Can(h Harness, capability string, probe *model.Probe) bool {
+	if probe != nil && !probe.Capabilities[capability] {
+		return false
+	}
+	switch capability {
+	case "stop":
+		_, ok := h.(Stopper)
+		return ok
+	case "resume":
+		_, ok := h.(Resumer)
+		return ok
+	case "usage":
+		_, ok := h.(UsageReader)
+		return ok
+	case "events":
+		_, ok := h.(EventReader)
+		return ok
+	}
+	return false
+}

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: barn
+
+builds:
+  - id: barn
+    main: ./cmd/barn
+    binary: barn
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    # Barn's version is a constant in internal/cli/cli.go, so no version ldflags.
+    ldflags:
+      - -s -w
+
+archives:
+  - id: barn
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs"
+      - "^test"
+      - "^chore\\(release\\)"
+
+homebrew_casks:
+  - name: barn
+    binaries: [barn]
+    homepage: https://github.com/Aydin-ab/barn
+    description: Organize, launch and watch agent tasks on any harness, account or org.
+    repository:
+      owner: Aydin-ab
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    commit_msg_template: "barn {{ .Tag }}"
+    hooks:
+      post:
+        # The binary isn't signed or notarized; clear the quarantine flag so macOS runs it.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/barn"]
+          end

@@ -1,0 +1,979 @@
+// Package lifecycle is the task lifecycle: new and remove, start, attach, finish, reopen, reset and switch.
+//
+// Every function changes the task, then emits its task.* event through the hooks.
+package lifecycle
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
+	"github.com/Aydin-ab/barn/internal/store"
+)
+
+const (
+	DefaultPrompt  = "Do the task in TASK.md at $BARN_TASK_PATH."
+	DefaultHandoff = "Do the task in TASK.md at $BARN_TASK_PATH. Continue where the last session stopped."
+)
+
+func warn(format string, args ...any) {
+	errs.Warn(fmt.Sprintf(format, args...))
+}
+
+// warnMissing is the E010 warning for an optional part h doesn't declare, when the command goes on without it.
+func warnMissing(h harness.Harness, capability string) {
+	e := errs.New("E010", h.Name(), capability)
+	warn("%s %s", e.Code, e.Message)
+}
+
+func barnError(err error) (*errs.Error, bool) {
+	var e *errs.Error
+	ok := errors.As(err, &e)
+	return e, ok
+}
+
+func hasCode(err error, code string) bool {
+	e, ok := barnError(err)
+	return ok && e.Code == code
+}
+
+// New is the intake step, then task.created. A nil task when a prompt intake launched a session that will
+// write it. A zero due means none. With no intake handler, a name that isn't a valid one but holds two or more
+// words is the start of the text, and the task is named from the text.
+func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*model.Task, error) {
+	var task *model.Task
+	restore, err := useRecipes(b, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	if b.Hooks.HasHandler("intake") {
+		path, err := b.Store.MakeFolder(name)
+		if err != nil {
+			return nil, err
+		}
+		var linkValue any
+		if link != "" {
+			linkValue = link
+		}
+		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
+			Data: model.NewDict("text", text, "link", linkValue, "path", path)}
+		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
+		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
+			e, ok := barnError(err)
+			if !ok || e.Code != "E009" {
+				return nil, err
+			}
+			reason := strings.TrimPrefix(e.Message, "step intake failed: ")
+			return nil, errs.New("E009", "intake", reason+"; barn rm "+name+" clears it")
+		}
+		if !isFile(filepath.Join(path, store.TaskFile)) {
+			return nil, remember(b, &model.Task{Name: name, Status: model.Todo, Path: path})
+		}
+		task = b.Store.Load(path)
+	} else {
+		if typ == "" {
+			typ = "other"
+		}
+		if priority == "" {
+			priority = "medium"
+		}
+		source := link
+		if source == "" {
+			source = "typed by user"
+		}
+		now := clock.Now()
+		meta := model.NewDict(
+			"type", typ,
+			"created", model.Date{Year: now.Year(), Month: now.Month(), Day: now.Day()},
+			"priority", priority,
+			"source", source,
+		)
+		if due != (model.Date{}) {
+			meta.Set("due", due)
+		}
+		if task, err = create(b, name, text, meta); err != nil {
+			return nil, err
+		}
+		name = task.Name
+	}
+	if err := remember(b, task); err != nil {
+		return nil, err
+	}
+	if _, err := useRecipes(b, task); err != nil {
+		return nil, err
+	}
+	b.Hooks.Emit(model.Event{Kind: "task.created", Source: "barn", At: clock.Now(), Task: name,
+		Data: withSession(where(task), task)})
+	return task, nil
+}
+
+var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// create makes todo/<name> with TASK.md. When name isn't a valid name but holds two or more words, the task is
+// named from the text: that name, or the first of name-2, name-3 and so on that is free, each at most 40
+// characters.
+func create(b *app.Barn, name, text string, meta *model.Dict) (*model.Task, error) {
+	derived := ""
+	if !validName.MatchString(name) && len(strings.Fields(name)) > 1 {
+		text = strings.TrimSpace(name + " " + text)
+		derived = NameFrom(text)
+	}
+	if derived == "" {
+		return b.Store.Create(name, meta, body(name, text))
+	}
+	for n := 1; ; n++ {
+		candidate := derived
+		if n > 1 {
+			suffix := fmt.Sprintf("-%d", n)
+			candidate = shorten(derived, maxDerived-len(suffix)) + suffix
+		}
+		task, err := b.Store.Create(candidate, meta, body(candidate, text))
+		if !hasCode(err, "E003") {
+			return task, err
+		}
+	}
+}
+
+func body(name, text string) string {
+	if text == "" {
+		return "# " + name + "\n"
+	}
+	return "# " + name + "\n\n" + text + "\n"
+}
+
+const maxDerived = 40
+
+var dashes = regexp.MustCompile(`-+`)
+
+// NameFrom is a task name from text: its lowercase ASCII words joined by dashes, at most 6 words and 40
+// characters. Within a word, letters, digits and single dashes are kept, other characters dropped. "" when
+// text has no such word.
+func NameFrom(text string) string {
+	name, words := "", 0
+	for _, word := range strings.Fields(strings.ToLower(text)) {
+		kept := strings.Map(func(r rune) rune {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' {
+				return r
+			}
+			return -1
+		}, word)
+		kept = strings.Trim(dashes.ReplaceAllString(kept, "-"), "-")
+		if kept == "" {
+			continue
+		}
+		next := kept
+		if name != "" {
+			next = name + "-" + kept
+		}
+		if len(next) > maxDerived {
+			if name == "" {
+				name = shorten(kept, maxDerived)
+			}
+			break
+		}
+		name, words = next, words+1
+		if words == 6 {
+			break
+		}
+	}
+	return name
+}
+
+// shorten cuts name to at most max characters, without a dash at the end.
+func shorten(name string, max int) string {
+	if len(name) > max {
+		name = strings.TrimRight(name[:max], "-")
+	}
+	return name
+}
+
+func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
+	task, err := b.Store.FindExact(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := need(task, "rm"); err != nil {
+		return nil, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	if !force {
+		dependents, err := b.Store.Dependents(task.Name)
+		if err != nil {
+			return nil, err
+		}
+		if len(dependents) > 0 {
+			return nil, errs.New("E012", task.Name)
+		}
+	}
+	if err := b.Store.Remove(task); err != nil {
+		return nil, err
+	}
+	b.Hooks.Emit(model.Event{Kind: "task.removed", Source: "barn", At: clock.Now(), Task: task.Name,
+		Data: withSession(where(task), task)})
+	return task, nil
+}
+
+// Start is todo → in progress: steps queue, choose, setup, prompt; launch; task.started; step open.
+// An empty on lets the choose step pick; an empty folder lets the setup step pick.
+func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*model.Task, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
+	if err := need(task, "start"); err != nil {
+		return nil, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	if failures := b.Hooks.RunActs("queue", stepEvent("queue", task, on), "", false); len(failures) > 0 {
+		return nil, failures[0]
+	}
+	if on == "" {
+		if on, err = choose(b, task, ""); err != nil {
+			return nil, err
+		}
+	}
+	account, err := b.Account(on)
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckArgs(on, args); err != nil {
+		return nil, err
+	}
+	h, err := b.Harness(account.Harness)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkProbe(h, account, on); err != nil {
+		return nil, err
+	}
+
+	if task, err = b.Store.Move(task, model.InProgress); err != nil {
+		return nil, err
+	}
+	at, ref, err := func() (string, model.SessionRef, error) {
+		at, err := setup(b, task, on, "", folder, "")
+		if err != nil {
+			return "", model.SessionRef{}, err
+		}
+		prompt, err := b.Hooks.RunStep("prompt", stepEvent("prompt", task, on, "folder", at), none)
+		if err != nil {
+			return "", model.SessionRef{}, err
+		}
+		launch := launchArgs(b, task, on, args)
+		spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultPrompt, task),
+			Name: task.Name, Args: launch}
+		ref, err := h.Launch(spec)
+		return at, ref, err
+	}()
+	if err != nil {
+		rollback(b, task, model.Todo)
+		return nil, err
+	}
+
+	b.Remember(task)
+	state := &task.State
+	state.On, state.Folder, state.StartedAt, state.FinishedAt = on, at, clock.Now(), time0
+	state.Sessions = append(state.Sessions, ref)
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, err
+	}
+	data := model.NewDict("folder", at, "session", ref.ID, "path", task.Path)
+	b.Hooks.Emit(model.Event{Kind: "task.started", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
+	if open {
+		if err := openStep(b, task, h, ref); err != nil {
+			return nil, err
+		}
+	}
+	return task, nil
+}
+
+func Attach(b *app.Barn, name string) (int, error) {
+	_, argv, err := AttachArgv(b, name)
+	if err != nil {
+		return 0, err
+	}
+	return b.Runner.Exec(argv, run.Options{}), nil
+}
+
+// AttachArgv is the task and the command that opens its current session. E013 when it has none, or when the
+// sidecar's id isn't one the harness gives: without an id the harness would open its own session picker.
+func AttachArgv(b *app.Barn, name string) (*model.Task, []string, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	ref := task.State.Current()
+	if ref == nil {
+		return nil, nil, errs.New("E013", task.Name)
+	}
+	h, err := b.Harness(ref.Harness)
+	if err != nil {
+		return nil, nil, err
+	}
+	if ids, ok := h.(interface{ ValidID(id string) bool }); ok && !ids.ValidID(ref.ID) {
+		e := errs.New("E013", task.Name)
+		e.Message += fmt.Sprintf(": %q in .barn.json isn't a %s session id", ref.ID, ref.Harness)
+		return nil, nil, e
+	}
+	return task, h.AttachArgv(*ref), nil
+}
+
+// Finish is step finish; stop the current session unless keepSession; → done; task.finished with data
+// stopped.
+func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
+	if err := need(task, "finish"); err != nil {
+		return nil, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	for _, err := range b.Hooks.RunActs("finish", stepEvent("finish", task, task.State.On), sessionID(task), force) {
+		e, ok := barnError(err)
+		if !ok || e.Code != "E009" || !force {
+			return nil, err
+		}
+		warn("%s %s; finishing anyway (--force)", e.Code, e.Message)
+	}
+	stopped := false
+	if ref := task.State.Current(); !keepSession && ref != nil {
+		warning := fmt.Sprintf("session %s on %s is still running: {message}", ref.ID, ref.On())
+		if stopped, err = stop(b, *ref, warning); err != nil {
+			return nil, err
+		}
+	}
+	if task, err = b.Store.Move(task, model.Done); err != nil {
+		return nil, err
+	}
+	if cur := task.State.Current(); stopped && cur != nil {
+		cur.Ended = "stopped"
+	}
+	task.State.FinishedAt = clock.Now()
+	task.State.Recipes, task.State.NoRecipes = nil, nil
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, err
+	}
+	data := withSession(model.NewDict("path", task.Path, "stopped", stopped), task)
+	b.Hooks.Emit(model.Event{Kind: "task.finished", Source: "barn", At: clock.Now(), Task: task.Name,
+		Account: task.State.On, Data: data})
+	return task, nil
+}
+
+func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.Task, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
+	if err := need(task, "reopen"); err != nil {
+		return nil, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	if task, err = b.Store.Move(task, model.InProgress); err != nil {
+		return nil, err
+	}
+	var current *model.SessionRef
+	if cur := task.State.Current(); cur != nil {
+		copied := *cur
+		current = &copied
+	}
+	var on, at string
+	var h harness.Harness
+	var ref model.SessionRef
+	previous := ""
+	if current != nil {
+		previous = current.ID
+	}
+	err = func() error {
+		var err error
+		if current != nil {
+			on = current.On()
+		} else if on, err = choose(b, task, previous); err != nil {
+			return err
+		}
+		account, err := b.Account(on)
+		if err != nil {
+			return err
+		}
+		if err := CheckArgs(on, args); err != nil {
+			return err
+		}
+		if h, err = b.Harness(account.Harness); err != nil {
+			return err
+		}
+		probe, err := h.Probe(account)
+		if err != nil {
+			return err
+		}
+		if err := probeProblem(probe, on); err != nil {
+			return err
+		}
+		at = task.State.Folder
+		if at == "" {
+			at = task.FolderKey()
+		}
+		if at == "" || !isDir(at) {
+			if at, err = setup(b, task, on, previous, "", task.Path); err != nil {
+				return err
+			}
+		}
+		prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "folder", at), previous, none)
+		if err != nil {
+			return err
+		}
+		launch := launchArgs(b, task, on, args)
+		spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
+			Name: task.Name, Args: launch}
+		resumed := false
+		if !fresh && current != nil {
+			if !harness.Can(h, "resume", &probe) {
+				warnMissing(h, "resume this session")
+			} else if ref, err = h.(harness.Resumer).Resume(*current, spec); err == nil {
+				resumed = true
+			} else if e, ok := barnError(err); ok && e.Code == "E010" {
+				warn("%s %s", e.Code, e.Message)
+			} else {
+				return err
+			}
+		}
+		if !resumed {
+			ref, err = h.Launch(spec)
+		}
+		return err
+	}()
+	if err != nil {
+		rollback(b, task, model.Done)
+		return nil, err
+	}
+
+	state := &task.State
+	state.On, state.Folder, state.StartedAt, state.FinishedAt = on, at, clock.Now(), time0
+	if current != nil && ref.ID == current.ID {
+		state.Sessions[len(state.Sessions)-1] = ref
+	} else {
+		state.Sessions = append(state.Sessions, ref)
+	}
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, err
+	}
+	b.Hooks.Emit(model.Event{Kind: "task.reopened", Source: "barn", At: clock.Now(), Task: task.Name, Account: on,
+		Data: withSession(where(task), task)})
+	if open {
+		if err := openStep(b, task, h, ref); err != nil {
+			return nil, err
+		}
+	}
+	return task, nil
+}
+
+// Reset stops the current session unless keepSession, as Finish does; → todo; task.reset with data
+// stopped.
+func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
+	if err := need(task, "reset"); err != nil {
+		return nil, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	stopped := false
+	if ref := task.State.Current(); !keepSession && ref != nil {
+		warning := fmt.Sprintf("session %s on %s is still running: {message}", ref.ID, ref.On())
+		if stopped, err = stop(b, *ref, warning); err != nil {
+			return nil, err
+		}
+	}
+	on := task.State.On
+	if task, err = b.Store.Move(task, model.Todo); err != nil {
+		return nil, err
+	}
+	if cur := task.State.Current(); stopped && cur != nil {
+		cur.Ended = "stopped"
+	}
+	task.State.On, task.State.Folder, task.State.StartedAt = "", "", time0
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, err
+	}
+	b.Hooks.Emit(model.Event{Kind: "task.reset", Source: "barn", At: clock.Now(), Task: task.Name, Account: on,
+		Data: withSession(model.NewDict("path", task.Path, "stopped", stopped), task)})
+	return task, nil
+}
+
+// Switch keeps the task in progress: step handoff, stop the current session where the adapter can, launch
+// on to.
+func Switch(b *app.Barn, name, to string, open bool, args []string) (*model.Task, error) {
+	task, _, err := SwitchStopped(b, name, to, open, args)
+	return task, err
+}
+
+// SwitchStopped is Switch, plus whether the old session was stopped (false when it may still be running).
+func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*model.Task, bool, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, false, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, false, err
+	}
+	if err := need(task, "switch"); err != nil {
+		return nil, false, err
+	}
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, false, err
+	}
+	defer restore()
+	account, err := b.Account(to)
+	if err != nil {
+		return nil, false, err
+	}
+	if err := CheckArgs(to, args); err != nil {
+		return nil, false, err
+	}
+	h, err := b.Harness(account.Harness)
+	if err != nil {
+		return nil, false, err
+	}
+	if err := checkProbe(h, account, to); err != nil {
+		return nil, false, err
+	}
+	state := &task.State
+	old := state.Current()
+	fromOn := state.On
+	if fromOn == "" && old != nil {
+		fromOn = old.On()
+	}
+	if to == fromOn {
+		return nil, false, errs.New("E004", task.Name, task.Status.Label(), "another harness:account")
+	}
+
+	at := state.Folder
+	if at == "" {
+		at = task.Path
+	}
+	var previous any
+	oldID := ""
+	if old != nil {
+		previous, oldID = old.ID, old.ID
+	}
+	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, to, "folder", at), oldID, none)
+	if err != nil {
+		return nil, false, err
+	}
+	launch := launchArgs(b, task, to, args)
+	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
+		Name: task.Name, Args: launch}
+	stopped := false
+	if old != nil {
+		if stopped, err = stop(b, *old, "{code} {message}"); err != nil {
+			return nil, false, err
+		}
+	}
+	ref, err := h.Launch(spec)
+	if err != nil {
+		if stopped {
+			old.Ended = "stopped"
+			if serr := b.Store.SaveState(task); serr != nil {
+				warn("session %s was stopped but %s couldn't record it: %v", old.ID, store.Sidecar, serr)
+			}
+		}
+		e, ok := barnError(err)
+		switch {
+		case ok && e.Code == "E014":
+			return nil, false, err
+		case ok:
+			return nil, false, errs.New("E014", to, e.Message)
+		default:
+			return nil, false, errs.New("E014", to, err.Error())
+		}
+	}
+
+	if old != nil {
+		old.Ended = "switched"
+	}
+	state.On = to
+	state.Sessions = append(state.Sessions, ref)
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, false, err
+	}
+	var from any
+	if fromOn != "" {
+		from = fromOn
+	}
+	data := model.NewDict("from", from, "to", to, "session", ref.ID, "previous_session", previous, "path", task.Path)
+	b.Hooks.Emit(model.Event{Kind: "task.switched", Source: "barn", At: clock.Now(), Task: task.Name, Account: to,
+		Data: data})
+	if open {
+		if err := openStep(b, task, h, ref); err != nil {
+			return nil, false, err
+		}
+	}
+	return task, stopped, nil
+}
+
+var time0 time.Time
+
+// badArg is a bad argument that shows only once the command knows the account it launches on. The CLI prints it
+// with the command's usage and exits 2.
+type badArg string
+
+func (e badArg) Error() string { return string(e) }
+func (e badArg) Usage() string { return string(e) }
+
+// CheckArgs refuses a flag in args, the command line's after --, that Barn sets itself on the harness of on.
+func CheckArgs(on string, args []string) error {
+	harnessName, _, _ := strings.Cut(on, ":")
+	if flag := registry.ReservedArg(harnessName, args); flag != "" {
+		return badArg(fmt.Sprintf("args after --: %s is set by Barn; remove it", flag))
+	}
+	return nil
+}
+
+// useRecipes puts task's recipes in effect for the command's steps and events (a nil task has no TASK.md
+// yet). It gives what puts the earlier ones back.
+func useRecipes(b *app.Barn, task *model.Task) (func(), error) {
+	applied, err := b.TaskRecipes(task)
+	if err != nil {
+		return func() {}, err
+	}
+	previous := b.Hooks.Recipes
+	b.Hooks.Recipes = app.InEffect(applied)
+	return func() { b.Hooks.Recipes = previous }, nil
+}
+
+// remember saves the command's picks and drops in task's sidecar, as new does; nothing when there are none.
+func remember(b *app.Barn, task *model.Task) error {
+	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
+		return nil
+	}
+	b.Remember(task)
+	return b.Store.SaveState(task)
+}
+
+// rollback moves task back to status after a failure past the move. The caller returns the original error;
+// a failed move is a warning naming where the task's folder is now.
+func rollback(b *app.Barn, task *model.Task, status model.Status) {
+	if _, err := b.Store.Move(task, status); err != nil {
+		warn("couldn't move %s back to %s (%v); its folder is still %s", task.Name, status.Label(), err, task.Path)
+	}
+}
+
+func none() (string, error) { return "", nil }
+
+// where is a task.* event's data: the task folder, which event handlers get as their folder and
+// BARN_TASK_PATH.
+func where(task *model.Task) *model.Dict {
+	return model.NewDict("path", task.Path)
+}
+
+// withSession adds session to a task.* event's data: the task's current session, or null.
+func withSession(data *model.Dict, task *model.Task) *model.Dict {
+	var session any
+	if task != nil {
+		if id := sessionID(task); id != "" {
+			session = id
+		}
+	}
+	data.Set("session", session)
+	return data
+}
+
+func sessionID(task *model.Task) string {
+	if ref := task.State.Current(); ref != nil {
+		return ref.ID
+	}
+	return ""
+}
+
+// TaskStatuses are the statuses each command takes its task in; a command that isn't here takes any.
+var TaskStatuses = map[string][]model.Status{
+	"start":  {model.Todo},
+	"switch": {model.InProgress},
+	"finish": {model.InProgress},
+	"reset":  {model.InProgress},
+	"reopen": {model.Done},
+	"rm":     {model.Todo, model.Done},
+}
+
+// need is E004 when task isn't in a status that command takes.
+func need(task *model.Task, command string) error {
+	var labels []string
+	for _, status := range TaskStatuses[command] {
+		if task.Status == status {
+			return nil
+		}
+		labels = append(labels, status.Label())
+	}
+	return errs.New("E004", task.Name, task.Status.Label(), strings.Join(labels, " or "))
+}
+
+// stepEvent is the event a step's handler gets: kind step.<step>, never logged. data is key, value pairs.
+func stepEvent(step string, task *model.Task, on string, data ...string) model.Event {
+	d := model.NewDict("path", task.Path)
+	for i := 0; i+1 < len(data); i += 2 {
+		d.Set(data[i], data[i+1])
+	}
+	return model.Event{Kind: "step." + step, Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: d}
+}
+
+func orDefault(prompt, template string, task *model.Task) string {
+	if prompt != "" {
+		return prompt
+	}
+	return run.Expand(template, func(name string) (string, bool) { return task.Path, name == "BARN_TASK_PATH" })
+}
+
+func choose(b *app.Barn, task *model.Task, session string) (string, error) {
+	def := b.Config.DefaultOn
+	on, err := b.Hooks.RunStepFor("choose", stepEvent("choose", task, ""), session, func() (string, error) { return def, nil })
+	if err != nil {
+		return "", err
+	}
+	if on == "" {
+		on = def
+	}
+	if on == "" {
+		return "", errs.New("E007", "(none): pass --account or set default_account")
+	}
+	return on, nil
+}
+
+func checkProbe(h harness.Harness, account model.Account, on string) error {
+	probe, err := h.Probe(account)
+	if err != nil {
+		return err
+	}
+	return probeProblem(probe, on)
+}
+
+func probeProblem(probe model.Probe, on string) error {
+	if !probe.Installed {
+		return errs.New("E008", on, "not installed")
+	}
+	if probe.SignedIn != nil && !*probe.SignedIn {
+		return errs.New("E008", on, "not signed in")
+	}
+	return nil
+}
+
+func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (string, error) {
+	if folder == "" {
+		answer, err := b.Hooks.RunStepFor("setup", stepEvent("setup", task, on), session, none)
+		if err != nil {
+			return "", err
+		}
+		if answer != "" {
+			folder = joinPath(task.Path, expandUser(answer))
+		}
+	}
+	at := folder
+	for _, next := range []string{def, task.FolderKey(), task.Path} {
+		if at == "" {
+			at = next
+		}
+	}
+	if !isDir(at) {
+		return "", errs.New("E009", "setup", "no folder "+at)
+	}
+	return absolute(at), nil
+}
+
+// launchArgs are a task session's harness arguments: the config's [harness.<h>] args, then each recipe in
+// effect's with its own values too, expanded for this launch, then the command line's after --, as they are.
+func launchArgs(b *app.Barn, task *model.Task, on string, extra []string) []string {
+	harnessName, _, _ := strings.Cut(on, ":")
+	launch := map[string]string{"BARN_TASK": task.Name, "BARN_TASK_PATH": task.Path, "BARN_ACCOUNT": on}
+	args := run.ExpandArgs(b.Config.HarnessArgs(harnessName), launch)
+	for _, r := range b.Hooks.Recipes {
+		recipeArgs, _ := r.Args.Get(harnessName).([]string)
+		own := r.Env()
+		maps.Copy(own, launch)
+		args = append(args, run.ExpandArgs(recipeArgs, own)...)
+	}
+	return append(args, extra...)
+}
+
+// openStep is the open step: the attach command in this terminal, or the open handlers, which get it as
+// BARN_ATTACH.
+func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.SessionRef) error {
+	argv := h.AttachArgv(ref)
+	handlers, err := b.Hooks.Handlers("open", task.Name)
+	if err != nil {
+		return err
+	}
+	if len(handlers) == 0 {
+		b.Runner.Exec(argv, run.Options{})
+		return nil
+	}
+	folder := task.State.Folder
+	if folder == "" {
+		folder = task.Path
+	}
+	event := stepEvent("open", task, ref.On(), "folder", folder, "attach", shlexJoin(argv))
+	for _, err := range b.Hooks.RunActs("open", event, ref.ID, true) {
+		e, ok := barnError(err)
+		if !ok {
+			return err
+		}
+		warn("%s %s", e.Code, e.Message)
+	}
+	return nil
+}
+
+// stop stops ref when its adapter declares stop. An E008 from stop is a warning, with {code} and {message}
+// in warning filled in. True when stopped.
+func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
+	h, err := b.Harness(ref.Harness)
+	if err != nil {
+		return false, err
+	}
+	var probe *model.Probe
+	account, err := b.Account(ref.On())
+	if err == nil {
+		p, perr := h.Probe(account)
+		if perr != nil {
+			return false, perr
+		}
+		probe = &p
+	} else if !hasCode(err, "E007") {
+		return false, err
+	}
+	if !harness.Can(h, "stop", probe) {
+		warnMissing(h, "stop this session")
+		return false, nil
+	}
+	if err := h.(harness.Stopper).Stop(ref); err != nil {
+		e, ok := barnError(err)
+		if !ok || e.Code != "E008" {
+			return false, err
+		}
+		warn("%s", strings.NewReplacer("{code}", e.Code, "{message}", e.Message).Replace(warning))
+		return false, nil
+	}
+	return true, nil
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func expandUser(p string) string {
+	if p != "~" && !strings.HasPrefix(p, "~/") {
+		return p
+	}
+	home := os.Getenv("HOME")
+	if home == "" {
+		home, _ = os.UserHomeDir()
+	}
+	return home + p[1:]
+}
+
+// joinPath is pathlib's a / b: b when it is absolute, with "." parts and repeated slashes dropped and ".."
+// kept.
+func joinPath(a, b string) string {
+	if !filepath.IsAbs(b) {
+		b = a + "/" + b
+	}
+	return purePath(b)
+}
+
+func purePath(p string) string {
+	parts := []string{}
+	for _, part := range strings.Split(p, "/") {
+		if part != "" && part != "." {
+			parts = append(parts, part)
+		}
+	}
+	joined := strings.Join(parts, "/")
+	if strings.HasPrefix(p, "/") {
+		return "/" + joined
+	}
+	if joined == "" {
+		return "."
+	}
+	return joined
+}
+
+// absolute is pathlib's Path.absolute(): the path joined to the working folder, not resolved.
+func absolute(p string) string {
+	if filepath.IsAbs(p) {
+		return purePath(p)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return purePath(p)
+	}
+	return joinPath(cwd, p)
+}
+
+var unsafeShell = regexp.MustCompile(`[^\w@%+=:,./-]`)
+
+func shlexQuote(s string) string {
+	if s == "" {
+		return "''"
+	}
+	if !unsafeShell.MatchString(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
+}
+
+func shlexJoin(argv []string) string {
+	quoted := make([]string, len(argv))
+	for i, a := range argv {
+		quoted[i] = shlexQuote(a)
+	}
+	return strings.Join(quoted, " ")
+}

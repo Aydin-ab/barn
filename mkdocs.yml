@@ -1,0 +1,64 @@
+site_name: Barn
+site_description: Organize, launch and watch agent tasks on any harness, account or org.
+site_url: https://aydin-ab.github.io/barn/
+repo_url: https://github.com/Aydin-ab/barn
+repo_name: Aydin-ab/barn
+edit_uri: ""
+copyright: Barn is MIT licensed.
+
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: brown
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: brown
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.details
+
+nav:
+  - Home: index.md
+  - Start:
+      - Install: install.md
+      - Getting started: getting-started.md
+  - Guides:
+      - Everyday use: everyday-use.md
+      - Recipes: recipes.md
+      - Cookbooks: cookbooks.md
+  - Reference:
+      - Commands: reference/cli.md
+      - Configuration: reference/config.md
+      - Events: reference/events.md
+      - Errors: reference/errors.md

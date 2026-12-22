@@ -1,0 +1,108 @@
+package commands_test
+
+import (
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/commands"
+	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/testutil"
+	"github.com/Aydin-ab/barn/internal/watch"
+)
+
+// watchBarn is test_watch_cmd.py's barn fixture: the account fake:work with one limit event to raise.
+func watchBarn(t *testing.T) *app.Barn {
+	t.Helper()
+	b := overviewBarn(t, func(tmp string) string {
+		return "[accounts.fake]\nwork = \"" + filepath.Join(tmp, "w") + "\"\n"
+	})
+	event := model.Event{
+		Kind:    "harness.limit",
+		Source:  "fake",
+		At:      testutil.FixedNow.Add(-time.Minute),
+		Account: "fake:work",
+		Data:    model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
+	}
+	write(t, filepath.Join(fakeFolder(t, b), "events-work.jsonl"), model.Dumps(event.ToDict())+"\n")
+	return b
+}
+
+func TestWatchOnceJSON(t *testing.T) {
+	watchBarn(t)
+	code, data := runJSON(t, "watch", "--once")
+	var got []string
+	for _, e := range data.Get("events").([]any) {
+		got = append(got, model.PyStr(e.(*model.Dict).Get("kind"))+" "+model.PyStr(e.(*model.Dict).Get("account")))
+	}
+	if code != 0 || !reflect.DeepEqual(got, []string{"harness.limit fake:work"}) {
+		t.Errorf("got %d %s", code, model.Dumps(data))
+	}
+	if code, data := runJSON(t, "watch", "--once"); code != 0 || model.Dumps(data.Get("events")) != "[]" {
+		t.Errorf("again: %d %s", code, model.Dumps(data))
+	}
+}
+
+func TestWatchOnceText(t *testing.T) {
+	watchBarn(t)
+	if code, out, _ := barn(t, "watch", "--once"); code != 0 || !strings.Contains(out, "harness.limit fake:work 5-hour 100%, resets") {
+		t.Errorf("got %d %q", code, out)
+	}
+}
+
+func TestWatchEveryMustBeFiniteAndPositive(t *testing.T) {
+	for _, every := range []string{"inf", "0", "nan"} {
+		t.Run(every, func(t *testing.T) {
+			watchBarn(t)
+			if code, _, errOut := barn(t, "watch", "--every", every); code != 2 || !strings.Contains(errOut, "not a duration") {
+				t.Errorf("got %d %q", code, errOut)
+			}
+		})
+	}
+}
+
+func TestWatchBadEveryIsAUsageError(t *testing.T) {
+	watchBarn(t)
+	if code, out, errOut := barn(t, "watch", "--every", "soon"); code != 2 || out != "" || !strings.Contains(errOut, "soon") {
+		t.Errorf("got %d %q %q", code, out, errOut)
+	}
+}
+
+func TestWatchBadEveryShowsTheUsageLine(t *testing.T) {
+	watchBarn(t)
+	code, _, errOut := barn(t, "watch", "--every", "0s", "--once")
+	lines := strings.Split(strings.TrimSpace(errOut), "\n")
+	if code != 2 || len(lines) != 2 || !strings.HasPrefix(lines[0], "usage: barn watch") ||
+		!strings.HasPrefix(lines[1], "barn watch: error: argument --every: not a duration") {
+		t.Errorf("got %d %q", code, errOut)
+	}
+}
+
+func TestWatchJSONLinesWithoutOnce(t *testing.T) {
+	watchBarn(t)
+	stop := make(chan struct{})
+	commands.SetInterrupted(t, stop)
+	var sleeps []time.Duration
+	saved := watch.Sleep
+	watch.Sleep = func(d time.Duration) {
+		sleeps = append(sleeps, d)
+		close(stop)
+		select {}
+	}
+	t.Cleanup(func() { watch.Sleep = saved })
+	code, out, errOut := barn(t, "watch", "--json", "--every", "1h30m5")
+	got := lines(out)
+	if code != 130 || len(got) != 1 || errOut != "" {
+		t.Fatalf("got %d %q %q", code, out, errOut)
+	}
+	event, err := model.LoadsDict(got[0])
+	if err != nil || event.Get("kind") != "harness.limit" {
+		t.Errorf("line %q: %v", got[0], err)
+	}
+	if !reflect.DeepEqual(sleeps, []time.Duration{90*time.Minute + 5*time.Second}) {
+		t.Errorf("sleeps %v", sleeps)
+	}
+}

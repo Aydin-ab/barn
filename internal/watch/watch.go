@@ -1,0 +1,431 @@
+// Package watch is barn watch: poll each account's harness events, log them and run their handlers.
+//
+// <state>/watch.json keeps, per account, when Events was last called, and the keys of the events already
+// raised: a harness.limit by (account, window, resets_at), any other kind by (account, kind, at). A limit with
+// no resets_at also keeps the time it was raised, at, and is dropped a day later.
+//
+// watch.json is saved after the handlers run, so an interrupted poll raises its events again on the next one:
+// at least once, never lost.
+package watch
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/accounts"
+	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/config"
+	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/frontmatter"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/hooks"
+	"github.com/Aydin-ab/barn/internal/lifecycle"
+	"github.com/Aydin-ab/barn/internal/model"
+)
+
+// Limit is the kind of the event a harness raises when an account reaches a usage limit.
+const Limit = "harness.limit"
+
+const failedKind = "barn.handler_failed"
+
+// noResetFor is how long a limit with no resets_at stays raised.
+const noResetFor = 24 * time.Hour
+
+// Sleep pauses the loop between polls; tests replace it.
+var Sleep = time.Sleep
+
+var switchTask = lifecycle.Switch
+
+type state struct {
+	last   *model.Dict
+	raised []*model.Dict
+}
+
+func (s *state) toDict() *model.Dict {
+	raised := make([]any, len(s.raised))
+	for i, k := range s.raised {
+		raised[i] = k
+	}
+	return model.NewDict("last", s.last, "raised", raised)
+}
+
+func (s *state) has(key *model.Dict) bool {
+	for _, k := range s.raised {
+		if same(k, key) {
+			return true
+		}
+	}
+	return false
+}
+
+// same compares two keys, leaving out the time a limit with no resets_at was raised.
+func same(a, b *model.Dict) bool {
+	if a.Has("window") && b.Has("window") {
+		return model.Equal(a.Get("account"), b.Get("account")) && model.Equal(a.Get("window"), b.Get("window")) &&
+			model.Equal(a.Get("resets_at"), b.Get("resets_at"))
+	}
+	return model.Equal(a, b)
+}
+
+func (s *state) drop(gone func(*model.Dict) bool) {
+	kept := []*model.Dict{}
+	for _, k := range s.raised {
+		if !gone(k) {
+			kept = append(kept, k)
+		}
+	}
+	s.raised = kept
+}
+
+func statePath(b *app.Barn) string {
+	return filepath.Join(b.Config.StateDir, "watch.json")
+}
+
+func readState(path string) *state {
+	s := &state{last: model.NewDict(), raised: []*model.Dict{}}
+	text, err := os.ReadFile(path)
+	if err != nil {
+		return s
+	}
+	data, err := model.LoadsDict(string(text))
+	if err != nil {
+		return s
+	}
+	if last, ok := data.Get("last").(*model.Dict); ok {
+		s.last = last.Copy()
+	}
+	if raised, ok := data.Get("raised").([]any); ok {
+		for _, k := range raised {
+			if d, ok := k.(*model.Dict); ok {
+				s.raised = append(s.raised, d)
+			}
+		}
+	}
+	return s
+}
+
+func writeState(path string, s *state) error {
+	if err := frontmatter.MkdirPrivate(filepath.Dir(path), filepath.Dir(path)); err != nil {
+		return err
+	}
+	return frontmatter.WriteAtomic(path, []byte(model.DumpsIndent(s.toDict(), 2)+"\n"))
+}
+
+func parse(value any) (time.Time, bool) {
+	if t, ok := value.(time.Time); ok {
+		return t, true
+	}
+	t, err := model.FromIsoFormat(model.PyStr(value))
+	return t, err == nil
+}
+
+func key(account string, event model.Event) *model.Dict {
+	if event.Kind == Limit {
+		resetsAt := event.Data.Get("resets_at")
+		if t, ok := resetsAt.(time.Time); ok {
+			resetsAt = model.IsoFormat(t)
+		}
+		return model.NewDict("account", account, "window", event.Data.Get("window"), "resets_at", resetsAt)
+	}
+	return model.NewDict("account", account, "kind", event.Kind, "at", model.IsoFormat(event.At))
+}
+
+func resetPassed(k *model.Dict, now time.Time) bool {
+	if !k.Has("window") {
+		return false
+	}
+	if k.Get("resets_at") == nil {
+		at, ok := parse(k.Get("at"))
+		return ok && !at.Add(noResetFor).After(now)
+	}
+	resetsAt, ok := parse(k.Get("resets_at"))
+	return ok && !resetsAt.After(now)
+}
+
+// stamp gives a limit key with no resets_at the time it was raised, so it can expire.
+func stamp(k *model.Dict, now time.Time) *model.Dict {
+	if k.Has("window") && k.Get("resets_at") == nil && !k.Has("at") {
+		k = k.Copy()
+		k.Set("at", model.IsoFormat(now))
+	}
+	return k
+}
+
+func olderThan(k *model.Dict, account string, since time.Time) bool {
+	if !k.Has("kind") || !model.Equal(k.Get("account"), account) {
+		return false
+	}
+	at, ok := parse(k.Get("at"))
+	return ok && !at.After(since)
+}
+
+func accountsWithEvents(b *app.Barn) ([]model.Account, error) {
+	var found []model.Account
+	for _, account := range b.Config.AllAccounts() {
+		view, err := accounts.View(b, account, false, false)
+		if err != nil {
+			return nil, err
+		}
+		probe := view.Probe
+		if !probe.Installed || (probe.SignedIn != nil && !*probe.SignedIn) {
+			continue
+		}
+		h, err := b.Harness(account.Harness)
+		if err != nil {
+			if isBarnError(err) {
+				continue
+			}
+			return nil, err
+		}
+		if harness.Can(h, "events", &probe) {
+			found = append(found, account)
+		}
+	}
+	return found, nil
+}
+
+func isBarnError(err error) bool {
+	var e *errs.Error
+	return errors.As(err, &e)
+}
+
+func seconds(s float64) time.Duration {
+	return time.Duration(s * float64(time.Second))
+}
+
+// Poll makes one pass over every configured account whose adapter can raise events, and returns the new events.
+func Poll(b *app.Barn) ([]model.Event, error) {
+	path := statePath(b)
+	s := readState(path)
+	now := clock.Now()
+	for i, k := range s.raised {
+		s.raised[i] = stamp(k, now)
+	}
+	s.drop(func(k *model.Dict) bool { return resetPassed(k, now) })
+	called := false
+	fresh := []model.Event{}
+	found, err := accountsWithEvents(b)
+	if err != nil {
+		return nil, err
+	}
+	for _, account := range found {
+		every := seconds(accounts.UsageEvery(b, account))
+		last, hasLast := parse(s.last.Get(account.On()))
+		if hasLast && now.Sub(last) < every {
+			continue
+		}
+		since := now.Add(-every)
+		if hasLast {
+			since = last
+		}
+		h, err := b.Harness(account.Harness)
+		if err != nil {
+			return nil, err
+		}
+		events, err := h.(harness.EventReader).Events(account, since)
+		if err != nil {
+			var e *errs.Error
+			if !errors.As(err, &e) {
+				return nil, err
+			}
+			fmt.Fprintf(errs.Stderr, "barn: warning: %s: %s %s\n", account.On(), e.Code, e.Message)
+			continue
+		}
+		called = true
+		s.last.Set(account.On(), model.IsoFormat(now))
+		s.drop(func(k *model.Dict) bool { return olderThan(k, account.On(), since) })
+		for _, event := range events {
+			if event.Account == "" {
+				event.Account = account.On()
+			}
+			k := key(account.On(), event)
+			if s.has(k) {
+				continue
+			}
+			s.raised = append(s.raised, stamp(k, now))
+			fresh = append(fresh, event)
+		}
+	}
+	for _, event := range fresh {
+		b.Hooks.Emit(event)
+		if event.Kind != Limit {
+			continue
+		}
+		ok, err := onLimit(b, event)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			k := key(event.Account, event)
+			s.drop(func(x *model.Dict) bool { return same(x, k) })
+		}
+	}
+	if _, err := os.Stat(path); called || err == nil {
+		if err := writeState(path, s); err != nil {
+			return nil, err
+		}
+	}
+	return fresh, nil
+}
+
+// onLimit runs the on_limit step for a limit event; false when a switch or the handler failed.
+func onLimit(b *app.Barn, event model.Event) (bool, error) {
+	handlers, err := b.Hooks.Handlers("on_limit", event.Task)
+	if err != nil {
+		return false, err
+	}
+	if len(handlers) == 0 {
+		return true, nil
+	}
+	spec := handlers[len(handlers)-1].Spec
+	if spec.Kind != "switch_to" {
+		if _, err := b.Hooks.RunStep("on_limit", event, func() (string, error) { return "", nil }); err != nil {
+			failed(b, event, "", spec, err)
+			return false, nil
+		}
+		return true, nil
+	}
+	if spec.Value == event.Account {
+		return true, nil
+	}
+	tasks, err := b.Store.List([]model.Status{model.InProgress})
+	if err != nil {
+		return false, err
+	}
+	ok := true
+	for _, task := range tasks {
+		if task.State.On != event.Account {
+			continue
+		}
+		if _, err := switchTask(b, task.Name, spec.Value, false, nil); err != nil {
+			failed(b, event, task.Name, spec, err)
+			ok = false
+		}
+	}
+	return ok, nil
+}
+
+func failed(b *app.Barn, event model.Event, task string, spec config.HandlerSpec, err error) {
+	where := hooks.StepWhere("on_limit", spec.Kind)
+	if task != "" {
+		fmt.Fprintf(errs.Stderr, "barn: warning: on_limit: switching %s to %s failed: %s\n", task, spec.Value, err.Error())
+	} else {
+		fmt.Fprintf(errs.Stderr, "barn: warning: %s failed: %s\n", where, hooks.FailureReason(err))
+	}
+	b.Hooks.Emit(model.Event{
+		Kind:    failedKind,
+		Source:  "barn",
+		At:      clock.Now(),
+		Task:    task,
+		Account: event.Account,
+		Data:    hooks.FailureData(where, "step", "on_limit", err),
+	})
+}
+
+func number(v any) (float64, bool) {
+	switch v := v.(type) {
+	case float64:
+		return v, true
+	case int:
+		return float64(v), true
+	case int64:
+		return float64(v), true
+	case bool:
+		if v {
+			return 1, true
+		}
+		return 0, true
+	}
+	return 0, false
+}
+
+func truthy(v any) bool {
+	switch v := v.(type) {
+	case nil:
+		return false
+	case string:
+		return v != ""
+	case bool:
+		return v
+	case float64:
+		return v != 0
+	case int:
+		return v != 0
+	case int64:
+		return v != 0
+	case []any:
+		return len(v) > 0
+	case *model.Dict:
+		return v.Len() > 0
+	}
+	return true
+}
+
+// Line is one human line for an event: a limit's window, use and reset, or the event's data as k=v.
+func Line(event model.Event) string {
+	at := event.At.Local().Format("15:04")
+	who := event.Account
+	if who == "" {
+		who = event.Task
+	}
+	if who == "" {
+		who = "-"
+	}
+	data := event.Data
+	if data == nil {
+		data = model.NewDict()
+	}
+	var resetsAt time.Time
+	hasReset := false
+	if truthy(data.Get("resets_at")) {
+		resetsAt, hasReset = parse(data.Get("resets_at"))
+	}
+	used, isNumber := number(data.Get("used_pct"))
+	if event.Kind == Limit && truthy(data.Get("window")) && isNumber && hasReset {
+		return fmt.Sprintf("%s %s %s %s %.0f%%, resets %s", at, event.Kind, who, model.PyStr(data.Get("window")), math.Floor(used),
+			resetsAt.Local().Format("Mon 15:04"))
+	}
+	pairs := make([]string, 0, data.Len())
+	for _, it := range data.Items() {
+		pairs = append(pairs, model.PyStr(it.Key)+"="+model.PyStr(it.Value))
+	}
+	line := fmt.Sprintf("%s %s %s", at, event.Kind, who)
+	if len(pairs) > 0 {
+		line += " " + strings.Join(pairs, " ")
+	}
+	return line
+}
+
+// Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
+// with once, it polls once.
+func Loop(b *app.Barn, once bool, every float64, show func(model.Event)) error {
+	pause := every
+	if every == 0 {
+		pause = b.Config.WatchEvery
+	}
+	for {
+		found, err := Poll(b)
+		if err != nil {
+			return err
+		}
+		for _, event := range found {
+			show(event)
+		}
+		if once {
+			return nil
+		}
+		Sleep(seconds(pause))
+	}
+}
+
+// Watch is Loop that prints each event's Line to out.
+func Watch(b *app.Barn, once bool, every float64, out io.Writer) error {
+	return Loop(b, once, every, func(e model.Event) { fmt.Fprintln(out, Line(e)) })
+}

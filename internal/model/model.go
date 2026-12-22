@@ -1,0 +1,742 @@
+// Package model is Barn's data: tasks and their sidecar state, accounts, sessions, probes, usage and events.
+//
+// Where Python has None for an optional string, Go has "", and for an optional time the zero time.
+package model
+
+import (
+	"errors"
+	"fmt"
+	"math/big"
+	"os"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Aydin-ab/barn/internal/errs"
+)
+
+// Capabilities are the optional parts of the Harness interface.
+var Capabilities = []string{"stop", "resume", "usage", "events"}
+
+// Status is a task's status, the name of its status folder.
+type Status string
+
+const (
+	Todo       Status = "todo"
+	InProgress Status = "in-progress"
+	Done       Status = "done"
+)
+
+// Statuses are every status, in board order.
+var Statuses = []Status{Todo, InProgress, Done}
+
+// Label is the status in words: "to do", "in progress", "done".
+func (s Status) Label() string {
+	switch s {
+	case Todo:
+		return "to do"
+	case InProgress:
+		return "in progress"
+	}
+	return string(s)
+}
+
+// ParseOn splits "harness:account" into its two parts.
+func ParseOn(text string) (string, string, error) {
+	harness, account, found := strings.Cut(text, ":")
+	if !found || harness == "" || account == "" {
+		return "", "", &errs.Error{Code: "E007", Message: "no account " + text + " in config"}
+	}
+	return harness, account, nil
+}
+
+// DependsOnNames is depends_on as names: a string is one name, list entries compare as strings; false when
+// it's neither.
+func DependsOnNames(meta *Dict) ([]string, bool) {
+	switch v := meta.Get("depends_on").(type) {
+	case nil:
+		return []string{}, true
+	case string:
+		return []string{v}, true
+	case []any:
+		names := make([]string, len(v))
+		for i, x := range v {
+			names[i] = PyStr(x)
+		}
+		return names, true
+	}
+	return nil, false
+}
+
+func isoOrNil(t time.Time) any {
+	if t.IsZero() {
+		return nil
+	}
+	return IsoFormat(t)
+}
+
+// iso is Python's _iso: a date or time in ISO form, nil for nil, anything else as plain text.
+func iso(v any) any {
+	switch v := v.(type) {
+	case nil:
+		return nil
+	case Date:
+		return v.IsoFormat()
+	case time.Time:
+		return IsoFormat(v)
+	}
+	return PyStr(v)
+}
+
+func strOrNil(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// dt is Python's _dt: nil, a time, or text read with FromIsoFormat.
+func dt(v any) (time.Time, error) {
+	switch v := v.(type) {
+	case nil:
+		return time.Time{}, nil
+	case time.Time:
+		return v, nil
+	}
+	return FromIsoFormat(PyStr(v))
+}
+
+var errMissing = errors.New("missing key")
+
+func need(d *Dict, key string) (any, error) {
+	v, ok := d.Lookup(key)
+	if !ok {
+		return nil, fmt.Errorf("%w %s", errMissing, pyRepr(key))
+	}
+	return v, nil
+}
+
+func optString(d *Dict, key string) (string, error) {
+	switch v := d.Get(key).(type) {
+	case nil:
+		return "", nil
+	case string:
+		return v, nil
+	default:
+		return "", fmt.Errorf("%s: not a string: %s", key, pyRepr(v))
+	}
+}
+
+func dictOf(v any) (*Dict, error) {
+	switch v := v.(type) {
+	case nil:
+		return &Dict{}, nil
+	case *Dict:
+		return v.Copy(), nil
+	}
+	return nil, fmt.Errorf("not a mapping: %s", pyRepr(v))
+}
+
+// cleanPath is str(Path(p)) for a non-empty p: repeated slashes and "." parts go, as does a trailing slash.
+func cleanPath(p string) string {
+	if p == "" {
+		return "."
+	}
+	lead := ""
+	switch {
+	case strings.HasPrefix(p, "//") && !strings.HasPrefix(p, "///"):
+		lead = "//"
+	case strings.HasPrefix(p, "/"):
+		lead = "/"
+	}
+	var parts []string
+	for _, part := range strings.Split(p, "/") {
+		if part != "" && part != "." {
+			parts = append(parts, part)
+		}
+	}
+	out := lead + strings.Join(parts, "/")
+	if out == "" {
+		return "."
+	}
+	return out
+}
+
+// expandUser is Path.expanduser for "~" and "~/...".
+func expandUser(p string) string {
+	if p != "~" && !strings.HasPrefix(p, "~/") {
+		return p
+	}
+	home := os.Getenv("HOME")
+	if home == "" {
+		if h, err := os.UserHomeDir(); err == nil {
+			home = h
+		}
+	}
+	return cleanPath(home + p[1:])
+}
+
+// SessionRef is one harness session of a task.
+type SessionRef struct {
+	Harness   string
+	Account   string
+	ID        string
+	Extra     *Dict
+	StartedAt time.Time
+	Ended     string // "stopped", "switched" or ""
+}
+
+// On is "harness:account".
+func (s SessionRef) On() string { return s.Harness + ":" + s.Account }
+
+func (s SessionRef) ToDict() *Dict {
+	return NewDict(
+		"harness", s.Harness,
+		"account", s.Account,
+		"id", s.ID,
+		"extra", s.Extra.Copy(),
+		"started_at", isoOrNil(s.StartedAt),
+		"ended", strOrNil(s.Ended),
+	)
+}
+
+func SessionRefFromDict(d *Dict) (SessionRef, error) {
+	var s SessionRef
+	harness, err := need(d, "harness")
+	if err != nil {
+		return s, err
+	}
+	account, err := need(d, "account")
+	if err != nil {
+		return s, err
+	}
+	id, err := need(d, "id")
+	if err != nil {
+		return s, err
+	}
+	h, ok1 := harness.(string)
+	a, ok2 := account.(string)
+	if !ok1 || !ok2 {
+		return s, errors.New("harness and account must be strings")
+	}
+	extra := &Dict{}
+	if x := d.Get("extra"); truthy(x) {
+		if extra, err = dictOf(x); err != nil {
+			return s, err
+		}
+	}
+	started, err := dt(d.Get("started_at"))
+	if err != nil {
+		return s, err
+	}
+	ended, err := optString(d, "ended")
+	if err != nil {
+		return s, err
+	}
+	return SessionRef{h, a, PyStr(id), extra, started, ended}, nil
+}
+
+// TaskStateSchemaVersion is the schema_version of the .barn.json sidecar.
+const TaskStateSchemaVersion = 1
+
+// TaskState is Barn's own state for a task, kept in the task's .barn.json sidecar. Recipes and NoRecipes are
+// the recipes picked and dropped by new or start, kept until the task is done.
+type TaskState struct {
+	On         string
+	Folder     string
+	StartedAt  time.Time
+	FinishedAt time.Time
+	Sessions   []SessionRef
+	Recipes    []string
+	NoRecipes  []string
+}
+
+// Current is the last session, or nil.
+func (t *TaskState) Current() *SessionRef {
+	if len(t.Sessions) == 0 {
+		return nil
+	}
+	return &t.Sessions[len(t.Sessions)-1]
+}
+
+func (t *TaskState) ToDict() *Dict {
+	sessions := make([]any, len(t.Sessions))
+	for i, s := range t.Sessions {
+		sessions[i] = s.ToDict()
+	}
+	d := NewDict(
+		"schema_version", TaskStateSchemaVersion,
+		"on", strOrNil(t.On),
+		"folder", strOrNil(t.Folder),
+		"started_at", isoOrNil(t.StartedAt),
+		"finished_at", isoOrNil(t.FinishedAt),
+		"sessions", sessions,
+	)
+	if len(t.Recipes) > 0 {
+		d.Set("recipes", anyList(t.Recipes))
+	}
+	if len(t.NoRecipes) > 0 {
+		d.Set("no_recipes", anyList(t.NoRecipes))
+	}
+	return d
+}
+
+func anyList(names []string) []any {
+	out := make([]any, len(names))
+	for i, n := range names {
+		out[i] = n
+	}
+	return out
+}
+
+func nameList(d *Dict, key string) ([]string, error) {
+	v := d.Get(key)
+	if !truthy(v) {
+		return nil, nil
+	}
+	list, ok := v.([]any)
+	if !ok {
+		return nil, errors.New(key + ": not a list")
+	}
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		s, ok := x.(string)
+		if !ok {
+			return nil, errors.New(key + ": not a list of names")
+		}
+		out = append(out, s)
+	}
+	return out, nil
+}
+
+func TaskStateFromDict(d *Dict) (TaskState, error) {
+	var t TaskState
+	var err error
+	if t.On, err = optString(d, "on"); err != nil {
+		return t, err
+	}
+	if folder := d.Get("folder"); truthy(folder) {
+		s, ok := folder.(string)
+		if !ok {
+			return t, errors.New("folder: not a string")
+		}
+		t.Folder = cleanPath(s)
+	}
+	if t.StartedAt, err = dt(d.Get("started_at")); err != nil {
+		return t, err
+	}
+	if t.FinishedAt, err = dt(d.Get("finished_at")); err != nil {
+		return t, err
+	}
+	if t.Recipes, err = nameList(d, "recipes"); err != nil {
+		return t, err
+	}
+	if t.NoRecipes, err = nameList(d, "no_recipes"); err != nil {
+		return t, err
+	}
+	sessions := d.Get("sessions")
+	if !truthy(sessions) {
+		return t, nil
+	}
+	list, ok := sessions.([]any)
+	if !ok {
+		return t, errors.New("sessions: not a list")
+	}
+	for _, x := range list {
+		sd, ok := x.(*Dict)
+		if !ok {
+			return t, errors.New("sessions: not a mapping")
+		}
+		s, err := SessionRefFromDict(sd)
+		if err != nil {
+			return t, err
+		}
+		t.Sessions = append(t.Sessions, s)
+	}
+	return t, nil
+}
+
+// truthy is Python's bool() of a plain value.
+func truthy(v any) bool {
+	switch v := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return v
+	case int:
+		return v != 0
+	case *big.Int:
+		return v.Sign() != 0
+	case float64:
+		return v != 0
+	case string:
+		return v != ""
+	case []any:
+		return len(v) > 0
+	case *Dict:
+		return v.Len() > 0
+	}
+	return true
+}
+
+// Task is a task folder: TASK.md's frontmatter (Meta, every key kept in order), its body, and the sidecar state.
+type Task struct {
+	Name   string
+	Status Status
+	Path   string
+	Meta   *Dict
+	Body   string
+	State  TaskState
+}
+
+// Type is the type key, whatever it holds.
+func (t *Task) Type() any { return t.Meta.Get("type") }
+
+// Created is the created key: a Date when well formed, else whatever it holds.
+func (t *Task) Created() any { return t.Meta.Get("created") }
+
+// Priority is low, medium or high; anything else reads as medium.
+func (t *Task) Priority() string {
+	if v, ok := t.Meta.Get("priority").(string); ok && (v == "low" || v == "medium" || v == "high") {
+		return v
+	}
+	return "medium"
+}
+
+// Due is the due key: a Date when well formed, else whatever it holds.
+func (t *Task) Due() any { return t.Meta.Get("due") }
+
+func (t *Task) DependsOn() []string {
+	names, ok := DependsOnNames(t.Meta)
+	if !ok {
+		return []string{}
+	}
+	return names
+}
+
+// Source is the source key: a string, a list, or nil.
+func (t *Task) Source() any { return t.Meta.Get("source") }
+
+// FolderKey is TASK.md's optional folder key, where sessions start, with ~ expanded; "" when unset.
+func (t *Task) FolderKey() string {
+	if v, ok := t.Meta.Get("folder").(string); ok && v != "" {
+		return expandUser(cleanPath(v))
+	}
+	return ""
+}
+
+func (t *Task) ToJSON() *Dict {
+	var session any
+	if cur := t.State.Current(); cur != nil {
+		session = cur.ID
+	}
+	return NewDict(
+		"name", t.Name,
+		"status", string(t.Status),
+		"path", t.Path,
+		"type", t.Type(),
+		"priority", t.Priority(),
+		"created", iso(t.Created()),
+		"due", iso(t.Due()),
+		"depends_on", t.DependsOn(),
+		"account", strOrNil(t.State.On),
+		"folder", strOrNil(t.State.Folder),
+		"started_at", isoOrNil(t.State.StartedAt),
+		"finished_at", isoOrNil(t.State.FinishedAt),
+		"session", session,
+	)
+}
+
+// Account is one account of a harness.
+type Account struct {
+	Harness   string
+	Name      string
+	ConfigDir string
+}
+
+// On is "harness:account".
+func (a Account) On() string { return a.Harness + ":" + a.Name }
+
+// LaunchSpec is what an adapter needs to start a session.
+type LaunchSpec struct {
+	Account Account
+	Folder  string
+	Prompt  string
+	Name    string
+	Args    []string
+	Env     map[string]string
+}
+
+// Probe is what an adapter finds out about a harness and an account.
+type Probe struct {
+	Installed    bool
+	SignedIn     *bool // nil: the adapter can't tell
+	Version      string
+	Capabilities map[string]bool
+	EventKinds   map[string]bool
+	Detail       string
+}
+
+func sortedKeys(set map[string]bool) []string {
+	keys := []string{}
+	for k, in := range set {
+		if in {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func (p Probe) ToJSON() *Dict {
+	var signedIn any
+	if p.SignedIn != nil {
+		signedIn = *p.SignedIn
+	}
+	return NewDict(
+		"installed", p.Installed,
+		"signed_in", signedIn,
+		"version", strOrNil(p.Version),
+		"capabilities", sortedKeys(p.Capabilities),
+		"event_kinds", sortedKeys(p.EventKinds),
+		"detail", p.Detail,
+	)
+}
+
+func ProbeFromJSON(d *Dict) (Probe, error) {
+	var p Probe
+	installed, err := need(d, "installed")
+	if err != nil {
+		return p, err
+	}
+	p.Installed = truthy(installed)
+	if v := d.Get("signed_in"); v != nil {
+		b := truthy(v)
+		p.SignedIn = &b
+	}
+	if p.Version, err = optString(d, "version"); err != nil {
+		return p, err
+	}
+	if p.Capabilities, err = stringSet(d.Get("capabilities")); err != nil {
+		return p, err
+	}
+	if p.EventKinds, err = stringSet(d.Get("event_kinds")); err != nil {
+		return p, err
+	}
+	if v := d.Get("detail"); truthy(v) {
+		p.Detail = PyStr(v)
+	}
+	return p, nil
+}
+
+func stringSet(v any) (map[string]bool, error) {
+	set := map[string]bool{}
+	if !truthy(v) {
+		return set, nil
+	}
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("not a list: %s", pyRepr(v))
+	}
+	for _, x := range list {
+		s, ok := x.(string)
+		if !ok {
+			return nil, fmt.Errorf("not a string: %s", pyRepr(x))
+		}
+		set[s] = true
+	}
+	return set, nil
+}
+
+// UsageWindow is one usage window of an account. Status is "allowed", "allowed_warning", "rejected" or
+// "unknown"; set it, as Go has no default.
+type UsageWindow struct {
+	Name     string // "5-hour" or "weekly"
+	UsedPct  float64
+	ResetsAt time.Time
+	Status   string
+}
+
+func (w UsageWindow) AtLimit() bool { return w.Status == "rejected" || w.UsedPct >= 100 }
+
+func (w UsageWindow) ToJSON() *Dict {
+	return NewDict(
+		"name", w.Name,
+		"used_pct", w.UsedPct,
+		"resets_at", isoOrNil(w.ResetsAt),
+		"status", w.Status,
+		"at_limit", w.AtLimit(),
+	)
+}
+
+func UsageWindowFromJSON(d *Dict) (UsageWindow, error) {
+	var w UsageWindow
+	name, err := need(d, "name")
+	if err != nil {
+		return w, err
+	}
+	n, ok := name.(string)
+	if !ok {
+		return w, errors.New("name: not a string")
+	}
+	pct, err := need(d, "used_pct")
+	if err != nil {
+		return w, err
+	}
+	used, err := toFloat(pct)
+	if err != nil {
+		return w, err
+	}
+	resets, err := dt(d.Get("resets_at"))
+	if err != nil {
+		return w, err
+	}
+	status := "unknown"
+	if v, ok := d.Lookup("status"); ok {
+		s, ok := v.(string)
+		if !ok {
+			return w, errors.New("status: not a string")
+		}
+		status = s
+	}
+	return UsageWindow{n, used, resets, status}, nil
+}
+
+// toFloat is Python's float() of a plain value.
+func toFloat(v any) (float64, error) {
+	switch v := v.(type) {
+	case float64:
+		return v, nil
+	case int:
+		return float64(v), nil
+	case bool:
+		if v {
+			return 1, nil
+		}
+		return 0, nil
+	case *big.Int:
+		f, _ := new(big.Float).SetInt(v).Float64()
+		return f, nil
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(strings.ReplaceAll(v, "_", "")), 64)
+		if err != nil {
+			return 0, fmt.Errorf("could not convert string to float: %s", pyRepr(v))
+		}
+		return f, nil
+	}
+	return 0, fmt.Errorf("float() argument must be a string or a real number, not %s", pyRepr(v))
+}
+
+// Usage is an account's usage windows, read at a time.
+type Usage struct {
+	Windows []UsageWindow
+	ReadAt  time.Time
+}
+
+func (u Usage) AtLimit() bool {
+	return slices.ContainsFunc(u.Windows, UsageWindow.AtLimit)
+}
+
+func (u Usage) ToJSON() *Dict {
+	windows := make([]any, len(u.Windows))
+	for i, w := range u.Windows {
+		windows[i] = w.ToJSON()
+	}
+	return NewDict("windows", windows, "read_at", isoOrNil(u.ReadAt), "at_limit", u.AtLimit())
+}
+
+func UsageFromJSON(d *Dict) (Usage, error) {
+	var u Usage
+	u.Windows = []UsageWindow{}
+	if v, ok := d.Lookup("windows"); ok {
+		list, ok := v.([]any)
+		if !ok {
+			return u, errors.New("windows: not a list")
+		}
+		for _, x := range list {
+			wd, ok := x.(*Dict)
+			if !ok {
+				return u, errors.New("windows: not a mapping")
+			}
+			w, err := UsageWindowFromJSON(wd)
+			if err != nil {
+				return u, err
+			}
+			u.Windows = append(u.Windows, w)
+		}
+	}
+	at, err := need(d, "read_at")
+	if err != nil {
+		return u, err
+	}
+	u.ReadAt, err = dt(at)
+	return u, err
+}
+
+// EventSchemaVersion is the schema_version of each event.
+const EventSchemaVersion = 1
+
+// Event is one line of the event log. Kind is an open set: task.*, harness.*, barn.*.
+type Event struct {
+	Kind    string
+	Source  string
+	At      time.Time
+	Task    string
+	Account string
+	Data    *Dict
+}
+
+func (e Event) ToDict() *Dict {
+	return NewDict(
+		"schema_version", EventSchemaVersion,
+		"kind", e.Kind,
+		"source", e.Source,
+		"at", isoOrNil(e.At),
+		"task", strOrNil(e.Task),
+		"account", strOrNil(e.Account),
+		"data", e.Data.Copy(),
+	)
+}
+
+func EventFromDict(d *Dict) (Event, error) {
+	var e Event
+	kind, err := need(d, "kind")
+	if err != nil {
+		return e, err
+	}
+	k, ok := kind.(string)
+	if !ok {
+		return e, errors.New("kind: not a string")
+	}
+	source := "barn"
+	if v, ok := d.Lookup("source"); ok {
+		s, ok := v.(string)
+		if !ok {
+			return e, errors.New("source: not a string")
+		}
+		source = s
+	}
+	at, err := need(d, "at")
+	if err != nil {
+		return e, err
+	}
+	when, err := dt(at)
+	if err != nil {
+		return e, err
+	}
+	task, err := optString(d, "task")
+	if err != nil {
+		return e, err
+	}
+	account, err := optString(d, "account")
+	if err != nil {
+		return e, err
+	}
+	data, err := dictOf(d.Get("data"))
+	if err != nil {
+		return e, err
+	}
+	return Event{k, source, when, task, account, data}, nil
+}

@@ -1,0 +1,95 @@
+{
+ "_about": "Recorded on 2026-12-19 from codex-cli 0.172.0, signed in. Paths, host and ids redacted.",
+ "version_stdout": "codex-cli 0.172.0\n",
+ "login_status_signed_in": {
+  "exit": 0,
+  "stdout": "",
+  "stderr": "Logged in using ChatGPT\n"
+ },
+ "login_status_signed_out": {
+  "exit": 1,
+  "stdout": "",
+  "stderr": "Not logged in\n"
+ },
+ "exec_json_stdout": [
+  "{\"type\":\"thread.started\",\"thread_id\":\"01a28e84-88e5-7082-8259-5175de5a83da\"}",
+  "{\"type\":\"turn.started\"}",
+  "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"ok\"}}",
+  "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":28108,\"cached_input_tokens\":0,\"cache_write_input_tokens\":0,\"output_tokens\":5,\"reasoning_output_tokens\":0}}"
+ ],
+ "exec_stderr_when_stdin_left_open": "Reading additional input from stdin...\n",
+ "exec_resume_json_stdout": [
+  "{\"type\":\"thread.started\",\"thread_id\":\"01a28e84-88e5-7082-8259-5175de5a83da\"}",
+  "{\"type\":\"turn.started\"}",
+  "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"again\"}}",
+  "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":56234,\"cached_input_tokens\":27904,\"cache_write_input_tokens\":0,\"output_tokens\":10,\"reasoning_output_tokens\":0}}"
+ ],
+ "exec_stopped_mid_turn_stdout": [
+  "{\"type\":\"thread.started\",\"thread_id\":\"01a28e85-288a-7552-b3bc-f9d1d35ee71d\"}",
+  "{\"type\":\"turn.started\"}"
+ ],
+ "exec_stdin_prompt_json_stdout": [
+  "{\"type\":\"thread.started\",\"thread_id\":\"01a28e88-ce3f-7fa3-9f97-b825033e8640\"}",
+  "{\"type\":\"turn.started\"}",
+  "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"stdin\"}}",
+  "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":28110,\"cached_input_tokens\":0,\"cache_write_input_tokens\":0,\"output_tokens\":5,\"reasoning_output_tokens\":0}}"
+ ],
+ "app_server_lines": [
+  "{\"id\":1,\"result\":{\"userAgent\":\"barn/0.172.0 (test)\",\"codexHome\":\"/home/user/.codex\",\"platformFamily\":\"unix\",\"platformOs\":\"macos\"}}",
+  "{\"method\":\"remoteControl/status/changed\",\"params\":{\"status\":\"disabled\",\"serverName\":\"host.local\",\"installationId\":\"00000000-0000-0000-0000-000000000000\",\"environmentId\":null},\"emittedAtMs\":1797687600224}",
+  "{\"id\":2,\"result\":{\"ordinaryUsageAllowed\":null,\"rateLimits\":{\"limitId\":\"codex\",\"limitName\":null,\"normalModelSlug\":null,\"primary\":null,\"secondary\":null,\"credits\":{\"hasCredits\":true,\"unlimited\":false,\"balance\":null},\"individualLimit\":{\"limit\":\"2500\",\"used\":\"53.736318945884705\",\"remainingPercent\":98,\"resetsAt\":1798761600},\"spendControlReached\":false,\"planType\":\"plus\",\"rateLimitReachedType\":null},\"rateLimitsByLimitId\":{\"codex\":{\"limitId\":\"codex\",\"limitName\":null,\"normalModelSlug\":null,\"primary\":null,\"secondary\":null,\"credits\":{\"hasCredits\":true,\"unlimited\":false,\"balance\":null},\"individualLimit\":{\"limit\":\"2500\",\"used\":\"53.736318945884705\",\"remainingPercent\":98,\"resetsAt\":1798761600},\"spendControlReached\":false,\"planType\":\"plus\",\"rateLimitReachedType\":null}},\"rateLimitResetCredits\":{\"availableCount\":0,\"credits\":null},\"accountId\":\"bd82b0a1-2e99-4b25-af3a-d87e06917e97\",\"rateLimitUpsell\":null}}"
+ ],
+ "rate_limits_result_business": {
+  "ordinaryUsageAllowed": null,
+  "rateLimits": {
+   "limitId": "codex",
+   "limitName": null,
+   "normalModelSlug": null,
+   "primary": null,
+   "secondary": null,
+   "credits": {
+    "hasCredits": true,
+    "unlimited": false,
+    "balance": null
+   },
+   "individualLimit": {
+    "limit": "2500",
+    "used": "53.736318945884705",
+    "remainingPercent": 98,
+    "resetsAt": 1798761600
+   },
+   "spendControlReached": false,
+   "planType": "plus",
+   "rateLimitReachedType": null
+  },
+  "rateLimitsByLimitId": {
+   "codex": {
+    "limitId": "codex",
+    "limitName": null,
+    "normalModelSlug": null,
+    "primary": null,
+    "secondary": null,
+    "credits": {
+     "hasCredits": true,
+     "unlimited": false,
+     "balance": null
+    },
+    "individualLimit": {
+     "limit": "2500",
+     "used": "53.736318945884705",
+     "remainingPercent": 98,
+     "resetsAt": 1798761600
+    },
+    "spendControlReached": false,
+    "planType": "plus",
+    "rateLimitReachedType": null
+   }
+  },
+  "rateLimitResetCredits": {
+   "availableCount": 0,
+   "credits": null
+  },
+  "accountId": "bd82b0a1-2e99-4b25-af3a-d87e06917e97",
+  "rateLimitUpsell": null
+ }
+}

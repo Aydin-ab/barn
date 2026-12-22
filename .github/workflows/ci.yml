@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ !github.event.repository.private }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: make check
+        run: make check
+      - name: scripts/try.sh --check
+        # try.sh builds its own barn into its scratch folder; it needs Go and python3, both on the runners.
+        run: sh scripts/try.sh --check "$RUNNER_TEMP/barn-try"
