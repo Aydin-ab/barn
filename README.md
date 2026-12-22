@@ -70,7 +70,7 @@ barn finish fix-login                                               # move it to
 > [!TIP]
 > Add `--json` to any command for machine-readable output.
 
-## See what's running
+## Dashboard
 
 `barn` shows each task in progress with its account and how long it has run, what's to do and done, and how close each account is to its limits:
 
@@ -93,7 +93,7 @@ A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/`, and it moves o
 | `barn reopen <task>` | Moves it from `done/` back to `in-progress/` |
 | `barn rm <task>` | Deletes it |
 
-## Customize each step
+## Customization
 
 Each step of a task's life has a plain default, such as the folder its session starts in or how it opens. A shell command or a prompt under `[steps]` in `~/.config/barn/config.toml` replaces it. For example, to give each task its own worktree and each session its own tmux window:
 
@@ -107,7 +107,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 Handlers under `[events]` work the same way and run when something happens, such as a task finishing. The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
 
-## Switch accounts at a limit
+## Usage limits
 
 To move tasks to another account when theirs hits a usage limit, name it in the `on_limit` step:
 
@@ -152,7 +152,7 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order, and one can include others. To share yours, put them in a git repo as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).
 
-## Jump to a task's folder
+## Task folders
 
 `barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there. To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
 
