@@ -41,7 +41,6 @@ barn init      # a starter config and the tasks folder, ~/Tasks
 barn doctor    # checks the config, accounts and tasks
 ```
 
-
 ## Quick start
 
 ```sh
@@ -52,8 +51,6 @@ barn attach fix-login                                               # open its s
 barn switch fix-login claude-code:personal                          # carry on on another account
 barn finish fix-login                                               # move it to done
 ```
-
-Every command takes `--json` and prints one JSON object.
 
 ## Tab completion
 
@@ -70,6 +67,7 @@ Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#
 
 - With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, and pick one from a list.
 - `barn cd fix-login` prints the task's folder. Add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page to make it change into that folder.
+- For scripts and other tools, every command takes `--json` and prints one JSON object, as in `barn status --json`.
 
 ## Documentation
 
