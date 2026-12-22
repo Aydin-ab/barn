@@ -80,7 +80,7 @@ barn finish fix-login                                               # move it to
 
 ## Task lifecycle
 
-A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/`, and it moves only when you run a command:
+A task is a folder in `~/Tasks/todo/`, `in-progress/` or `done/` depending on its current status.
 
 | Command | What it does |
 |---|---|
