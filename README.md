@@ -56,6 +56,9 @@ barn switch fix-login claude-code:personal                          # carry on o
 barn finish fix-login                                               # move it to done
 ```
 
+> [!TIP]
+> Add `--json` to any command for machine-readable output.
+
 ## Shell completions
 
 Barn completes commands, options, tasks, accounts and recipes in fish and zsh. With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, to pick one from a list.
@@ -76,7 +79,6 @@ Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#
 ## Tips
 
 - `barn cd fix-login` prints the task's folder. Add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page to make it change into that folder.
-- For scripts and other tools, every command takes `--json` and prints one JSON object, as in `barn status --json`.
 
 ## Develop
 
