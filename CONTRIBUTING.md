@@ -11,20 +11,19 @@ make build     # builds bin/barn
 make install   # builds ~/.local/bin/barn
 ```
 
-Barn depends on the standard library, `go.yaml.in/yaml/v3` and `github.com/BurntSushi/toml`; the tests also use `github.com/santhosh-tekuri/jsonschema/v6`, which is never in the binary. A change that adds a dependency needs a good reason in its pull request.
+Barn's only dependencies are `go.yaml.in/yaml/v3` and `github.com/BurntSushi/toml`; the tests also use `github.com/santhosh-tekuri/jsonschema/v6`, which is never in the binary. A change that adds a dependency needs a good reason in its pull request.
 
 ## Test
 
 ```sh
 make check               # gofmt, go vet (with and without -tags e2e) and go test ./...
-scripts/try.sh --check   # builds barn and walks the main commands on the fake harness
+scripts/try.sh --check   # builds barn, then runs and checks the main commands on the fake harness
 ```
 
 Both must pass before a pull request is merged; CI runs them on Linux and macOS. `scripts/try.sh` without `--check` sets up a scratch Barn you can try by hand; it needs `python3` and never touches your real tasks or config.
 
 - Tests live next to the code as `foo_test.go`, with fixtures in `testdata/`. End-to-end tests are in `test/e2e` and build the binary with `-tags e2e`.
-- Write the test first. A bug fix comes with a test that fails without it.
-- Tests run in a scratch home: never point a test at your real tasks, config or harness folders.
+- A bug fix comes with a regression test, one that fails without the fix.
 - A change to what the config or a recipe takes changes its JSON Schema in `internal/config/schemas/` too; the tests fail when the schemas and the loader disagree.
 - Never run a real harness (Claude Code, Codex, Grok Build) from a test. Adapters are tested with scripted runs and recorded output.
 
@@ -51,7 +50,7 @@ uvx zensical serve
 
 ## Barn stays general
 
-Barn organizes, launches and watches agent tasks; it doesn't encode anyone's way of working. A personal workflow, such as how you name tasks, what runs when a session starts or where notes go, belongs in a recipe, not in Barn's code. If Barn can't express your workflow as a recipe, open an issue about the missing building block rather than a pull request that adds the workflow itself.
+Barn organizes, launches and watches agent tasks; it doesn't encode anyone's way of working. A personal workflow, such as how you name tasks, what runs when a session starts or where notes go, belongs in a recipe, not in Barn's code. If a recipe can't do what you need, open an issue about the missing piece, rather than a pull request that builds your workflow into Barn.
 
 ## Pull requests
 
