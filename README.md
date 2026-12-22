@@ -116,7 +116,8 @@ To move tasks to another account when theirs hits a usage limit, name it in the 
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Then keep `barn watch` running, for example in a spare terminal. It checks each account every minute, and when one hits a limit, it switches every task on it to the account you named.
+> [!TIP]
+> `barn watch` makes the switch, so keep it running in a spare terminal.
 
 ## Recipes
 
