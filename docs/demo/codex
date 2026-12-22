@@ -1,0 +1,105 @@
+#!/bin/sh
+# A stand-in for Codex, for the README's dashboard screenshot only: no agent runs.
+# It plays back the output recorded in internal/harness/codex/testdata/codex.json.
+
+set -eu
+
+fail() {
+	echo "$1" >&2
+	exit 1
+}
+
+if [ "${1-}" = --version ]; then
+	echo "codex-cli 0.172.0"
+	exit
+fi
+
+# Each account's folder holds its own usage and sessions. There is no default folder, so ~/.codex is never used.
+# usage has the used percent of the 5-hour and weekly windows, as in "35 18".
+# sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl has a session's turns, where Codex keeps them.
+home=${CODEX_HOME:?the demo stand-in needs an account folder}
+sessions=$home/sessions
+mkdir -p "$sessions"
+
+quote() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+
+limits() {
+	read -r five seven <"$home/usage"
+	now=$(date +%s)
+	printf '{"limitId":"codex","limitName":null,"normalModelSlug":null,'
+	printf '"primary":{"usedPercent":%s,"windowDurationMins":300,"resetsAt":%s},' "$five" $((now + 7200))
+	printf '"secondary":{"usedPercent":%s,"windowDurationMins":10080,"resetsAt":%s},' "$seven" $((now + 259200))
+	printf '"credits":{"hasCredits":true,"unlimited":false,"balance":null},"individualLimit":null,'
+	printf '"spendControlReached":false,"planType":"plus","rateLimitReachedType":null}'
+}
+
+# Answers JSON-RPC requests, one per line, until stdin closes. A notification has no id and gets no answer.
+app_server() {
+	while read -r line; do
+		id=${line#*'"id":'}
+		id=${id%%,*}
+		case $line in
+		*'"method":"initialize"'*)
+			printf '{"id":%s,"result":{"userAgent":"barn/0.172.0 (test)","codexHome":"%s",' "$id" "$(quote "$home")"
+			echo '"platformFamily":"unix","platformOs":"macos"}}'
+			;;
+		*'"method":"account/rateLimits/read"'*)
+			limits=$(limits)
+			printf '{"id":%s,"result":{"ordinaryUsageAllowed":null,"rateLimits":%s,' "$id" "$limits"
+			printf '"rateLimitsByLimitId":{"codex":%s},' "$limits"
+			printf '"rateLimitResetCredits":{"availableCount":0,"credits":null},'
+			echo '"accountId":"00000000-0000-0000-0000-000000000000","rateLimitUpsell":null}}'
+			;;
+		esac
+	done
+}
+
+find_session() { # SESSION_ID: sets rollout
+	for rollout in "$sessions"/*/*/*/rollout-*-"$1".jsonl; do
+		[ ! -e "$rollout" ] || return 0
+	done
+	fail "No session found with id: $1"
+}
+
+new_session() { # sets id, a UUID that starts with the time as Codex's do, and rollout
+	id=$(printf '%012x' "$(date +%s)000")$(od -An -N10 -tx1 /dev/urandom | tr -d ' \n')
+	id=$(echo "$id" | sed 's/^\(.\{8\}\)\(....\).\(...\).\(...\)\(.\{12\}\).*$/\1-\2-7\3-8\4-\5/')
+	day=$sessions/$(date +%Y/%m/%d)
+	mkdir -p "$day"
+	rollout=$day/rollout-$(date +%Y-%m-%dT%H-%M-%S)-$id.jsonl
+}
+
+turn() { # SESSION_ID REPLY
+	cat >/dev/null # the prompt
+	{
+		printf '{"type":"thread.started","thread_id":"%s"}\n' "$1"
+		echo '{"type":"turn.started"}'
+		printf '{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"%s"}}\n' "$2"
+		printf '{"type":"turn.completed","usage":{"input_tokens":28108,"cached_input_tokens":0,'
+		echo '"cache_write_input_tokens":0,"output_tokens":5,"reasoning_output_tokens":0}}'
+	} | tee -a "$rollout"
+}
+
+case "${1-} ${2-}" in
+"login status") echo "Logged in using ChatGPT" >&2 ;;
+"app-server ") app_server ;;
+"exec --json")
+	new_session
+	turn "$id" ok
+	;;
+"exec resume")
+	find_session "${3-}"
+	turn "$3" again
+	;;
+"exec fork")
+	find_session "${3-}"
+	new_session
+	turn "$id" ok
+	;;
+"resume ") find "$sessions" -name 'rollout-*.jsonl' ;; # Codex's own list of sessions
+"resume "*)
+	find_session "$2"
+	cat "$rollout"
+	;;
+*) fail "the demo stand-in doesn't answer: codex $*" ;;
+esac
