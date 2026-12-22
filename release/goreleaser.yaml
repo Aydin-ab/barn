@@ -40,7 +40,7 @@ homebrew_casks:
   - name: barn
     binaries: [barn]
     homepage: https://github.com/Aydin-ab/barn
-    description: Organize, launch and watch agent tasks on any harness, account or org.
+    description: Task manager for your coding agents
     repository:
       owner: Aydin-ab
       name: homebrew-tap

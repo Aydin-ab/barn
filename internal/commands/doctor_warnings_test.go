@@ -245,3 +245,28 @@ func TestTheStarterConfigsLoadWithNoWarning(t *testing.T) {
 		loadsQuietly(t, "barn init", string(starter), "")
 	}
 }
+
+// Every Go version the README names is the one on go.mod's go line, and it names at least one.
+func TestTheReadmeNamesGoModsGoVersion(t *testing.T) {
+	mod, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := regexp.MustCompile(`(?m)^go (\S+)`).FindSubmatch(mod)
+	if want == nil {
+		t.Fatal("no go line in go.mod")
+	}
+	named := regexp.MustCompile(`\bGo v?(\d+(?:\.\d+)*)`).FindAllSubmatch(readme, -1)
+	if len(named) == 0 {
+		t.Errorf("the README names no Go version; go.mod has %s", want[1])
+	}
+	for _, m := range named {
+		if string(m[1]) != string(want[1]) {
+			t.Errorf("the README says Go %s; go.mod has %s", m[1], want[1])
+		}
+	}
+}
