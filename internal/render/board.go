@@ -33,18 +33,13 @@ func FitBoard(b board.Board, width int) string {
 		estimate, _ := r.Get("finished_estimate").(time.Time)
 		done = append(done, []string{model.PyStr(r.Get("name")), finished(at, estimate, b.At)})
 	}
-	for _, a := range b.Accounts {
-		var signed *bool
-		if v, ok := a.Get("signed_in").(bool); ok {
-			signed = &v
-		}
-		five, _ := window(a, "5-hour")
-		weekly, _ := window(a, "weekly")
+	usage, usageCells := UsageColumns(b.Accounts)
+	for i, a := range b.Accounts {
 		limit := ""
-		if a.Get("at_limit") == true {
+		if a.AtLimit() {
 			limit = "at limit"
 		}
-		accts = append(accts, []string{model.PyStr(a.Get("account")), signedIn(signed), UsageCell(five), UsageCell(weekly), limit})
+		accts = append(accts, slices.Concat([]string{a.Account.On(), signedIn(a.Probe.SignedIn)}, usageCells[i], []string{limit}))
 	}
 	order := []string{"Folder", "Waiting on"}
 	table := func(title string, headers []string, rows [][]string, empty string) string {
@@ -54,7 +49,7 @@ func FitBoard(b board.Board, width int) string {
 		table("In progress", []string{"Task", "Account", "Folder", "Since"}, inProgress, "Nothing in progress."),
 		table("To do", []string{"Task", "Priority", "Due", "Waiting on"}, todo, "Nothing to do."),
 		table("Done", []string{"Task", "Finished"}, done, "Nothing done yet."),
-		table("Accounts", []string{"Account", "Signed in", "5-hour", "Weekly", "Limit"}, accts, "No accounts in config."),
+		table("Accounts", slices.Concat([]string{"Account", "Signed in"}, usage, []string{"Limit"}), accts, "No accounts in config."),
 	}, "\n\n")
 }
 

@@ -553,10 +553,11 @@ func stringSet(v any) (map[string]bool, error) {
 // UsageWindow is one usage window of an account. Status is "allowed", "allowed_warning", "rejected" or
 // "unknown"; set it, as Go has no default.
 type UsageWindow struct {
-	Name     string // "5-hour" or "weekly"
+	Name     string // as the harness's adapter names it: "5-hour", "weekly", "60-minute", "spend limit"
 	UsedPct  float64
 	ResetsAt time.Time
 	Status   string
+	Minutes  int // the window's length, which orders the usage columns; 0 when it has none, as a spend limit
 }
 
 func (w UsageWindow) AtLimit() bool { return w.Status == "rejected" || w.UsedPct >= 100 }
@@ -571,6 +572,7 @@ func (w UsageWindow) ToJSON() *Dict {
 	)
 }
 
+// UsageWindowFromJSON also reads the length, minutes, which only Barn's account cache has.
 func UsageWindowFromJSON(d *Dict) (UsageWindow, error) {
 	var w UsageWindow
 	name, err := need(d, "name")
@@ -601,7 +603,13 @@ func UsageWindowFromJSON(d *Dict) (UsageWindow, error) {
 		}
 		status = s
 	}
-	return UsageWindow{n, used, resets, status}, nil
+	minutes := 0
+	if v := d.Get("minutes"); v != nil {
+		if minutes, ok = v.(int); !ok {
+			return w, errors.New("minutes: not an integer")
+		}
+	}
+	return UsageWindow{n, used, resets, status, minutes}, nil
 }
 
 // toFloat is Python's float() of a plain value.
@@ -645,6 +653,18 @@ func (u Usage) ToJSON() *Dict {
 		windows[i] = w.ToJSON()
 	}
 	return NewDict("windows", windows, "read_at", isoOrNil(u.ReadAt), "at_limit", u.AtLimit())
+}
+
+// CacheJSON is ToJSON plus the minutes of each window that has a length, for the account cache: --json
+// doesn't show them.
+func (u Usage) CacheJSON() *Dict {
+	d := u.ToJSON()
+	for i, w := range d.Get("windows").([]any) {
+		if u.Windows[i].Minutes > 0 {
+			w.(*Dict).Set("minutes", u.Windows[i].Minutes)
+		}
+	}
+	return d
 }
 
 func UsageFromJSON(d *Dict) (Usage, error) {

@@ -18,13 +18,13 @@ type Board struct {
 	InProgress []*model.Dict
 	Todo       []*model.Dict
 	Done       []*model.Dict
-	Accounts   []*model.Dict
+	Accounts   []accounts.AccountView
 }
 
 func (b Board) ToJSON() *model.Dict {
 	accts := make([]any, len(b.Accounts))
 	for i, a := range b.Accounts {
-		accts[i] = a
+		accts[i] = a.ToJSON()
 	}
 	return model.NewDict(
 		"at", model.IsoFormat(b.At),
@@ -118,23 +118,15 @@ func pyStop(limit, n int) int {
 	return min(limit, n)
 }
 
-// views is every account's view as JSON; tests replace it, as Python's monkeypatch of accounts.views.
-var views = func(b *app.Barn, refresh bool) ([]*model.Dict, error) {
-	found, err := accounts.Views(b, refresh, true)
-	if err != nil {
-		return nil, err
-	}
-	rows := make([]*model.Dict, len(found))
-	for i, v := range found {
-		rows[i] = v.ToJSON()
-	}
-	return rows, nil
+// views is every account's view; tests replace it, as Python's monkeypatch of accounts.views.
+var views = func(b *app.Barn, refresh bool) ([]accounts.AccountView, error) {
+	return accounts.Views(b, refresh, true)
 }
 
 func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 	now := clock.Now()
 	st := b.Store
-	board := Board{At: now, InProgress: []*model.Dict{}, Todo: []*model.Dict{}, Done: []*model.Dict{}, Accounts: []*model.Dict{}}
+	board := Board{At: now, InProgress: []*model.Dict{}, Todo: []*model.Dict{}, Done: []*model.Dict{}, Accounts: []accounts.AccountView{}}
 
 	running, err := st.List([]model.Status{model.InProgress})
 	if err != nil {

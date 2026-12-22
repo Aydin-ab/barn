@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"slices"
+
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/board"
 	"github.com/Aydin-ab/barn/internal/model"
@@ -42,18 +44,6 @@ func installed(view accounts.AccountView) string {
 	return "no"
 }
 
-func usageWindow(view accounts.AccountView, name string) *model.UsageWindow {
-	if view.Usage == nil {
-		return nil
-	}
-	for i := range view.Usage.Windows {
-		if view.Usage.Windows[i].Name == name {
-			return &view.Usage.Windows[i]
-		}
-	}
-	return nil
-}
-
 func Accounts(args *Args) (int, error) {
 	barn, err := load(args)
 	if err != nil {
@@ -65,24 +55,18 @@ func Accounts(args *Args) (int, error) {
 	}
 	var rows [][]string
 	items := []any{}
-	for _, v := range found {
+	usage, usageCells := render.UsageColumns(found)
+	for i, v := range found {
 		note := label(v.Probe)
 		if v.AtLimit() {
 			note = "at limit"
 		}
-		rows = append(rows, []string{
-			v.Account.On(),
-			installed(v),
-			signedIn(v),
-			render.UsageCell(usageWindow(v, "5-hour")),
-			render.UsageCell(usageWindow(v, "weekly")),
-			note,
-		})
+		rows = append(rows, slices.Concat([]string{v.Account.On(), installed(v), signedIn(v)}, usageCells[i], []string{note}))
 		items = append(items, v.ToJSON())
 	}
 	text := "No accounts in config."
 	if len(rows) > 0 {
-		text = render.Table([]string{"Account", "Installed", "Signed in", "5-hour", "Weekly", "Note"}, rows)
+		text = render.Table(slices.Concat([]string{"Account", "Installed", "Signed in"}, usage, []string{"Note"}), rows)
 	}
 	return Reply(args, model.NewDict("accounts", items), text), nil
 }

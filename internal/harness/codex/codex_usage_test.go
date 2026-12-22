@@ -95,8 +95,8 @@ func TestUsageNamesTheWindowsByTheirLength(t *testing.T) {
 	r := newRecorder(map[string][]run.Completed{"codex app-server": ok(appServer(t, limits))})
 	u, _ := e.adapter(r, nil).Usage(e.account)
 	want := []model.UsageWindow{
-		{Name: "5-hour", UsedPct: 42, ResetsAt: time.Unix(1798700000, 0).Local(), Status: "allowed"},
-		{Name: "weekly", UsedPct: 12.5, Status: "allowed"},
+		{Name: "5-hour", UsedPct: 42, ResetsAt: time.Unix(1798700000, 0).Local(), Status: "allowed", Minutes: 300},
+		{Name: "weekly", UsedPct: 12.5, Status: "allowed", Minutes: 10080},
 	}
 	if u == nil || !slices.Equal(u.Windows, want) {
 		t.Errorf("usage %s", windowsStr(u))
@@ -106,7 +106,7 @@ func TestUsageNamesTheWindowsByTheirLength(t *testing.T) {
 	rl.Set("secondary", model.NewDict("windowDurationMins", 60))
 	r.Script["codex app-server"] = ok(appServer(t, limits))
 	u, _ = e.adapter(r, nil).Usage(e.account)
-	if u == nil || len(u.Windows) != 1 || u.Windows[0].Name != "60-minute" {
+	if u == nil || len(u.Windows) != 1 || u.Windows[0].Name != "60-minute" || u.Windows[0].Minutes != 60 {
 		t.Errorf("usage %s", windowsStr(u))
 	}
 }

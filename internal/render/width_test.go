@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/board"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -89,7 +90,7 @@ func TestDoneAndAccounts(t *testing.T) {
 	b := board.Board{
 		At:       testutil.FixedNow,
 		Done:     []*model.Dict{model.NewDict("name", "a-very-long-finished-task-name", "finished_at", iso(t, "2026-12-17T09:30:00+01:00"))},
-		Accounts: []*model.Dict{model.NewDict("account", "claude-code:a-very-long-account-name", "signed_in", true, "usage", nil, "at_limit", false)},
+		Accounts: []accounts.AccountView{unread("claude-code", "a-very-long-account-name")},
 	}
 	got := FitBoard(b, 30)
 	if !strings.Contains(got, "a-very-long-finished-task-name  Thu 09:30") || !strings.Contains(got, "claude-code:a-very-long-account-name  yes") {

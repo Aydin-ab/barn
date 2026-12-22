@@ -224,11 +224,11 @@ func TestEventRoundTrips(t *testing.T) {
 
 func TestUsageLimit(t *testing.T) {
 	testutil.Isolated(t)
-	w := UsageWindow{"weekly", 81.0, time.Date(2026, 12, 19, 11, 0, 0, 0, Naive), "allowed_warning"}
+	w := UsageWindow{"weekly", 81.0, time.Date(2026, 12, 19, 11, 0, 0, 0, Naive), "allowed_warning", 10080}
 	if (Usage{[]UsageWindow{w}, clock.Now()}).AtLimit() {
 		t.Fatal("at limit")
 	}
-	if !(UsageWindow{"5-hour", 40.0, time.Time{}, "rejected"}).AtLimit() || !(UsageWindow{"5-hour", 100, time.Time{}, "allowed"}).AtLimit() {
+	if !(UsageWindow{"5-hour", 40.0, time.Time{}, "rejected", 300}).AtLimit() || !(UsageWindow{"5-hour", 100, time.Time{}, "allowed", 300}).AtLimit() {
 		t.Fatal("not at limit")
 	}
 	u := Usage{[]UsageWindow{w}, clock.Now()}
@@ -240,6 +240,15 @@ func TestUsageLimit(t *testing.T) {
 	again, err := UsageFromJSON(d)
 	if err != nil || Dumps(again.ToJSON()) != want {
 		t.Fatalf("got %v", err)
+	}
+	// The account cache keeps the window's length, which --json leaves out.
+	again, err = UsageFromJSON(u.CacheJSON())
+	if err != nil || again.Windows[0].Minutes != 10080 || Dumps(again.ToJSON()) != want {
+		t.Fatalf("got %+v %v", again, err)
+	}
+	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_pct": 5, "minutes": "x"}], "read_at": "2026-12-18T23:00:00+01:00"}`)
+	if _, err := UsageFromJSON(d); err == nil {
+		t.Fatal("minutes: no error")
 	}
 	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_pct": 5}], "read_at": "2026-12-18T23:00:00+01:00"}`)
 	again, err = UsageFromJSON(d)

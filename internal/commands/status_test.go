@@ -123,8 +123,8 @@ func TestStatusText(t *testing.T) {
 				"shipped  Thu 23:00\n" +
 				"\n" +
 				"Accounts\n" +
-				"Account    Signed in  5-hour           Weekly   Limit\n" +
-				"fake:work  yes        40% · Sat 01:00  unknown\n"
+				"Account    Signed in  5-hour           Limit\n" +
+				"fake:work  yes        40% · Sat 01:00\n"
 			if code != 0 || out != want {
 				t.Errorf("got %d\n%s\nwant\n%s", code, out, want)
 			}
@@ -191,7 +191,7 @@ func TestStatusShowsAnAccountWhoseUsageReadFailsAsUnknown(t *testing.T) {
 	b := statusBarn(t)
 	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), "{not json")
 	code, out, errOut := barn(t, "status")
-	if code != 0 || !strings.HasSuffix(out, "Accounts\nAccount    Signed in  5-hour   Weekly   Limit\nfake:work  yes        unknown  unknown\n") {
+	if code != 0 || !strings.HasSuffix(out, "Accounts\nAccount    Signed in  Usage    Limit\nfake:work  yes        unknown\n") {
 		t.Fatalf("got %d\n%s", code, out)
 	}
 	if !strings.HasPrefix(errOut, "barn: warning: fake:work: reading usage failed: ") {

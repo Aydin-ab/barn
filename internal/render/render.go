@@ -3,13 +3,18 @@
 package render
 
 import (
+	"cmp"
 	"fmt"
-	"github.com/Aydin-ab/barn/internal/clock"
 	"math"
 	"os"
+	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
+	"github.com/Aydin-ab/barn/internal/accounts"
+	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
@@ -51,12 +56,68 @@ func Duration(d time.Duration) string {
 	return fmt.Sprintf("%dd %dh", hours/24, hours%24)
 }
 
-// UsageCell is 81% · Sat 11:00: the percent used, rounded down, and when the window resets, local time; unknown
-// when there's no window.
-func UsageCell(window *model.UsageWindow) string {
-	if window == nil {
+// UsageColumns is the usage columns of a table of accounts: the headers, then each account's cells.
+//
+// There is one column per window name any of the accounts reports, shortest window first, and one without a
+// length last. A cell is - when the account reports usage but not that window, and unknown when its usage
+// couldn't be read. When no account reports a window, there is one Usage column of unknown.
+func UsageColumns(views []accounts.AccountView) ([]string, [][]string) {
+	var found []model.UsageWindow
+	for _, v := range views {
+		if v.Usage == nil {
+			continue
+		}
+		for _, w := range v.Usage.Windows {
+			if !slices.ContainsFunc(found, func(f model.UsageWindow) bool { return f.Name == w.Name }) {
+				found = append(found, w)
+			}
+		}
+	}
+	cells := make([][]string, len(views))
+	if len(found) == 0 {
+		for i := range cells {
+			cells[i] = []string{unknown}
+		}
+		return []string{"Usage"}, cells
+	}
+	slices.SortStableFunc(found, func(a, b model.UsageWindow) int {
+		if (a.Minutes > 0) != (b.Minutes > 0) {
+			return cmp.Compare(b.Minutes, a.Minutes)
+		}
+		return cmp.Compare(a.Minutes, b.Minutes)
+	})
+	headers := make([]string, len(found))
+	for i, f := range found {
+		headers[i] = capitalized(f.Name)
+		for j, v := range views {
+			cells[j] = append(cells[j], usageCell(v.Usage, f.Name))
+		}
+	}
+	return headers, cells
+}
+
+func capitalized(name string) string {
+	first, size := utf8.DecodeRuneInString(name)
+	if size == 0 {
+		return name
+	}
+	return string(unicode.ToUpper(first)) + name[size:]
+}
+
+func usageCell(usage *model.Usage, name string) string {
+	if usage == nil {
 		return unknown
 	}
+	for _, w := range usage.Windows {
+		if w.Name == name {
+			return UsageCell(w)
+		}
+	}
+	return "-"
+}
+
+// UsageCell is 81% · Sat 11:00: the percent used, rounded down, and when the window resets, local time.
+func UsageCell(window model.UsageWindow) string {
 	text := fmt.Sprintf("%.0f%%", math.Floor(window.UsedPct))
 	if !window.ResetsAt.IsZero() {
 		at := window.ResetsAt.Local()
@@ -137,23 +198,6 @@ func finished(at, estimate, now time.Time) string {
 		return prefix + at.Local().Format("Mon 15:04")
 	}
 	return prefix + at.Local().Format("2006-01-02")
-}
-
-func window(account *model.Dict, name string) (*model.UsageWindow, error) {
-	usage, _ := account.Get("usage").(*model.Dict)
-	windows, _ := usage.Get("windows").([]any)
-	for _, x := range windows {
-		w, ok := x.(*model.Dict)
-		if !ok || w.Get("name") != name {
-			continue
-		}
-		found, err := model.UsageWindowFromJSON(w)
-		if err != nil {
-			return nil, err
-		}
-		return &found, nil
-	}
-	return nil, nil
 }
 
 func signedIn(value *bool) string {

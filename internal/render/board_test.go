@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/board"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -31,17 +32,11 @@ func TestBoardText(t *testing.T) {
 			model.NewDict("name", "z", "finished_at", nil),
 			model.NewDict("name", "older", "finished_at", iso(t, "2026-12-10T09:30:00+01:00")),
 		},
-		Accounts: []*model.Dict{
-			model.NewDict(
-				"account", "claude-code:work",
-				"signed_in", true,
-				"usage", model.NewDict("windows", []any{
-					model.NewDict("name", "5-hour", "used_pct", 12.0, "resets_at", "2026-12-19T02:00:00+01:00"),
-					model.NewDict("name", "weekly", "used_pct", 100.0, "resets_at", "2026-12-19T11:00:00+01:00"),
-				}),
-				"at_limit", true,
-			),
-			model.NewDict("account", "claude-code:second", "signed_in", nil, "usage", nil, "at_limit", false),
+		Accounts: []accounts.AccountView{
+			account("claude-code", "work",
+				model.UsageWindow{Name: "5-hour", UsedPct: 12, ResetsAt: iso(t, "2026-12-19T02:00:00+01:00"), Minutes: 300},
+				model.UsageWindow{Name: "weekly", UsedPct: 100, ResetsAt: iso(t, "2026-12-19T11:00:00+01:00"), Minutes: 10080}),
+			{Account: model.Account{Harness: "claude-code", Name: "second"}},
 		},
 	}
 	want := strings.TrimRight("In progress\n"+
