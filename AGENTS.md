@@ -4,7 +4,7 @@ Barn organizes, launches and watches agent tasks on any harness, account or org.
 
 ## Setup and commands
 
-- **Toolchain** — Go 1.27 or newer; the `toolchain go1.27.5` line in `go.mod` makes the go command fetch 1.27.5 itself.
+- **Toolchain** — `go.mod` sets the Go version, and the go command fetches it itself.
 - **Dependencies** — the standard library, `go.yaml.in/yaml/v3` and `github.com/BurntSushi/toml`, nothing else; `github.com/santhosh-tekuri/jsonschema/v6` in tests only.
 - **Check** — `make check`: `gofmt -l cmd internal test` empty, `go vet ./...` with and without `-tags e2e`, `go test ./...`. It must pass before any push.
 - **Build** — `make build` builds `bin/barn`; `make install` builds `~/.local/bin/barn`.

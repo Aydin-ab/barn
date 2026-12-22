@@ -5,7 +5,7 @@ Barn is one binary, `barn`. It runs on macOS and Linux.
 ## Before you start
 
 - At least one harness installed and signed in: Claude Code, Codex or Grok Build.
-- For `go install` or a build from source: Go 1.27 or newer. The `toolchain` line in `go.mod` makes the go command fetch the exact version it needs.
+- For `go install` or a build from source: the Go version named in [`go.mod`](https://github.com/Aydin-ab/barn/blob/main/go.mod). If yours is older, the `go` command usually downloads the right one by itself.
 - Optional: [fzf](https://github.com/junegunn/fzf). With it, `barn attach`, `barn switch` and the other commands that take a task let you pick one when you leave it out ([the rule](reference/cli.md#how-commands-behave)).
 
 ## Three ways to install

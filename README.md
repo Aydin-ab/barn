@@ -10,7 +10,7 @@ Barn keeps each task as a folder, starts it as Claude Code's, Codex's or Grok Bu
 
 ```sh
 brew install Aydin-ab/tap/barn
-go install github.com/Aydin-ab/barn/cmd/barn@latest     # Go 1.27 or newer
+go install github.com/Aydin-ab/barn/cmd/barn@latest     # needs the Go version in go.mod
 git clone https://github.com/Aydin-ab/barn.git && cd barn && make install   # builds ~/.local/bin/barn
 ```
 
