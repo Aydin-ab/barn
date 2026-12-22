@@ -160,7 +160,7 @@ To make `barn cd fix-login` do it on its own, add the [small shell function](htt
 
 ## Shell completions
 
-Barn completes commands, options, tasks, accounts and recipes in fish and zsh:
+Install completions for fish or zsh:
 
 ```sh
 # fish
