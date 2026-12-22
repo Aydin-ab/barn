@@ -26,3 +26,14 @@ jobs:
       - name: scripts/try.sh --check
         # try.sh builds its own barn into its scratch folder; it needs Go and python3, both on the runners.
         run: sh scripts/try.sh --check "$RUNNER_TEMP/barn-try"
+
+  docs:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install zensical
+      - run: zensical build --strict
