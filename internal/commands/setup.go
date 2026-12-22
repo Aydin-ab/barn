@@ -921,8 +921,10 @@ func Doctor(args *Args) (int, error) {
 		for _, w := range append(warnings, whens...) {
 			errs.Warn(w)
 		}
-		if info, err := os.Stat(cfg.StateDir); err == nil && info.IsDir() && info.Mode().Perm()&0o044 != 0 {
-			errs.Warn(fmt.Sprintf("state folder %s is mode %04o, readable by others (chmod 700)", cfg.StateDir, info.Mode().Perm()))
+		for _, f := range [][2]string{{"state", cfg.StateDir}, {"cache", cfg.CacheDir}} {
+			if info, err := os.Stat(f[1]); err == nil && info.IsDir() && info.Mode().Perm()&0o044 != 0 {
+				errs.Warn(fmt.Sprintf("%s folder %s is mode %04o, readable by others (chmod 700)", f[0], f[1], info.Mode().Perm()))
+			}
 		}
 		tasks, err := tasksCheck(barn)
 		if err != nil {

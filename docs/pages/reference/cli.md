@@ -170,7 +170,7 @@ Writes a starter config (with a `claude-code:default` account when `claude` is o
 
 Checks the config, the tasks folder and each account (installed and signed in). It checks the handlers: a path must exist and be executable, and a bare command be on `PATH`, after expanding `$VAR` and a recipe's `BARN_RECIPE` and `BARN_INPUT_<NAME>`, which must be in double quotes when the value holds a space or a `*`, `?` or `[`. Shell builtins, assignments and compound commands aren't checked. It checks that a message's `file` exists, unless its path has a value known only when a task runs. It also checks each recipe (its folder, `recipe.toml`, its scripts, its `when`, and no list on a step that answers), each listed recipe's inputs and accounts, with its includes, and every `TASK.md`. Each line starts with `ok` or `fail`, and it exits 1 on any `fail`.
 
-It fails when the config file can be written by group or others, since they could then run commands as you. It warns when the state folder is readable by others, and about a badly named cookbook, an input value or default holding a `$BARN_` name, which isn't filled in, or a `$BARN_` name in a shell command that nothing sets. It also warns about likely mistakes in the config and the recipes:
+It fails when the config file can be written by group or others, since they could then run commands as you. It warns when the state or cache folder is readable by others, and about a badly named cookbook, an input value or default holding a `$BARN_` name, which isn't filled in, or a `$BARN_` name in a shell command that nothing sets. It also warns about likely mistakes in the config and the recipes:
 
 - accounts that share one sign-in folder.
 - `on_limit` or a `harness.limit` handler when no account's harness reads usage.

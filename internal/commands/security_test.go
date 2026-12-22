@@ -93,6 +93,33 @@ func TestACustomStateDirKeepsItsModeAndDoctorWarns(t *testing.T) {
 	}
 }
 
+// A configured cache_dir is the user's folder too: a usage read keeps its mode, and doctor names it.
+func TestACustomCacheDirKeepsItsModeAndDoctorWarns(t *testing.T) {
+	path, _ := configFile(t)
+	noClaude(t)
+	cache := filepath.Join(t.TempDir(), "shared")
+	chmod(t, cache, 0o755)
+	barn(t, "init")
+	write(t, path, "cache_dir = \""+cache+"\"\n[accounts.fake]\nwork = \"~/fake-work\"\n")
+	if code, _, errOut := barn(t, "accounts"); code != 0 {
+		t.Fatalf("accounts: %d %q", code, errOut)
+	}
+	if !exists(filepath.Join(cache, "accounts", "fake-work.json")) {
+		t.Fatal("no account cache in the cache folder")
+	}
+	if m := permOf(t, cache); m != 0o755 {
+		t.Errorf("cache_dir: %04o", m)
+	}
+	want := "barn: warning: cache folder " + cache + " is mode 0755, readable by others (chmod 700)\n"
+	if _, _, errOut := barn(t, "doctor"); !strings.Contains(errOut, want) || strings.Contains(errOut, "state folder") {
+		t.Errorf("got %q", errOut)
+	}
+	chmod(t, cache, 0o700)
+	if _, _, errOut := barn(t, "doctor"); strings.Contains(errOut, "cache folder") {
+		t.Errorf("at 0700: got %q", errOut)
+	}
+}
+
 func TestTheDefaultStateDirIsTightened(t *testing.T) {
 	configFile(t)
 	noClaude(t)
