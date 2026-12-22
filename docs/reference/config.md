@@ -13,7 +13,7 @@ Every setting Barn reads, its default and what it does. It all lives in one TOML
 
 When the file at the default path doesn't exist, Barn uses the defaults. A file named by `--config` or `BARN_CONFIG` must exist: a missing one is `E005` (`no such file`).
 
-Keep the config private: `barn doctor` fails when others can write it, since its handlers run as you. A path starting with `~/` means your home folder, and a `$VAR` or `${VAR}` in a path is expanded; one that isn't set stays as written.
+Keep the config private: `barn doctor` fails when others can write it, since its handlers run as you. A path starting with `~/` means your home folder, and a `$VAR` or `${VAR}` in a path is expanded. One that isn't set stays as written.
 
 ## Example
 
@@ -51,7 +51,7 @@ every = "60s"
 
 Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor that reads them marks a misspelled key or a wrong type as you type, completes keys and shows what each one does.
 
-In VS Code, install [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml); it needs no settings. It's built on [Taplo](https://taplo.tamasfe.dev), whose language server does the same in other editors, and `taplo lint config.toml` checks a file in a terminal. Both find the schema from a `#:schema` line at the top of the file, with a path relative to that file; to Barn it's a comment.
+In VS Code, install [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml). It needs no settings. It's built on [Taplo](https://taplo.tamasfe.dev), whose language server does the same in other editors, and `taplo lint config.toml` checks a file in a terminal. Both find the schema from a `#:schema` line at the top of the file, with a path relative to that file. To Barn it's a comment.
 
 **The config.** `barn init` writes `config.schema.json` and `recipe.schema.json` next to the config, and starts the config with the line. For a config you already have, run `barn init` too: it writes the two schema files and keeps your config as it is. Then make this the config's first line:
 
@@ -59,7 +59,7 @@ In VS Code, install [Even Better TOML](https://marketplace.visualstudio.com/item
 #:schema ./config.schema.json
 ```
 
-After an update, `barn doctor` warns when a schema file isn't the one your Barn writes; `barn init` refreshes both. Don't edit them: `barn init` replaces them.
+After an update, `barn doctor` warns when a schema file isn't the one your Barn writes. `barn init` refreshes both. Don't edit them: `barn init` replaces them.
 
 **A recipe.** From `recipes/<name>/recipe.toml`, the schema is two folders up:
 
@@ -78,15 +78,15 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 |---|---|---|
 | `tasks_dir` | `"~/Tasks"` | The tasks folder, with `todo/`, `in-progress/` and `done/` |
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | Where Barn keeps the event log, account caches and `watch.json` |
-| `default_account` | none; `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
+| `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
 | `recent_done` | `5` | How many done tasks the dashboard shows |
-| `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches; a recipe not listed applies only when picked |
+| `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches. A recipe not listed applies only when picked |
 | `recipes_dir` | `recipes/` next to the config | Where your recipe folders live |
 | `cookbooks_dir` | `cookbooks/` next to the config | Where cookbooks live, one folder each |
 
 ## `[accounts.<harness>]`
 
-One line per account: `<name> = "<folder>"`, the folder that account signs in with. The harness is `claude-code`, `codex`, `grok` or `fake`; any other is `E005`.
+One line per account: `<name> = "<folder>"`, the folder that account signs in with. The harness is `claude-code`, `codex`, `grok` or `fake`. Any other is `E005`.
 
 | Harness | The folder is | The harness's own default |
 |---|---|---|
@@ -101,24 +101,24 @@ Barn runs every harness command with that variable set to the folder, so each ac
 
 | Key | Default | Meaning |
 |---|---|---|
-| `usage` | `"probe"` | `"probe"` or `"off"`; any other value is `E005`. `"probe"` reads the account's usage and limits; `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage; Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
-| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. An account found not installed or not signed in is checked again each time. A [duration](#durations); a bad one is `E005` |
+| `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage. Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
+| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
 | `args` | `[]` | A list of strings, the harness's command-line arguments for every session Barn launches on it: a task's, and a prompt handler's. They come first, before a recipe's `args`, then the command's own `-- <args>` or the prompt handler's `args`. See [Args](#args). `options` here is `E005`: it was renamed `args` |
 | `dir` | `<state>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
 
-The harness is `claude-code`, `codex`, `grok` or `fake`; a table for any other is `E005`, and so is any other key.
+The harness is `claude-code`, `codex`, `grok` or `fake`. A table for any other is `E005`, and so is any other key.
 
 ## `[steps]`
 
-`<step> = <handler>` replaces that step's default; `false` means Barn's own default. A handler is always a table, see [Handlers](#handlers); `prompt` and `handoff` take a [message](#messages) instead. The nine steps are `intake`, `queue`, `choose`, `setup`, `prompt`, `open`, `handoff`, `on_limit` and `finish`; [Steps](../everyday-use.md#steps) gives each default.
+`<step> = <handler>` replaces that step's default. `false` means Barn's own default. A handler is always a table, see [Handlers](#handlers). `prompt` and `handoff` take a [message](#messages) instead. The nine steps are `intake`, `queue`, `choose`, `setup`, `prompt`, `open`, `handoff`, `on_limit` and `finish`. [Steps](../everyday-use.md#steps) gives each default.
 
-The steps that act, `queue`, `open` and `finish`, also take a list of handlers, run in order. A list on a step that answers is `E005`. A `finish` handler that exits non-zero stops `barn finish` unless `--force`; after it, Barn stops the session unless `--keep-session`.
+The steps that act, `queue`, `open` and `finish`, also take a list of handlers, run in order. A list on a step that answers is `E005`. A `finish` handler that exits non-zero stops `barn finish` unless `--force`. After it, Barn stops the session unless `--keep-session`.
 
 There's no `options` step: `options` under `[steps]`, in the config or a recipe, is `E005`. Put a harness's arguments in `args` under `[harness.<h>]`.
 
 ## `[events]`
 
-`"<kind>" = <handler>`, or a list `[<handler>, …]`, runs those handlers after a command's change, for every event of that kind; `"*"` gets every kind. One handler needs no list. [Events](events.md) lists the kinds. A `task.` or `barn.` kind that isn't one of them, such as `task.finsihed`, is `E005`; any other prefix is open, and `barn doctor` warns when no harness raises the kind.
+`"<kind>" = <handler>`, or a list `[<handler>, …]`, runs those handlers after a command's change, for every event of that kind. `"*"` gets every kind. One handler needs no list. [Events](events.md) lists the kinds. A `task.` or `barn.` kind that isn't one of them, such as `task.finsihed`, is `E005`. Any other prefix is open, and `barn doctor` warns when no harness raises the kind.
 
 ## `[recipe."<name>"]`
 
@@ -162,8 +162,8 @@ A handler is a table in one of three forms. A plain string isn't one: `"cmd"` is
 | Form | Runs |
 |---|---|
 | `{ shell = "cmd" }` | A shell command (`sh -c`), run as written in the task folder, with the event as JSON on stdin |
-| `{ prompt = "…", account = "H:A", args = ["--model", "haiku"] }` | A background session on `H:A`, with its [values](#values) filled in. `account` and `args` are optional; `args`, a list of strings, goes to that session only, after the harness's own `[harness.<h>] args`. `args` on any other form is a bad handler (`E005`). It gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it with `E005`; events take it |
-| `{ switch_to = "H:A" }` | Built in; `on_limit` only: moves every task on the limited account to `H:A` |
+| `{ prompt = "…", account = "H:A", args = ["--model", "haiku"] }` | A background session on `H:A`, with its [values](#values) filled in. `account` and `args` are optional. `args`, a list of strings, goes to that session only, after the harness's own `[harness.<h>] args`. `args` on any other form is a bad handler (`E005`). It gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it with `E005`, but events take it |
+| `{ switch_to = "H:A" }` | Built in. `on_limit` only: moves every task on the limited account to `H:A` |
 
 A handler gets the run's [values](#values), such as the task's name.
 
@@ -181,12 +181,12 @@ handoff = { file = "~/prompts/handoff.md" }
 
 | Key | What it adds |
 |---|---|
-| `skill` | A skill or slash command to start with, such as `"/work-on-task"`. It must start with `/`, and is fixed text: it takes only a recipe's own [values](#values), and any other name, such as `$BARN_TASK`, is `E005`; put it in `text` |
+| `skill` | A skill or slash command to start with, such as `"/work-on-task"`. It must start with `/`, and is fixed text: it takes only a recipe's own [values](#values), and any other name, such as `$BARN_TASK`, is `E005`. Put such a name in `text` |
 | `text` | Literal text, with its [values](#values) filled in |
-| `file` | The contents of the file at this path, as written: no name inside it is filled in. The path takes [values](#values), any other `$VAR`, and a `~/` at its start; a relative one starts from the config's folder, or the recipe's in a recipe. A file that's missing or can't be read fails the step (`E009`) |
+| `file` | The contents of the file at this path, as written: no name inside it is filled in. The path takes [values](#values), any other `$VAR`, and a `~/` at its start. A relative one starts from the config's folder, or the recipe's in a recipe. A file that's missing or can't be read fails the step (`E009`) |
 | `shell` | The output of this command, trimmed. It runs as any [shell handler](#handlers) does, with the same variables |
 
-Use at most one of `text`, `file` and `shell`. The message is the skill, a space, then the text; with no text, the skill alone. With no skill and an empty text, Barn falls back to its default prompt.
+Use at most one of `text`, `file` and `shell`. The message is the skill, a space, then the text. With no text, it's the skill alone. With no skill and an empty text, Barn falls back to its default prompt.
 
 Any other key, two text sources, a prompt handler or `switch_to` here is `E005`, and so is `skill`, `text` or `file` on any other step or an event. `barn doctor` checks that a `file` exists, unless its path has a value known only when a task runs.
 
@@ -196,30 +196,30 @@ Each value has one name, the same in a shell command and in every field:
 
 | Name | Value | When it's set |
 |---|---|---|
-| `BARN_TASK` | The task's name | Always; empty for an event with no task |
-| `BARN_TASK_PATH` | The task's folder | Always; empty for an event with no task |
-| `BARN_ACCOUNT` | The account, as `harness:account`; in `args`, the one the session launches on | Once the task or event has one |
-| `BARN_SESSION` | The session's id; for `handoff`, the session being left | When there's one |
+| `BARN_TASK` | The task's name | Always, but empty for an event with no task |
+| `BARN_TASK_PATH` | The task's folder | Always, but empty for an event with no task |
+| `BARN_ACCOUNT` | The account, as `harness:account`. In `args`, the one the session launches on | Once the task or event has one |
+| `BARN_SESSION` | The session's id. For `handoff`, the session being left | When there's one |
 | `BARN_TEXT` | The text given to `barn new` | The `intake` step |
 | `BARN_LINK` | The link given with `--from` | The `intake` step |
 | `BARN_ATTACH` | The command that attaches to the session | The `open` step |
-| `BARN_EVENT` | The event's kind, such as `task.finished`; `step.<step>` for a step | Always |
-| `BARN_STEP` | The step's name | In a step; empty in an event handler |
+| `BARN_EVENT` | The event's kind, such as `task.finished`, or `step.<step>` for a step | Always |
+| `BARN_STEP` | The step's name | In a step. Empty in an event handler |
 | `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it |
 | `BARN_RECIPE` | The recipe's folder | In a recipe |
 | `BARN_INPUT_<NAME>` | One of the recipe's `[inputs]` | In a recipe that declares it |
 
-**In a shell command**, they're environment variables, which the shell reads; Barn runs the command as written. Quote them, as in `tmux new-window "$BARN_ATTACH"`: the value then arrives as one word, and the shell never reads it as code. As in any script, don't hand one to `eval` or write it into another shell's code, such as `sh -c "…$BARN_TEXT…"`. A var can carry a secret, so a handler gets only the vars its command names, and the programs it starts inherit them; a script can read every var from the JSON on stdin. No other process Barn starts, such as a session, gets these variables. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
+**In a shell command**, they're environment variables, which the shell reads. Barn runs the command as written. Quote them, as in `tmux new-window "$BARN_ATTACH"`: the value then arrives as one word, and the shell never reads it as code. As in any script, don't hand one to `eval` or write it into another shell's code, such as `sh -c "…$BARN_TEXT…"`. A var can carry a secret, so a handler gets only the vars its command names, and the programs it starts inherit them. A script can read every var from the JSON on stdin. No other process Barn starts, such as a session, gets these variables. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
 
 **In every other field**, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, once, with no shell:
 
 | Field | Barn's values it takes | Any other `$NAME` |
 |---|---|---|
 | A prompt handler's `prompt`, a message's `text` | All, when it runs | Stays as written, so a prompt can show shell code |
-| A message's `file` path | All, when it runs | Filled from Barn's environment; as written if unset |
-| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH` and `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch; the others stay as written, `BARN_VAR_<KEY>` included, since [args](#args) show in the process list | Filled from Barn's environment; as written if unset |
-| A message's `skill` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads; any other is `E005` | `E005` |
-| `account`, `switch_to` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads; any other is `E005` | Stays as written |
+| A message's `file` path | All, when it runs | Filled from Barn's environment, or as written if unset |
+| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH` and `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. The others stay as written, `BARN_VAR_<KEY>` included, since [args](#args) show in the process list | Filled from Barn's environment, or as written if unset |
+| A message's `skill` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads. Any other is `E005` | `E005` |
+| `account`, `switch_to` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads. Any other is `E005` | Stays as written |
 
 - A name with no value, such as `$BARN_TEXT` outside `intake` or a `--var` that wasn't given, is empty, as in a shell.
 - A `$BARN_` name that isn't in the table, such as `$BARN_TSK`, is `E005` when the config or recipe loads. So are a recipe's own names outside a recipe, and `$BARN_ON`, the old name of `$BARN_ACCOUNT`, in every field, shell commands included.
@@ -231,8 +231,8 @@ Each value has one name, the same in a shell command and in every field:
 
 A session's arguments come from three places, in this order:
 
-1. the config's `[harness.<h>] args`, for the harness the session launches on;
-2. for a task's own sessions (`start`, `switch`, `reopen`), each recipe in effect's `[harness.<h>] args`, in the order recipes apply: defaults, then picks, with includes before the recipe that includes them;
+1. the config's `[harness.<h>] args`, for the harness the session launches on.
+2. for a task's own sessions (`start`, `switch`, `reopen`), each recipe in effect's `[harness.<h>] args`, in the order recipes apply: defaults, then picks, with includes before the recipe that includes them.
 3. the command's `-- <args>` for a task's session, or the handler's `args` for a prompt handler's session.
 
 At launch, Barn fills in each `$NAME` and `${NAME}` in a config or recipe item, as [Values](#values) says. Nothing else is read: there's no shell, so no `~`, quotes, splitting, globbing or `$(…)`, and each item stays exactly one argument. The command's own `-- <args>` were already read by your shell and pass as they are.
@@ -255,7 +255,7 @@ A prompt handler's `args` are checked for its `account`'s harness, else `default
 
 Args show in the process list to every user on the machine, so don't put a secret in them, nor in an input they use.
 
-**Timeouts.** 600 seconds for a step handler, 60 seconds for an event handler. A step handler that fails or times out is `E009`; an event handler that fails is logged as `barn.handler_failed` and never fails the command.
+**Timeouts.** 600 seconds for a step handler, 60 seconds for an event handler. A step handler that fails or times out is `E009`. An event handler that fails is logged as `barn.handler_failed` and never fails the command.
 
 ## `recipe.toml`
 
@@ -265,8 +265,8 @@ A recipe is a folder `<recipes_dir>/<name>/`, its name lowercase letters, digits
 |---|---|
 | `description` | One line, shown by `barn config` and `barn recipe show` |
 | `when` | A table of `TASK.md` keys, all of which must match: `"*"` means present and not empty, a string means equal, a list of strings means equal to any. A missing key never matches |
-| `includes` | Recipe names applied before this one, such as `["worktree"]`; a bare name resolves in this recipe's own place, a prefixed one in that cookbook |
-| `[inputs]` | `name = { description = "…", default = "…" }`, the name lowercase letters, digits and `_`. `description` is required; an input without a default is required |
+| `includes` | Recipe names applied before this one, such as `["worktree"]`. A bare name resolves in this recipe's own place, a prefixed one in that cookbook |
+| `[inputs]` | `name = { description = "…", default = "…" }`, the name lowercase letters, digits and `_`. `description` is required. An input without a default is required |
 | `[harness.<h>]` | `args` only, a list of strings, for the task's own sessions on that harness while the recipe is in effect, after the config's. A recipe can't know the task's harness, so its args are keyed by harness. Any other key is `E005` |
 | `[steps]` | The config's handler and message forms, plus `false` and, on a step that acts, a list |
 | `[events]` | A handler, or a list of them, per kind, as in the config |
@@ -277,25 +277,25 @@ See [Recipes](../recipes.md) and [Cookbooks](../cookbooks.md) for how they combi
 
 **When it loads.** A mistake that is certain to break is `E005`, with what to write, before the command changes anything. A recipe is checked when a command uses it, with its inputs filled in. Besides wrong types, unknown keys and bad handlers:
 
-- an account that isn't under `[accounts]`, in `default_account`, a prompt handler's `account` or `switch_to`; in a recipe, only when the recipe is in effect for the command, so one whose `when` doesn't match blocks nothing;
-- a flag in `args` that Barn sets itself (see [Args](#args));
-- a key under `[recipe."<name>"]` that the recipe doesn't declare;
+- an account that isn't under `[accounts]`, in `default_account`, a prompt handler's `account` or `switch_to`. In a recipe, it's an error only when the recipe is in effect for the command, so one whose `when` doesn't match blocks nothing.
+- a flag in `args` that Barn sets itself (see [Args](#args)).
+- a key under `[recipe."<name>"]` that the recipe doesn't declare.
 - a `task.` or `barn.` event kind that Barn doesn't raise.
 
 A name close to a known one gets a suggestion: `unknown step "opne" (did you mean "open"?)`. [Errors](errors.md#config-and-recipe-problems-e005) has every message.
 
 **In `barn doctor`.** A likely mistake is a warning, for the config and every installed recipe unless it says otherwise:
 
-- two accounts that share one sign-in folder, since they're one login;
-- `on_limit`, or a handler on `harness.limit`, when no account's harness reads usage, in the config or a listed recipe and its includes;
-- a flag such as `--api-key`, `--token` or `--password` with a value, or a value such as `sk-…`, in `args`; a value that looks like a path, with a `/` in it or a `~` or `.` at its start, isn't taken for a token;
-- a recipe's `when` key that no `TASK.md` has and that is a typo away from one Barn reads, such as `repoo`;
-- a message's `skill` that some Claude Code accounts have and others don't, for each account without it. Barn looks in the account's folder, for `skills/<folder>/SKILL.md` with that folder or `name`, and `commands/<name>.md`. When no account has it, doctor says nothing, since it may come with Claude Code, a plugin or the project;
-- an account that isn't under `[accounts]`, in an installed recipe that isn't listed;
-- a `[recipe."<name>"]` table for a recipe that isn't installed;
-- `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds;
-- an event kind outside `task.` and `barn.` that no harness raises;
-- a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes; `barn init` refreshes it.
+- two accounts that share one sign-in folder, since they're one login.
+- `on_limit`, or a handler on `harness.limit`, when no account's harness reads usage, in the config or a listed recipe and its includes.
+- a flag such as `--api-key`, `--token` or `--password` with a value, or a value such as `sk-…`, in `args`. A value that looks like a path, with a `/` in it or a `~` or `.` at its start, isn't taken for a token.
+- a recipe's `when` key that no `TASK.md` has and that is a typo away from one Barn reads, such as `repoo`.
+- a message's `skill` that some Claude Code accounts have and others don't, for each account without it. Barn looks in the account's folder, for `skills/<folder>/SKILL.md` with that folder or `name`, and `commands/<name>.md`. When no account has it, doctor says nothing, since it may come with Claude Code, a plugin or the project.
+- an account that isn't under `[accounts]`, in an installed recipe that isn't listed.
+- a `[recipe."<name>"]` table for a recipe that isn't installed.
+- `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds.
+- an event kind outside `task.` and `barn.` that no harness raises.
+- a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 
 A handler whose script exists but isn't executable is a failure, and so is an account that isn't under `[accounts]` in a listed recipe or one it includes, whatever its `when`.
 

@@ -21,7 +21,7 @@ setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
 |---|---|
 | `description` | One line, shown by `barn config` and `barn recipe show` |
 | `when` | A rule on `TASK.md` that says which tasks the recipe applies to |
-| `includes` | Other recipes to apply first; see [Cookbooks](cookbooks.md#includes) |
+| `includes` | Other recipes to apply first. See [Cookbooks](cookbooks.md#includes) |
 | `[inputs]` | Values the recipe needs from each user |
 | `[harness.<h>]` | `args` only: the harness's arguments for the task's own sessions on it, after the config's `[harness.<h>] args` (see [Args](reference/config.md#args)) |
 | `[steps]` | Handlers for steps, in the same forms as the config |
@@ -29,7 +29,7 @@ setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
 
 ## Writing one
 
-A step handler is a table: `{ shell = "…" }` for a shell command or `{ prompt = "…" }` for a prompt. For a step that answers, such as `setup`, the shell command prints the answer on stdout; a prompt gives no answer, so `choose`, `setup`, `prompt` and `handoff` refuse one with `E005`. `queue` and `finish` answer with the shell command's exit status, which a prompt can't give either, so they refuse one too; for a wrap-up prompt when a task finishes, put it on the `task.finished` event, which takes a prompt handler (see [Events and handlers](everyday-use.md#events-and-handlers)). Here `make-folder.sh` creates a fresh worktree of the task's repo and prints its path, so the session starts there:
+A step handler is a table: `{ shell = "…" }` for a shell command or `{ prompt = "…" }` for a prompt. For a step that answers, such as `setup`, the shell command prints the answer on stdout. A prompt gives no answer, so `choose`, `setup`, `prompt` and `handoff` refuse one with `E005`. `queue` and `finish` answer with the shell command's exit status, which a prompt can't give either, so they refuse one too. For a wrap-up prompt when a task finishes, put it on the `task.finished` event, which takes a prompt handler (see [Events and handlers](everyday-use.md#events-and-handlers)). Here `make-folder.sh` creates a fresh worktree of the task's repo and prints its path, so the session starts there:
 
 ```sh
 #!/bin/sh
@@ -52,7 +52,7 @@ handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_IN
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-`$BARN_RECIPE` is the recipe's folder and `$BARN_INPUT_<NAME>` an input, in every handler field, `skill` included; `text`, the `file` path and a `shell` command also take the run's values, such as `$BARN_TASK`. The file's contents are sent as written. [Messages](reference/config.md#messages) has the rules.
+`$BARN_RECIPE` is the recipe's folder and `$BARN_INPUT_<NAME>` an input, in every handler field, `skill` included. `text`, the `file` path and a `shell` command also take the run's values, such as `$BARN_TASK`. The file's contents are sent as written. [Messages](reference/config.md#messages) has the rules.
 
 [Values](reference/config.md#values) lists everything a handler gets, and [Events](reference/events.md) the JSON on a shell handler's stdin. Before you use a recipe, see what it would run:
 
@@ -66,7 +66,7 @@ To have your editor check a `recipe.toml` as you write it, start it with a [`#:s
 
 - **Defaults.** List them in the config, in order: `recipes = ["repo-folder", "notify"]`. A default with no `when` applies to every task.
 - **`when`.** A table of `TASK.md` keys, all of which must match: `"*"` means the key is there and not empty, a string means equal, a list means any of them. A missing key never matches. `barn new` has no `TASK.md` yet, so only defaults without `when`, and picks, apply to its intake.
-- **Per task.** `--recipe <name>` picks a recipe, whatever its `when` says; `--no-recipe <name>` drops one. On `barn new` and `barn start` the choice is remembered until the task is done; on `switch`, `reopen`, `finish` and `reset` it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
+- **Per task.** `--recipe <name>` picks a recipe, whatever its `when` says. `--no-recipe <name>` drops one. On `barn new` and `barn start` the choice is remembered until the task is done. On `switch`, `reopen`, `finish` and `reset` it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
 
 ```toml
 when = { type = ["coding", "research"], repo = "*" }
@@ -82,7 +82,7 @@ The config comes first, then each default that applies, in order, then each pick
 - For `queue`, `open` and `finish`, every recipe's handlers run, in order. These steps also take a list.
 - Event handlers all run.
 
-`false` on a step means Barn's own default. For a step that answers, it ignores everything before it; for `open`, it drops the earlier handlers, so the session opens in this terminal.
+`false` on a step means Barn's own default. For a step that answers, it ignores everything before it. For `open`, it drops the earlier handlers, so the session opens in this terminal.
 
 ## Inputs
 
@@ -98,7 +98,7 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 ```
 
-An input without a default is required. Each user sets inputs in their config, one table per recipe, as strings; a value starting with `~/` means the home folder:
+An input without a default is required. Each user sets inputs in their config, one table per recipe, as strings. A value starting with `~/` means the home folder:
 
 ```toml
 [recipe.auto-switch]
@@ -159,10 +159,10 @@ to = "claude-code:personal"
 | Recipe | What it does |
 |---|---|
 | `write-task` | Writes `TASK.md` with a prompt session on the input `account`, which asks for the details |
-| `repo-folder` | A worktree as the session's folder, with `when = { repo = "*" }`, so a task without a repo gets none; the input `root` is where repos live |
+| `repo-folder` | A worktree as the session's folder, with `when = { repo = "*" }`, so a task without a repo gets none. The input `root` is where repos live |
 | `tmux-session` | Opens each session in a tmux window, with `tmux new-window "$BARN_ATTACH"` |
-| `auto-switch` | Moves tasks to another account at a limit; the input `to` names it |
-| `quick` | Not listed; picked for fast-track tasks, as above |
-| `guard` | Not listed; picked per task, with `--var confirm=<environment>` |
+| `auto-switch` | Moves tasks to another account at a limit. The input `to` names it |
+| `quick` | Not listed, but picked for fast-track tasks, as above |
+| `guard` | Not listed, but picked per task, with `--var confirm=<environment>` |
 
 To share recipes like these with others, put them in a [cookbook](cookbooks.md).

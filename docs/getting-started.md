@@ -1,6 +1,6 @@
 # Getting started
 
-From a fresh install to a first task, finished. This takes about five minutes and assumes Claude Code; for Codex or Grok Build, swap the account names as shown in step 2.
+From a fresh install to a first task, finished. This takes about five minutes and assumes Claude Code. For Codex or Grok Build, swap the account names as shown in step 2.
 
 ## 1. Install and initialize
 
@@ -30,7 +30,7 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-Codex and Grok Build accounts work the same way; the folder is the harness's `CODEX_HOME` or `GROK_HOME`:
+Codex and Grok Build accounts work the same way: the folder is the harness's `CODEX_HOME` or `GROK_HOME`:
 
 ```toml
 [accounts.codex]
@@ -60,7 +60,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 Created fix-login.
 ```
 
-This creates `~/Tasks/todo/fix-login/` with a `TASK.md`, written from your text and flags, and an empty `refs/` folder for anything the agent should read. Open `TASK.md` and add detail if you like; it's plain Markdown with a short YAML header:
+This creates `~/Tasks/todo/fix-login/` with a `TASK.md`, written from your text and flags, and an empty `refs/` folder for anything the agent should read. Open `TASK.md` and add detail if you like. It's plain Markdown with a short YAML header:
 
 ```markdown
 ---
@@ -90,7 +90,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/Tasks/in-progress/fix-login (session 46457969).
 ```
 
-The task moves to `in-progress/`, and the agent starts as a background session on `default_account`, with the prompt "Do the task in TASK.md at `<path>`." Barn then opens the session in this terminal. Leave it the harness's way; the session keeps running.
+The task moves to `in-progress/`, and the agent starts as a background session on `default_account`, with the prompt "Do the task in TASK.md at `<path>`." Barn then opens the session in this terminal. Leave it the harness's way. The session keeps running.
 
 `--account claude-code:personal` picks another account, `--folder ~/src/api` starts the session in another folder, such as the repo the task is about, and `--no-open` starts it without opening it.
 

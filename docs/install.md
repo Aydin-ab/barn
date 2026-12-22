@@ -22,7 +22,7 @@ brew install Aydin-ab/tap/barn
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-This puts `barn` in `$(go env GOPATH)/bin`, usually `~/go/bin`; make sure that folder is on your `PATH`.
+This puts `barn` in `$(go env GOPATH)/bin`, usually `~/go/bin`. Make sure that folder is on your `PATH`.
 
 ### From source
 
@@ -82,7 +82,7 @@ Open a new shell. If Tab still doesn't complete `barn`, delete zsh's cache, `rm 
 
 ## Change folder with `barn cd`
 
-A program can't change its shell's folder, so `barn cd fix-login` only prints the task's. With this small function, it goes there; with [fzf](https://github.com/junegunn/fzf) installed, `barn cd` alone lets you pick the task. Every other command goes to Barn as it is, and Tab still completes.
+A program can't change its shell's folder, so `barn cd fix-login` only prints the task's. With this small function, it goes there. With [fzf](https://github.com/junegunn/fzf) installed, `barn cd` alone lets you pick the task. Every other command goes to Barn as it is, and Tab still completes.
 
 ### fish
 
@@ -143,9 +143,9 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-Rename the starter's `default` account, or keep it; an account is written `harness:name`, such as `claude-code:work`. The [configuration reference](reference/config.md) has every key.
+Rename the starter's `default` account, or keep it. An account is written `harness:name`, such as `claude-code:work`. The [configuration reference](reference/config.md) has every key.
 
-`barn doctor` checks the config, the tasks folder, each account, your handlers and recipes, and every `TASK.md`. It fails when the config file can be written by others, since they could then run commands as you; fix that with:
+`barn doctor` checks the config, the tasks folder, each account, your handlers and recipes, and every `TASK.md`. It fails when the config file can be written by others, since they could then run commands as you. Fix that with:
 
 ```sh
 chmod 600 ~/.config/barn/config.toml
@@ -167,7 +167,7 @@ Use the folders your config lists under `[accounts.claude-code]`. Without this, 
 
 | What | Where |
 |---|---|
-| The config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`); `BARN_CONFIG` or `--config` points elsewhere |
+| The config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`). `BARN_CONFIG` or `--config` points elsewhere |
 | Your recipes and cookbooks | `~/.config/barn/recipes/` and `~/.config/barn/cookbooks/` |
 | Tasks | `~/Tasks` (the `tasks_dir` key) |
 | The event log and caches | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn`, or the `state_dir` key) |
