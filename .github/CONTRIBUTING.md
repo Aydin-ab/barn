@@ -4,7 +4,7 @@ Thanks for helping! Small fixes can go straight to a pull request. For anything 
 
 ## Build and test
 
-You need the Go version in [`go.mod`](go.mod), plus `python3` for `scripts/try.sh`.
+You need the Go version in [`go.mod`](../go.mod), plus `python3` for `scripts/try.sh`.
 
 ```sh
 make build               # builds bin/barn
@@ -43,4 +43,4 @@ Barn organizes, launches and watches agent tasks, but it doesn't encode anyone's
 
 ## Coding agents
 
-Agents working in this repo should read [AGENTS.md](AGENTS.md).
+Agents working in this repo should read [AGENTS.md](../AGENTS.md).
