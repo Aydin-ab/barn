@@ -41,9 +41,6 @@ barn init      # a starter config and the tasks folder, ~/Tasks
 barn doctor    # checks the config, accounts and tasks
 ```
 
-Tab completion for fish and zsh: `barn completion fish` and `barn completion zsh` print the scripts, and the [install page](https://aydin-ab.github.io/barn/install/#tab-completion) says where to put them.
-
-With [fzf](https://github.com/junegunn/fzf) installed, leave out a task, account or recipe to pick it from a list. A [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) makes `barn cd` change folder.
 
 ## Quick start
 
@@ -57,6 +54,22 @@ barn finish fix-login                                               # move it to
 ```
 
 Every command takes `--json` and prints one JSON object.
+
+## Tab completion
+
+Barn completes commands, options, tasks, accounts and recipes in fish and zsh. Install it with:
+
+```sh
+barn completion fish > ~/.config/fish/completions/barn.fish                # fish
+barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"    # zsh, with Homebrew
+```
+
+Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#tab-completion).
+
+## Tips
+
+- With [fzf](https://github.com/junegunn/fzf) installed, run a command without its task, account or recipe, such as `barn start`, and pick one from a list.
+- `barn cd fix-login` prints the task's folder. Add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page to make it change into that folder.
 
 ## Documentation
 
