@@ -95,9 +95,9 @@ A task is a folder in `todo/`, `in-progress/` or `done/`, inside [your tasks fol
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs for you.
+A handler is a shell command or a prompt that Barn runs for you at various steps of a task's lifecycle.
 
-Under `[steps]` in your config, it replaces a step's default:
+You can define custom handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]
@@ -107,12 +107,16 @@ setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 # move tasks to another account when theirs hits a usage limit
 on_limit = { switch_to = "claude-code:personal" }
+
+[events]
+# open the task's folder in VS Code when it starts
+"task.started" = { shell = 'code "$BARN_TASK_PATH"' }
+# have an agent write a summary when a task finishes
+"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
 > [!TIP]
-> `barn watch` makes the switch, so keep it running in a spare terminal.
-
-Under `[events]`, it runs on an event, such as `task.finished`.
+> Keep `barn watch` running in a spare terminal: it checks usage every minute and runs `on_limit` when an account hits its limit.
 
 See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
 
