@@ -4,39 +4,21 @@ import (
 	"io"
 	"os"
 	"strconv"
-	"unicode/utf8"
+
+	"github.com/Aydin-ab/barn/internal/render"
 )
 
-// printable writes human text with each control character (C0 but tab, newline and the CR of a CRLF, DEL,
-// C1, a raw C1 byte, and the bidi embeddings, overrides and isolates) as "?", so a folder name, session id
-// or handler stderr can't drive or reorder the terminal.
+// printable writes human text through render.Printable, so a folder name, session id or handler stderr can't
+// drive or reorder the terminal.
 type printable struct {
 	w io.Writer
 }
 
 func (p *printable) Write(b []byte) (int, error) {
-	out := make([]byte, 0, len(b))
-	for i := 0; i < len(b); {
-		r, size := utf8.DecodeRune(b[i:])
-		if r == utf8.RuneError && size == 1 {
-			r = rune(b[i])
-		}
-		crlf := r == '\r' && i+1 < len(b) && b[i+1] == '\n'
-		if r < 0x20 && r != '\t' && r != '\n' && !crlf || r >= 0x7f && r <= 0x9f || bidi(r) {
-			out = append(out, '?')
-		} else {
-			out = append(out, b[i:i+size]...)
-		}
-		i += size
-	}
-	if _, err := p.w.Write(out); err != nil {
+	if _, err := p.w.Write(render.Printable(b)); err != nil {
 		return 0, err
 	}
 	return len(b), nil
-}
-
-func bidi(r rune) bool {
-	return r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069
 }
 
 var isTerminal = func(w io.Writer) bool {
@@ -46,6 +28,12 @@ var isTerminal = func(w io.Writer) bool {
 	}
 	info, err := f.Stat()
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+// styled is whether tables written to w get bold titles and dim headers: w is a terminal, NO_COLOR is unset or
+// empty and TERM isn't dumb.
+func styled(w io.Writer) bool {
+	return isTerminal(w) && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb"
 }
 
 // width is the width the dashboard fits on w: COLUMNS when it's a positive number, else the terminal's size,

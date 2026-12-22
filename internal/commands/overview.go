@@ -18,7 +18,7 @@ func Status(args *Args) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	return Reply(args, b.ToJSON(), render.FitBoard(b, args.Width)), nil
+	return ReplyTable(args, b.ToJSON(), render.FitBoard(b, args.Width, args.Styled != nil)), nil
 }
 
 func signedIn(view accounts.AccountView) string {
@@ -66,7 +66,7 @@ func Accounts(args *Args) (int, error) {
 	}
 	text := "No accounts in config."
 	if len(rows) > 0 {
-		text = render.Table(slices.Concat([]string{"Account", "Installed", "Signed in"}, usage, []string{"Note"}), rows)
+		text = render.StyledTable(slices.Concat([]string{"Account", "Installed", "Signed in"}, usage, []string{"Note"}), rows, args.Styled != nil)
 	}
-	return Reply(args, model.NewDict("accounts", items), text), nil
+	return ReplyTable(args, model.NewDict("accounts", items), text), nil
 }

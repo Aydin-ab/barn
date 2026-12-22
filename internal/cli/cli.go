@@ -477,6 +477,9 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	}
 	if !a.JSON {
 		a.Width = width(stdout)
+		if styled(stdout) {
+			a.Styled = &pipeGuard{w: stdout}
+		}
 	}
 	a.Command = command
 	a.HarnessArgs = harnessArgs

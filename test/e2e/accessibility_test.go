@@ -1,6 +1,6 @@
 package e2e
 
-// Accessibility checks: plain words with no colour or box drawing, results on stdout and errors on stderr,
+// Accessibility checks: plain words with no escape codes (piped) or box drawing, results on stdout and errors on stderr,
 // --json as one object, exit codes, 80 columns, and nothing waiting on a prompt.
 
 import (
@@ -181,6 +181,20 @@ func TestNoColourEvenOnATerminalLikeEnvironment(t *testing.T) {
 		cmd.Stdout, cmd.Stderr = &out, &errOut
 		_ = cmd.Run()
 		plain(t, ran{argv, cmd.ProcessState.ExitCode(), out.String(), errOut.String()})
+	}
+}
+
+// TestBoldAndDimOnATerminalOnly runs barn on a real terminal: the codes are there, and NO_COLOR and TERM=dumb
+// each turn them off.
+func TestBoldAndDimOnATerminalOnly(t *testing.T) {
+	w := tabWorld(t)
+	for env, styled := range map[string]bool{"TERM=xterm NO_COLOR=": true, "TERM=xterm NO_COLOR=1": false, "TERM=dumb NO_COLOR=": false} {
+		for command, code := range map[string]string{"barn": "\x1b[1mTo do\x1b[0m\n  \x1b[2mTask", "barn list": "\x1b[2mTask", "barn accounts": "\x1b[2mAccount"} {
+			got := w.onTerminal("", "", "sh", "-c", "export "+env+"; "+command)
+			if strings.Contains(got, code) != styled || strings.Contains(got, "\x1b") != styled {
+				t.Errorf("%s with %s: %q", command, env, got)
+			}
+		}
 	}
 }
 
@@ -375,7 +389,7 @@ func TestEveryStatusIsAWord(t *testing.T) {
 func TestEmptySectionsAreOneSentence(t *testing.T) {
 	w := homeWorld(t)
 	_, out, _ := w.run()
-	for _, want := range []string{"In progress\nNothing in progress.\n\n", "To do\nNothing to do.\n\n", "Done\nNothing done yet.\n\n"} {
+	for _, want := range []string{"In progress\n  Nothing in progress.\n\n", "To do\n  Nothing to do.\n\n", "Done\n  Nothing done yet.\n\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("no %q in %q", want, out)
 		}
@@ -386,7 +400,7 @@ func TestEmptySectionsAreOneSentence(t *testing.T) {
 // and on the dashboard.
 func TestUnknownUsageReadsUnknown(t *testing.T) {
 	w := homeWorld(t)
-	for argv, want := range map[string]string{"accounts": `(?m)^fake:work +fake +yes +unknown$`, "": `(?m)^fake:work +yes +unknown$`} {
+	for argv, want := range map[string]string{"accounts": `(?m)^fake:work +fake +yes +unknown$`, "": `(?m)^  fake:work +yes +unknown$`} {
 		_, out, _ := w.run(strings.Fields(argv)...)
 		if !regexp.MustCompile(want).MatchString(out) {
 			t.Errorf("barn %s: %q", argv, out)
@@ -404,7 +418,7 @@ func TestNoDashForAnEmptyValue(t *testing.T) {
 	w.writeUsage("second", 10, 20, "allowed")
 	w.ok("accounts", "--refresh")
 	_, board, _ := w.run()
-	if !regexp.MustCompile(`(?m)^docs-sweep +medium$`).MatchString(board) {
+	if !regexp.MustCompile(`(?m)^  docs-sweep +medium$`).MatchString(board) {
 		t.Errorf("dashboard: %q", board)
 	}
 	_, show, _ := w.run("show", "docs-sweep")

@@ -183,7 +183,7 @@ func List(args *Args) (int, error) {
 	if len(tasks) == 0 {
 		return Reply(args, data, "No tasks."), nil
 	}
-	return Reply(args, data, render.Table([]string{"Task", "Status", "Priority", "Due", "Waiting on"}, rows)), nil
+	return ReplyTable(args, data, render.StyledTable([]string{"Task", "Status", "Priority", "Due", "Waiting on"}, rows, args.Styled != nil)), nil
 }
 
 func dateCell(value any) string {

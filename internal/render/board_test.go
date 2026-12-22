@@ -40,35 +40,35 @@ func TestBoardText(t *testing.T) {
 		},
 	}
 	want := strings.TrimRight("In progress\n"+
-		"Task      Account           Folder     Since\n"+
-		"fix-auth  claude-code:work  ~/src/app  2h 05m\n"+
-		"x                           /srv/x\n"+
+		"  Task      Account           Folder     Since\n"+
+		"  fix-auth  claude-code:work  ~/src/app  2h 05m\n"+
+		"  x                           /srv/x\n"+
 		"\n"+
 		"To do\n"+
-		"Task        Priority  Due         Waiting on\n"+
-		"write-post  high      2027-01-05\n"+
-		"y           medium                fix-auth, x\n"+
+		"  Task        Priority  Due         Waiting on\n"+
+		"  write-post  high      2027-01-05\n"+
+		"  y           medium                fix-auth, x\n"+
 		"\n"+
 		"Done\n"+
-		"Task   Finished\n"+
-		"old    Thu 09:30\n"+
-		"est    ~Fri 14:02\n"+
-		"z      unknown\n"+
-		"older  2026-12-10\n"+
+		"  Task   Finished\n"+
+		"  old    Thu 09:30\n"+
+		"  est    ~Fri 14:02\n"+
+		"  z      unknown\n"+
+		"  older  2026-12-10\n"+
 		"\n"+
 		"Accounts\n"+
-		"Account             Signed in  5-hour           Weekly            Limit\n"+
-		"claude-code:work    yes        12% · Sat 02:00  100% · Sat 11:00  at limit\n"+
-		"claude-code:second  unknown    unknown          unknown\n", "\n")
+		"  Account             Signed in  5-hour           Weekly            Limit\n"+
+		"  claude-code:work    yes        12% · Sat 02:00  100% · Sat 11:00  at limit\n"+
+		"  claude-code:second  unknown    unknown          unknown\n", "\n")
 	check(t, Board(b), want)
 }
 
 func TestEmptyBoard(t *testing.T) {
 	check(t, Board(board.Board{At: testutil.FixedNow}),
-		"In progress\nNothing in progress.\n\n"+
-			"To do\nNothing to do.\n\n"+
-			"Done\nNothing done yet.\n\n"+
-			"Accounts\nNo accounts in config.")
+		"In progress\n  Nothing in progress.\n\n"+
+			"To do\n  Nothing to do.\n\n"+
+			"Done\n  Nothing done yet.\n\n"+
+			"Accounts\n  No accounts in config.")
 }
 
 func TestHomeItselfIsATilde(t *testing.T) {

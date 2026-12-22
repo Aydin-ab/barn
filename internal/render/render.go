@@ -1,5 +1,5 @@
-// Package render is plain-text output: tables, durations, the dashboard. No colour (Accessibility
-// notes).
+// Package render is text output: tables, durations, the dashboard. Plain, or for a terminal with bold titles and
+// dim headers, never colour (Accessibility notes).
 package render
 
 import (
@@ -22,7 +22,18 @@ const unknown = "unknown"
 
 // Table is left-aligned columns, two spaces apart, a header line, no borders; widths are terminal columns.
 func Table(headers []string, rows [][]string) string {
+	return StyledTable(headers, rows, false)
+}
+
+// StyledTable is Table with the header line dim when styled. Styled text goes to the terminal as it is, so its
+// cells are made Printable here.
+func StyledTable(headers []string, rows [][]string, styled bool) string {
 	cells := append([][]string{headers}, rows...)
+	if styled {
+		for i, r := range cells {
+			cells[i] = printableCells(r)
+		}
+	}
 	widths := make([]int, len(headers))
 	for _, r := range cells {
 		if len(r) != len(headers) {
@@ -40,6 +51,7 @@ func Table(headers []string, rows [][]string) string {
 		}
 		lines[j] = strings.TrimRight(strings.Join(padded, "  "), " \t\n\r\v\f")
 	}
+	lines[0] = style(styled, dim, lines[0])
 	return strings.Join(lines, "\n")
 }
 
@@ -210,9 +222,11 @@ func signedIn(value *bool) string {
 	return "no"
 }
 
-func section(title string, headers []string, rows [][]string, empty string) string {
-	if len(rows) == 0 {
-		return title + "\n" + empty
+// section is a title, then its table or its empty line, indented under it.
+func section(title string, headers []string, rows [][]string, empty string, styled bool) string {
+	body := empty
+	if len(rows) > 0 {
+		body = StyledTable(headers, rows, styled)
 	}
-	return title + "\n" + Table(headers, rows)
+	return style(styled, bold, title) + "\n" + indent + strings.ReplaceAll(body, "\n", "\n"+indent)
 }

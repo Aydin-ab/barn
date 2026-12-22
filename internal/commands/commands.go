@@ -61,7 +61,8 @@ type Args struct {
 	Stdin  io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
-	Width  int // the terminal's width that human text fits, 0 when stdout isn't a terminal or with --json
+	Styled io.Writer // stdout as it is, for tables render has styled; nil when the output is plain
+	Width  int       // the terminal's width that human text fits, 0 when stdout isn't a terminal or with --json
 }
 
 // Func is a command: it returns the exit code, or an error that the CLI prints.
@@ -105,5 +106,15 @@ func Reply(args *Args, data *model.Dict, text string) int {
 	} else if text != "" {
 		fmt.Fprintln(args.Stdout, text)
 	}
+	return 0
+}
+
+// ReplyTable is Reply for text that render styled when args.Styled is set: it goes there with its codes. render
+// has made its cells printable, so text from anywhere else must go through Reply.
+func ReplyTable(args *Args, data *model.Dict, text string) int {
+	if args.JSON || args.Styled == nil {
+		return Reply(args, data, text)
+	}
+	fmt.Fprintln(args.Styled, text)
 	return 0
 }

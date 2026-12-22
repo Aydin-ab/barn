@@ -132,7 +132,7 @@ func TestAccountsUnknownSignedIn(t *testing.T) {
 		t.Errorf("got %q", out)
 	}
 	_, out, _ = barn(t, "status")
-	if !strings.HasSuffix(out, "\nnope:work  unknown    unknown\n") || strings.Contains(out, "?") {
+	if !strings.HasSuffix(out, "\n  nope:work  unknown    unknown\n") || strings.Contains(out, "?") {
 		t.Errorf("status: %q", out)
 	}
 }

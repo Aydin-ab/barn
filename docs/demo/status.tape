@@ -14,7 +14,7 @@ Set Padding 24
 # to the scratch bin and the system's, so `claude` and `codex` are the stand-ins. Nothing real is read or written.
 Hide
 Type@1ms `repo=$PWD && scratch=$(mktemp -d) && export HOME=$scratch BARN_CONFIG=$scratch/config.toml && cd "$HOME"` Enter
-Type@1ms `unset CLAUDE_CONFIG_DIR CODEX_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME && export TZ=UTC` Enter
+Type@1ms `unset NO_COLOR CLAUDE_CONFIG_DIR CODEX_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME && export TZ=UTC` Enter
 Type@1ms `export PATH="$HOME/bin:/usr/bin:/bin" && mkdir -p accounts/work accounts/personal accounts/codex bin` Enter
 Type@1ms `cp "$repo/bin/barn" "$repo/docs/demo/claude" "$repo/docs/demo/codex" bin/` Enter
 Type@1ms `printf '%s\n' "tasks_dir = '$HOME/Tasks'" "state_dir = '$HOME/state'" "default_account = 'claude-code:work'" >config.toml` Enter

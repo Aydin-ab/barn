@@ -9,13 +9,21 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// Board is the dashboard: In progress, To do, Done and Accounts, each a title and a table, blank lines between.
+// indent sets a section's table apart from its title.
+const indent = "  "
+
+// Board is the dashboard: In progress, To do, Done and Accounts, each a title and an indented table, blank lines
+// between.
 func Board(b board.Board) string {
-	return FitBoard(b, 0)
+	return FitBoard(b, 0, false)
 }
 
-// FitBoard is Board with each table cut to width, Folder first, then Waiting on; a width of 0 cuts nothing.
-func FitBoard(b board.Board, width int) string {
+// FitBoard is Board with each table cut so that it fits width with its indent, Folder first, then Waiting on; a
+// width of 0 cuts nothing. When styled, the titles are bold and the headers dim.
+func FitBoard(b board.Board, width int, styled bool) string {
+	if width > 0 {
+		width = max(1, width-len(indent))
+	}
 	var inProgress, todo, done, accts [][]string
 	for _, r := range b.InProgress {
 		since := ""
@@ -43,7 +51,7 @@ func FitBoard(b board.Board, width int) string {
 	}
 	order := []string{"Folder", "Waiting on"}
 	table := func(title string, headers []string, rows [][]string, empty string) string {
-		return section(title, headers, fit(width, headers, rows, order), empty)
+		return section(title, headers, fit(width, headers, rows, order), empty, styled)
 	}
 	return strings.Join([]string{
 		table("In progress", []string{"Task", "Account", "Folder", "Since"}, inProgress, "Nothing in progress."),

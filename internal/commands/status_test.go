@@ -111,20 +111,20 @@ func TestStatusText(t *testing.T) {
 			code, out, _ := barn(t, argv...)
 			running := b.Store.PathFor("running", model.InProgress)
 			want := "In progress\n" +
-				"Task     Account    Folder" + strings.Repeat(" ", len(running)-6) + "  Since\n" +
-				"running  fake:work  " + running + "  45m\n" +
+				"  Task     Account    Folder" + strings.Repeat(" ", len(running)-6) + "  Since\n" +
+				"  running  fake:work  " + running + "  45m\n" +
 				"\n" +
 				"To do\n" +
-				"Task  Priority  Due  Waiting on\n" +
-				"next  high           running\n" +
+				"  Task  Priority  Due  Waiting on\n" +
+				"  next  high           running\n" +
 				"\n" +
 				"Done\n" +
-				"Task     Finished\n" +
-				"shipped  Thu 23:00\n" +
+				"  Task     Finished\n" +
+				"  shipped  Thu 23:00\n" +
 				"\n" +
 				"Accounts\n" +
-				"Account    Signed in  5-hour           Limit\n" +
-				"fake:work  yes        40% · Sat 01:00\n"
+				"  Account    Signed in  5-hour           Limit\n" +
+				"  fake:work  yes        40% · Sat 01:00\n"
 			if code != 0 || out != want {
 				t.Errorf("got %d\n%s\nwant\n%s", code, out, want)
 			}
@@ -137,13 +137,13 @@ func TestStatusFitsArgsWidth(t *testing.T) {
 	b := statusBarn(t)
 	fillBoard(t, b)
 	var out bytes.Buffer
-	if code, err := commands.Status(&commands.Args{Command: "status", Stdout: &out, Width: 40}); code != 0 || err != nil {
+	if code, err := commands.Status(&commands.Args{Command: "status", Stdout: &out, Width: 42}); code != 0 || err != nil {
 		t.Fatal(code, err)
 	}
 	running := b.Store.PathFor("running", model.InProgress)
 	want := "In progress\n" +
-		"Task     Account    Folder         Since\n" +
-		"running  fake:work  …" + running[len(running)-12:] + "  45m\n"
+		"  Task     Account    Folder         Since\n" +
+		"  running  fake:work  …" + running[len(running)-12:] + "  45m\n"
 	if !strings.HasPrefix(out.String(), want) {
 		t.Errorf("got\n%s\nwant\n%s", out.String(), want)
 	}
@@ -180,8 +180,8 @@ func TestStatusJSON(t *testing.T) {
 func TestStatusEmpty(t *testing.T) {
 	b := statusBarn(t)
 	b.Config.Accounts = model.NewDict()
-	want := "In progress\nNothing in progress.\n\nTo do\nNothing to do.\n\n" +
-		"Done\nNothing done yet.\n\nAccounts\nNo accounts in config.\n"
+	want := "In progress\n  Nothing in progress.\n\nTo do\n  Nothing to do.\n\n" +
+		"Done\n  Nothing done yet.\n\nAccounts\n  No accounts in config.\n"
 	if code, out, _ := barn(t, "status"); code != 0 || out != want {
 		t.Errorf("got %d %q", code, out)
 	}
@@ -191,7 +191,7 @@ func TestStatusShowsAnAccountWhoseUsageReadFailsAsUnknown(t *testing.T) {
 	b := statusBarn(t)
 	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), "{not json")
 	code, out, errOut := barn(t, "status")
-	if code != 0 || !strings.HasSuffix(out, "Accounts\nAccount    Signed in  Usage    Limit\nfake:work  yes        unknown\n") {
+	if code != 0 || !strings.HasSuffix(out, "Accounts\n  Account    Signed in  Usage    Limit\n  fake:work  yes        unknown\n") {
 		t.Fatalf("got %d\n%s", code, out)
 	}
 	if !strings.HasPrefix(errOut, "barn: warning: fake:work: reading usage failed: ") {
