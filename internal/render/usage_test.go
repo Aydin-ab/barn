@@ -66,9 +66,9 @@ func TestBoardUsageColumns(t *testing.T) {
 		return table
 	}
 	grok := unread("grok", "work")
-	check(t, accts(grok), "Account    Signed in  Usage    Limit\ngrok:work  yes        unknown")
+	check(t, accts(grok), "  Account    Signed in  Usage    Limit\n  grok:work  yes        unknown")
 	check(t, accts(account("codex", "work", model.UsageWindow{Name: "spend limit", UsedPct: 100}), grok),
-		"Account     Signed in  Spend limit  Limit\n"+
-			"codex:work  yes        100%         at limit\n"+
-			"grok:work   yes        unknown")
+		"  Account     Signed in  Spend limit  Limit\n"+
+			"  codex:work  yes        100%         at limit\n"+
+			"  grok:work   yes        unknown")
 }

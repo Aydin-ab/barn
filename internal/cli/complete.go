@@ -81,7 +81,7 @@ func listing(found []candidate) string {
 // oneWord is whether v can go on a line as it is: a folder's name may hold a line break or a control character.
 func oneWord(v string) bool {
 	return utf8.ValidString(v) && !strings.ContainsFunc(v, func(r rune) bool {
-		return r < 0x20 || r >= 0x7f && r <= 0x9f || bidi(r)
+		return r < 0x20 || r >= 0x7f && r <= 0x9f || render.Bidi(r)
 	})
 }
 

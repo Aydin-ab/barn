@@ -91,6 +91,6 @@ func TestBoardHelpers(t *testing.T) {
 	check(t, finished(time.Time{}, time.Time{}, now), "unknown")
 	yes, no := true, false
 	check(t, signedIn(&yes)+signedIn(&no)+signedIn(nil), "yesnounknown")
-	check(t, section("Done", []string{"Task"}, nil, "Nothing done yet."), "Done\nNothing done yet.")
-	check(t, section("Done", []string{"Task", "Finished"}, [][]string{{"z", "—"}}, ""), "Done\nTask  Finished\nz     —")
+	check(t, section("Done", []string{"Task"}, nil, "Nothing done yet.", false), "Done\n  Nothing done yet.")
+	check(t, section("Done", []string{"Task", "Finished"}, [][]string{{"z", "—"}}, "", false), "Done\n  Task  Finished\n  z     —")
 }

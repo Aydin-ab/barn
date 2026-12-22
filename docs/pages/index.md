@@ -30,20 +30,20 @@ barn                                                                # the dashbo
 
 ```text
 In progress
-Task       Account           Folder                         Since
-fix-login  claude-code:work  ~/Tasks/in-progress/fix-login  12m
+  Task       Account           Folder                         Since
+  fix-login  claude-code:work  ~/Tasks/in-progress/fix-login  12m
 
 To do
-Task                 Priority  Due  Waiting on
-write-release-notes  medium
+  Task                 Priority  Due  Waiting on
+  write-release-notes  medium
 
 Done
-Nothing done yet.
+  Nothing done yet.
 
 Accounts
-Account               Signed in  5-hour            Weekly            Limit
-claude-code:personal  yes        12% · Mon 18:00   30% · Fri 09:00
-claude-code:work      yes        64% · Mon 16:00   41% · Thu 11:00
+  Account               Signed in  5-hour            Weekly            Limit
+  claude-code:personal  yes        12% · Mon 18:00   30% · Fri 09:00
+  claude-code:work      yes        64% · Mon 16:00   41% · Thu 11:00
 ```
 
 ```sh
