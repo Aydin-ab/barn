@@ -1,0 +1,23 @@
+name: Documentation
+description: Something in the docs is wrong or missing.
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page's link.
+      placeholder: https://aydin-ab.github.io/barn/install/
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggestion
+      description: What the page could say instead.

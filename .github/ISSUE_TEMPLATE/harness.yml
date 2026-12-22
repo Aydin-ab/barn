@@ -1,0 +1,65 @@
+name: Harness support
+description: Ask for a new harness, or a change in how one works.
+labels: [enhancement, harness]
+body:
+  - type: markdown
+    attributes:
+      value: For a harness Barn already supports, say what should change, and write "no change" for the rest. Leave out anything private, such as tokens, account or organization names.
+  - type: input
+    id: harness
+    attributes:
+      label: Harness
+      description: Its name and a link to its site or docs.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Harness version
+      description: The version you use, and the command that prints it.
+    validations:
+      required: true
+  - type: textarea
+    id: headless
+    attributes:
+      label: Running one prompt headless
+      description: The command that runs one prompt with no terminal. Say how it takes the prompt (an argument, stdin or a file) and whether it returns at once or runs until the work is done.
+    validations:
+      required: true
+  - type: textarea
+    id: session
+    attributes:
+      label: Naming and resuming a session
+      description: Where the session's id comes from (the harness prints it, or you choose it), the command that resumes a session with a new prompt, and the one that opens it in a terminal.
+    validations:
+      required: true
+  - type: textarea
+    id: stop
+    attributes:
+      label: Stopping a session
+      description: The command or signal that stops a running session, and whether it can be resumed after. If it can't be stopped, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: Usage and limits
+      description: How to read an account's usage (each window, the percentage used, when it resets), and whether that takes a model call. If it doesn't report any, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: accounts
+    attributes:
+      label: Sign-in, settings and accounts
+      description: The folder it keeps its sign-in and settings in, how to check that it's signed in, and how to keep a second account apart, such as a variable that points to another folder.
+    validations:
+      required: true
+  - type: textarea
+    id: events
+    attributes:
+      label: Events or hooks
+      description: Whether it reports events or runs hooks, such as when a session ends or reaches a limit, and how to read them.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
