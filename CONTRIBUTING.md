@@ -4,7 +4,7 @@ Thanks for helping! Small fixes can go straight to a pull request. For anything 
 
 ## Build and test
 
-You need Go 1.27 or newer, plus `python3` for `scripts/try.sh`.
+You need the Go version in [`go.mod`](go.mod), plus `python3` for `scripts/try.sh`.
 
 ```sh
 make build               # builds bin/barn
