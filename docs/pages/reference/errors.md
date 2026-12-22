@@ -49,6 +49,7 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config.md#args) lists the ones Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
 | `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use `claude-code`, `codex`, `grok` or `fake` |
+| `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
 | `default_on was renamed: write default_account` | Rename the key |
 | `a prompt handler's on was renamed: write account` | Rename the key, in the config or a recipe |

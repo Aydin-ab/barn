@@ -567,3 +567,26 @@ func TestAnAccountThatCantRunIsProbedAgain(t *testing.T) {
 		}
 	}
 }
+
+// An allowed account name, however odd, keeps its cache file directly in <cache>/accounts.
+func TestTheCacheFileStaysInTheCacheFolder(t *testing.T) {
+	names := []string{"Work", "a-b_c.9", "7", ".hidden", "a..b", "...", "-", "team one", "~", "é"}
+	extra := ""
+	for _, name := range names {
+		extra += "\"" + name + "\" = \"~/x\"\n"
+	}
+	b, _ := makeBarn(t, extra)
+	folder := filepath.Join(b.Config.CacheDir, "accounts")
+	for _, name := range names {
+		a := account(t, b, "fake:"+name)
+		if got := cachePath(b, a); filepath.Dir(got) != folder {
+			t.Errorf("%q: %s is outside %s", name, got, folder)
+		}
+		if _, err := View(b, a, true, false); err != nil {
+			t.Errorf("%q: %v", name, err)
+		}
+		if _, err := os.Stat(filepath.Join(folder, "fake-"+name+".json")); err != nil {
+			t.Errorf("%q: %v", name, err)
+		}
+	}
+}
