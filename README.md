@@ -1,4 +1,4 @@
-# Barn: A task manager for your coding agents
+# Barn: A task manager for your agent harnesses
 
 <p align="center">
   <img src="docs/pages/assets/logo.svg" alt="Barn" width="300">
