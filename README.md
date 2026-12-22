@@ -77,9 +77,9 @@ Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#
 
 Install [fzf](https://github.com/junegunn/fzf) to pick tasks, accounts and recipes from a list: run `barn start` without a task, for example.
 
-## Tips
+## Jump to a task's folder
 
-- `barn cd fix-login` prints the task's folder. Add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page to make it change into that folder.
+`barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there. To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
 
 ## Develop
 
