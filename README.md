@@ -121,7 +121,7 @@ on_limit = { switch_to = "claude-code:personal" }
 
 ## Recipes
 
-A recipe bundles handlers into a folder you can share: a `recipe.toml` and any scripts it needs, in `~/.config/barn/recipes/<name>/`. This one moves tasks at a limit, to an account each user picks:
+A recipe bundles [handlers](#handlers) into a folder you can share: a `recipe.toml` and any scripts it needs, in `~/.config/barn/recipes/<name>/`. This one moves tasks at a limit, to an account each user picks:
 
 ```toml
 # ~/.config/barn/recipes/auto-switch/recipe.toml
