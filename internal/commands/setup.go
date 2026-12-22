@@ -28,7 +28,8 @@ import (
 const template = `#:schema ./{schema}
 # Barn's config. Every key is optional: ` + "`barn config`" + ` prints the effective values.
 tasks_dir = "~/Tasks"
-# state_dir = "~/.local/state/barn"   # the event log and caches; default $XDG_STATE_HOME/barn
+# state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
+# cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
 {default_account}recent_done = 5
 {accounts}
 # Steps replace Barn's naive defaults. A handler is a shell command or a prompt.
@@ -207,6 +208,7 @@ func configData(cfg *config.Config) *model.Dict {
 	return model.NewDict(
 		"tasks_dir", cfg.TasksDir,
 		"state_dir", cfg.StateDir,
+		"cache_dir", cfg.CacheDir,
 		"default_account", defaultOn,
 		"recent_done", cfg.RecentDone,
 		"accounts", accountDirs,
@@ -355,6 +357,7 @@ func configText(path string, cfg *config.Config) string {
 		head,
 		"tasks_dir = " + config.Repr(render.Tilde(cfg.TasksDir)),
 		"state_dir = " + config.Repr(render.Tilde(cfg.StateDir)),
+		"cache_dir = " + config.Repr(render.Tilde(cfg.CacheDir)),
 		defaultOn,
 		fmt.Sprintf("recent_done = %d", cfg.RecentDone),
 		fmt.Sprintf(`watch.every = "%ss"`, seconds(cfg.WatchEvery)),
@@ -918,8 +921,10 @@ func Doctor(args *Args) (int, error) {
 		for _, w := range append(warnings, whens...) {
 			errs.Warn(w)
 		}
-		if info, err := os.Stat(cfg.StateDir); err == nil && info.IsDir() && info.Mode().Perm()&0o044 != 0 {
-			errs.Warn(fmt.Sprintf("state folder %s is mode %04o, readable by others (chmod 700)", cfg.StateDir, info.Mode().Perm()))
+		for _, f := range [][2]string{{"state", cfg.StateDir}, {"cache", cfg.CacheDir}} {
+			if info, err := os.Stat(f[1]); err == nil && info.IsDir() && info.Mode().Perm()&0o044 != 0 {
+				errs.Warn(fmt.Sprintf("%s folder %s is mode %04o, readable by others (chmod 700)", f[0], f[1], info.Mode().Perm()))
+			}
 		}
 		tasks, err := tasksCheck(barn)
 		if err != nil {

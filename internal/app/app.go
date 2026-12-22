@@ -132,7 +132,7 @@ func (b *Barn) Harness(name string) (harness.Harness, error) {
 	if h, ok := b.harnesses[name]; ok {
 		return h, nil
 	}
-	h, err := registry.GetHarness(name, b.Config.HarnessSettings(name), b.Runner, b.Config.StateDir)
+	h, err := registry.GetHarness(name, b.Config.HarnessSettings(name), b.Runner, b.Config.CacheDir)
 	if err != nil {
 		return nil, err
 	}

@@ -23,8 +23,8 @@ type Harness interface {
 }
 
 // Constructor builds an adapter. settings is the config's [harness.<name>] table; runner runs every
-// subprocess; stateDir is a folder of the adapter's own under Barn's state folder, for caches.
-type Constructor func(settings map[string]any, runner run.Runner, stateDir string) Harness
+// subprocess; cacheDir is a folder of the adapter's own under Barn's cache folder, for caches.
+type Constructor func(settings map[string]any, runner run.Runner, cacheDir string) Harness
 
 // Stopper is an adapter with the "stop" capability.
 type Stopper interface {

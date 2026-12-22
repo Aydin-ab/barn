@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness/fake"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -29,6 +30,13 @@ func TestLoadBuildsEveryPart(t *testing.T) {
 	}
 	if b.Runner != runner || b.Hooks == nil || b.Hooks.Config != b.Config {
 		t.Fatal("parts not wired")
+	}
+	h, err := b.Harness("fake")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := h.(*fake.FakeHarness).Folder(), filepath.Join(home, ".cache", "barn", "harness", "fake"); got != want {
+		t.Fatalf("the adapter's folder is %s, want %s", got, want)
 	}
 	a, err := b.Account("fake:work")
 	if err != nil || a.ConfigDir != filepath.Join(home, "w") {

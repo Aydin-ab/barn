@@ -93,6 +93,26 @@ func TestMkdirPrivateTightensTheDefaultStateRoot(t *testing.T) {
 	}
 }
 
+func TestMkdirPrivateTightensTheDefaultCacheRoot(t *testing.T) {
+	home, xdg := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	for variable, root := range map[string]string{xdg: filepath.Join(xdg, "barn"), "": filepath.Join(home, ".cache", "barn")} {
+		t.Setenv("XDG_CACHE_HOME", variable)
+		if err := os.MkdirAll(root, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(root, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := MkdirPrivate(root, filepath.Join(root, "accounts")); err != nil {
+			t.Fatal(err)
+		}
+		if m := mode(t, root); m != 0o700 {
+			t.Errorf("%s: %04o", root, m)
+		}
+	}
+}
+
 func TestMkdirPrivateTightensTheHomeDefault(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", "")

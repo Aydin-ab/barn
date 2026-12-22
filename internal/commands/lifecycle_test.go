@@ -55,8 +55,8 @@ func patchFake(t *testing.T) *stopPatch {
 	t.Helper()
 	p := &stopPatch{}
 	real := registry.Builtins["fake"]
-	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return &patchedFake{real(settings, runner, stateDir).(*fake.FakeHarness), p}
+	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return &patchedFake{real(settings, runner, cacheDir).(*fake.FakeHarness), p}
 	}
 	t.Cleanup(func() { registry.Builtins["fake"] = real })
 	return p

@@ -104,8 +104,8 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	real := registry.Builtins["fake"]
-	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return &patchedFake{real(settings, runner, stateDir).(*fake.FakeHarness), f.patch}
+	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return &patchedFake{real(settings, runner, cacheDir).(*fake.FakeHarness), f.patch}
 	}
 	oldStderr := errs.Stderr
 	errs.Stderr = f.stderr

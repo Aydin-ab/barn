@@ -20,7 +20,8 @@ func TestIsolated(t *testing.T) {
 		if fi, err := os.Stat(home); err != nil || !fi.IsDir() {
 			t.Fatal("no home folder")
 		}
-		if !strings.HasPrefix(os.Getenv("XDG_CONFIG_HOME"), home) || os.Getenv("XDG_STATE_HOME") != filepath.Join(home, ".local", "state") {
+		if !strings.HasPrefix(os.Getenv("XDG_CONFIG_HOME"), home) || os.Getenv("XDG_STATE_HOME") != filepath.Join(home, ".local", "state") ||
+			os.Getenv("XDG_CACHE_HOME") != filepath.Join(home, ".cache") {
 			t.Fatal("XDG not isolated")
 		}
 		for _, name := range Unset {

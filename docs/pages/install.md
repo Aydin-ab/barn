@@ -170,11 +170,12 @@ Use the folders your config lists under `[accounts.claude-code]`. Without this, 
 | The config | `~/.config/barn/config.toml` (`$XDG_CONFIG_HOME/barn/config.toml`). `BARN_CONFIG` or `--config` points elsewhere |
 | Your recipes and cookbooks | `~/.config/barn/recipes/` and `~/.config/barn/cookbooks/` |
 | Tasks | `~/Tasks` (the `tasks_dir` key) |
-| The event log and caches | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn`, or the `state_dir` key) |
+| The event log | `~/.local/state/barn/` (`$XDG_STATE_HOME/barn`, or the `state_dir` key) |
+| Caches | `~/.cache/barn/` (`$XDG_CACHE_HOME/barn`, or the `cache_dir` key) |
 
 ## Uninstall
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`. If you added tab completion, delete `barn.fish` or `_barn` too, and the `barn` function if you added it.
-2. Optionally, remove `~/.config/barn` (the config, recipes and cookbooks) and `~/.local/state/barn` (the event log and caches).
+2. Optionally, remove `~/.config/barn` (the config, recipes and cookbooks), `~/.local/state/barn` (the event log) and `~/.cache/barn` (caches).
 
 Your task folders stay as they are, apart from a `.barn.json` file in each, which Barn uses to remember sessions and can stay.

@@ -53,7 +53,7 @@ func TestVarsReachHandlersAndNoFile(t *testing.T) {
 	if string(got) != want {
 		t.Fatalf("handler got %q, want %q", got, want)
 	}
-	roots := []string{filepath.Dir(b.Config.TasksDir), b.Config.StateDir, os.Getenv("BARN_FAKE_DIR"), os.Getenv("HOME")}
+	roots := []string{filepath.Dir(b.Config.TasksDir), b.Config.StateDir, b.Config.CacheDir, os.Getenv("BARN_FAKE_DIR"), os.Getenv("HOME")}
 	files := 0
 	for _, root := range roots {
 		_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

@@ -67,6 +67,7 @@ func TestPathsExpandVarsAsExpandvarsDoes(t *testing.T) {
 	dir := t.TempDir()
 	path := write(t, dir, `tasks_dir = "$ROOT/Tasks"
 state_dir = "${ROOT}/state"
+cache_dir = "${ROOT}/cache"
 recipes_dir = "$ROOT/recipes"
 
 [accounts.claude-code]
@@ -76,8 +77,8 @@ work = "$NOPE/acc"
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.TasksDir != "/data/r/Tasks" || cfg.StateDir != "/data/r/state" || cfg.RecipesDir != "/data/r/recipes" {
-		t.Fatalf("%s %s %s", cfg.TasksDir, cfg.StateDir, cfg.RecipesDir)
+	if cfg.TasksDir != "/data/r/Tasks" || cfg.StateDir != "/data/r/state" || cfg.CacheDir != "/data/r/cache" || cfg.RecipesDir != "/data/r/recipes" {
+		t.Fatalf("%s %s %s %s", cfg.TasksDir, cfg.StateDir, cfg.CacheDir, cfg.RecipesDir)
 	}
 	account, err := cfg.Account("claude-code:work")
 	if err != nil {
@@ -125,6 +126,15 @@ func TestStateDir(t *testing.T) {
 		t.Error(got)
 	}
 	if got := StateDir(map[string]string{"HOME": "/h"}); got != "/h/.local/state/barn" {
+		t.Error(got)
+	}
+}
+
+func TestCacheDir(t *testing.T) {
+	if got := CacheDir(map[string]string{"XDG_CACHE_HOME": "/c", "HOME": "/h"}); got != "/c/barn" {
+		t.Error(got)
+	}
+	if got := CacheDir(map[string]string{"HOME": "/h"}); got != "/h/.cache/barn" {
 		t.Error(got)
 	}
 }
@@ -243,6 +253,9 @@ func TestMissingFileAtTheDefaultPathGivesDefaults(t *testing.T) {
 	if cfg.StateDir != filepath.Join(home, ".local", "state", "barn") {
 		t.Error(cfg.StateDir)
 	}
+	if cfg.CacheDir != filepath.Join(home, ".cache", "barn") {
+		t.Error(cfg.CacheDir)
+	}
 	if cfg.DefaultOn != "" || cfg.RecentDone != 5 || cfg.WatchEvery != 60.0 {
 		t.Error(cfg.DefaultOn, cfg.RecentDone, cfg.WatchEvery)
 	}
@@ -276,6 +289,21 @@ func TestStateDirKeyOverridesXDG(t *testing.T) {
 		t.Error(got)
 	}
 	if got := mustLoad(t, write(t, dir, "")).StateDir; got != filepath.Join(dir, "xdg", "barn") {
+		t.Error(got)
+	}
+}
+
+func TestCacheDirKeyOverridesXDG(t *testing.T) {
+	home := testutil.Isolated(t)
+	dir := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(dir, "xdg"))
+	if got := mustLoad(t, write(t, dir, "cache_dir = \"~/barn-cache\"\n")).CacheDir; got != filepath.Join(home, "barn-cache") {
+		t.Error(got)
+	}
+	if got := mustLoad(t, write(t, dir, "cache_dir = \""+dir+"/c\"\n")).CacheDir; got != filepath.Join(dir, "c") {
+		t.Error(got)
+	}
+	if got := mustLoad(t, write(t, dir, "state_dir = \""+dir+"/s\"\n")).CacheDir; got != filepath.Join(dir, "xdg", "barn") {
 		t.Error(got)
 	}
 }
@@ -383,6 +411,8 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
 		{"state_dir = ''\n", "state_dir"},
+		{"cache_dir = 3\n", "cache_dir"},
+		{"cache_dir = ''\n", "cache_dir"},
 		{"default_account = 'nocolon'\n", "no account nocolon"},
 		{"accounts = 3\n", "accounts must be a table"},
 		{"[accounts.fake]\na = 3\n", "accounts.fake.a"},

@@ -14,12 +14,12 @@ import (
 
 const marker = "SECRET-PROMPT-MARKER"
 
-// stateFiles are the files left under the adapter's state folder.
+// stateFiles are the files left under the adapter's cache folder.
 func stateFiles(t *testing.T, h *Codex) []string {
 	t.Helper()
 	var files []string
-	filepath.WalkDir(h.StateDir, func(path string, d fs.DirEntry, err error) error {
-		if err == nil && path != h.StateDir && path != filepath.Join(h.StateDir, "sessions") {
+	filepath.WalkDir(h.CacheDir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && path != h.CacheDir && path != filepath.Join(h.CacheDir, "sessions") {
 			files = append(files, path)
 		}
 		return nil
@@ -33,7 +33,7 @@ func quickSleep(t *testing.T) {
 }
 
 // The prompt reaches Codex on stdin from a 0600 file, and after Launch or Resume, ended
-// well or not, no prompt, log or run folder is left in the state folder.
+// well or not, no prompt, log or run folder is left in the cache folder.
 func TestNoPromptOrTranscriptIsKept(t *testing.T) {
 	quickSleep(t)
 	cases := map[string]func(r *recorder){

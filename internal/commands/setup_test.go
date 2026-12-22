@@ -68,7 +68,7 @@ func TestInitWritesAStarterConfigAndTheStatusFolders(t *testing.T) {
 		t.Errorf("got %d %q", code, out)
 	}
 	text, _ := os.ReadFile(path)
-	for _, part := range []string{`tasks_dir = "~/Tasks"`, "# [steps]", "# [events]", `# state_dir = "~/.local/state/barn"`} {
+	for _, part := range []string{`tasks_dir = "~/Tasks"`, "# [steps]", "# [events]", `# state_dir = "~/.local/state/barn"`, `# cache_dir = "~/.cache/barn"`} {
 		if !strings.Contains(string(text), part) {
 			t.Errorf("no %q in %q", part, text)
 		}
@@ -185,6 +185,7 @@ func TestConfigEditRunsTheEditorThroughTheRunner(t *testing.T) {
 const fullConfig = `
 tasks_dir = "~/T"
 state_dir = "~/S"
+cache_dir = "~/C"
 default_account = "fake:a"
 [accounts.fake]
 a = "~/fa"
@@ -207,6 +208,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 	for _, line := range []string{
 		`tasks_dir = "~/T"`,
 		`state_dir = "~/S"`,
+		`cache_dir = "~/C"`,
 		`default_account = "fake:a"`,
 		`accounts.fake.a = "~/fa"`,
 		`steps.setup = { shell = "make-tree" }`,
@@ -227,6 +229,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		"accounts":  model.Dumps(model.NewDict("fake", model.NewDict("a", filepath.Join(home, "fa")))),
 		"watch":     `{"every": 120.0}`,
 		"state_dir": model.Dumps(filepath.Join(home, "S")),
+		"cache_dir": model.Dumps(filepath.Join(home, "C")),
 	} {
 		if got := model.Dumps(cfg.Get(key)); got != want {
 			t.Errorf("%s: got %s, want %s", key, got, want)

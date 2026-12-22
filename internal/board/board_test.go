@@ -44,6 +44,7 @@ func makeBarn(t *testing.T, recentDone int) (*app.Barn, string) {
 		Path:       filepath.Join(tmp, "config.toml"),
 		TasksDir:   filepath.Join(tmp, "Tasks"),
 		StateDir:   filepath.Join(tmp, "state"),
+		CacheDir:   filepath.Join(tmp, "cache"),
 		RecentDone: recentDone,
 		Accounts:   model.NewDict(),
 		Harness:    model.NewDict(),

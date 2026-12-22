@@ -130,7 +130,7 @@ func TestLaunchStartsCodexExecDetachedWithThePromptOnStdin(t *testing.T) {
 	if d.Cwd != e.tmp || envStr(d.Env) != envStr(homeEnv(dir, "BARN_TASK", "fix-auth")) {
 		t.Errorf("cwd %q env %s", d.Cwd, envStr(d.Env))
 	}
-	runs := filepath.Join(h.StateDir, "sessions")
+	runs := filepath.Join(h.CacheDir, "sessions")
 	for _, f := range []string{d.StdinFile, d.StdoutFile, d.StderrFile} {
 		if filepath.Dir(filepath.Dir(f)) != runs {
 			t.Errorf("%s isn't under %s", f, runs)

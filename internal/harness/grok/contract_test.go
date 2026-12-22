@@ -73,9 +73,9 @@ func cleanUp(t *testing.T, s subject) {
 	}
 }
 
-// RealHarness builds the real subject's adapter for the account on, in its state folder. The registry
+// RealHarness builds the real subject's adapter for the account on, in its cache folder. The registry
 // imports this package, so contract_real_test.go sets it from package grok_test.
-var RealHarness func(t *testing.T, on, stateDir string) (harness.Harness, model.Account)
+var RealHarness func(t *testing.T, on, cacheDir string) (harness.Harness, model.Account)
 
 func realSubject(t *testing.T) subject {
 	if !strings.HasPrefix(real, "grok:") {

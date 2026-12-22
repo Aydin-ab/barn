@@ -18,15 +18,15 @@ import (
 
 // Builtins are the adapters Barn ships, by name.
 var Builtins = map[string]harness.Constructor{
-	"claude-code": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return claudecode.New(settings, runner, stateDir)
+	"claude-code": func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return claudecode.New(settings, runner, cacheDir)
 	},
-	"codex": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return codex.New(settings, runner, stateDir)
+	"codex": func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return codex.New(settings, runner, cacheDir)
 	},
 	"fake": fake.New,
-	"grok": func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return grok.New(settings, runner, stateDir)
+	"grok": func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return grok.New(settings, runner, cacheDir)
 	},
 }
 
@@ -82,12 +82,12 @@ func HarnessClass(name string) (harness.Constructor, error) {
 	return nil, errs.New("E006", name)
 }
 
-// GetHarness builds the adapter called name. stateDir is Barn's state folder; the adapter gets
-// <stateDir>/harness/<name>.
-func GetHarness(name string, settings map[string]any, runner run.Runner, stateDir string) (harness.Harness, error) {
+// GetHarness builds the adapter called name. cacheDir is Barn's cache folder; the adapter gets
+// <cacheDir>/harness/<name>.
+func GetHarness(name string, settings map[string]any, runner run.Runner, cacheDir string) (harness.Harness, error) {
 	c, err := HarnessClass(name)
 	if err != nil {
 		return nil, err
 	}
-	return c(settings, runner, filepath.Join(stateDir, "harness", name)), nil
+	return c(settings, runner, filepath.Join(cacheDir, "harness", name)), nil
 }

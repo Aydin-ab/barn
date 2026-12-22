@@ -11,7 +11,11 @@
     },
     "state_dir": {
       "$ref": "#/$defs/folder",
-      "description": "Where Barn keeps the event log, account caches and watch.json. $XDG_STATE_HOME/barn by default, else ~/.local/state/barn."
+      "description": "Where Barn keeps the event log and watch.json. $XDG_STATE_HOME/barn by default, else ~/.local/state/barn."
+    },
+    "cache_dir": {
+      "$ref": "#/$defs/folder",
+      "description": "Where Barn keeps the account caches and each harness's cache folder. $XDG_CACHE_HOME/barn by default, else ~/.cache/barn."
     },
     "default_account": {
       "$ref": "#/$defs/account",

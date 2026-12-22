@@ -569,7 +569,7 @@ func TestPollingKeepsTheCachedUsage(t *testing.T) {
 	if _, err := accounts.View(b, account, false, true); err != nil {
 		t.Fatal(err)
 	}
-	cache := filepath.Join(b.Config.StateDir, "accounts", "fake-work.json")
+	cache := filepath.Join(b.Config.CacheDir, "accounts", "fake-work.json")
 	before, err := os.ReadFile(cache)
 	if err != nil {
 		t.Fatal(err)

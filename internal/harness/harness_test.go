@@ -49,7 +49,7 @@ func TestCan(t *testing.T) {
 }
 
 func TestConstructorBuildsAHarness(t *testing.T) {
-	var build Constructor = func(settings map[string]any, runner run.Runner, stateDir string) Harness { return full{} }
+	var build Constructor = func(settings map[string]any, runner run.Runner, cacheDir string) Harness { return full{} }
 	h := build(map[string]any{}, &run.ScriptedRunner{}, t.TempDir())
 	ref, err := h.Launch(model.LaunchSpec{Account: model.Account{Harness: "basic", Name: "work"}})
 	if err != nil || ref.On() != "basic:work" || h.AttachArgv(ref)[1] != "1" || h.Name() != "basic" {

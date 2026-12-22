@@ -8,12 +8,13 @@ import (
 	"testing"
 )
 
-// What Barn writes in its state folder is the user's alone, whatever the umask or an older
+// What Barn writes in its state and cache folders is the user's alone, whatever the umask or an older
 // folder's mode, and holds no handler text or handler stderr.
-func TestTheStateFolderIsOnlyTheUsers(t *testing.T) {
+func TestTheStateAndCacheFoldersAreOnlyTheUsers(t *testing.T) {
 	w := readyWorld(t)
 	state := filepath.Join(w.home, ".local", "state", "barn")
-	for _, dir := range []string{state, filepath.Join(state, "accounts")} {
+	cache := filepath.Join(w.home, ".cache", "barn")
+	for _, dir := range []string{state, cache, filepath.Join(cache, "accounts")} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -30,8 +31,20 @@ func TestTheStateFolderIsOnlyTheUsers(t *testing.T) {
 	w.ok("start", "fix-auth", "--no-open")
 	w.ok("accounts")
 	w.ok("watch", "--once")
+	for root, least := range map[string]int{state: 2, cache: 3} {
+		onlyTheUsers(t, root, least)
+	}
+	failed := w.events("kind", "barn.handler_failed")
+	equal(t, len(failed), 1)
+	equal(t, failed[0]["data"], map[string]any{"handler": `events."task.created"[0] (shell)`, "event": "task.created", "exit": 5.0})
+}
+
+// onlyTheUsers fails for anything under root that others can read or that holds SECRET, and when root has
+// fewer than least entries, itself included.
+func onlyTheUsers(t *testing.T, root string, least int) {
+	t.Helper()
 	seen := 0
-	err := filepath.WalkDir(state, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -57,12 +70,9 @@ func TestTheStateFolderIsOnlyTheUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if seen < 3 {
-		t.Fatalf("only %d entries under %s", seen, state)
+	if seen < least {
+		t.Fatalf("only %d entries under %s", seen, root)
 	}
-	failed := w.events("kind", "barn.handler_failed")
-	equal(t, len(failed), 1)
-	equal(t, failed[0]["data"], map[string]any{"handler": `events."task.created"[0] (shell)`, "event": "task.created", "exit": 5.0})
 }
 
 // A folder made by hand with an escape sequence in its name can't drive the terminal; --json keeps it.

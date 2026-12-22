@@ -54,14 +54,14 @@ func TestGetHarnessBuildsTheAdapterInItsStateFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c, ok := h.(*codex.Codex); !ok || c.StateDir != filepath.Join(state, "harness", "codex") {
+	if c, ok := h.(*codex.Codex); !ok || c.CacheDir != filepath.Join(state, "harness", "codex") {
 		t.Fatalf("%T", h)
 	}
 	h, err = GetHarness("grok", map[string]any{}, &run.ScriptedRunner{}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g, ok := h.(*grok.Grok); !ok || g.StateDir != filepath.Join(state, "harness", "grok") {
+	if g, ok := h.(*grok.Grok); !ok || g.CacheDir != filepath.Join(state, "harness", "grok") {
 		t.Fatalf("%T", h)
 	}
 }

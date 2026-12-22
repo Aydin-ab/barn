@@ -44,7 +44,7 @@ func TestUserShapedConfigLoads(t *testing.T) {
 // Every documented config key loads.
 func TestEveryListedKeyLoads(t *testing.T) {
 	testutil.Isolated(t)
-	text := "state_dir = \"~/state\"\nrecipes_dir = \"~/recipes\"\ncookbooks_dir = \"~/cookbooks\"\n" + userConfig + `
+	text := "state_dir = \"~/state\"\ncache_dir = \"~/cache\"\nrecipes_dir = \"~/recipes\"\ncookbooks_dir = \"~/cookbooks\"\n" + userConfig + `
 [accounts.codex]
 main = "~/.codex"
 
@@ -85,7 +85,7 @@ every = "60s"
 func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 	testutil.Isolated(t)
 	for text, want := range map[string]string{
-		"taks_dir = \"~/Tasks\"\n":                     `unknown key "taks_dir" (did you mean "tasks_dir"?); the config has tasks_dir, state_dir, default_account`,
+		"taks_dir = \"~/Tasks\"\n":                     `unknown key "taks_dir" (did you mean "tasks_dir"?); the config has tasks_dir, state_dir, cache_dir, default_account`,
 		"[harness.nope]\nusage = \"probe\"\n":          `unknown harness "nope" in [harness.nope]; the harnesses are claude-code, codex, fake, grok`,
 		"[harness.claude-code]\nusage = \"on\"\n":      `harness.claude-code.usage = "on": write "probe" or "off"`,
 		"[harness.codex]\nusage = false\n":             `harness.codex.usage = false: write "probe" or "off"`,

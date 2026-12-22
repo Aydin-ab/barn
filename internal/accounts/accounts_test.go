@@ -87,7 +87,7 @@ func writeUsage(t *testing.T, b *app.Barn, name string, pct float64, status stri
 }
 
 func cacheFile(b *app.Barn, name string) string {
-	return filepath.Join(b.Config.StateDir, "accounts", "fake-"+name+".json")
+	return filepath.Join(b.Config.CacheDir, "accounts", "fake-"+name+".json")
 }
 
 func readJSON(t *testing.T, path string) *model.Dict {
@@ -149,8 +149,8 @@ func captureStderr(t *testing.T) *strings.Builder {
 // replaceFake swaps the fake adapter for wrap(fake) while the test runs, as Python's monkeypatch does.
 func replaceFake(t *testing.T, wrap func(harness.Harness) harness.Harness) {
 	old := registry.Builtins["fake"]
-	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, stateDir string) harness.Harness {
-		return wrap(old(settings, runner, stateDir))
+	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return wrap(old(settings, runner, cacheDir))
 	}
 	t.Cleanup(func() { registry.Builtins["fake"] = old })
 }
@@ -175,6 +175,19 @@ func TestLiveReadWritesTheCache(t *testing.T) {
 	tmps, _ := filepath.Glob(filepath.Join(filepath.Dir(cacheFile(b, "work")), ".*.tmp"))
 	if len(tmps) != 0 {
 		t.Fatal(tmps)
+	}
+}
+
+func TestAUsageReadWritesUnderTheCacheFolderOnly(t *testing.T) {
+	b, _ := makeBarn(t, "")
+	writeUsage(t, b, "work", 81.0, "allowed")
+	view(t, b, "fake:work", false, true)
+	want := filepath.Join(os.Getenv("XDG_CACHE_HOME"), "barn", "accounts", "fake-work.json")
+	if readJSON(t, want).Get("usage") == nil {
+		t.Fatalf("no usage in %s", want)
+	}
+	if left, err := os.ReadDir(b.Config.StateDir); err == nil && len(left) != 0 {
+		t.Fatalf("the state folder holds %v", left)
 	}
 }
 
@@ -313,7 +326,7 @@ func TestUnknownHarnessIsAProbeError(t *testing.T) {
 	if v.Usage != nil {
 		t.Fatal(v.Usage)
 	}
-	cached := readJSON(t, filepath.Join(b.Config.StateDir, "accounts", "nope-work.json"))
+	cached := readJSON(t, filepath.Join(b.Config.CacheDir, "accounts", "nope-work.json"))
 	if cached.Get("probe").(*model.Dict).Get("installed") != false {
 		t.Fatal(cached)
 	}

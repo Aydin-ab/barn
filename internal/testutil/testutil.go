@@ -17,8 +17,8 @@ var FixedNow = time.Date(2026, 12, 18, 23, 0, 0, 0, time.FixedZone("", 3600))
 // Unset are the variables an isolated test runs without.
 var Unset = []string{"BARN_CONFIG", "BARN_FAKE_DIR", "CLAUDE_CONFIG_DIR", "BARN_CONTRACT_REAL", "NO_COLOR"}
 
-// Isolated points HOME and XDG_CONFIG_HOME and XDG_STATE_HOME into a new temp folder, unsets the variables in unset, and
-// fixes the clock at FixedNow, all undone when the test ends. It returns the home folder.
+// Isolated points HOME, XDG_CONFIG_HOME, XDG_STATE_HOME and XDG_CACHE_HOME into a new temp folder, unsets the
+// variables in Unset, and fixes the clock at FixedNow, all undone when the test ends. It returns the home folder.
 // Tests that call it can't run in parallel.
 func Isolated(t testing.TB) string {
 	t.Helper()
@@ -29,6 +29,7 @@ func Isolated(t testing.TB) string {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 	for _, name := range Unset {
 		t.Setenv(name, "")
 		os.Unsetenv(name)
