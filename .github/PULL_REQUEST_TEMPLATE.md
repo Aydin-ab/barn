@@ -11,7 +11,6 @@ Fixes #
 ## Checks
 
 - [ ] `make check` passes
-- [ ] `scripts/try.sh --check` passes
 - [ ] Commits are signed off (`git commit -s`)
 - [ ] `CHANGELOG.md` has a line under Unreleased, if anyone can see the change
 
