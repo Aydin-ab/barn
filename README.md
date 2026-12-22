@@ -42,7 +42,7 @@ Every command takes `--json` and prints one JSON object.
 
 The full docs are at **<https://aydin-ab.github.io/barn/>**: install, getting started, everyday use, recipes, cookbooks, and the command, config, event and error references.
 
-To try Barn without any real harness, `scripts/try.sh` builds it into a scratch folder and walks the main commands on a stand-in harness.
+To try Barn without a real harness, `scripts/try.sh` sets up a scratch copy with fake accounts and sample tasks, and prints commands to try.
 
 ## Develop
 

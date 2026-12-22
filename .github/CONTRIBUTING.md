@@ -4,16 +4,15 @@ Thanks for helping! Small fixes can go straight to a pull request. For anything 
 
 ## Build and test
 
-You need the Go version in [`go.mod`](../go.mod), plus `python3` for `scripts/try.sh`.
+You need the Go version in [`go.mod`](../go.mod).
 
 ```sh
-make build               # builds bin/barn
-make install             # builds ~/.local/bin/barn
-make check               # format check, vet and tests
-scripts/try.sh --check   # builds barn, then runs and checks the main commands on the fake harness
+make build     # builds bin/barn
+make install   # builds ~/.local/bin/barn
+make check     # format check, vet and tests
 ```
 
-Run `make check` and `try.sh --check` before you push (CI runs them on Linux and macOS). Without `--check`, `try.sh` sets up a throwaway Barn to play with, separate from your real tasks and config.
+Run `make check` before you push (CI runs it on Linux and macOS). `scripts/try.sh` sets up a throwaway Barn to play with, separate from your real tasks and config.
 
 - Bug fixes should come with a regression test.
 - Tests must never run a real harness (Claude Code, Codex, Grok Build). Use recorded output instead.
