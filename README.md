@@ -105,23 +105,16 @@ Under `[steps]` in your config, it replaces a step's default:
 setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
 # open each session in a new tmux window
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
-```
-
-Under `[events]`, it runs on an event, such as `task.finished`.
-
-See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
-
-### Usage limits
-
-Handle the `on_limit` step to move tasks to another account when theirs hits a usage limit:
-
-```toml
-[steps]
+# move tasks to another account when theirs hits a usage limit
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
 > [!TIP]
 > `barn watch` makes the switch, so keep it running in a spare terminal.
+
+Under `[events]`, it runs on an event, such as `task.finished`.
+
+See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
 
 ## Recipes
 
@@ -159,7 +152,9 @@ Recipes apply in order, and one can include others. To share yours, put them in 
 
 ## Task folders
 
-`barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there. To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
+`barn cd fix-login` prints the task's folder, so `cd "$(barn cd fix-login)"` takes you there.
+
+To make `barn cd fix-login` do it on its own, add the [small shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) from the install page.
 
 ## Shell completions
 
