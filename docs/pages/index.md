@@ -2,7 +2,7 @@
 
 Barn organizes, launches and watches agent tasks, whatever harness, account or org they run on.
 
-- **Tasks are folders.** A task is `~/Tasks/<status>/<name>/`, holding a `TASK.md` and a `refs/` folder. Its status (to do, in progress or done) changes only when you run a `barn` command.
+- **Tasks are folders.** A task is a folder, `<status>/<name>/` in [your tasks folder](install.md#where-barn-keeps-things), holding a `TASK.md` and a `refs/` folder. Its status (to do, in progress or done) changes only when you run a `barn` command.
 - **Launch on any account.** `barn start fix-login --account claude-code:work` starts the task as the harness's own background session, on the account you pick.
 - **Watch it all.** `barn` shows what's in progress, on which account and for how long, what's to do, and each account's usage and limits.
 

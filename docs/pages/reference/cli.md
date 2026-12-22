@@ -4,7 +4,7 @@ Every `barn` command, its options and what it changes. `barn --help` lists the c
 
 ## How commands behave
 
-- **Global options.** `--json` prints one JSON object with `"api_version": 1`. `--config <file>` reads another config (else `BARN_CONFIG`, then `~/.config/barn/config.toml`). Both go before or after the command, and options may come before or after a command's arguments.
+- **Global options.** `--json` prints one JSON object with `"api_version": 1`. `--config <file>` reads that file as [your config](../install.md#where-barn-keeps-things) (else `BARN_CONFIG`, then the default path). Both go before or after the command, and options may come before or after a command's arguments.
 - **`account` in `--json`.** On a task and an event, `account` is `harness:account`, such as `claude-code:work`, the form that `--account` and `barn switch` take. A session, in `sessions` of `barn show --json`, has the two apart: `"harness": "claude-code"` and `"account": "work"`.
 - **Exit codes.** 0 on success, 1 on an error (`barn: E### <message>` on stderr, explained in [Errors](errors.md)), 2 on bad arguments.
 - **Tasks by prefix.** A `<task>` is a task's name or a unique start of one, except for `barn rm`, which takes the exact name.
@@ -166,11 +166,11 @@ barn events --since 1h --follow
 barn init [--force]
 ```
 
-Writes a starter config (with a `claude-code:default` account when `claude` is on your `PATH`) and makes the tasks folder's `todo/`, `in-progress/` and `done/`. `--force` overwrites an existing config. It also writes the JSON Schemas `config.schema.json` and `recipe.schema.json` next to the config, and starts the config with a `#:schema` line, so an editor can [check it as you type](config.md#checking-as-you-type). When a config exists, without `--force`, it keeps it: it refreshes the two schema files, makes any missing status folder, and says so. `--json` gives `config`, `tasks_dir` and `wrote`, the paths of the files it wrote.
+Writes a starter config (with a `claude-code:default` account when `claude` is on your `PATH`) and makes your tasks folder's `todo/`, `in-progress/` and `done/`. `--force` overwrites an existing config. It also writes the JSON Schemas `config.schema.json` and `recipe.schema.json` next to the config, and starts the config with a `#:schema` line, so an editor can [check it as you type](config.md#checking-as-you-type). When a config exists, without `--force`, it keeps it: it refreshes the two schema files, makes any missing status folder, and says so. `--json` gives `config`, `tasks_dir` and `wrote`, the paths of the files it wrote.
 
 ### `barn doctor`
 
-Checks the config, the tasks folder and each account (installed and signed in). It checks the handlers: a path must exist and be executable, and a bare command be on `PATH`, after expanding `$VAR` and a recipe's `BARN_RECIPE` and `BARN_INPUT_<NAME>`, which must be in double quotes when the value holds a space or a `*`, `?` or `[`. Shell builtins, assignments and compound commands aren't checked. It checks that a message's `file` exists, unless its path has a value known only when a task runs. It also checks each recipe (its folder, `recipe.toml`, its scripts, its `when`, and no list on a step that answers), each listed recipe's inputs and accounts, with its includes, and every `TASK.md`. Each line starts with `ok` or `fail`, and it exits 1 on any `fail`.
+Checks your config, your tasks folder and each account (installed and signed in). It checks the handlers: a path must exist and be executable, and a bare command be on `PATH`, after expanding `$VAR` and a recipe's `BARN_RECIPE` and `BARN_INPUT_<NAME>`, which must be in double quotes when the value holds a space or a `*`, `?` or `[`. Shell builtins, assignments and compound commands aren't checked. It checks that a message's `file` exists, unless its path has a value known only when a task runs. It also checks each recipe (its folder, `recipe.toml`, its scripts, its `when`, and no list on a step that answers), each listed recipe's inputs and accounts, with its includes, and every `TASK.md`. Each line starts with `ok` or `fail`, and it exits 1 on any `fail`.
 
 It fails when the config file can be written by group or others, since they could then run commands as you. It warns when the state or cache folder is readable by others, and about a badly named cookbook, an input value or default holding a `$BARN_` name, which isn't filled in, or a `$BARN_` name in a shell command that nothing sets. It also warns about likely mistakes in the config and the recipes:
 
