@@ -13,13 +13,15 @@
 
 Barn starts your coding agents' tasks in the background and keeps track of them.
 
+![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](docs/pages/assets/demo.gif)
+
+Here are a few things you can do with Barn:
+
 - Every task is a folder with a `TASK.md`, kept in a standard layout by status: to do, in progress, done.
 - See what's running, where and for how long, how close each account is to its limits, and every event in a log.
 - Switch a task to another account or harness mid-task, by hand or automatically when an account hits its limit.
 - Customize each step of a task's life, from creating it to finishing it, with your own shell commands or prompts, packaged as recipes you can share.
 - Combine recipes, and plug them in or out per task.
-
-![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](docs/pages/assets/demo.gif)
 
 ## Install
 
