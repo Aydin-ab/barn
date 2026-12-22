@@ -27,7 +27,7 @@ The docs site is built from `docs/` with [Zensical](https://zensical.org). Previ
 uvx zensical serve -f docs/mkdocs.yml
 ```
 
-To re-record the README's GIF, run `make demo` (needs [VHS](https://github.com/charmbracelet/vhs)).
+To render the README's GIF and screenshot again, run `make demo` (needs [VHS](https://github.com/charmbracelet/vhs)).
 
 ## Commits and pull requests
 
