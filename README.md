@@ -107,13 +107,13 @@ setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-Under `[events]`, it runs when something happens, such as a task finishing.
+Under `[events]`, it runs on an event, such as `task.finished`.
 
-The docs list every [step](https://aydin-ab.github.io/barn/everyday-use/#steps) and [event](https://aydin-ab.github.io/barn/everyday-use/#events-and-handlers).
+See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
 
 ### Usage limits
 
-To move tasks to another account when theirs hits a usage limit, name it in the `on_limit` step:
+Handle the `on_limit` step to move tasks to another account when theirs hits a usage limit:
 
 ```toml
 [steps]
