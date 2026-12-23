@@ -295,6 +295,8 @@ func TestTheSchemasRefuseWhatTheLoaderRefuses(t *testing.T) {
 		"[recipe.a]\nroot = 1",
 		"watch = 60",
 		"[watch]\nevery = \"0s\"",
+		"[watch]\nauto = \"no\"",
+		"[watch]\nauto = 0",
 		"[watch]\nevery = -5",
 		"[watch]\nevery = [60]",
 	}, handlerProblems...) {

@@ -303,6 +303,9 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 	}
 	data := model.NewDict("folder", at, "session", ref.ID, "path", task.Path)
 	b.Hooks.Emit(model.Event{Kind: "task.started", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
+	if b.Started != nil {
+		b.Started()
+	}
 	if open {
 		if err := openStep(b, task, h, ref); err != nil {
 			return nil, err
@@ -496,6 +499,9 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	}
 	b.Hooks.Emit(model.Event{Kind: "task.reopened", Source: "barn", At: clock.Now(), Task: task.Name, Account: on,
 		Data: withSession(where(task), task)})
+	if b.Started != nil {
+		b.Started()
+	}
 	if open {
 		if err := openStep(b, task, h, ref); err != nil {
 			return nil, err
@@ -649,6 +655,9 @@ func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*mod
 	data := model.NewDict("from", from, "to", to, "session", ref.ID, "previous_session", previous, "path", task.Path)
 	b.Hooks.Emit(model.Event{Kind: "task.switched", Source: "barn", At: clock.Now(), Task: task.Name, Account: to,
 		Data: data})
+	if b.Started != nil {
+		b.Started()
+	}
 	if open {
 		if err := openStep(b, task, h, ref); err != nil {
 			return nil, false, err

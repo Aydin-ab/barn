@@ -87,7 +87,8 @@ func TestWatchBadEveryShowsTheUsageLine(t *testing.T) {
 }
 
 func TestWatchJSONLinesWithoutOnce(t *testing.T) {
-	watchBarn(t)
+	b := watchBarn(t)
+	write(t, filepath.Join(b.Config.TasksDir, "in-progress", "a", "TASK.md"), "# a\n")
 	stop := make(chan struct{})
 	commands.SetInterrupted(t, stop)
 	var sleeps []time.Duration
@@ -158,5 +159,25 @@ func TestTheDashboardAccountsAndWatchShareUsageReads(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestWatchStopsWithNoTaskInProgress(t *testing.T) {
+	watchBarn(t)
+	code, out, errOut := barn(t, "watch")
+	if code != 0 || errOut != "" || !strings.HasSuffix(out, "\nNo task in progress, so barn watch stopped.\n") {
+		t.Errorf("got %d %q %q", code, out, errOut)
+	}
+}
+
+// The runner here has no scripted detach, so the watcher can't start.
+func TestStartGoesOnWhenTheWatcherCant(t *testing.T) {
+	b := overviewBarn(t, func(tmp string) string {
+		return "default_account = \"fake:work\"\n[accounts.fake]\nwork = \"" + filepath.Join(tmp, "w") + "\"\n[steps]\non_limit = { shell = \"true\" }\n"
+	})
+	write(t, filepath.Join(b.Config.TasksDir, "todo", "a", "TASK.md"), "# a\n")
+	code, out, errOut := barn(t, "start", "a", "--no-open")
+	if code != 0 || !strings.HasPrefix(out, "Started a on fake:work") || !strings.HasPrefix(errOut, "barn: warning: can't start barn watch in the background: no scripted detach") {
+		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }

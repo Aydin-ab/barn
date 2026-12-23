@@ -686,7 +686,7 @@ func TestDashboardShowsThreeTasksAndTheUsage(t *testing.T) {
 // Accounts says at limit.
 func TestALimitMovesEveryTaskOnlyWhenOnLimitIsSet(t *testing.T) {
 	w := readyWorld(t)
-	w.writeConfig("[steps]\non_limit = { switch_to = \"fake:second\" }\n")
+	w.writeConfig("[watch]\nauto = false\n[steps]\non_limit = { switch_to = \"fake:second\" }\n")
 	w.ok("new", "fix-auth")
 	w.ok("new", "write-docs")
 	w.ok("start", "fix-auth", "--no-open")
@@ -721,7 +721,7 @@ func TestOnLimitHandler(t *testing.T) {
 
 func TestOnLimitSwitchesToAnotherAccount(t *testing.T) {
 	w := readyWorld(t)
-	w.writeConfig("[steps]\non_limit = { switch_to = \"fake:second\" }\n")
+	w.writeConfig("[watch]\nauto = false\n[steps]\non_limit = { switch_to = \"fake:second\" }\n")
 	w.ok("new", "fix-auth")
 	w.ok("new", "other")
 	w.ok("start", "fix-auth", "--no-open")

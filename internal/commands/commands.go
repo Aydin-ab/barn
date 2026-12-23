@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/watch"
 )
 
 // ApiVersion is the api_version every --json object carries.
@@ -75,6 +77,21 @@ var load = func(args *Args) (*app.Barn, error) {
 		return nil, err
 	}
 	b.Hooks.Stderr = args.Stderr
+	return b, nil
+}
+
+// loadStarts is loadVars for a command that puts a task in progress: barn watch then runs in the background, when
+// on_limit needs it. The task has started, so a watcher that can't is only a warning.
+func loadStarts(args *Args) (*app.Barn, error) {
+	b, err := loadVars(args)
+	if err != nil {
+		return nil, err
+	}
+	b.Started = func() {
+		if err := watch.Ensure(b); err != nil {
+			errs.Warn(fmt.Sprintf("can't start barn watch in the background: %s", err))
+		}
+	}
 	return b, nil
 }
 

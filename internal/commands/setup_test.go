@@ -215,6 +215,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		`steps.intake = { prompt = "do $BARN_TEXT", account = "fake:a" }`,
 		`events."task.finished" = [{ shell = "log-it" }, { prompt = "tell me" }]`,
 		`watch.every = "120s"`,
+		`watch.auto = true`,
 	} {
 		if !strings.Contains(out, line) {
 			t.Errorf("no %q in %q", line, out)
@@ -227,7 +228,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"accounts":  model.Dumps(model.NewDict("fake", model.NewDict("a", filepath.Join(home, "fa")))),
-		"watch":     `{"every": 120.0}`,
+		"watch":     `{"every": 120.0, "auto": true}`,
 		"state_dir": model.Dumps(filepath.Join(home, "S")),
 		"cache_dir": model.Dumps(filepath.Join(home, "C")),
 	} {

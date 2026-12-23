@@ -215,7 +215,7 @@ func configData(cfg *config.Config) *model.Dict {
 		"harness", cfg.Harness,
 		"steps", steps,
 		"events", events,
-		"watch", model.NewDict("every", cfg.WatchEvery),
+		"watch", model.NewDict("every", cfg.WatchEvery, "auto", cfg.WatchAuto),
 		"recipes_dir", cfg.RecipesDir,
 		"cookbooks_dir", cfg.CookbooksDir,
 		"recipes", names(cfg.Recipes),
@@ -361,6 +361,7 @@ func configText(path string, cfg *config.Config) string {
 		defaultOn,
 		fmt.Sprintf("recent_done = %d", cfg.RecentDone),
 		fmt.Sprintf(`watch.every = "%ss"`, seconds(cfg.WatchEvery)),
+		fmt.Sprintf("watch.auto = %t", cfg.WatchAuto),
 		"recipes_dir = " + config.Repr(render.Tilde(cfg.RecipesDir)),
 		"cookbooks_dir = " + config.Repr(render.Tilde(cfg.CookbooksDir)),
 		"recipes = " + tomlValue(names(cfg.Recipes)),
@@ -914,6 +915,11 @@ func Doctor(args *Args) (int, error) {
 			warnings = append(warnings, limitWarnings(cfg)...)
 		}
 		warnings = append(warnings, skillWarnings(barn)...)
+		unwatched, err := watchWarnings(barn)
+		if err != nil {
+			return 1, err
+		}
+		warnings = append(warnings, unwatched...)
 		whens, err := whenWarnings(barn)
 		if err != nil {
 			return 1, err

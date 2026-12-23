@@ -69,6 +69,7 @@ type Config struct {
 	Steps        *model.Dict
 	Events       *model.Dict
 	WatchEvery   float64
+	WatchAuto    bool
 	RecipesDir   string
 	Recipes      []string
 	CookbooksDir string
@@ -768,13 +769,19 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	if err != nil {
 		return nil, err
 	}
-	if err := unknownSetting(watch, "watch", []string{"every"}); err != nil {
+	if err := unknownSetting(watch, "watch", []string{"every", "auto"}); err != nil {
 		return nil, err
 	}
 	watchEvery := 60.0
 	if v, ok := watch.Lookup("every"); ok {
 		if watchEvery, err = ParseDuration(v); err != nil {
 			return nil, err
+		}
+	}
+	watchAuto := true
+	if v, ok := watch.Lookup("auto"); ok {
+		if watchAuto, ok = v.(bool); !ok {
+			return nil, problem(fmt.Sprintf("watch.auto = %s: write true or false", Repr(v)))
 		}
 	}
 
@@ -815,6 +822,7 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		Steps:        steps,
 		Events:       eventSpecs,
 		WatchEvery:   watchEvery,
+		WatchAuto:    watchAuto,
 		RecipesDir:   dir,
 		Recipes:      recipes,
 		CookbooksDir: books,
