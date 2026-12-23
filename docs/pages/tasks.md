@@ -70,7 +70,7 @@ Barn stops the current session where the harness can, and starts a new one on th
 
 You can switch across harnesses too: `barn switch fix-login codex:work`.
 
-If Claude Code refuses with `E014`, [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on that account. [Why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session) has the reason for the new session.
+If Claude Code refuses to start there, [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on that account. [Why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session) has the reason for the new session.
 
 ## Finish a task
 
