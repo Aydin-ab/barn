@@ -104,6 +104,14 @@ You can open a task's current session in this terminal:
 barn attach fix-login
 ```
 
+You can open an earlier session too, even on a task that's *done*:
+
+```sh
+barn attach fix-login --session 4a3f21
+```
+
+`barn show fix-login` lists the task's sessions.
+
 ## Bring sessions back after a reboot
 
 A reboot or a crash stops every session, but its task stays *in progress*. You can resume each one where it stopped:

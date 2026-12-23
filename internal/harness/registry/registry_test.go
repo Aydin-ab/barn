@@ -103,6 +103,10 @@ func TestReservedArgsHoldEveryFlagOfASessionsCommands(t *testing.T) {
 			for len(argv) > 0 && !slices.Contains([]string{"claude", "codex", "grok"}, argv[0]) {
 				argv = argv[1:]
 			}
+			// The list of live sessions, which attach checks first, takes no args from the user.
+			if slices.Equal(argv, []string{"claude", "agents", "--json"}) {
+				continue
+			}
 			for _, arg := range argv {
 				if strings.HasPrefix(arg, "-") && arg != "-" && ReservedArg(name, []string{arg}) != arg {
 					t.Errorf("%s sets %s in %v, which isn't reserved", name, arg, argv)

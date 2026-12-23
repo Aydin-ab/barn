@@ -193,7 +193,9 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("cd", "prints the folder's path, for cd \"$(barn cd x)\"", nil, taskArg())
 	attached := taskArg()
 	attached.complete = tasksIn(model.InProgress)
-	cmd("attach", "runs the current session's attach command here", nil, attached)
+	session := value([]string{"--session"}, "an earlier session: its id, or a unique start of one", func(a *commands.Args, v string) { a.Session = v })
+	session.metavar, session.complete = "ID", taskSessions
+	cmd("attach", "opens the task's current session here, or an earlier one with --session", []*option{session}, attached)
 	cmd("validate", "checks TASK.md in to do and in progress; --all adds done; or one task's", which("check done tasks too"),
 		&positional{name: "task", nargs: "?", complete: taskNames, set: func(a *commands.Args, vs []string) {
 			if len(vs) > 0 {

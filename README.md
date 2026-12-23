@@ -88,7 +88,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 |---|---|
 | `barn new <name> "<text>"` | Creates it, *to do* |
 | `barn start <task>` | Marks it *in progress* and starts its session |
-| `barn attach <task>` | Opens its session |
+| `barn attach <task>` | Opens its session, or an earlier one with `--session` |
 | `barn switch <task> <account>` | Moves it to another account, where a new session carries on |
 | `barn reset <task>` | Puts it back in *to do* and stops its session |
 | `barn finish <task>` | Marks it *done* and stops its session |

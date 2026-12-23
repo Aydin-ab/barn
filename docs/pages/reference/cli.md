@@ -183,10 +183,12 @@ It runs the steps `queue`, `choose`, `setup` and `prompt`, launches the session,
 Opens a task's session in this terminal.
 
 ```text
-barn attach <task>
+barn attach <task> [--session ID]
 ```
 
-With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ]}` instead of attaching. `attach` is the command it would run, as a list of arguments. A task never started is `E013`, and so is one whose recorded session id isn't valid for its harness.
+It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by its id or a unique start of it, as `barn show` lists them. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
+
+With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. A task never started is `E013`, and so is a recorded session id that isn't valid for its harness, or a `--session` that matches none or several.
 
 ### `barn switch`
 
@@ -437,6 +439,7 @@ Tab completes:
 - commands and their options, each with its help line. Options show once the word starts with `-`, and one you gave isn't offered again unless it's repeatable.
 - a `<task>`: the tasks in the statuses the command takes. `barn start` offers *to do*, `barn finish` *in progress* and `barn reopen` *done*. `barn attach` offers the ones *in progress*.
 - accounts, installed recipes, event kinds, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
+- the sessions of the task before it, for `--session`.
 - folders for `--folder`, and files for `--config` and after `--` on `start`, `switch`, `reopen` and `new --start`.
 
 It reads the same config the command would. When that config is broken, commands and options still complete. Tab only reads files: it runs no harness or handler, and changes nothing.

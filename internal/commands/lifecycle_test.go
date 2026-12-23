@@ -205,7 +205,7 @@ func TestAttachJSONPrintsTheArgvAndDoesntAttach(t *testing.T) {
 	for _, item := range data.Items() {
 		keys = append(keys, model.PyStr(item.Key))
 	}
-	if !reflect.DeepEqual(keys, []string{"api_version", "task", "attach"}) {
+	if !reflect.DeepEqual(keys, []string{"api_version", "task", "attach", "folder"}) {
 		t.Errorf("keys %q", keys)
 	}
 	if got := execs(b); len(got) != 0 {
