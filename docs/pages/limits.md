@@ -47,7 +47,7 @@ A task with no `on_limit` stays where it is. [Share a cookbook](cookbooks.md#wri
 
 ## Get notified at a limit
 
-You can run a command once per limit, however many tasks are on the account. Add a handler for the `harness.limit` event:
+You can run a command of your own once per limit, however many tasks are on the account. Add a handler for the `harness.limit` event. Here it runs a script of yours, `notify.sh`:
 
 ```toml
 [events]
