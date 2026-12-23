@@ -1,8 +1,10 @@
 # Events
 
-An event records something that happened. Barn appends each to `events.jsonl` in [the state folder](files.md#the-state-folder), `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run for each event of their kind.
+An event records something that happened. Barn appends each one to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
 
 ## The record
+
+Each event is one line of JSON:
 
 ```json
 {"schema_version": 1, "kind": "task.started", "source": "barn", "at": "2026-12-20T09:00:00+01:00",
@@ -20,9 +22,11 @@ An event records something that happened. Barn appends each to `events.jsonl` in
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` carries `path`, the task's folder (for `task.removed`, the folder it was in), and `session`, the current session id or null.
+Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null. For `task.removed`, `path` is the folder the task was in.
 
 ## Kinds
+
+Barn raises these kinds:
 
 | Kind | Raised by | Data |
 |---|---|---|
@@ -36,35 +40,31 @@ Every `task.*` event's `data` carries `path`, the task's folder (for `task.remov
 | `harness.limit` | The harness, through `barn watch` | `window` (`5-hour`, `weekly` or another name the harness gives, as [Supported harnesses](harnesses.md) lists), `used_pct`, `resets_at`, `status` (what the harness reported: `allowed`, `allowed_warning` or `rejected`, or `unknown` when it gave none) |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's configured and its kind, such as `events."task.finished"[0] (shell)` or `steps.on_limit (switch_to)`, naming the recipe when it comes from one), `step` or `event`, `exit`. Never the handler's text or its output |
 
-Kinds are an open set: a harness can add its own, and a `"*"` handler gets every kind, unknown ones included.
+A harness can add kinds of its own. A `"*"` handler gets every kind, those included.
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin, plus a top-level `vars` object holding the command's `--var` values (`{}` when none). Vars are only in this payload, and in the `$BARN_VAR_<KEY>` that a shell command, a prompt or a message names: Barn never writes them to the event log or any file.
+A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the command's `--var` values, `{}` when there are none. Barn never writes vars to the event log or any file.
 
 It also gets the run's values as `BARN_` variables. [Values](config/values.md) lists them.
 
-A step handler gets an event of kind `step.<step>`, such as `step.setup`, built for the handler and never logged. It carries `task`, `account` once chosen, and `data.path`, plus `folder` once `setup` has answered, `text` and `link` for `intake`, `attach` for `open`, and the data of the `harness.limit` for `on_limit`.
+A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` also has `folder` once `setup` has answered, `text` and `link` for `intake`, `attach` for `open`, and the `harness.limit` data for `on_limit`.
+
+This script, as a `task.finished` handler, appends each finished task to a log:
 
 ```sh
 #!/bin/sh
-# log-done.sh, next to your config: append each finished task to a log
+# log-done.sh, next to your config
 jq -r '"\(.at) \(.task) on \(.account)"' >> ~/barn-done.log
 ```
 
 ## Reading the log
 
-```sh
-barn events                    # the last 20, newest last
-barn events --tail 100 --kind harness.limit
-barn events --since 3d         # all of the last three days
-barn events --task fix-login --json
-barn events --follow --json    # one JSON event per line, as they come
-```
+`barn events` prints the log, as [its reference](cli.md#barn-events) says. The log itself follows a few rules:
 
 - Lines are in the order they were appended. Two Barn runs at once can interleave lines but never split one.
 - Barn never rotates or trims the log. At about 200 bytes a line it grows slowly. You can move it away at any time.
-- A line that won't parse is skipped by `barn events` with a warning.
+- `barn events` skips a line it can't parse, with a warning.
 - Readers keep unknown fields and kinds, so a newer Barn's log reads in an older one.
 
 ## Versioning
