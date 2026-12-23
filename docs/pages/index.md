@@ -17,7 +17,9 @@ Barn starts your coding agents on tasks in the background and keeps track of the
 
 ## How it works
 
-Barn is a single command-line program on your machine. It has no agent of its own: each agent runs in its harness's own session, the same as if you had started it yourself. Your tasks are plain folders, so you and your agents can read and edit them with any tool.
+Each agent works in its harness's own session, and how it solves a task is still up to you. Barn sits one level up and manages the tasks across the harnesses and accounts on your machine.
+
+Barn's only opinion is that each task is a folder, which you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
 
 Some harnesses don't report usage, so Barn can't see their limits. [Supported harnesses](reference/harnesses.md) lists what Barn can do in each.
 
