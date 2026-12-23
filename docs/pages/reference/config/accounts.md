@@ -25,7 +25,7 @@ Each table sets how Barn runs one harness:
 | Key | Default | Meaning |
 |---|---|---|
 | `usage` | `"probe"` | `"probe"` reads each account's usage and limits. `"off"` stops the reads, so Barn sees no limit on this harness. A harness that doesn't report usage shows `unknown` either way, as [Supported harnesses](../harnesses.md) lists |
-| `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, and so how often `barn watch` reads each account. A [duration](index.md#durations) |
+| `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, and so how often `barn watch` reads each account. A [duration](index.md#durations) of 5 minutes or more, since each read runs the harness, unless `usage` is `"off"` |
 | `args` | `[]` | Arguments for every session Barn launches on this harness, a task's or a prompt handler's, as a list of strings. They come first. See [Args](#args) |
 | `dir` | `<cache>/harness/fake` | For the `fake` harness only: the folder for its sessions. `BARN_FAKE_DIR` overrides it |
 
@@ -36,7 +36,7 @@ Barn refuses a table for a harness it doesn't support, and any other key.
 Barn reads each account's usage from its harness, then reuses the read for a while:
 
 - The dashboard, `barn accounts` and `barn watch` share each account's read. They reuse it for `usage_every`, even when it gave nothing. `barn watch` picks up a newer read at its next check.
-- Near a limit, a read is reused for only 2 minutes, or `usage_every` if that's shorter. A window is near its limit when it would reach it within 30 minutes at its pace.
+- Near a limit, a read is reused for only 2 minutes. A window is near its limit when it would reach it within 30 minutes at its pace.
 - The pace is the faster of two: the rise since the previous read, and the average since the window started. A window with no earlier read and no length or reset time has no pace, so it counts as near from 90% used.
 - An account found not installed or not signed in is checked again each time.
 

@@ -217,11 +217,11 @@ func TestStaleCacheIsReadAgain(t *testing.T) {
 }
 
 func TestUsageEveryFromConfig(t *testing.T) {
-	b, _ := makeBarn(t, "[harness.fake]\nusage_every = \"2m\"\n")
+	b, _ := makeBarn(t, "[harness.fake]\nusage_every = \"6m\"\n")
 	writeUsage(t, b, "work", 81.0, "allowed")
 	view(t, b, "fake:work", false, true)
 	writeUsage(t, b, "work", 99.0, "allowed")
-	clock.Set(fixedNow.Add(3 * time.Minute))
+	clock.Set(fixedNow.Add(7 * time.Minute))
 	if pct(t, view(t, b, "fake:work", false, true)) != 99.0 {
 		t.Fatal("cache not refreshed")
 	}

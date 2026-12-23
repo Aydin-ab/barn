@@ -261,7 +261,7 @@ func (r *Recipe) inputRefs() []string {
 }
 
 const (
-	shortestUsageEvery = 60
+	shortestUsageEvery = 300
 	shortestWatchEvery = 10
 )
 
@@ -272,13 +272,6 @@ func (c *Config) Warnings() []string {
 	out := c.sharedFolders()
 	for _, it := range c.Harness.Items() {
 		name := fmt.Sprint(it.Key)
-		settings := it.Value.(*model.Dict)
-		if v, ok := settings.Lookup("usage_every"); ok && settings.Get("usage") != "off" {
-			if seconds, err := ParseDuration(v); err == nil && seconds < shortestUsageEvery {
-				out = append(out, fmt.Sprintf("harness.%s.usage_every = %s is under 1m, and each read runs the harness; write 1m or more",
-					tomlKey(name), Repr(v)))
-			}
-		}
 		out = append(out, secrets("harness."+tomlKey(name)+".args", c.HarnessArgs(name))...)
 	}
 	if c.WatchEvery < shortestWatchEvery {

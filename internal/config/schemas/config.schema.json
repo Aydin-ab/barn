@@ -315,7 +315,7 @@
       "default": "probe",
       "description": "\"probe\" reads the account's usage and limits; \"off\" doesn't."
     },
-    "usageEvery": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused."},
+    "usageEvery": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused: 5m or more, since each read runs the harness."},
     "harnessArgs": {
       "$ref": "#/$defs/args",
       "default": [],

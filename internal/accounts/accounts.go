@@ -27,8 +27,7 @@ import (
 const DefaultUsageEvery = "15m"
 
 const (
-	// nearLimitEvery is how many seconds a read with a window near its limit is reused, unless usage_every is
-	// shorter.
+	// nearLimitEvery is how many seconds a read with a window near its limit is reused.
 	nearLimitEvery = 120
 	// nearLimitMinutes is how soon a window near its limit would reach it, at its pace.
 	nearLimitMinutes = 30
@@ -186,8 +185,8 @@ func UsageEvery(b *app.Barn, account model.Account) float64 {
 	return seconds
 }
 
-// reusedFor is how many seconds the cached read is reused: usage_every, or nearLimitEvery if that's shorter and
-// a window is near its limit.
+// reusedFor is how many seconds the cached read is reused: usage_every, or nearLimitEvery when a window is near
+// its limit. usage_every is at least 5 minutes, so the near limit is always the shorter.
 func reusedFor(b *app.Barn, account model.Account, c *cached) float64 {
 	every := UsageEvery(b, account)
 	if c.usage == nil {
@@ -195,7 +194,7 @@ func reusedFor(b *app.Barn, account model.Account, c *cached) float64 {
 	}
 	for _, w := range c.usage.Windows {
 		if nearLimit(w, c.usage.ReadAt, c.previous) {
-			return min(every, nearLimitEvery)
+			return nearLimitEvery
 		}
 	}
 	return every

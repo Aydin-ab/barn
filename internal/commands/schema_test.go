@@ -125,7 +125,7 @@ func TestInitWritesTheSchemasAndPointsAtThem(t *testing.T) {
 	}
 	fits(t, string(schema), all)
 
-	write(t, path, all+"\n[watch]\nevery = \"30d\"\n[harness.codex]\nusage_every = 90\nargs = [\"--x\"]\n")
+	write(t, path, all+"\n[watch]\nevery = \"30d\"\n[harness.codex]\nusage_every = 900\nargs = [\"--x\"]\n")
 	code, printed, errOut := barn(t, "config")
 	if code != 0 {
 		t.Fatalf("%d %q", code, errOut)

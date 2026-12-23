@@ -409,6 +409,8 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[watch]\nevery = '40m2h'\n", `not a duration: "40m2h" (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`},
 		{"[harness.fake]\nusage_every = 'soon'\n", `harness.fake.usage_every: not a duration: "soon" (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`},
 		{"[harness.fake]\nusage_every = 0\n", "harness.fake.usage_every: not a duration"},
+		{"[harness.fake]\nusage_every = '4m'\n", `harness.fake.usage_every = "4m" is under 5m, and each read runs the harness; write 5m or more`},
+		{"[harness.fake]\nusage_every = 299\n", `harness.fake.usage_every = 299 is under 5m, and each read runs the harness; write 5m or more`},
 		{"recent_done = 'five'\n", "recent_done"},
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
@@ -468,6 +470,17 @@ func TestWatchAutoIsOnUnlessFalse(t *testing.T) {
 	for text, want := range map[string]bool{"": true, "[watch]\nauto = true\n": true, "[watch]\nauto = false\n": false} {
 		if cfg := mustLoad(t, write(t, t.TempDir(), text)); cfg.WatchAuto != want {
 			t.Errorf("%q: got %v", text, cfg.WatchAuto)
+		}
+	}
+}
+
+// A usage read runs the harness, and on Claude Code it's a request on the account, so usage_every is at least 5m,
+// unless the reads are off.
+func TestUsageEveryIsAtLeastFiveMinutes(t *testing.T) {
+	testutil.Isolated(t)
+	for _, text := range []string{"[harness.fake]\nusage_every = '5m'\n", "[harness.fake]\nusage_every = 300\n", "[harness.fake]\nusage = 'off'\nusage_every = '1m'\n"} {
+		if _, err := LoadConfig(write(t, t.TempDir(), text), nil); err != nil {
+			t.Errorf("%q: %v", text, err)
 		}
 	}
 }
