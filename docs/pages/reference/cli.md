@@ -1,4 +1,4 @@
-# Commands
+# CLI
 
 `barn --help` lists the commands, each with a one-line summary, and `barn <command> --help` prints a command's options. For `start`, `switch`, `reopen` and `new` it also shows `[-- <args>]`, the args passed to the harness.
 
