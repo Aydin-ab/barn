@@ -221,6 +221,9 @@ func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
 	if err := need(task, "rm"); err != nil {
 		return nil, err
 	}
@@ -624,6 +627,11 @@ func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*mod
 	if old != nil {
 		previous, oldID = old.ID, old.ID
 	}
+	if !isDir(at) {
+		if at, err = setup(b, task, to, oldID, "", task.Path); err != nil {
+			return nil, false, err
+		}
+	}
 	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, to, "folder", at), oldID, none)
 	if err != nil {
 		return nil, false, err
@@ -659,7 +667,7 @@ func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*mod
 	if old != nil {
 		old.Ended = "switched"
 	}
-	state.On = to
+	state.On, state.Folder = to, at
 	state.Sessions = append(state.Sessions, ref)
 	if err := b.Store.SaveState(task); err != nil {
 		return nil, false, err

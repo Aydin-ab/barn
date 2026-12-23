@@ -190,7 +190,7 @@ func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 
 func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 	b := populated(t)
-	if err := os.MkdirAll(filepath.Join(b.Store.Root, "half", "refs"), 0o755); err != nil {
+	if _, err := b.Store.MakeFolder("half"); err != nil {
 		t.Fatal(err)
 	}
 	for _, argv := range [][]string{{"start", "half", "--no-open"}, {"show", "half"}, {"cd", "half"}} {
@@ -208,7 +208,7 @@ func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 
 func TestAnIntakeFolderIsNeverAPrefixOfAnotherTask(t *testing.T) {
 	b := populated(t)
-	if err := os.MkdirAll(filepath.Join(b.Store.Root, "foo"), 0o755); err != nil {
+	if _, err := b.Store.MakeFolder("foo"); err != nil {
 		t.Fatal(err)
 	}
 	now := clock.Now()
@@ -458,7 +458,7 @@ func TestValidate(t *testing.T) {
 		t.Errorf("one task: got %d %q %q", code, out, errOut)
 	}
 	root := b.Store.Root
-	if err := os.Mkdir(filepath.Join(root, "empty"), 0o755); err != nil {
+	if _, err := b.Store.MakeFolder("empty"); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\nprioirty: x\n---\n")

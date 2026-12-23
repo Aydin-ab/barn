@@ -133,7 +133,7 @@ These are warnings:
 barn rm <task> [-f]
 ```
 
-Deletes a task from *to do* or *done*. It takes the exact name, refuses a task *in progress* (`E004`), and refuses one that others depend on (`E012`) unless `-f`.
+Deletes a task from *to do* or *done*. It takes the exact name, and refuses a task *in progress* (`E004`) or one whose `.barn.json` it can't read (`E011`). It refuses one that others depend on (`E012`) unless `-f`.
 
 Event: `task.removed`.
 

@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -134,11 +135,6 @@ func dirNames(t *testing.T, path string) []string {
 	return out
 }
 
-func isDirPath(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
-
 func todoMeta(kv ...any) *model.Dict { return model.NewDict(kv...) }
 
 func TestEnsureLayoutMakesOnlyTheRoot(t *testing.T) {
@@ -216,7 +212,7 @@ func TestFindSkipsFoldersWithNoTaskFile(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "todo", "deploy", fm())
 	mkdir(t, filepath.Join(s.Root, "deploy-old"))
-	mkdir(t, filepath.Join(s.Root, "fix-notes", "refs"))
+	must(s.MakeFolder("fix-notes"))
 	if _, err := s.Find("fix-notes"); code(err) != "E001" {
 		t.Fatalf("fix-notes: %v", err)
 	}
@@ -233,7 +229,7 @@ func TestFindSkipsFoldersWithNoTaskFile(t *testing.T) {
 
 func TestFindNeverTakesAnIntakeFolderAsAPrefix(t *testing.T) {
 	s := newStore(t)
-	mkdir(t, filepath.Join(s.Root, "foo"))
+	must(s.MakeFolder("foo"))
 	writeTask(t, s.Root, "in-progress", "foo-bar", fm())
 	if got, err := s.Find("foo"); code(err) != "E001" {
 		t.Fatalf("Find(foo) gave %v %v, not E001", got, err)
@@ -429,7 +425,7 @@ func TestSidecarRoundTrip(t *testing.T) {
 	}
 }
 
-func TestUnreadableSidecarLoadsAsEmptyAndWarns(t *testing.T) {
+func TestUnreadableSidecarLoadsAsEmptyAndIsAnError(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 1}), ""))
 	writeFile(t, filepath.Join(task.Path, Sidecar), "{not json")
@@ -438,7 +434,7 @@ func TestUnreadableSidecarLoadsAsEmptyAndWarns(t *testing.T) {
 		t.Fatal(loaded.State)
 	}
 	found := must(s.Validate(loaded))
-	if len(found) != 1 || found[0].Level != "warning" || !strings.Contains(found[0].Message, Sidecar) {
+	if len(found) != 1 || found[0].Level != "error" || !strings.Contains(found[0].Message, Sidecar) {
 		t.Fatal(found)
 	}
 }
@@ -1033,12 +1029,12 @@ func TestRemoveRefusesDotDotThroughASymlink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	crafted := &model.Task{Name: "foo", Status: model.Todo, Path: s.Root + "/todo/link/../foo"}
+	crafted := &model.Task{Name: "foo", Status: model.Todo, Path: s.Root + "/link/../foo"}
 	if err := s.Remove(crafted); code(err) != "E001" {
 		t.Fatalf("got %v, want E001", err)
 	}
-	if _, err := os.Stat(foo.Path); err != nil {
-		t.Fatal("todo/foo was removed")
+	if !exists(foo.Path) || !exists(filepath.Join(elsewhere, "foo")) {
+		t.Fatal("a folder was removed")
 	}
 }
 
@@ -1228,5 +1224,111 @@ func TestMigrateCutShortPicksUpWhereItStopped(t *testing.T) {
 		if got := must(s.Find(name)); got.Status != want {
 			t.Fatal(name, got.Status)
 		}
+	}
+}
+
+func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
+	s := newStore(t)
+	mkdir(t, filepath.Join(s.Root, "archive"))
+	writeFile(t, filepath.Join(s.Root, "archive", "notes.txt"), "keep me")
+	if got := must(s.Folders(nil)); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if _, err := s.FindExact("archive"); code(err) != "E001" {
+		t.Fatal(err)
+	}
+	crafted := &model.Task{Name: "archive", Status: model.Todo, Path: filepath.Join(s.Root, "archive")}
+	if err := s.Remove(crafted); code(err) != "E001" || !exists(filepath.Join(s.Root, "archive", "notes.txt")) {
+		t.Fatal(err)
+	}
+}
+
+func TestMakeFolderMarksTheFolderAsATask(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("half"))
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo || !exists(filepath.Join(path, Sidecar)) {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateLeavesALinkedTaskAndAnIntakeNamedLikeAStatus(t *testing.T) {
+	s := newStore(t)
+	mkdir(t, filepath.Join(s.Root, "todo", "a"))
+	writeFile(t, filepath.Join(s.Root, "todo", "a", "TASK.md"), "---\ntype: other\n---\n")
+	elsewhere := filepath.Join(t.TempDir(), "done")
+	mkdir(t, elsewhere)
+	writeFile(t, filepath.Join(elsewhere, "TASK.md"), "---\ntype: other\n---\n")
+	if err := os.Symlink(elsewhere, filepath.Join(s.Root, "done")); err != nil {
+		t.Fatal(err)
+	}
+	must(s.MakeFolder("in-progress"))
+	if moved := must(s.Migrate()); moved != 1 {
+		t.Fatal(moved)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "done", "in-progress"}) {
+		t.Fatal(got)
+	}
+	if info, err := os.Lstat(filepath.Join(s.Root, "done")); err != nil || info.Mode()&fs.ModeSymlink == 0 {
+		t.Fatal("the linked task named done is gone")
+	}
+	if !exists(filepath.Join(s.Root, "in-progress", Sidecar)) {
+		t.Fatal("the intake named in-progress lost its sidecar")
+	}
+}
+
+func TestMigrateMovesTheRecordedFolderToo(t *testing.T) {
+	s := newStore(t)
+	old := filepath.Join(s.Root, "in-progress", "b")
+	mkdir(t, filepath.Join(old, "sub"))
+	writeFile(t, filepath.Join(old, "TASK.md"), "---\ntype: other\n---\n")
+	writeFile(t, filepath.Join(old, Sidecar), `{"schema_version": 1, "folder": "`+filepath.Join(old, "sub")+`"}`)
+	must(s.Migrate())
+	if got := s.Load(filepath.Join(s.Root, "b")).State.Folder; got != filepath.Join(s.Root, "b", "sub") {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateRefusesNamesThatDifferOnlyInCase(t *testing.T) {
+	s := newStore(t)
+	for _, p := range []string{"todo/foo", "done/Foo"} {
+		mkdir(t, filepath.Join(s.Root, p))
+		writeFile(t, filepath.Join(s.Root, p, "TASK.md"), "---\ntype: other\n---\n")
+	}
+	moved, err := s.Migrate()
+	if code(err) != "E017" || moved != 0 || !strings.Contains(message(err), "foo in todo/ and Foo in done/ differ only in case") {
+		t.Fatal(moved, err)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "todo"}) {
+		t.Fatal(got)
+	}
+}
+
+func TestConcurrentMigrationsMoveEachTaskOnce(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	var wg sync.WaitGroup
+	moved := make(chan int, 4)
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			n, err := NewTaskStore(s.Root).Migrate()
+			if err != nil {
+				t.Error(err)
+			}
+			moved <- n
+		}()
+	}
+	wg.Wait()
+	close(moved)
+	total := 0
+	for n := range moved {
+		total += n
+	}
+	if total != 3 {
+		t.Fatal(total)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Fatal(got)
 	}
 }

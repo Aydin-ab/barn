@@ -114,3 +114,32 @@ func TestStartRollbackMovesBackWithoutAWarning(t *testing.T) {
 	eq(t, f.stderr.String(), "")
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
 }
+
+// rm never deletes a task whose sidecar it can't read: its status is unknown, so it may be in progress.
+func TestRmRefusesATaskWhoseSidecarIsUnreadable(t *testing.T) {
+	f := newFixture(t)
+	b := f.makeStarted("", nil)
+	path := filepath.Join(b.Store.Root, "fix-auth")
+	if err := os.WriteFile(filepath.Join(path, store.Sidecar), []byte("{oops"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, force := range []bool{false, true} {
+		_, err := Remove(b, "fix-auth", force)
+		code(t, err, "E011")
+		eq(t, isFile(filepath.Join(path, "TASK.md")), true)
+	}
+}
+
+// A switch whose recorded folder is gone runs the setup step again, as reopen does, before it stops anything.
+func TestSwitchRunsSetupWhenTheFolderIsGone(t *testing.T) {
+	f := newFixture(t)
+	b := f.makeStarted("", nil)
+	task := find(t, b, "fix-auth")
+	task.State.Folder = filepath.Join(t.TempDir(), "gone")
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+	switched := must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", false, nil))
+	eq(t, switched.State.Folder, task.Path)
+	eq(t, switched.Status, model.InProgress)
+}

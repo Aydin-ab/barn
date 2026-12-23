@@ -49,6 +49,8 @@ Recipes are read one level deep. Barn ignores everything else in a cookbook, suc
 
 One folder per task, `<name>/`, whatever its status. Barn keeps the status in the task's `.barn.json`, and a folder without one is *to do*.
 
+Barn leaves alone any folder there that holds neither a `TASK.md` nor a `.barn.json`.
+
 ## A task folder
 
 | Path | Holds |
@@ -56,7 +58,7 @@ One folder per task, `<name>/`, whatever its status. Barn keeps the status in th
 | `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
 | `.barn.json` | Barn's own record of the task: its status, account, folder, sessions, start and finish times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
 
-Anything else in the folder is yours. Barn moves it with the task and never reads it.
+Anything else in the folder is yours, and Barn never reads it.
 
 ## `TASK.md`
 

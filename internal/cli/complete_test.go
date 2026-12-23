@@ -43,11 +43,8 @@ func completeWorld(t *testing.T) string {
 			writeFile(t, filepath.Join(dir, "Tasks", task.name, ".barn.json"), `{"schema_version": 1, "status": "`+task.status+`"}`)
 		}
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "empty"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "two\nlines"), 0o755); err != nil {
-		t.Fatal(err)
+	for _, intake := range []string{"empty", "two\nlines"} {
+		writeFile(t, filepath.Join(dir, "Tasks", intake, ".barn.json"), `{"schema_version": 1, "status": "todo"}`)
 	}
 	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"), "description = \"Small fixes: fast\"\n")
 	writeFile(t, filepath.Join(dir, "recipes", "bad", "recipe.toml"), "nope nope\n")

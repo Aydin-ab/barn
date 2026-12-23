@@ -7,7 +7,7 @@
     "tasks_dir": {
       "$ref": "#/$defs/folder",
       "default": "~/barn-tasks",
-      "description": "The tasks folder, with todo/, in-progress/ and done/."
+      "description": "The tasks folder, with one folder per task."
     },
     "state_dir": {
       "$ref": "#/$defs/folder",
