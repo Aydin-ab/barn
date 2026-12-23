@@ -38,13 +38,11 @@ barn --version
 
 Next, [run your first task](getting-started.md), which sets up your config and accounts.
 
-## Pick tasks from a list
-
-Install [fzf](https://github.com/junegunn/fzf). Then `barn attach`, `barn switch` and the other commands that take a task let you [pick one](reference/cli.md#picking) when you leave it out.
-
 ## Set up tab completion
 
 Tab completes [commands, options, tasks, accounts and recipes](reference/cli.md#barn-completion).
+
+With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking) when you leave it out.
 
 ### fish
 
