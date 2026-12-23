@@ -1,7 +1,5 @@
 # Errors
 
-Every error a user can see, with its code, message and fix.
-
 ## How errors show
 
 - An error prints `barn: E### <message>` on stderr and exits 1. With `--json`, stdout also gets `{"api_version": 1, "error": {"code": "E###", "message": "…"}}`.
@@ -17,7 +15,7 @@ Every error a user can see, with its code, message and fix.
 | `E002` | `<name> matches several tasks: …` | A prefix matches more than one task | Type more of the name |
 | `E003` | `a task named <name> exists` | `barn new` with a name in use | Pick another name |
 | `E004` | `<name> is <status>; this needs <status>` | The task's status is wrong for the command, such as `barn rm` on a task in progress | Use the command for that status |
-| `E005` | `config: <problem> (in <path>)` | A bad config value, handler or recipe. See below | `barn config --edit`, then `barn doctor` |
+| `E005` | `config: <problem> (in <path>)` | A bad config value, handler or recipe. See [Config and recipe problems](#config-and-recipe-problems-e005) | `barn config --edit`, then `barn doctor` |
 | `E006` | `no harness named <h>` | A harness Barn doesn't know | Fix the name |
 | `E007` | `no account <h>:<a> in config` | An account the config doesn't list | Add it under `[accounts.<h>]` |
 | `E008` | `<h>:<a>: <problem>` | The harness isn't installed, or the account isn't signed in | Install it, or sign in with that config folder |
@@ -26,7 +24,7 @@ Every error a user can see, with its code, message and fix.
 | `E011` | `<name>: TASK.md: <problem>` | A bad or missing `TASK.md`, a bad task name, or a sidecar Barn can't read | Fix the file, then `barn validate` |
 | `E012` | `other tasks depend on <name>; use -f` | `barn rm` on a task others depend on | Finish or remove those first, or `-f` |
 | `E013` | `<name> has no session` | `barn attach` on a task never started, or whose session id in `.barn.json` isn't one of the harness's (`<name> has no session: "<id>" in .barn.json isn't a <h> session id`) | `barn start`, or fix the id |
-| `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as [your tasks folder](../install.md#where-barn-keeps-things) | Read the reason. See [Folder trust](../install.md#folder-trust-for-claude-code) |
+| `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as [your tasks folder](files.md) | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | `event log: <problem>` | `events.jsonl` can't be written | Check the state folder's space and permissions |
 | `E016` | `barn watch is already running (process <pid>, log <path>)` | `barn watch` while another runs. One started by hand has no log, and the message says so | Read its log, or stop that process first |
 

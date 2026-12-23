@@ -1,6 +1,6 @@
 # Events
 
-An event is a record of something that happened. Barn appends one per line to `events.jsonl` in [the state folder](../install.md#where-barn-keeps-things), and `barn events` prints them. `[events]` handlers in your config or a recipe run for each event of their kind.
+An event records something that happened. Barn appends each to `events.jsonl` in [the state folder](files.md#the-state-folder), `barn events` prints them, and [`[events]` handlers](config.md#events) run for each event of their kind.
 
 ## The record
 
