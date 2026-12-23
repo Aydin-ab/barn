@@ -63,7 +63,7 @@ It runs after the command's change is made, with the event as JSON on stdin. If 
 
 Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and its other values. Any other `$NAME` stays as written, and `$$` is a literal `$`.
 
-A prompt can also handle the `intake`, `open` and `on_limit` steps. The other steps need an answer or an exit status, which a prompt can't give, so they refuse one with `E005`.
+A prompt can also handle the `intake`, `open` and `on_limit` steps. The other steps need an answer or an exit status, which a prompt can't give, so they refuse one.
 
 ## Send a prompt to the task's own session
 
@@ -81,6 +81,18 @@ A prompt handler starts a new session by default. Set `session` to use the task'
 For a `task.finished` handler, use `session = "fork"`. The task's folder has already moved by then.
 
 [A prompt handler's session](reference/config.md#a-prompt-handlers-session) says where each one works.
+
+## Require a summary before a task is done
+
+Ask for one in the prompt, and have the `finish` step check that it exists:
+
+```toml
+[steps]
+prompt = { text = "Do the task in $BARN_TASK_PATH/TASK.md. When it's done, write a short summary in $BARN_TASK_PATH/SUMMARY.md." }
+finish = { shell = 'test -s "$BARN_TASK_PATH/SUMMARY.md" || { echo "no SUMMARY.md yet" >&2; exit 1; }' }
+```
+
+`barn finish` then refuses a task with no summary, unless you pass `--force`. For a summary written after the task is done, use a `task.finished` prompt with `session = "fork"`, as above.
 
 ## Go back to a default
 

@@ -64,7 +64,7 @@ A recipe can include others, which puts a whole setup under one name. The includ
 
 An included recipe keeps its own `when`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `when`, and a recipe that doesn't apply brings none of its includes.
 
-`--no-recipe X` removes `X` wherever it comes from, a default, a pick or an include at any depth, with its own includes. A cycle, or a name that doesn't exist, is `E005`, which names the chain.
+`--no-recipe X` removes `X` wherever it comes from, a default, a pick or an include at any depth, with its own includes. A cycle, or a name that doesn't exist, is an error that names the chain.
 
 Inputs belong to the recipe that declares them. Setting one for `alice/daily` doesn't set it for what `alice/daily` includes.
 

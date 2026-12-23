@@ -111,7 +111,7 @@ barn() {
 
 ## Trust your tasks folder in Claude Code
 
-Claude Code must trust [your tasks folder](reference/files.md), once for each Claude Code account. Without it, Claude Code refuses to launch there, and Barn reports `E014`.
+Claude Code must trust [your tasks folder](reference/files.md), once for each Claude Code account. Without it, Claude Code refuses to launch there.
 
 In that folder, run `claude` with each account's config folder, as listed under `[accounts.claude-code]` in your config, and accept its prompt:
 
