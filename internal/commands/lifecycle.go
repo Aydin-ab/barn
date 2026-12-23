@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/lifecycle"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/render"
@@ -196,4 +197,48 @@ func Switch(args *Args) (int, error) {
 		text += fmt.Sprintf("\nSession %s on %s is still running; stop it there.", old.ID, old.On())
 	}
 	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil
+}
+
+// Restore prints each session it brought back, and each failure on stderr, as an error does: it exits 1 when
+// one failed. Only a task named on the command line gets a line when its session still runs.
+func Restore(args *Args) (int, error) {
+	barn, err := loadStarts(args)
+	if err != nil {
+		return 1, err
+	}
+	results, err := lifecycle.Restore(barn, args.Tasks)
+	if err != nil {
+		return 1, err
+	}
+	restored, running, failed := []any{}, []any{}, []any{}
+	var lines []string
+	code := 0
+	for _, r := range results {
+		switch r.Outcome {
+		case "restored":
+			restored = append(restored, r.Task.ToJSON())
+			lines = append(lines, fmt.Sprintf("Restored %s on %s (session %s).", r.Task.Name, r.Task.State.On, session(r.Task)))
+		case "running":
+			running = append(running, r.Task.Name)
+			if len(args.Tasks) > 0 {
+				lines = append(lines, r.Task.Name+": its session is still running.")
+			}
+		default:
+			e := errs.Of(r.Err)
+			failed = append(failed, model.NewDict("task", r.Task.Name, "error", model.NewDict("code", e.Code, "message", e.Message)))
+			if !args.JSON {
+				message := e.Message
+				if !strings.HasPrefix(message, r.Task.Name+" ") && !strings.HasPrefix(message, r.Task.Name+":") {
+					message = r.Task.Name + ": " + message
+				}
+				fmt.Fprintf(args.Stderr, "barn: %s %s\n", e.Code, message)
+			}
+			code = 1
+		}
+	}
+	if len(args.Tasks) == 0 && len(restored) == 0 && len(failed) == 0 {
+		lines = append(lines, "Nothing to restore.")
+	}
+	Reply(args, model.NewDict("restored", restored, "running", running, "failed", failed), strings.Join(lines, "\n"))
+	return code, nil
 }

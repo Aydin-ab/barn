@@ -236,6 +236,12 @@ func StartTime(r Runner, pid int) string {
 	return started
 }
 
+// Runs tells whether pid runs, from ps, or an error when ps can't tell.
+func Runs(r Runner, pid int) (bool, error) {
+	started, err := startTime(r, pid)
+	return started != "", err
+}
+
 // startTime is pid's start time, "" when the process is gone, or an error when ps can't tell. ps runs in
 // the C locale and in UTC, so the time reads the same whatever Barn's locale and zone.
 func startTime(r Runner, pid int) (string, error) {

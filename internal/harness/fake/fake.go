@@ -310,3 +310,12 @@ func expandUser(p string) string {
 	}
 	return home + p[1:]
 }
+
+// Running is whether the session's file says it runs; a session with no file doesn't.
+func (h *FakeHarness) Running(ref model.SessionRef) (bool, error) {
+	session, err := h.readSession(ref.ID)
+	if err != nil || session == nil {
+		return false, err
+	}
+	return session.Get("state") == "running", nil
+}

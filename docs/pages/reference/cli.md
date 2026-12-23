@@ -165,6 +165,7 @@ These commands move a task between statuses:
 | [`barn switch`](#barn-switch) | stays *in progress* | `task.switched` |
 | [`barn finish`](#barn-finish) | *in progress* → *done* | `task.finished` |
 | [`barn reopen`](#barn-reopen) | *done* → *in progress* | `task.reopened` |
+| [`barn restore`](#barn-restore) | stays *in progress* | `task.restored` |
 | [`barn reset`](#barn-reset) | *in progress* → *to do* | `task.reset` |
 
 ### `barn start`
@@ -218,6 +219,24 @@ barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
 It resumes the last session with the `handoff` prompt where the harness can. Otherwise, or with `--fresh`, it starts a new session. It runs `setup` again if the session's folder is gone.
+
+### `barn restore`
+
+Brings back sessions that stopped.
+
+```text
+barn restore [<task> ...]
+```
+
+It resumes each task *in progress* whose session no longer runs, such as after a reboot, with the `handoff` prompt. Where the harness can't resume a session, it starts a new one. It runs `setup` first if the session's folder is gone. Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
+
+It prints `Restored <task> on <H:A> (session <id>).` for each, or `Nothing to restore.` A task you name whose session runs prints `<task>: its session is still running.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
+
+It works on the harnesses that can tell whether a session runs, as [Supported harnesses](harnesses.md) lists. Without names, it leaves out the tasks on the others.
+
+With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
+
+Event: `task.restored`.
 
 ### `barn reset`
 

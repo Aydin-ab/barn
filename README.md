@@ -93,6 +93,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 | `barn reset <task>` | Puts it back in *to do* and stops its session |
 | `barn finish <task>` | Marks it *done* and stops its session |
 | `barn reopen <task>` | Puts it back *in progress* |
+| `barn restore` | Resumes the sessions that stopped, such as after a reboot |
 | `barn rm <task>` | Deletes it |
 
 ## Handlers

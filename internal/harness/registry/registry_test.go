@@ -166,7 +166,7 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 			t.Errorf("the harnesses page doesn't name %s", name)
 		}
 	}
-	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(yes|no) *\\| *(yes|no) *\\|$")
+	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(yes|no) *\\| *(yes|no) *\\| *(yes|no) *\\|$")
 	flag := regexp.MustCompile("`(-[^`]+)`")
 	rows := row.FindAllStringSubmatch(page, -1)
 	if len(rows) < 3 {
@@ -178,7 +178,7 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		caps := map[string]bool{"stop": true, "resume": true, "fork": m[3] == "yes", "usage": m[4] == "yes"}
+		caps := map[string]bool{"stop": true, "resume": true, "fork": m[3] == "yes", "usage": m[4] == "yes", "status": m[5] == "yes"}
 		for capability, can := range caps {
 			if harness.Can(h, capability, nil) != can {
 				t.Errorf("the harnesses page says %s %s: %v", name, capability, can)

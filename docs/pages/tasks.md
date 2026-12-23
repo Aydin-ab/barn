@@ -104,6 +104,16 @@ You can open a task's current session in this terminal:
 barn attach fix-login
 ```
 
+## Bring sessions back after a reboot
+
+A reboot or a crash stops every session, but its task stays *in progress*. You can resume each one where it stopped:
+
+```sh
+barn restore
+```
+
+Add a task's name to restore only that one. [Supported harnesses](reference/harnesses.md) lists the harnesses it works on.
+
 ## Switch a task to another account
 
 Switching a task moves it to a new session on another account:

@@ -216,7 +216,7 @@ func TestProbe(t *testing.T) {
 	if p.Version != "2.1.352" || p.Detail != "Example Org" {
 		t.Errorf("version %q detail %q", p.Version, p.Detail)
 	}
-	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage")) || !sameSet(p.EventKinds, set("harness.limit")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage", "status")) || !sameSet(p.EventKinds, set("harness.limit")) {
 		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
 	}
 	env := dirEnv(e.second.ConfigDir)
@@ -269,7 +269,7 @@ func TestProbeUsageOffDropsUsage(t *testing.T) {
 		"claude auth status": ok(fixture(t, "auth_status_json")),
 	}}
 	p, _ := New(map[string]any{"usage": "off"}, runner, filepath.Join(e.tmp, "state")).Probe(e.second)
-	if !sameSet(p.Capabilities, set("stop", "resume", "fork")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "status")) {
 		t.Errorf("capabilities %v", p.Capabilities)
 	}
 }
@@ -794,5 +794,67 @@ func TestASidecarIDThatIsntClaudeCodesIsNotUsed(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "isn't a Claude Code id") {
 		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+func TestRunningIsWhetherTheLiveListHasTheSession(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     running(1),
+	}, e)
+	if got, err := cc.Running(secondRef(e)); err != nil || !got {
+		t.Fatalf("got %v %v", got, err)
+	}
+	checkCalls(t, runner, agentsCall(e), psCall())
+}
+
+func TestRunningIsFalseForASessionTheListDoesntHave(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok("[]")}, e)
+	if got, err := cc.Running(secondRef(e)); err != nil || got {
+		t.Fatalf("got %v %v", got, err)
+	}
+}
+
+func TestRunningIsFalseWhenTheSessionsProcessIsGone(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     {exited},
+	}, e)
+	if got, err := cc.Running(secondRef(e)); err != nil || got {
+		t.Fatalf("got %v %v", got, err)
+	}
+}
+
+func TestRunningTrustsAListedSessionWithoutAPid(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok(noPid())}, e)
+	if got, err := cc.Running(secondRef(e)); err != nil || !got {
+		t.Fatalf("got %v %v", got, err)
+	}
+}
+
+func TestRunningCantTellWhenTheListFailsOrIsntAList(t *testing.T) {
+	e := setup(t)
+	for _, answer := range [][]run.Completed{fail("", "boom\n", 1), ok("not json"), ok(`{"id": "46457969"}`)} {
+		cc, _ := adapter(map[string][]run.Completed{"claude agents --json": answer}, e)
+		if _, err := cc.Running(secondRef(e)); err == nil {
+			t.Errorf("%q: no error", answer[0].Stdout+answer[0].Stderr)
+		}
+	}
+}
+
+// When ps can't tell whether the listed session's process runs, neither can Barn: a guess of "stopped" would
+// let restore start a second copy of a live session.
+func TestRunningCantTellWhenPsCant(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     {{Returncode: 2, Stderr: "ps: broken\n"}},
+	}, e)
+	if got, err := cc.Running(secondRef(e)); err == nil {
+		t.Fatalf("got %v and no error", got)
 	}
 }

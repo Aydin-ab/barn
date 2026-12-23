@@ -10,7 +10,7 @@ The first public release.
 
 - Each task is a folder in `~/barn-tasks` with a `TASK.md`. Its status (to do, in progress, done) is kept in the folder, which never moves. `barn new`, `barn validate` and `barn rm` manage them.
 - `barn` shows what's in progress, on which account and for how long, what's to do, and each account's usage and limits.
-- A task starts as Claude Code's, Codex's or Grok Build's own background session, on the account you pick. `barn attach` opens it again, and `barn switch` moves it to another account, by hand or at a usage limit.
+- A task starts as Claude Code's, Codex's or Grok Build's own background session, on the account you pick. `barn attach` opens it again, and `barn switch` moves it to another account, by hand or at a usage limit. After a reboot, `barn restore` resumes the Claude Code sessions that stopped.
 - Every opinionated step of a command is a handler you can replace with a shell command or a prompt. Recipes bundle handlers, picked per task or applied by `when` rules.
 - Cookbooks share recipes: a folder or git repo in `cookbooks_dir`.
 - Event handlers, `barn watch` for harness events, and `barn doctor` to check the setup.

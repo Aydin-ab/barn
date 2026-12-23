@@ -215,6 +215,7 @@
               "task.switched",
               "task.finished",
               "task.reopened",
+              "task.restored",
               "task.reset",
               "task.removed",
               "barn.handler_failed"
