@@ -71,8 +71,8 @@ func (s *TaskStore) PathFor(name string) string {
 
 // Folders are the task folders in these statuses (all when nil), grouped by status in that order and by name
 // within one: directories in the root, or links to them, whose names don't start with a dot and that hold a
-// TASK.md or a sidecar. Barn leaves any other folder there alone. A folder's status is its sidecar's, to do
-// when it has none.
+// TASK.md or a sidecar, or nothing at all. Barn leaves any other folder there alone. A folder's status is its
+// sidecar's, to do when it has none.
 func (s *TaskStore) Folders(statuses []model.Status) ([]string, error) {
 	for _, status := range statuses {
 		if !validStatus(status) {
@@ -118,9 +118,14 @@ func (s *TaskStore) StatusOf(path string) model.Status {
 	return statusAt(path)
 }
 
-// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar.
+// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar, or it's empty, as an
+// intake's folder is until the intake writes it.
 func isTaskFolder(path string) bool {
-	return isFile(filepath.Join(path, TaskFile)) || exists(filepath.Join(path, Sidecar))
+	if isFile(filepath.Join(path, TaskFile)) || exists(filepath.Join(path, Sidecar)) {
+		return true
+	}
+	entries, err := os.ReadDir(path)
+	return err == nil && len(entries) == 0
 }
 
 // statusAt is the status in the sidecar at path: to do when there is no sidecar, or one Barn can't read.
@@ -162,6 +167,9 @@ func (s *TaskStore) checkNew(name string) error {
 	}
 	if len(name) > MaxName {
 		return errs.New("E011", name[:MaxName]+"…", fmt.Sprintf("a task name is at most %d characters", MaxName))
+	}
+	if validStatus(model.Status(name)) {
+		return errs.New("E011", name, "a task name can't be todo, in-progress or done")
 	}
 	if s.taken(name) {
 		return errs.New("E003", name)
@@ -345,7 +353,7 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 	return s.Load(target), nil
 }
 
-// MakeFolder makes a task folder holding only its sidecar, for a custom intake step to fill; E003 when taken.
+// MakeFolder makes an empty task folder, for a custom intake step to fill; E003 when taken.
 func (s *TaskStore) MakeFolder(name string) (string, error) {
 	s.deps = nil
 	if err := s.checkNew(name); err != nil {
@@ -361,11 +369,15 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 		}
 		return "", err
 	}
-	if err := writeState(path, model.TaskState{Status: model.Todo}); err != nil {
-		os.RemoveAll(path)
-		return "", err
-	}
 	return path, nil
+}
+
+// KeepFailedIntake gives the folder of an intake that failed a sidecar, unless it has a TASK.md or one already,
+// so it stays Barn's and barn rm clears it, whatever the intake left there.
+func (s *TaskStore) KeepFailedIntake(path string) {
+	if isDirPath(path) && !isFile(filepath.Join(path, TaskFile)) && !exists(filepath.Join(path, Sidecar)) {
+		writeState(path, model.TaskState{Status: model.Todo})
+	}
 }
 
 // Load reads the task at path: TASK.md and the sidecar. An unreadable TASK.md or frontmatter reads as a body
@@ -881,9 +893,9 @@ func NearKey(k string) string {
 // Migrate moves the tasks of Barn's earlier layout, which kept each one in a todo/, in-progress/ or done/
 // folder, up into the root, under a lock on the root. Each task's status goes into its sidecar, with its
 // recorded folder moved too, before its folder moves, so a run cut short picks up where it stopped. Nothing
-// moves when a name, in any case, is in two places or a sidecar can't be read (E017). Folders that hold
-// neither TASK.md nor a sidecar stay where they are, and so does a status folder that still holds anything. It
-// gives how many tasks moved.
+// moves when a name, in any case, is in two places or a sidecar can't be read (E017). Folders that hold other
+// files but neither TASK.md nor a sidecar stay where they are, and so does a status folder that still holds
+// anything; an empty one goes, since no new task can take its name. It gives how many tasks moved.
 func (s *TaskStore) Migrate() (int, error) {
 	if !slices.ContainsFunc(model.Statuses, func(st model.Status) bool { return isDirPath(filepath.Join(s.Root, string(st))) }) {
 		return 0, nil
@@ -941,7 +953,6 @@ func (s *TaskStore) Migrate() (int, error) {
 		return 0, errs.New("E017", "can't move the tasks out of todo/, in-progress/ and done/: "+
 			strings.Join(problems, "; ")+". Rename, fix or remove these, then run the command again")
 	}
-	emptied := map[model.Status]bool{}
 	for i, m := range moves {
 		state, err := readState(m.from)
 		if err != nil {
@@ -957,11 +968,11 @@ func (s *TaskStore) Migrate() (int, error) {
 		if err := rename(m.from, m.to); err != nil {
 			return i, errs.New("E017", fmt.Sprintf("can't move %s out of %s/: %s", m.name, m.status, osError(err)))
 		}
-		emptied[m.status] = true
 	}
-	for status := range emptied {
+	for _, status := range model.Statuses {
 		dir := filepath.Join(s.Root, string(status))
-		if info, err := os.Lstat(dir); err == nil && info.IsDir() {
+		info, err := os.Lstat(dir)
+		if err == nil && info.IsDir() && !isFile(filepath.Join(dir, TaskFile)) && !exists(filepath.Join(dir, Sidecar)) {
 			os.Remove(dir)
 		}
 	}

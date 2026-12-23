@@ -1186,6 +1186,7 @@ func TestMigrateLeavesFoldersThatArentTasks(t *testing.T) {
 	s := newStore(t)
 	oldLayout(t, s.Root)
 	mkdir(t, filepath.Join(s.Root, "todo", "notes"))
+	writeFile(t, filepath.Join(s.Root, "todo", "notes", "readme.txt"), "mine")
 	must(s.Migrate())
 	if !isDirPath(filepath.Join(s.Root, "todo", "notes")) || exists(filepath.Join(s.Root, "notes")) {
 		t.Fatal(dirNames(t, s.Root))
@@ -1243,15 +1244,51 @@ func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 	}
 }
 
-func TestMakeFolderMarksTheFolderAsATask(t *testing.T) {
+func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("half"))
-	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo || !exists(filepath.Join(path, Sidecar)) {
+	if got := dirNames(t, path); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
+		t.Fatal(got)
+	}
+	writeFile(t, filepath.Join(path, "partial.txt"), "x")
+	if _, err := s.FindExact("half"); code(err) != "E001" {
+		t.Fatal(err)
+	}
+	s.KeepFailedIntake(path)
+	if got := must(s.FindExact("half")); got.Path != path {
 		t.Fatal(got)
 	}
 }
 
-func TestMigrateLeavesALinkedTaskAndAnIntakeNamedLikeAStatus(t *testing.T) {
+func TestNewNamesCantBeAStatus(t *testing.T) {
+	s := newStore(t)
+	for _, name := range []string{"todo", "in-progress", "done"} {
+		if _, err := s.Create(name, todoMeta(), ""); code(err) != "E011" || !strings.Contains(message(err), "can't be todo, in-progress or done") {
+			t.Fatal(name, err)
+		}
+		if _, err := s.MakeFolder(name); code(err) != "E011" {
+			t.Fatal(name, err)
+		}
+	}
+}
+
+func TestMigrateRemovesEmptyStatusFolders(t *testing.T) {
+	s := newStore(t)
+	for _, status := range []string{"todo", "in-progress", "done"} {
+		mkdir(t, filepath.Join(s.Root, status))
+	}
+	if moved := must(s.Migrate()); moved != 0 {
+		t.Fatal(moved)
+	}
+	if got := dirNames(t, s.Root); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateLeavesTasksNamedLikeAStatus(t *testing.T) {
 	s := newStore(t)
 	mkdir(t, filepath.Join(s.Root, "todo", "a"))
 	writeFile(t, filepath.Join(s.Root, "todo", "a", "TASK.md"), "---\ntype: other\n---\n")
@@ -1261,7 +1298,7 @@ func TestMigrateLeavesALinkedTaskAndAnIntakeNamedLikeAStatus(t *testing.T) {
 	if err := os.Symlink(elsewhere, filepath.Join(s.Root, "done")); err != nil {
 		t.Fatal(err)
 	}
-	must(s.MakeFolder("in-progress"))
+	writeTask(t, s.Root, "todo", "in-progress", fm())
 	if moved := must(s.Migrate()); moved != 1 {
 		t.Fatal(moved)
 	}
@@ -1271,8 +1308,8 @@ func TestMigrateLeavesALinkedTaskAndAnIntakeNamedLikeAStatus(t *testing.T) {
 	if info, err := os.Lstat(filepath.Join(s.Root, "done")); err != nil || info.Mode()&fs.ModeSymlink == 0 {
 		t.Fatal("the linked task named done is gone")
 	}
-	if !exists(filepath.Join(s.Root, "in-progress", Sidecar)) {
-		t.Fatal("the intake named in-progress lost its sidecar")
+	if !exists(filepath.Join(s.Root, "in-progress", "TASK.md")) {
+		t.Fatal("the task named in-progress is gone")
 	}
 }
 

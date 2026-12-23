@@ -75,7 +75,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-Runs the `intake` step, which creates `<name>/` in your tasks folder, with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, and is at most 64 characters. The text is one argument, in quotes. More words are a bad argument, never joined.
+Runs the `intake` step, which creates `<name>/` in your tasks folder, with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, is at most 64 characters, and isn't `todo`, `in-progress` or `done`. The text is one argument, in quotes. More words are a bad argument, never joined.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
@@ -170,7 +170,7 @@ Runs the current session's attach command in this terminal. With `--json` it pri
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-Runs `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`, in the same folder.
+Runs `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`, in the same folder. When that folder is gone, it runs `setup` first, as `reopen` does.
 
 ### `barn finish`
 

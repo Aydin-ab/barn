@@ -72,6 +72,7 @@ func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*
 			Data: model.NewDict("text", text, "link", linkValue, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
 		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
+			b.Store.KeepFailedIntake(path)
 			e, ok := barnError(err)
 			if !ok || e.Code != "E009" {
 				return nil, err

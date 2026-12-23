@@ -27,7 +27,7 @@
 | `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as [your tasks folder](files.md) | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | `event log: <problem>` | `events.jsonl` can't be written | Check the state folder's space and permissions |
 | `E016` | `barn watch is already running (process <pid>, log <path>)` | `barn watch` while another runs. One started by hand has no log, and the message says so | Read its log, or stop that process first |
-| `E017` | `tasks folder: <problem>` | A command found tasks in the `todo/`, `in-progress/` and `done/` folders of Barn's earlier layout, and couldn't move them into the tasks folder: two hold the same name, or a `.barn.json` can't be read | Rename, fix or remove what the message names, then run the command again |
+| `E017` | `tasks folder: <problem>` | A command found tasks in the `todo/`, `in-progress/` and `done/` folders of Barn's earlier layout, and couldn't move them into the tasks folder: two hold the same name, or names that differ only in case, a `.barn.json` can't be read, or a move fails | Rename, fix or remove what the message names, then run the command again |
 
 `E015` comes after the command's change is on disk, so the change stands and only its event is missing.
 

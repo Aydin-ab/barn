@@ -12,7 +12,7 @@ import (
 func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 	runner := &run.ScriptedRunner{}
 	b := tasksBarn(t, runner, "default_account = \"codex:a\"\n[accounts.codex]\na = \"~/a\"\n[accounts.claude-code]\nb = \"~/b\"\n")
-	for _, name := range []string{"todo", "going", "finished"} {
+	for _, name := range []string{"planned", "going", "finished"} {
 		if code, _, errOut := barn(t, "new", name, "x"); code != 0 {
 			t.Fatal(errOut)
 		}
@@ -28,8 +28,8 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 			t.Errorf("%v: %d %q %q", argv, code, out, errOut)
 		}
 	}
-	refused("--json", "start", "todo", "--", "--json")
-	refused("--resume", "start", "todo", "--account", "claude-code:b", "--", "--model", "x", "--resume=1")
+	refused("--json", "start", "planned", "--", "--json")
+	refused("--resume", "start", "planned", "--account", "claude-code:b", "--", "--model", "x", "--resume=1")
 	refused("-c", "switch", "going", "claude-code:b", "--", "-c")
 	refused("--json", "reopen", "finished", "--", "--json")
 	refused("--json", "new", "fresh", "x", "--start", "--", "--json")
@@ -37,13 +37,13 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 	if len(runner.Calls) != 0 {
 		t.Errorf("ran %v", runner.Calls)
 	}
-	for name, want := range map[string]model.Status{"todo": model.Todo, "going": model.InProgress, "finished": model.Done} {
+	for name, want := range map[string]model.Status{"planned": model.Todo, "going": model.InProgress, "finished": model.Done} {
 		if task, err := b.Store.Find(name); err != nil || task.Status != want {
 			t.Errorf("%s: %v %v", name, task, err)
 		}
 	}
 	// The same flag on a harness where Barn doesn't set it goes through, as far as the harness.
-	if code, _, errOut := barn(t, "start", "todo", "--", "-c", "model=x"); code != 1 || !strings.Contains(errOut, "E008") {
+	if code, _, errOut := barn(t, "start", "planned", "--", "-c", "model=x"); code != 1 || !strings.Contains(errOut, "E008") {
 		t.Errorf("%d %q", code, errOut)
 	}
 }
