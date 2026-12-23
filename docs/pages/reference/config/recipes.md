@@ -4,7 +4,7 @@ The inputs you set for a recipe in your config, and the recipe's own `recipe.tom
 
 ## `[recipe."<name>"]`
 
-One table per recipe, setting its inputs as strings:
+You set a recipe's inputs in your config, one table per recipe, as strings:
 
 ```toml
 [recipe.repo-folder]
@@ -14,28 +14,30 @@ root = "~/src"
 to = "claude-code:personal"
 ```
 
-A cookbook recipe's name has a `/`, so quote it. A key the recipe doesn't declare under its `[inputs]` is `E005` when that recipe loads.
+Quote a cookbook recipe's name, since it has a `/`. Barn refuses a key the recipe doesn't declare under `[inputs]`.
 
 ## `recipe.toml`
 
-A recipe is a folder `<recipes_dir>/<name>/`, its name lowercase letters, digits and `-`, holding a `recipe.toml` and any scripts. A cookbook recipe is `<cookbooks_dir>/<cookbook>/<recipe>/`. `recipe.toml` has seven keys, all optional:
+A recipe is a folder, `<recipes_dir>/<name>/`, with a `recipe.toml` and any scripts. Its name is lowercase letters, digits and `-`. A cookbook's recipe is `<cookbooks_dir>/<cookbook>/<recipe>/`. `recipe.toml` has seven keys, all optional:
 
 | Key | Meaning |
 |---|---|
 | `description` | One line, shown by `barn config` and `barn recipe show` |
-| `when` | A table of `TASK.md` keys, all of which must match: `"*"` means present and not empty, a string means equal, a list of strings means equal to any. A missing key never matches |
-| `includes` | Recipe names applied before this one, such as `["worktree"]`. A bare name resolves in this recipe's own place, a prefixed one in that cookbook |
-| `[inputs]` | `name = { description = "…", default = "…" }`, the name lowercase letters, digits and `_`. `description` is required. An input without a default is required |
-| `[harness.<h>]` | `args` only, a list of strings, for the task's own sessions on that harness while the recipe is in effect, after the config's. A recipe can't know the task's harness, so its args are keyed by harness. Any other key is `E005` |
-| `[steps]` | The config's handler and message forms, plus `false` and, on a step that acts, a list |
-| `[events]` | A handler, or a list of them, per kind, as in the config |
+| `when` | `TASK.md` keys the task must match, all of them. `"*"` matches any value that isn't empty. A string matches that value, and a list matches any of its values. A missing key never matches |
+| `includes` | Recipes to apply before this one, such as `["worktree"]`. A bare name is a recipe next to this one. A name such as `alice/worktree` is that cookbook's |
+| `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. A name is lowercase letters, digits and `_`. `description` is required. An input without a `default` must be set by each user |
+| `[harness.<h>]` | Only `args`: arguments for the task's own sessions on that harness, after your config's. They're set per harness, since a recipe can't know which one a task runs on |
+| `[steps]` | Steps, written as in the config |
+| `[events]` | Event handlers, written as in the config |
 
 [How Barn works](../../explanation.md#which-recipes-a-task-gets) covers which recipes a task gets and how they combine.
 
 ### Inputs
 
+An input is how a recipe asks each user for a value:
+
 - An input's value is fixed text, a string. A name such as `$BARN_TASK` in it isn't filled in.
-- A value starting with `~/` means the home folder.
-- A recipe's shell commands, prompts, messages, `args`, `account` and `switch_to` use an input as `$BARN_INPUT_<NAME>`. Using one the recipe doesn't declare is `E005` when the recipe loads.
-- A required input with no value in a recipe in effect is `E005`.
+- A value that starts with `~/` starts in your home folder.
+- A recipe uses an input as `$BARN_INPUT_<NAME>`, in shell commands, prompts, messages, `args`, `account` and `switch_to`. Barn refuses one the recipe doesn't declare.
+- Barn refuses a command when a recipe that applies to it has a required input with no value.
 - An input belongs to its recipe. Setting one for a recipe doesn't set it for the recipes it includes.
