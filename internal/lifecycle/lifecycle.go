@@ -122,7 +122,7 @@ func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*
 
 var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// create makes todo/<name> with TASK.md. When name isn't a valid name but holds two or more words, the task is
+// create makes the task's folder with TASK.md. When name isn't a valid name but holds two or more words, the task is
 // named from the text: that name, or the first of name-2, name-3 and so on that is free, each at most 40
 // characters.
 func create(b *app.Barn, name, text string, meta *model.Dict) (*model.Task, error) {
@@ -287,7 +287,7 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 		return nil, err
 	}
 
-	if task, err = b.Store.Move(task, model.InProgress); err != nil {
+	if task, err = b.Store.SetStatus(task, model.InProgress); err != nil {
 		return nil, err
 	}
 	at, ref, err := func() (string, model.SessionRef, error) {
@@ -393,7 +393,7 @@ func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, err
 			return nil, err
 		}
 	}
-	if task, err = b.Store.Move(task, model.Done); err != nil {
+	if task, err = b.Store.SetStatus(task, model.Done); err != nil {
 		return nil, err
 	}
 	if cur := task.State.Current(); stopped && cur != nil {
@@ -426,7 +426,7 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 		return nil, err
 	}
 	defer restore()
-	if task, err = b.Store.Move(task, model.InProgress); err != nil {
+	if task, err = b.Store.SetStatus(task, model.InProgress); err != nil {
 		return nil, err
 	}
 	var current *model.SessionRef
@@ -552,7 +552,7 @@ func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
 		}
 	}
 	on := task.State.On
-	if task, err = b.Store.Move(task, model.Todo); err != nil {
+	if task, err = b.Store.SetStatus(task, model.Todo); err != nil {
 		return nil, err
 	}
 	if cur := task.State.Current(); stopped && cur != nil {
@@ -721,11 +721,11 @@ func remember(b *app.Barn, task *model.Task) error {
 	return b.Store.SaveState(task)
 }
 
-// rollback moves task back to status after a failure past the move. The caller returns the original error;
-// a failed move is a warning naming where the task's folder is now.
+// rollback sets task back to status after a failure past the status change. The caller returns the original
+// error; a failed rollback is a warning.
 func rollback(b *app.Barn, task *model.Task, status model.Status) {
-	if _, err := b.Store.Move(task, status); err != nil {
-		warn("couldn't move %s back to %s (%v); its folder is still %s", task.Name, status.Label(), err, task.Path)
+	if _, err := b.Store.SetStatus(task, status); err != nil {
+		warn("couldn't set %s back to %s (%v)", task.Name, status.Label(), err)
 	}
 }
 

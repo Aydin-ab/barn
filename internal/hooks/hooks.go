@@ -570,7 +570,7 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 		}
 		out.Folder = h.sessionFolder(task, event)
 		_, err = adapter.(harness.Resumer).Resume(*current, out)
-		// Claude Code can't continue a session in place once its folder has moved, but it can copy it.
+		// Claude Code can't continue a session in place while it's running, but it can copy it.
 		// A resume that wasn't refused may have sent the prompt, so a copy could run it twice.
 		var maybeSent *harness.MaybeSentError
 		if err != nil && !errors.As(err, &maybeSent) && harness.Can(adapter, "fork", nil) {

@@ -37,13 +37,16 @@ func completeWorld(t *testing.T) string {
 	writeFile(t, config, fmt.Sprintf("tasks_dir = %q\nstate_dir = %q\ndefault_account = \"claude-code:work\"\n"+
 		"[accounts.claude-code]\nwork = \"/a/work\"\n[accounts.fake]\ndemo = \"/a/demo\"\n",
 		filepath.Join(dir, "Tasks"), filepath.Join(dir, "state")))
-	for _, task := range []string{"todo/plan", "todo/write", "in-progress/fix", "done/ship"} {
-		writeFile(t, filepath.Join(dir, "Tasks", task, "TASK.md"), "---\ntype: coding\n---\n# x\n")
+	for _, task := range []struct{ status, name string }{{"todo", "plan"}, {"todo", "write"}, {"in-progress", "fix"}, {"done", "ship"}} {
+		writeFile(t, filepath.Join(dir, "Tasks", task.name, "TASK.md"), "---\ntype: coding\n---\n# x\n")
+		if task.status != "todo" {
+			writeFile(t, filepath.Join(dir, "Tasks", task.name, ".barn.json"), `{"schema_version": 1, "status": "`+task.status+`"}`)
+		}
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "todo", "empty"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "empty"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "todo", "two\nlines"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "Tasks", "two\nlines"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"), "description = \"Small fixes: fast\"\n")

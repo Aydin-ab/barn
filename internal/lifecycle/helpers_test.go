@@ -262,7 +262,7 @@ func find(t *testing.T, b *app.Barn, name string) *model.Task {
 
 func move(t *testing.T, b *app.Barn, name string, to model.Status) {
 	t.Helper()
-	if _, err := b.Store.Move(find(t, b, name), to); err != nil {
+	if _, err := b.Store.SetStatus(find(t, b, name), to); err != nil {
 		t.Fatal(err)
 	}
 }

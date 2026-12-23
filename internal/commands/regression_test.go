@@ -19,11 +19,14 @@ import (
 
 // Regression cases that run the commands.
 
+// writeTaskMD writes a task folder with this TASK.md, and a sidecar with its status unless it's to do.
 func writeTaskMD(t *testing.T, b *app.Barn, status, name, text string) string {
 	t.Helper()
-	path := filepath.Join(b.Store.Root, status, name)
-	write(t, filepath.Join(path, "refs", ".keep"), "")
+	path := filepath.Join(b.Store.Root, name)
 	write(t, filepath.Join(path, "TASK.md"), text)
+	if status != "todo" {
+		write(t, filepath.Join(path, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
+	}
 	return path
 }
 
@@ -110,7 +113,7 @@ func TestShowDoneTask(t *testing.T) {
 	saveState(t, b, "a", model.TaskState{On: "fake:work", StartedAt: testutil.FixedNow.Add(-2*time.Hour - 5*time.Minute), FinishedAt: testutil.FixedNow})
 	_, out, _ := barn(t, "show", "a")
 	got := lines(out)
-	if got[0] != "Task      a" || got[3] != "Folder    "+filepath.Join(b.Store.Root, "done", "a") || got[4] != "Ran       2h 05m" {
+	if got[0] != "Task      a" || got[3] != "Folder    "+filepath.Join(b.Store.Root, "a") || got[4] != "Ran       2h 05m" {
 		t.Errorf("got %q", out)
 	}
 	for _, line := range got {
@@ -238,7 +241,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 		}
 	}
 	root := b.Store.Root
-	todo, doing, done := filepath.Join(root, "todo", "a"), filepath.Join(root, "in-progress", "a"), filepath.Join(root, "done", "a")
+	todo, doing, done := filepath.Join(root, "a"), filepath.Join(root, "a"), filepath.Join(root, "a")
 	want := []string{
 		"task.created " + todo,
 		"task.started " + doing,

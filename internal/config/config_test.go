@@ -247,7 +247,7 @@ func TestMissingFileAtTheDefaultPathGivesDefaults(t *testing.T) {
 	if cfg.Path != filepath.Join(home, ".config", "barn", "config.toml") {
 		t.Error(cfg.Path)
 	}
-	if cfg.TasksDir != filepath.Join(home, "Tasks") {
+	if cfg.TasksDir != filepath.Join(home, "barn-tasks") {
 		t.Error(cfg.TasksDir)
 	}
 	if cfg.StateDir != filepath.Join(home, ".local", "state", "barn") {

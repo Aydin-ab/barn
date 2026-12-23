@@ -116,7 +116,7 @@ func move(t *testing.T, b *app.Barn, name string, to model.Status) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.Store.Move(task, to); err != nil {
+	if _, err := b.Store.SetStatus(task, to); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -131,7 +131,7 @@ func expect(t *testing.T, argv []string, wantCode int, wantOut, wantErr string) 
 
 func TestStartText(t *testing.T) {
 	b, _ := lifecycleBarn(t)
-	expect(t, []string{"start", "fix", "--no-open"}, 0, "Started fix-auth on fake:work in ~/Tasks/in-progress/fix-auth (session f0001).\n", "")
+	expect(t, []string{"start", "fix", "--no-open"}, 0, "Started fix-auth on fake:work in ~/Tasks/fix-auth (session f0001).\n", "")
 	if got := execs(b); len(got) != 0 {
 		t.Errorf("execs: %v", got)
 	}

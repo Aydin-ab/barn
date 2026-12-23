@@ -73,7 +73,7 @@ func fillBoard(t *testing.T, b *app.Barn) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	running, err := st.Move(created, model.InProgress)
+	running, err := st.SetStatus(created, model.InProgress)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func fillBoard(t *testing.T, b *app.Barn) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	done, err := st.Move(created, model.Done)
+	done, err := st.SetStatus(created, model.Done)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestStatusText(t *testing.T) {
 			b := statusBarn(t)
 			fillBoard(t, b)
 			code, out, _ := barn(t, argv...)
-			running := b.Store.PathFor("running", model.InProgress)
+			running := b.Store.PathFor("running")
 			want := "In progress\n" +
 				"  Task     Account    Folder" + strings.Repeat(" ", len(running)-6) + "  Since\n" +
 				"  running  fake:work  " + running + "  45m\n" +
@@ -139,7 +139,7 @@ func TestStatusFitsArgsWidth(t *testing.T) {
 	if code, err := commands.Status(&commands.Args{Command: "status", Stdout: &out, Width: 42}); code != 0 || err != nil {
 		t.Fatal(code, err)
 	}
-	running := b.Store.PathFor("running", model.InProgress)
+	running := b.Store.PathFor("running")
 	want := "In progress\n" +
 		"  Task     Account    Folder         Since\n" +
 		"  running  fake:work  …" + running[len(running)-12:] + "  45m\n"

@@ -51,7 +51,7 @@ func wrapper(t *testing.T, start string) string {
 
 func TestPickOnATerminal(t *testing.T) {
 	w := tabWorld(t)
-	ship := filepath.Join(w.tasks, "todo", "ship-release")
+	ship := filepath.Join(w.tasks, "ship-release")
 
 	w.fzf("head -n 1")
 	if got := w.onTerminal("", "", "sh", "-c", `x=$(barn cd); echo "$? [$x]"`); got != "0 ["+ship+"]\n" {
@@ -102,7 +102,7 @@ printf '%s\n' "$lines"`
 func hostileWorld(t *testing.T) (w *world, config string) {
 	w = tabWorld(t)
 	tasks := filepath.Join(w.root, "Hostile")
-	w.write(filepath.Join(tasks, "todo", "x;touch PWNED;", "TASK.md"), "# Harmless\n")
+	w.write(filepath.Join(tasks, "x;touch PWNED;", "TASK.md"), "# Harmless\n")
 	config = filepath.Join(w.root, "it's {} {1} {q}", "barn.toml")
 	w.write(config, fmt.Sprintf("tasks_dir = %q\n[accounts.fake]\nwork = %q\n", tasks, filepath.Join(w.root, "acct-work")))
 	return w, config
@@ -125,7 +125,7 @@ func TestPickPreview(t *testing.T) {
 	shown := filepath.Join(w.root, "shown")
 	w.fzf(previewing)
 	got := w.onTerminal("", "", "sh", "-c", `SHOWN=$1 BARN_CONFIG=/nope barn --config "$2" cd; echo "GOT $?"`, "sh", shown, config)
-	if !strings.HasSuffix(got, "/todo/x;touch PWNED;\nGOT 0\n") {
+	if !strings.HasSuffix(got, "/x;touch PWNED;\nGOT 0\n") {
 		t.Errorf("got %q", got)
 	}
 	_, want, _ := w.run("--config", config, "show", "x;touch PWNED;")
@@ -141,7 +141,7 @@ func TestPickWithRealFzf(t *testing.T) {
 		t.Skip("needs fzf")
 	}
 	w := tabWorld(t)
-	fix := filepath.Join(w.tasks, "in-progress", "fix-login")
+	fix := filepath.Join(w.tasks, "fix-login")
 	const line = `export TERM=xterm FZF_DEFAULT_OPTS="--select-1 --exit-0 --multi --print-query --preview=false"; x=$(barn cd); echo "GOT $? [$x]"`
 	const finish = `export TERM=xterm FZF_DEFAULT_OPTS="--select-1 --exit-0 --multi --print-query"; barn finish; echo "GOT $?"`
 	// Ctrl-P goes up to the second task: what is typed filters a moment later, so enter could come first.
@@ -175,7 +175,7 @@ func TestRealFzfExecuteInterrupted(t *testing.T) {
 		t.Skip("needs fzf")
 	}
 	w := tabWorld(t)
-	ship := filepath.Join(w.tasks, "todo", "ship-release")
+	ship := filepath.Join(w.tasks, "ship-release")
 	got := w.onTerminal("Status", "\x05\r", "sh", "-c",
 		`trap : INT; export TERM=xterm FZF_DEFAULT_OPTS='--bind "ctrl-e:execute(kill -INT 0; sleep 1)"'; barn cd; echo "GOT $?"`)
 	if !strings.Contains(got, ship+"\nGOT 0") {
@@ -186,8 +186,8 @@ func TestRealFzfExecuteInterrupted(t *testing.T) {
 func TestCdWrapper(t *testing.T) {
 	w := tabWorld(t)
 	w.fzf("head -n 1")
-	fix := filepath.Join(w.tasks, "in-progress", "fix-login")
-	ship := filepath.Join(w.tasks, "todo", "ship-release")
+	fix := filepath.Join(w.tasks, "fix-login")
+	ship := filepath.Join(w.tasks, "ship-release")
 	work := filepath.Join(w.root, "work")
 	version := "barn 0.1.0\n"
 	for _, c := range []struct {
@@ -218,7 +218,7 @@ func TestCdWrapper(t *testing.T) {
 			if got != "barn: E001 no task named nope\n1\n"+real(t, work)+"\n" {
 				t.Errorf("no such task: %q", got)
 			}
-			if got := w.shell(script("barn --version", `barn new "two words" >/dev/null`, "barn cd two-words", "pwd -P")...); got != version+real(t, filepath.Join(w.tasks, "todo", "two-words"))+"\n" {
+			if got := w.shell(script("barn --version", `barn new "two words" >/dev/null`, "barn cd two-words", "pwd -P")...); got != version+real(t, filepath.Join(w.tasks, "two-words"))+"\n" {
 				t.Errorf("other commands: %q", got)
 			}
 			w.ok("rm", "two-words")
@@ -264,7 +264,7 @@ func TestCompletionWithTheCdWrapper(t *testing.T) {
 		_, script, _ := w.run("completion", "fish")
 		w.write(filepath.Join(w.home, ".config", "fish", "completions", "barn.fish"), script)
 		w.write(filepath.Join(w.home, ".config", "fish", "functions", "barn.fish"), wrapper(t, "function barn "))
-		if got := w.shell("fish", "-c", `complete -C "barn cd s"; barn cd ship-release; pwd -P`); got != "ship-release\tto do\n"+real(t, filepath.Join(w.tasks, "todo", "ship-release"))+"\n" {
+		if got := w.shell("fish", "-c", `complete -C "barn cd s"; barn cd ship-release; pwd -P`); got != "ship-release\tto do\n"+real(t, filepath.Join(w.tasks, "ship-release"))+"\n" {
 			t.Errorf("got %q", got)
 		}
 	})

@@ -255,7 +255,7 @@ func TestErrorsAreOneCodedLineOnStderr(t *testing.T) {
 	w.ok("finish", "done-one")
 	w.ok("new", "gone-harness")
 	w.ok("start", "gone-harness", "--no-open")
-	sidecar := filepath.Join(w.tasks, "in-progress", "gone-harness", ".barn.json")
+	sidecar := filepath.Join(w.tasks, "gone-harness", ".barn.json")
 	w.write(sidecar, strings.ReplaceAll(w.read(sidecar), `"fake"`, `"nosuch"`))
 	w.writeConfig("[harness.fake]\nsigned_out = [\"second\"]\n")
 	cases := []struct {
@@ -348,13 +348,13 @@ func TestTablesFitIn80Columns(t *testing.T) {
 func TestDashboardFoldersUseTilde(t *testing.T) {
 	w := homeWorld(t)
 	w.ok("new", "fix-auth")
-	if _, out, _ := w.run("start", "fix-auth", "--no-open"); !strings.Contains(out, " in ~/Tasks/in-progress/fix-auth ") {
+	if _, out, _ := w.run("start", "fix-auth", "--no-open"); !strings.Contains(out, " in ~/Tasks/fix-auth ") {
 		t.Fatal(out)
 	}
-	if _, out, _ := w.run(); !strings.Contains(out, "~/Tasks/in-progress/fix-auth") || strings.Contains(out, w.home) {
+	if _, out, _ := w.run(); !strings.Contains(out, "~/Tasks/fix-auth") || strings.Contains(out, w.home) {
 		t.Fatal(out)
 	}
-	if _, out, _ := w.run("show", "fix-auth"); !strings.Contains(out, "\nFolder    ~/Tasks/in-progress/fix-auth\n") || strings.Contains(out, w.home) {
+	if _, out, _ := w.run("show", "fix-auth"); !strings.Contains(out, "\nFolder    ~/Tasks/fix-auth\n") || strings.Contains(out, w.home) {
 		t.Fatal(out)
 	}
 }

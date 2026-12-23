@@ -27,7 +27,7 @@ file = { description = "where the log goes" }
 	w.ok("new", "x")
 	errOut := w.fails("E005", "start", "x", "--recipe", "alice/daily", "--no-open")
 	equal(t, errOut, `barn: E005 config: alice/log needs input "file" (where the log goes): add  file = "…"  under [recipe."alice/log"] in your config (in `+w.config+")\n")
-	if _, err := os.Stat(filepath.Join(w.tasks, "todo", "x")); err != nil {
+	if _, err := os.Stat(filepath.Join(w.tasks, "x")); err != nil {
 		t.Fatal("the refused start moved the task:", err)
 	}
 

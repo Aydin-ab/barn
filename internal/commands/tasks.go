@@ -141,7 +141,7 @@ func startsOn(args *Args, cfg *config.Config) string {
 	return cfg.DefaultOn
 }
 
-// pickedStatuses are the status folders --status and --all pick, for list and validate: to do and in progress
+// pickedStatuses are the statuses --status and --all pick, for list and validate: to do and in progress
 // without them.
 func pickedStatuses(args *Args) []model.Status {
 	switch {

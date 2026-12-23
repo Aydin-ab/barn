@@ -20,11 +20,11 @@ func TestErrorsComeFromTheCatalog(t *testing.T) {
 	}
 }
 
-func TestCatalogIsE000ToE016(t *testing.T) {
-	if len(Catalog) != 17 {
+func TestCatalogIsE000ToE017(t *testing.T) {
+	if len(Catalog) != 18 {
 		t.Fatalf("catalog has %d codes", len(Catalog))
 	}
-	for i := 0; i <= 15; i++ {
+	for i := 0; i <= 17; i++ {
 		if _, ok := Catalog[fmt.Sprintf("E%03d", i)]; !ok {
 			t.Errorf("no E%03d", i)
 		}

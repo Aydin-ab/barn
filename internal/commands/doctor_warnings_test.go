@@ -121,7 +121,7 @@ func TestDoctorWarnsAboutAWhenKeyATypoAwayFromAKnownOne(t *testing.T) {
 	write(t, recipeFile(b, "r"), "when = { repoo = \"*\", team = \"*\", repo = \"*\", sorce = \"x\" }\n")
 	want := `recipe r when.repoo: no TASK.md has "repoo" (did you mean "repo"?)`
 	same(t, doctorWarnings(t), want, `recipe r when.sorce: no TASK.md has "sorce" (did you mean "source"?)`)
-	write(t, filepath.Join(b.Config.TasksDir, "done", "old", "TASK.md"), "---\nsorce: x\n---\n# old\n")
+	write(t, filepath.Join(b.Config.TasksDir, "old", "TASK.md"), "---\nsorce: x\n---\n# old\n")
 	same(t, doctorWarnings(t), want)
 }
 

@@ -6,7 +6,7 @@
   "properties": {
     "tasks_dir": {
       "$ref": "#/$defs/folder",
-      "default": "~/Tasks",
+      "default": "~/barn-tasks",
       "description": "The tasks folder, with todo/, in-progress/ and done/."
     },
     "state_dir": {

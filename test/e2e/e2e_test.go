@@ -351,10 +351,8 @@ func TestInitThenDoctorPasses(t *testing.T) {
 	if !strings.HasPrefix(tasks, w.root+"/") {
 		t.Fatal(tasks)
 	}
-	for _, s := range []string{"todo", "in-progress", "done"} {
-		if !isDir(filepath.Join(tasks, s)) {
-			t.Fatal(s)
-		}
+	if !isDir(tasks) {
+		t.Fatal(tasks)
 	}
 	for _, c := range objs(w.ok("doctor")["checks"]) {
 		if c["ok"] != true {
@@ -408,7 +406,7 @@ func TestTaskCommands(t *testing.T) {
 	}
 	w.fails("E002", "show", "fix")
 
-	dir := filepath.Join(w.tasks, "todo", "fix-auth")
+	dir := filepath.Join(w.tasks, "fix-auth")
 	code, out, errOut := w.run("cd", "fix-auth")
 	equal(t, []any{code, out, errOut}, []any{0, dir + "\n", ""})
 	if isDir(filepath.Join(dir, "refs")) {
@@ -423,16 +421,16 @@ func TestTaskCommands(t *testing.T) {
 	equal(t, []any{code, out, errOut}, []any{0, "fix-auth is valid.\n", ""})
 
 	w.fails("E001", "rm", "fix-d")
-	if !isDir(filepath.Join(w.tasks, "todo", "fix-docs")) {
+	if !isDir(filepath.Join(w.tasks, "fix-docs")) {
 		t.Fatal("rm removed a prefix match")
 	}
 	equal(t, obj(w.ok("rm", "fix-docs")["task"])["name"], "fix-docs")
-	if exists(filepath.Join(w.tasks, "todo", "fix-docs")) {
+	if exists(filepath.Join(w.tasks, "fix-docs")) {
 		t.Fatal("fix-docs is still there")
 	}
 
 	w.ok("new", "deploy")
-	taskMD := filepath.Join(w.tasks, "todo", "deploy", "TASK.md")
+	taskMD := filepath.Join(w.tasks, "deploy", "TASK.md")
 	w.write(taskMD, strings.Replace(w.read(taskMD), "---\n", "---\ndepends_on: [fix-auth]\n", 1))
 	tasks := objs(w.ok("list")["tasks"])
 	equal(t, tasks[len(tasks)-1]["waiting_on"], []any{"fix-auth"})
@@ -447,7 +445,7 @@ func TestTaskCommands(t *testing.T) {
 func TestValidateFailsOnABrokenTask(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "broken")
-	taskMD := filepath.Join(w.tasks, "todo", "broken", "TASK.md")
+	taskMD := filepath.Join(w.tasks, "broken", "TASK.md")
 	w.write(taskMD, strings.Replace(w.read(taskMD), "priority: medium", "priority: urgent", -1))
 	code, out, _ := w.run("validate")
 	if code != 1 || !strings.Contains(out, "broken: error:") {
@@ -464,7 +462,7 @@ func TestLifecycle(t *testing.T) {
 	equal(t, []any{started["status"], started["account"], started["session"]}, []any{"in-progress", "fake:work", "f0001"})
 	equal(t, len(w.execs()), 0)
 	session := loads(t, w.read(filepath.Join(w.fake, "sessions", "f0001.json")))
-	equal(t, session["prompts"], []any{"Do the task in TASK.md at " + filepath.Join(w.tasks, "in-progress", "fix-auth") + "."})
+	equal(t, session["prompts"], []any{"Do the task in TASK.md at " + filepath.Join(w.tasks, "fix-auth") + "."})
 
 	w.now = fixedNow.Add(2*time.Hour + 5*time.Minute)
 	rows := objs(w.ok("status")["in_progress"])
@@ -503,7 +501,7 @@ func TestLifecycle(t *testing.T) {
 	startedEvents := w.events("kind", "task.started")
 	equal(t, len(startedEvents), 1)
 	equal(t, startedEvents[0]["account"], "fake:work")
-	doing := filepath.Join(w.tasks, "in-progress", "fix-auth")
+	doing := filepath.Join(w.tasks, "fix-auth")
 	equal(t, startedEvents[0]["data"], map[string]any{"folder": doing, "session": "f0001", "path": doing})
 	equal(t, len(w.execs()), 1)
 }
@@ -524,7 +522,7 @@ func TestSwitch(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth", "--no-open")
-	doing := filepath.Join(w.tasks, "in-progress", "fix-auth")
+	doing := filepath.Join(w.tasks, "fix-auth")
 
 	code, _, errOut := w.run("switch", "fix-auth", "fake:second")
 	equal(t, []any{code, errOut}, []any{0, ""})

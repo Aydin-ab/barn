@@ -208,7 +208,7 @@ func TestListAndStatusWith300Tasks(t *testing.T) {
 	w.writeUsage("second", 12, 3, "allowed")
 	w.ok("new", "model", "Some text")
 	w.ok("start", "model", "--no-open")
-	model := filepath.Join(w.tasks, "in-progress", "model")
+	model := filepath.Join(w.tasks, "model")
 	taskMD, sidecar := w.read(filepath.Join(model, "TASK.md")), w.read(filepath.Join(model, ".barn.json"))
 	if err := os.RemoveAll(model); err != nil {
 		t.Fatal(err)

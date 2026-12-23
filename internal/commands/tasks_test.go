@@ -60,13 +60,13 @@ func TestNewDefaultIntake(t *testing.T) {
 	if code != 0 || out != "Created fix-auth.\n" {
 		t.Fatalf("got %d %q", code, out)
 	}
-	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "todo", "fix-auth", "TASK.md"))
+	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))
 	want := "---\ntype: coding\ncreated: 2026-12-18\npriority: medium\nsource: typed by user\ndue: 2027-01-05\n---\n" +
 		"# fix-auth\n\nFix the login\n"
 	if string(text) != want {
 		t.Errorf("TASK.md: %q", text)
 	}
-	if isDir(filepath.Join(b.Store.Root, "todo", "fix-auth", "refs")) {
+	if isDir(filepath.Join(b.Store.Root, "fix-auth", "refs")) {
 		t.Error("refs/ was made")
 	}
 	events := emitted(t, b)
@@ -80,7 +80,7 @@ func TestNewTakesAnyType(t *testing.T) {
 	if code, out, errOut := barn(t, "new", "tidy", "--type", "house chores"); code != 0 || out != "Created tidy.\n" {
 		t.Fatalf("got %d %q %q", code, out, errOut)
 	}
-	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "todo", "tidy", "TASK.md"))
+	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "tidy", "TASK.md"))
 	if !strings.HasPrefix(string(text), "---\ntype: house chores\ncreated: 2026-12-18\n") {
 		t.Errorf("TASK.md: %q", text)
 	}
@@ -141,7 +141,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if code != 0 || !data.Has("task") || data.Get("task") != nil || data.Get("intake") != "running" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
 	}
-	path := filepath.Join(b.Store.Root, "todo", "later")
+	path := filepath.Join(b.Store.Root, "later")
 	if len(runner.Calls) != 1 {
 		t.Fatalf("calls: %+v", runner.Calls)
 	}
@@ -190,7 +190,7 @@ func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 
 func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 	b := populated(t)
-	if err := os.MkdirAll(filepath.Join(b.Store.Root, "todo", "half", "refs"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(b.Store.Root, "half", "refs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, argv := range [][]string{{"start", "half", "--no-open"}, {"show", "half"}, {"cd", "half"}} {
@@ -208,7 +208,7 @@ func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 
 func TestAnIntakeFolderIsNeverAPrefixOfAnotherTask(t *testing.T) {
 	b := populated(t)
-	if err := os.MkdirAll(filepath.Join(b.Store.Root, "todo", "foo"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(b.Store.Root, "foo"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	now := clock.Now()
@@ -216,7 +216,7 @@ func TestAnIntakeFolderIsNeverAPrefixOfAnotherTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := b.Store.Move(task, model.InProgress); err != nil {
+	if _, err := b.Store.SetStatus(task, model.InProgress); err != nil {
 		t.Fatal(err)
 	}
 	for _, argv := range [][]string{{"finish", "foo"}, {"reset", "foo"}, {"show", "foo"}} {
@@ -224,7 +224,7 @@ func TestAnIntakeFolderIsNeverAPrefixOfAnotherTask(t *testing.T) {
 			t.Errorf("%v: %d %q", argv, code, errOut)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(b.Store.Root, "in-progress", "foo-bar", "TASK.md")); err != nil {
+	if _, err := os.Stat(filepath.Join(b.Store.Root, "foo-bar", "TASK.md")); err != nil {
 		t.Fatalf("foo-bar moved: %v", err)
 	}
 }
@@ -245,9 +245,9 @@ func populated(t *testing.T) *app.Barn {
 	must(s.Create("api", model.NewDict("type", "coding", "created", today, "priority", "high"), ""))
 	must(s.Create("ui", model.NewDict("type", "coding", "created", today, "due", today, "depends_on", []any{"api", "base"}), ""))
 	base, _ := s.Find("base")
-	must(s.Move(base, model.Done))
+	must(s.SetStatus(base, model.Done))
 	api, _ := s.Find("api")
-	must(s.Move(api, model.InProgress))
+	must(s.SetStatus(api, model.InProgress))
 	return b
 }
 
@@ -440,7 +440,7 @@ func TestFindErrors(t *testing.T) {
 
 func TestCd(t *testing.T) {
 	b := populated(t)
-	path := filepath.Join(b.Store.Root, "done", "base")
+	path := filepath.Join(b.Store.Root, "base")
 	if _, out, _ := barn(t, "cd", "base"); out != path+"\n" {
 		t.Errorf("got %q", out)
 	}
@@ -458,10 +458,10 @@ func TestValidate(t *testing.T) {
 		t.Errorf("one task: got %d %q %q", code, out, errOut)
 	}
 	root := b.Store.Root
-	if err := os.Mkdir(filepath.Join(root, "todo", "empty"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(root, "empty"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(root, "todo", "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\nprioirty: x\n---\n")
+	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\nprioirty: x\n---\n")
 	code, out, _ := barn(t, "validate")
 	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key prioirty (did you mean priority?)"}) {
 		t.Errorf("got %d %q", code, out)
@@ -478,7 +478,8 @@ func TestValidate(t *testing.T) {
 func TestValidateScopes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	for status, name := range map[string]string{"todo": "a", "in-progress": "b", "done": "c"} {
-		write(t, filepath.Join(b.Store.Root, status, name, "TASK.md"), "---\ntype: coding\n---\n")
+		write(t, filepath.Join(b.Store.Root, name, "TASK.md"), "---\ntype: coding\n---\n")
+		write(t, filepath.Join(b.Store.Root, name, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
 	}
 	for _, c := range []struct {
 		argv, checked []string
@@ -502,7 +503,7 @@ func TestValidateScopes(t *testing.T) {
 			t.Errorf("%v: checked %v, want %v", argv, got, c.checked)
 		}
 	}
-	write(t, filepath.Join(b.Store.Root, "done", "c", "TASK.md"), "---\npriority: urgent\n---\n")
+	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\npriority: urgent\n---\n")
 	if code, out, _ := barn(t, "validate"); code != 0 {
 		t.Errorf("a bad done task: %d %q", code, out)
 	}
@@ -523,7 +524,7 @@ func TestRm(t *testing.T) {
 	if code != 0 || out != "Removed base.\n" {
 		t.Errorf("got %d %q", code, out)
 	}
-	if exists(filepath.Join(b.Store.Root, "done", "base")) {
+	if exists(filepath.Join(b.Store.Root, "base")) {
 		t.Error("base is still there")
 	}
 	events := emitted(t, b)
@@ -546,7 +547,7 @@ func TestRmRefusals(t *testing.T) {
 		t.Errorf("base: %d %q", code, errOut)
 	}
 	ui, _ := b.Store.Find("ui")
-	if _, err := b.Store.Move(ui, model.Done); err != nil {
+	if _, err := b.Store.SetStatus(ui, model.Done); err != nil {
 		t.Fatal(err)
 	}
 	if code, _, errOut := barn(t, "rm", "base"); code != 0 {
@@ -570,7 +571,7 @@ func TestRmTakesExactNamesOnly(t *testing.T) {
 
 func TestRmRefusesWhenADependentCantBeRead(t *testing.T) {
 	b := populated(t)
-	md := filepath.Join(b.Store.Root, "todo", "ui", "TASK.md")
+	md := filepath.Join(b.Store.Root, "ui", "TASK.md")
 	write(t, md, "---\ntype: [broken\n---\n")
 	code, _, errOut := barn(t, "rm", "base")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E012") {
@@ -594,13 +595,13 @@ func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	if code != 1 || errOut != "barn: E009 step intake failed: exit 1; barn rm later clears it\n" {
 		t.Errorf("got %d %q", code, errOut)
 	}
-	if !isDir(filepath.Join(b.Store.Root, "todo", "later")) || len(emitted(t, b)) != 0 {
+	if !isDir(filepath.Join(b.Store.Root, "later")) || len(emitted(t, b)) != 0 {
 		t.Error("intake's folder should stay, with no event")
 	}
 	if code, out, errOut := barn(t, "rm", "later"); code != 0 || out != "Removed later.\n" || errOut != "" {
 		t.Errorf("rm: %d %q %q", code, out, errOut)
 	}
-	if exists(filepath.Join(b.Store.Root, "todo", "later")) {
+	if exists(filepath.Join(b.Store.Root, "later")) {
 		t.Error("later is still there")
 	}
 }

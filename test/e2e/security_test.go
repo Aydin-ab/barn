@@ -79,7 +79,7 @@ func onlyTheUsers(t *testing.T, root string, least int) {
 func TestAFolderNameCantDriveTheTerminal(t *testing.T) {
 	w := readyWorld(t)
 	name := "evil\x1b]0;PWNED\x07\u009b"
-	w.write(filepath.Join(w.tasks, "todo", name, "TASK.md"), "---\ntype: other\ncreated: 2026-12-19\n---\n")
+	w.write(filepath.Join(w.tasks, name, "TASK.md"), "---\ntype: other\ncreated: 2026-12-19\n---\n")
 	code, out, errOut := w.run("list")
 	if code != 0 || !strings.Contains(out, "evil?]0;PWNED??") || strings.ContainsAny(out+errOut, "\x1b\x07\u009b") {
 		t.Fatalf("%d %q %q", code, out, errOut)
@@ -93,15 +93,15 @@ func TestAFolderNameCantDriveTheTerminal(t *testing.T) {
 // Related cases: a CRLF TASK.md shows without "?", and barn cd gives a shell function the path as it is.
 func TestCRLFAndCdReadCleanly(t *testing.T) {
 	w := readyWorld(t)
-	w.write(filepath.Join(w.tasks, "todo", "crlf", "TASK.md"), "---\r\ntype: other\r\ncreated: 2026-12-19\r\n---\r\nFirst line\r\nSecond\r\n")
+	w.write(filepath.Join(w.tasks, "crlf", "TASK.md"), "---\r\ntype: other\r\ncreated: 2026-12-19\r\n---\r\nFirst line\r\nSecond\r\n")
 	code, out, errOut := w.run("show", "crlf")
 	if code != 0 || !strings.Contains(out, "First line") || strings.Contains(out, "?") {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
 	name := "odd\x1bname"
-	w.write(filepath.Join(w.tasks, "todo", name, "TASK.md"), "---\ntype: other\ncreated: 2026-12-19\n---\n")
+	w.write(filepath.Join(w.tasks, name, "TASK.md"), "---\ntype: other\ncreated: 2026-12-19\n---\n")
 	code, out, errOut = w.run("cd", name)
-	if code != 0 || out != filepath.Join(w.tasks, "todo", name)+"\n" {
+	if code != 0 || out != filepath.Join(w.tasks, name)+"\n" {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
 }

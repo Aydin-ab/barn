@@ -1,8 +1,6 @@
 package commands_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -39,10 +37,9 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 	if len(runner.Calls) != 0 {
 		t.Errorf("ran %v", runner.Calls)
 	}
-	for folder, want := range map[string]string{"todo": "todo", "in-progress": "going", "done": "finished"} {
-		entries, err := os.ReadDir(filepath.Join(b.Config.TasksDir, folder))
-		if err != nil || len(entries) != 1 || entries[0].Name() != want {
-			t.Errorf("%s: %v %v", folder, entries, err)
+	for name, want := range map[string]model.Status{"todo": model.Todo, "going": model.InProgress, "finished": model.Done} {
+		if task, err := b.Store.Find(name); err != nil || task.Status != want {
+			t.Errorf("%s: %v %v", name, task, err)
 		}
 	}
 	// The same flag on a harness where Barn doesn't set it goes through, as far as the harness.

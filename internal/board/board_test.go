@@ -69,7 +69,7 @@ func make_(t *testing.T, b *app.Barn, name string, status model.Status, meta ...
 		t.Fatal(err)
 	}
 	if status != model.Todo {
-		if task, err = b.Store.Move(task, status); err != nil {
+		if task, err = b.Store.SetStatus(task, status); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -178,7 +178,7 @@ func TestInProgress(t *testing.T) {
 		"session", "s1",
 	))
 	sameTime(t, rows["a"].Get("started_at"), now.Add(-2*time.Hour-5*time.Minute))
-	if rows["b"].Get("folder") != b.Store.PathFor("b", model.InProgress) {
+	if rows["b"].Get("folder") != b.Store.PathFor("b") {
 		t.Fatal(rows["b"])
 	}
 	if rows["b"].Get("since") != 180 || rows["b"].Get("session") != nil {

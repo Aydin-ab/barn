@@ -108,7 +108,7 @@ due=$(date -v+2d +%Y-%m-%d 2>/dev/null || date -d '+2 days' +%Y-%m-%d)
 run_barn new fix-login "Fix the login redirect loop on the settings page." --priority high --due "$due" >/dev/null
 run_barn new write-notes "Write the release notes for 0.3." --type writing >/dev/null
 run_barn new ship-release "Tag and ship 0.3 once the login fix is in." --type coding >/dev/null
-task_md="$dir/Tasks/todo/ship-release/TASK.md"
+task_md="$dir/Tasks/ship-release/TASK.md"
 awk 'NR > 1 && !done && $0 == "---" { print "depends_on:"; print "- fix-login"; done = 1 } { print }' \
 	"$task_md" >"$task_md.tmp"
 mv "$task_md.tmp" "$task_md"
@@ -139,7 +139,7 @@ show 7 "sh \"$dir/simulate-limit.sh\" demo && barn accounts --refresh" \
 	"first uncomment [steps] on_limit in \$BARN_CONFIG; then fake:demo hits its limit: usage-demo.json at 100%"
 show 8 "barn watch --once" "raises harness.limit for fake:demo; on_limit moves $t2 to fake:second"
 show 9 "barn" "$t2 is on fake:second now; fake:demo is at limit"
-show 10 "barn finish $t" "stops its session and moves it to done; ship-release stops waiting"
+show 10 "barn finish $t" "marks it done and stops its session; ship-release stops waiting"
 show 11 "barn events" "what happened, newest last: harness.limit, then task.switched for $t2"
 show 12 "barn validate" "each TASK.md in to do and in progress checks out"
 echo

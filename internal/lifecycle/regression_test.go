@@ -23,14 +23,21 @@ func (f *fixture) regressionBarn() *app.Barn {
 	return b
 }
 
+// write writes a task folder with this TASK.md, and a sidecar with its status unless it's to do.
 func write(t *testing.T, b *app.Barn, status, name, text string) string {
 	t.Helper()
-	path := filepath.Join(b.Store.Root, status, name)
-	if err := os.MkdirAll(filepath.Join(path, "refs"), 0o755); err != nil {
+	path := filepath.Join(b.Store.Root, name)
+	if err := os.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(path, "TASK.md"), []byte(text), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	if status != "todo" {
+		sidecar := `{"schema_version": 1, "status": "` + status + `"}`
+		if err := os.WriteFile(filepath.Join(path, store.Sidecar), []byte(sidecar), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return path
 }
@@ -105,7 +112,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 		}
 	}
 	root := b.Store.Root
-	todo, doing, done := filepath.Join(root, "todo", "a"), filepath.Join(root, "in-progress", "a"), filepath.Join(root, "done", "a")
+	todo, doing, done := filepath.Join(root, "a"), filepath.Join(root, "a"), filepath.Join(root, "a")
 	eqList(t, got, []string{
 		"task.created " + todo,
 		"task.started " + doing,
@@ -125,7 +132,7 @@ func TestEventHandlersRunInTheTaskFolder(t *testing.T) {
 	write(t, b, "in-progress", "a", "---\ntype: coding\n---\n")
 	must[*model.Task](t)(Finish(b, "a", false, false))
 	var found []string
-	done := filepath.Join(b.Store.Root, "done", "a")
+	done := filepath.Join(b.Store.Root, "a")
 	for _, c := range calls(b) {
 		if c.Argv[len(c.Argv)-1] == "pwd" {
 			found = append(found, c.Cwd+" "+*c.Env["BARN_TASK_PATH"])

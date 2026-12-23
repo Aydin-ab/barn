@@ -19,7 +19,7 @@ func TestStartPlain(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
 	task := must[*model.Task](t)(Start(b, "fix", "", "", nil, true))
-	path := filepath.Join(b.Store.Root, "in-progress", "fix-auth")
+	path := filepath.Join(b.Store.Root, "fix-auth")
 	eq(t, task.Status, model.InProgress)
 	eq(t, task.Path, path)
 	eq(t, task.State.On, "fake:work")
@@ -82,7 +82,7 @@ func TestChooseHandlerAndStepEvents(t *testing.T) {
 		}
 		stdin[c.Argv[2]] = d
 	}
-	todo := filepath.Join(b.Store.Root, "todo", "fix-auth")
+	todo := filepath.Join(b.Store.Root, "fix-auth")
 	moved := task.Path
 	choose := stdin["pick"]
 	eq(t, choose.Get("kind"), any("step.choose"))
@@ -126,7 +126,7 @@ func TestSetupHandlerPrintsAFolder(t *testing.T) {
 func TestSetupRelativeAnswerIsInsideTheTaskFolder(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok("work\n")})
-	if err := os.Mkdir(filepath.Join(b.Store.Root, "todo", "fix-auth", "work"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(b.Store.Root, "fix-auth", "work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -139,7 +139,7 @@ func TestFolderKeyIsTheSetupDefault(t *testing.T) {
 	work := filepath.Join(f.tmp, "repo")
 	os.Mkdir(work, 0o755)
 	text := "---\ntype: coding\ncreated: 2026-12-18\nfolder: " + work + "\n---\n"
-	if err := os.WriteFile(filepath.Join(b.Store.Root, "todo", "fix-auth", "TASK.md"), []byte(text), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"), []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	eq(t, must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false)).State.Folder, work)
@@ -625,7 +625,7 @@ func TestNewDefaultIntake(t *testing.T) {
 	b := f.barn("", nil)
 	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login", "", "coding", "", model.Date{Year: 2027, Month: 1, Day: 5}))
 	eq(t, task.Name, "fix-auth")
-	text := string(must[[]byte](t)(os.ReadFile(filepath.Join(b.Store.Root, "todo", "fix-auth", "TASK.md"))))
+	text := string(must[[]byte](t)(os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))))
 	eq(t, text, "---\ntype: coding\ncreated: 2026-12-18\npriority: medium\nsource: typed by user\ndue: 2027-01-05\n---\n"+
 		"# fix-auth\n\nFix the login\n")
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-auth", "", "path", task.Path, "session", nil)})
@@ -715,7 +715,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if err != nil || task != nil {
 		t.Fatal(task, err)
 	}
-	path := filepath.Join(b.Store.Root, "todo", "later")
+	path := filepath.Join(b.Store.Root, "later")
 	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
 	eq(t, ev.Get("kind"), any("step.intake"))
 	eq(t, ev.Get("task"), any("later"))
@@ -733,10 +733,10 @@ func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	e := code(t, err, "E009")
 	eq(t, strings.HasPrefix(e.Message, "step intake failed: "), true)
 	eq(t, strings.HasSuffix(e.Message, "; barn rm later clears it"), true)
-	eq(t, isDir(filepath.Join(b.Store.Root, "todo", "later")), true)
+	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
 	eqList(t, kinds(t, b), []string{})
 	must[*model.Task](t)(Remove(b, "later", false))
-	eq(t, isDir(filepath.Join(b.Store.Root, "todo", "later")), false)
+	eq(t, isDir(filepath.Join(b.Store.Root, "later")), false)
 }
 
 func TestRmRefusals(t *testing.T) {

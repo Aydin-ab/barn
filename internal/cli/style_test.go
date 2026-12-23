@@ -54,7 +54,7 @@ func TestStyledOutputStillCleansNames(t *testing.T) {
 	if code, _, errOut := call("new", "fix-auth"); code != 0 {
 		t.Fatal(errOut)
 	}
-	todo := filepath.Join(filepath.Dir(os.Getenv("BARN_CONFIG")), "T", "todo")
+	todo := filepath.Join(filepath.Dir(os.Getenv("BARN_CONFIG")), "T")
 	if err := os.Rename(filepath.Join(todo, "fix-auth"), filepath.Join(todo, "evil\x1b[2Jx")); err != nil {
 		t.Fatal(err)
 	}

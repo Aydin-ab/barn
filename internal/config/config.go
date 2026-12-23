@@ -630,7 +630,7 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 				errs.DidYouMean(fmt.Sprint(k), keys), strings.Join(keys, ", ")))
 		}
 	}
-	tasksDir := "~/Tasks"
+	tasksDir := "~/barn-tasks"
 	if v, ok := raw.Lookup("tasks_dir"); ok {
 		s, isStr := v.(string)
 		if !isStr || s == "" {
