@@ -48,7 +48,7 @@ func completeWorld(t *testing.T) string {
 	}
 	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"), "description = \"Small fixes: fast\"\n")
 	writeFile(t, filepath.Join(dir, "recipes", "bad", "recipe.toml"), "nope nope\n")
-	writeFile(t, filepath.Join(dir, "cookbooks", "alice", "daily", "recipe.toml"), "")
+	writeFile(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "")
 	t.Setenv("BARN_CONFIG", config)
 	return dir
 }

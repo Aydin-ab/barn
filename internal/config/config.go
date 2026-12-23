@@ -59,7 +59,7 @@ type HandlerSpec struct {
 // Accounts maps harness to a *model.Dict of account name to model.Account; Harness maps a name to its
 // [harness.<name>] table as a *model.Dict; Steps maps a step to its RecipeStep; Events maps a kind, or "*",
 // to []HandlerSpec. All keep the file's order. RecipesDir holds the recipes; Recipes are the default ones,
-// in order. CookbooksDir holds the cookbooks, each a folder of recipes named <cookbook>/<recipe>.
+// in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>.
 type Config struct {
 	Path         string
 	TasksDir     string

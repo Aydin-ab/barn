@@ -18,15 +18,15 @@ func cookbookBarn(t *testing.T, runner *run.ScriptedRunner, inputs string) *app.
 	b := tasksBarn(t, runner, "[accounts.fake]\nwork = \"~/fake-work\"\n[recipe.\"alice/notify\"]\nto = \"fake:work\"\n"+inputs)
 	books := b.Config.CookbooksDir
 	write(t, filepath.Join(books, "alice", "README.md"), "# alice's recipes\n")
-	write(t, filepath.Join(books, "alice", "daily", "recipe.toml"), `description = "my day"
+	write(t, filepath.Join(books, "alice", "recipes", "daily", "recipe.toml"), `description = "my day"
 when = { type = ["coding", "research"] }
 includes = ["git-check", "notify"]
 [steps]
 setup = { shell = '"$BARN_RECIPE/setup.sh" "$BARN_TASK"' }
 `)
-	write(t, filepath.Join(books, "alice", "git-check", "recipe.toml"), "when = { repo = \"*\" }\n")
-	write(t, filepath.Join(books, "alice", "fmt", "recipe.toml"), "")
-	write(t, filepath.Join(books, "alice", "notify", "recipe.toml"), `includes = ["fmt"]
+	write(t, filepath.Join(books, "alice", "recipes", "git-check", "recipe.toml"), "when = { repo = \"*\" }\n")
+	write(t, filepath.Join(books, "alice", "recipes", "fmt", "recipe.toml"), "")
+	write(t, filepath.Join(books, "alice", "recipes", "notify", "recipe.toml"), `includes = ["fmt"]
 [inputs]
 to = { description = "the account to switch to" }
 msg = { description = "what to say", default = "all done; bye" }
@@ -43,7 +43,7 @@ func TestRecipeShowPrintsTheRecipeAsItWouldRun(t *testing.T) {
 	runner := &run.ScriptedRunner{}
 	b := cookbookBarn(t, runner, "")
 	code, out, errOut := barn(t, "recipe", "show", "alice/notify")
-	folder := filepath.Join(b.Config.CookbooksDir, "alice", "notify")
+	folder := filepath.Join(b.Config.CookbooksDir, "alice", "recipes", "notify")
 	want := `Recipe    alice/notify
 Folder    ` + folder + `
 When      always
@@ -193,7 +193,7 @@ func TestInputsAtRunTime(t *testing.T) {
 	}
 	env := runner.Calls[0].Env
 	if got := ranLines(runner); got != `notify "$BARN_INPUT_MSG" "$BARN_TASK"` || *env["BARN_TASK"] != "fix-auth" || *env["BARN_INPUT_MSG"] != "it's done; rm -rf ~/x" ||
-		*env["BARN_INPUT_KEY"] != "k" || *env["BARN_RECIPE"] != filepath.Join(b.Config.CookbooksDir, "alice", "notify") {
+		*env["BARN_INPUT_KEY"] != "k" || *env["BARN_RECIPE"] != filepath.Join(b.Config.CookbooksDir, "alice", "recipes", "notify") {
 		t.Fatalf("%q", got)
 	}
 }
@@ -202,10 +202,10 @@ func TestDoctorChecksCookbooksIncludesAndInputs(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, path, "recipes = [\"alice/daily\", \"mine\"]\n[recipe.mine]\nroot = \"~/Coding\"\n[recipe.\"alice/gone\"]\nto = \"x\"\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "daily", "recipe.toml"), "when = { repo = \"*\" }\nincludes = [\"notify\"]\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "notify", "recipe.toml"), "when = { type = \"x\" }\n[inputs]\nto = { description = \"who\" }\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "loop", "recipe.toml"), "includes = [\"loop\"]\n")
-	write(t, filepath.Join(dir, "cookbooks", "Bad_Book", "x", "recipe.toml"), "")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "when = { repo = \"*\" }\nincludes = [\"notify\"]\n")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "notify", "recipe.toml"), "when = { type = \"x\" }\n[inputs]\nto = { description = \"who\" }\n")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "loop", "recipe.toml"), "includes = [\"loop\"]\n")
+	write(t, filepath.Join(dir, "cookbooks", "Bad_Book", "recipes", "x", "recipe.toml"), "")
 	write(t, filepath.Join(dir, "recipes", "mine", "recipe.toml"), "[inputs]\nroot = { description = \"where\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["recipe alice/daily"]) || !ok(checks["recipe alice/notify"]) || !ok(checks["recipe mine inputs"]) {
@@ -238,8 +238,8 @@ func TestConfigListsCookbookRecipesAndInputs(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, path, "recipes = [\"alice/daily\"]\n[recipe.\"alice/daily\"]\nto = \"fake:work\"\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "daily", "recipe.toml"), "description = \"my day\"\n[inputs]\nto = { description = \"who\" }\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "README.md"), "")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "description = \"my day\"\n[inputs]\nto = { description = \"who\" }\n")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "README.md"), "")
 	write(t, filepath.Join(dir, "recipes", "own", "recipe.toml"), "")
 	code, out, _ := barn(t, "config")
 	for _, line := range []string{

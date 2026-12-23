@@ -36,14 +36,16 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
 	file(t, dir, "recipes/own/recipe.toml", "")
-	file(t, dir, "cookbooks/alice/daily/recipe.toml", "description = \"my day\"\n")
-	file(t, dir, "cookbooks/alice/auto-switch/recipe.toml", "")
+	file(t, dir, "cookbooks/alice/recipes/daily/recipe.toml", "description = \"my day\"\n")
+	file(t, dir, "cookbooks/alice/recipes/auto-switch/recipe.toml", "")
 	file(t, dir, "cookbooks/alice/README.md", "# alice's recipes\n")
 	file(t, dir, "cookbooks/alice/install.sh", "#!/bin/sh\n")
-	file(t, dir, "cookbooks/alice/docs/notes.md", "not a recipe\n")
-	file(t, dir, "cookbooks/alice/Bad_Recipe/recipe.toml", "")
-	file(t, dir, "cookbooks/bob/x/recipe.toml", "")
-	file(t, dir, "cookbooks/Bad.Book/y/recipe.toml", "")
+	file(t, dir, "cookbooks/alice/recipes/docs/notes.md", "not a recipe\n")
+	file(t, dir, "cookbooks/alice/scripts/recipe.toml", "")
+	file(t, dir, "cookbooks/alice/recipes/Bad_Recipe/recipe.toml", "")
+	file(t, dir, "cookbooks/bob/recipes/x/recipe.toml", "")
+	file(t, dir, "cookbooks/Bad.Book/recipes/y/recipe.toml", "")
+	file(t, dir, "cookbooks/carol/x/recipe.toml", "")
 	file(t, dir, "cookbooks/notes.txt", "")
 	cfg := mustLoad(t, write(t, dir, ""))
 	if cfg.CookbooksDir != filepath.Join(dir, "cookbooks") {
@@ -53,12 +55,14 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 		t.Fatal(got)
 	}
 	r, err := cfg.LoadRecipe("alice/daily", "--recipe")
-	if err != nil || r.Name != "alice/daily" || r.Dir != filepath.Join(dir, "cookbooks", "alice", "daily") || r.Description != "my day" {
+	if err != nil || r.Name != "alice/daily" || r.Dir != filepath.Join(dir, "cookbooks", "alice", "recipes", "daily") || r.Description != "my day" {
 		t.Fatalf("%+v %v", r, err)
 	}
-	warnings := cfg.RecipeWarnings()
-	if len(warnings) != 1 || warnings[0] != "cookbook "+filepath.Join(dir, "cookbooks", "Bad.Book")+
-		" isn't a cookbook name (lowercase letters, digits and -), so it's skipped" {
+	want := []string{
+		"cookbook " + filepath.Join(dir, "cookbooks", "Bad.Book") + " isn't a cookbook name (lowercase letters, digits and -), so it's skipped",
+		"cookbook " + filepath.Join(dir, "cookbooks", "carol") + " has no recipes folder, so Barn finds no recipes in it",
+	}
+	if warnings := cfg.RecipeWarnings(); !reflect.DeepEqual(warnings, want) {
 		t.Fatalf("%q", warnings)
 	}
 	_, err = cfg.LoadRecipe("alice/docs", "--recipe")
@@ -66,7 +70,7 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 		t.Fatal(e.Message)
 	}
 	_, err = cfg.LoadRecipe("carol/x", "--recipe")
-	if e := code(t, err); !strings.Contains(e.Message, "unknown recipe \"carol/x\" in --recipe: no folder "+filepath.Join(dir, "cookbooks", "carol", "x")) {
+	if e := code(t, err); !strings.Contains(e.Message, "unknown recipe \"carol/x\" in --recipe: no folder "+filepath.Join(dir, "cookbooks", "carol", "recipes", "x")) {
 		t.Fatal(e.Message)
 	}
 	for _, bad := range []string{"Bad.Book/y", "alice/", "a/b/c"} {
@@ -79,7 +83,7 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 func TestCookbookNamesWorkInTheRecipesList(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "books/alice/daily/recipe.toml", "")
+	file(t, dir, "books/alice/recipes/daily/recipe.toml", "")
 	cfg := mustLoad(t, write(t, dir, "cookbooks_dir = \"books\"\nrecipes = [\"alice/daily\"]\n"))
 	if cfg.CookbooksDir != filepath.Join(dir, "books") || strings.Join(cfg.Recipes, " ") != "alice/daily" {
 		t.Fatal(cfg.CookbooksDir, cfg.Recipes)
@@ -185,11 +189,11 @@ func TestIncludedRecipesKeepTheirWhen(t *testing.T) {
 func TestBareAndPrefixedIncludes(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "cookbooks/alice/daily/recipe.toml", "includes = [\"notify\", \"bob/lint\", \"own\"]\n")
-	file(t, dir, "cookbooks/alice/notify/recipe.toml", "")
-	file(t, dir, "cookbooks/alice/own/recipe.toml", "")
-	file(t, dir, "cookbooks/bob/lint/recipe.toml", "includes = [\"fmt\"]\n")
-	file(t, dir, "cookbooks/bob/fmt/recipe.toml", "")
+	file(t, dir, "cookbooks/alice/recipes/daily/recipe.toml", "includes = [\"notify\", \"bob/lint\", \"own\"]\n")
+	file(t, dir, "cookbooks/alice/recipes/notify/recipe.toml", "")
+	file(t, dir, "cookbooks/alice/recipes/own/recipe.toml", "")
+	file(t, dir, "cookbooks/bob/recipes/lint/recipe.toml", "includes = [\"fmt\"]\n")
+	file(t, dir, "cookbooks/bob/recipes/fmt/recipe.toml", "")
 	file(t, dir, "recipes/own/recipe.toml", "")
 	file(t, dir, "recipes/mine/recipe.toml", "includes = [\"own\", \"alice/notify\"]\n")
 	cfg := mustLoad(t, write(t, dir, ""))
@@ -210,7 +214,7 @@ func TestIncludeCyclesAndUnknownNamesAreE005(t *testing.T) {
 	file(t, dir, "recipes/b/recipe.toml", "includes = [\"c\"]\n")
 	file(t, dir, "recipes/c/recipe.toml", "includes = [\"a\"]\n")
 	file(t, dir, "recipes/self/recipe.toml", "includes = [\"self\"]\n")
-	file(t, dir, "cookbooks/alice/daily/recipe.toml", "includes = [\"nope\"]\n")
+	file(t, dir, "cookbooks/alice/recipes/daily/recipe.toml", "includes = [\"nope\"]\n")
 	cfg := mustLoad(t, write(t, dir, "recipes = [\"a\"]\n"))
 	_, err := cfg.Apply(nil, nil, nil)
 	e := code(t, err)
@@ -224,7 +228,7 @@ func TestIncludeCyclesAndUnknownNamesAreE005(t *testing.T) {
 	cfg = mustLoad(t, write(t, dir, ""))
 	_, err = cfg.Apply(nil, []string{"alice/daily"}, nil)
 	if e := code(t, err); e.Message != "config: unknown recipe \"alice/nope\" in alice/daily includes alice/nope: no folder "+
-		filepath.Join(dir, "cookbooks", "alice", "nope")+" (in "+cfg.Path+")" {
+		filepath.Join(dir, "cookbooks", "alice", "recipes", "nope")+" (in "+cfg.Path+")" {
 		t.Fatal(e.Message)
 	}
 	for text, want := range map[string]string{
@@ -255,7 +259,7 @@ setup = { shell = '"$BARN_RECIPE/notify.sh" "$BARN_INPUT_MSG" "$BARN_INPUT_DIR" 
 func TestInputsRequiredAndDefaults(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "cookbooks/alice/notify/recipe.toml", notify)
+	file(t, dir, "cookbooks/alice/recipes/notify/recipe.toml", notify)
 	cfg := mustLoad(t, write(t, dir, "recipes = [\"alice/notify\"]\n"))
 	r, err := cfg.LoadRecipe("alice/notify", "recipes")
 	if err != nil {
@@ -317,7 +321,7 @@ func TestAMissingInputRefusesOnlyARecipeInEffect(t *testing.T) {
 func TestInputsReachEveryHandler(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "cookbooks/alice/notify/recipe.toml", notify)
+	file(t, dir, "cookbooks/alice/recipes/notify/recipe.toml", notify)
 	cfg := mustLoad(t, write(t, dir, "[accounts.fake]\nwork = \"~/fake-work\"\n[recipe.\"alice/notify\"]\nto = \"fake:work\"\nmsg = \"it's done; rm -rf {x}\"\ndir = \"~/my notes\"\n"))
 	r, err := cfg.LoadRecipe("alice/notify", "--recipe")
 	if err != nil {

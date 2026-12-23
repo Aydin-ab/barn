@@ -12,15 +12,15 @@ func TestCookbook(t *testing.T) {
 	w := readyWorld(t)
 	alice := filepath.Join(w.root, "cookbooks", "alice")
 	w.write(filepath.Join(alice, "README.md"), "# alice's recipes\n\nSet [recipe.\"alice/log\"] file.\n")
-	w.write(filepath.Join(alice, "daily", "recipe.toml"), "description = \"alice's day\"\nincludes = [\"log\", \"greet\"]\n")
-	w.write(filepath.Join(alice, "greet", "recipe.toml"), "[steps]\nprompt = { shell = \"echo Hello from greet.\" }\n")
-	w.write(filepath.Join(alice, "log", "recipe.toml"), `[inputs]
+	w.write(filepath.Join(alice, "recipes", "daily", "recipe.toml"), "description = \"alice's day\"\nincludes = [\"log\", \"greet\"]\n")
+	w.write(filepath.Join(alice, "recipes", "greet", "recipe.toml"), "[steps]\nprompt = { shell = \"echo Hello from greet.\" }\n")
+	w.write(filepath.Join(alice, "recipes", "log", "recipe.toml"), `[inputs]
 file = { description = "where the log goes" }
 [events]
 "task.started" = { shell = '"$BARN_RECIPE/log.sh" "$BARN_INPUT_FILE"' }
 `)
-	w.write(filepath.Join(alice, "log", "log.sh"), "#!/bin/sh\nmkdir -p \"$(dirname \"$1\")\"\necho \"started $BARN_TASK\" >> \"$1\"\n")
-	if err := os.Chmod(filepath.Join(alice, "log", "log.sh"), 0o755); err != nil {
+	w.write(filepath.Join(alice, "recipes", "log", "log.sh"), "#!/bin/sh\nmkdir -p \"$(dirname \"$1\")\"\necho \"started $BARN_TASK\" >> \"$1\"\n")
+	if err := os.Chmod(filepath.Join(alice, "recipes", "log", "log.sh"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 

@@ -18,7 +18,7 @@ Quote a cookbook recipe's name, since it has a `/`. Barn refuses a key the recip
 
 ## `recipe.toml`
 
-A recipe is a folder, `<recipes_dir>/<name>/`, with a `recipe.toml` and any scripts. Its name is lowercase letters, digits and `-`. A cookbook's recipe is `<cookbooks_dir>/<cookbook>/<recipe>/`. `recipe.toml` has seven keys, all optional:
+A recipe is a folder, `<recipes_dir>/<name>/`, with a `recipe.toml` and any scripts. Its name is lowercase letters, digits and `-`. A cookbook's recipe is `<cookbooks_dir>/<cookbook>/recipes/<recipe>/`. `recipe.toml` has seven keys, all optional:
 
 | Key | Meaning |
 |---|---|
