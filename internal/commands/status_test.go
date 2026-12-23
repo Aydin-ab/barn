@@ -12,7 +12,6 @@ import (
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/commands"
 	"github.com/Aydin-ab/barn/internal/config"
-	"github.com/Aydin-ab/barn/internal/harness/fake"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -61,7 +60,7 @@ func fakeFolder(t *testing.T, b *app.Barn) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return h.(*fake.FakeHarness).Folder()
+	return h.(interface{ Folder() string }).Folder()
 }
 
 func fillBoard(t *testing.T, b *app.Barn) {

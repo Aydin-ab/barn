@@ -16,7 +16,9 @@ import (
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/harness/fake"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -64,7 +66,7 @@ func writeEvents(t *testing.T, b *app.Barn, account string, events ...model.Even
 	if err != nil {
 		t.Fatal(err)
 	}
-	folder := h.(*fake.FakeHarness).Folder()
+	folder := h.(interface{ Folder() string }).Folder()
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -670,5 +672,154 @@ func TestLineRoundsUsageDown(t *testing.T) {
 		if line := Line(e); !strings.Contains(line, " 5-hour "+want+", resets ") {
 			t.Errorf("%v: %q", used, line)
 		}
+	}
+}
+
+// countingFake is the fake harness, counting the usage reads of each account.
+type countingFake struct {
+	*fake.FakeHarness
+	reads map[string]int
+}
+
+func (c countingFake) Usage(account model.Account) (*model.Usage, error) {
+	c.reads[account.Name]++
+	return c.FakeHarness.Usage(account)
+}
+
+func countReads(t *testing.T) map[string]int {
+	reads := map[string]int{}
+	old := registry.Builtins["fake"]
+	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return countingFake{old(settings, runner, cacheDir).(*fake.FakeHarness), reads}
+	}
+	t.Cleanup(func() { registry.Builtins["fake"] = old })
+	return reads
+}
+
+func writeUsage(t *testing.T, b *app.Barn, account string, windows ...model.UsageWindow) {
+	t.Helper()
+	h, err := b.Harness("fake")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := h.(interface{ Folder() string }).Folder()
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	usage := model.Usage{Windows: windows, ReadAt: clock.Now()}
+	if err := os.WriteFile(filepath.Join(folder, "usage-"+account+".json"), []byte(model.Dumps(usage.ToJSON())), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func dashboard(t *testing.T, b *app.Barn, refresh bool) {
+	t.Helper()
+	if _, err := accounts.Views(b, refresh, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+var full5h = model.UsageWindow{Name: "5-hour", UsedPct: 100, ResetsAt: reset5h, Status: "rejected"}
+
+func TestLimitsComeFromEachWindowAtItsLimit(t *testing.T) {
+	b := makeBarn(t, "")
+	writeUsage(t, b, "work", full5h,
+		model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: resetLater, Status: "allowed"},
+		model.UsageWindow{Name: "spend limit", UsedPct: 80, Status: "rejected"})
+	want := []*model.Dict{
+		model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
+		model.NewDict("window", "spend limit", "used_pct", 80.0, "resets_at", nil, "status", "rejected"),
+	}
+	found := poll(t, b)
+	if len(found) != len(want) {
+		t.Fatalf("found %v", found)
+	}
+	for i, e := range found {
+		w := model.Event{Kind: Limit, Source: "fake", At: fixedNow, Account: "fake:work", Data: want[i]}
+		if got := model.Dumps(e.ToDict()); got != model.Dumps(w.ToDict()) {
+			t.Errorf("got  %s\nwant %s", got, model.Dumps(w.ToDict()))
+		}
+	}
+}
+
+func TestFileEventsAndUsageLimitsAreRaisedTogether(t *testing.T) {
+	b := makeBarn(t, "")
+	note := model.Event{Kind: "harness.note", Source: "fake", At: fixedNow.Add(-time.Minute), Account: "fake:work", Data: model.NewDict()}
+	writeEvents(t, b, "work", note, limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
+	poll(t, b)
+	if got := kinds(t, b); !slices.Equal(got, []string{"harness.note", Limit}) {
+		t.Fatalf("kinds %v", got)
+	}
+}
+
+func TestALimitInACachedReadIsRaisedOnce(t *testing.T) {
+	reads := countReads(t)
+	b := makeBarn(t, "")
+	writeUsage(t, b, "work", full5h)
+	dashboard(t, b, false)
+	moveClock(5)
+	if n := len(poll(t, b)); n != 1 {
+		t.Fatalf("found %d", n)
+	}
+	for range 4 {
+		moveClock(5)
+		if found := poll(t, b); len(found) != 0 {
+			t.Fatalf("raised again: %v", found)
+		}
+	}
+	if reads["work"] != 2 {
+		t.Fatalf("reads %v", reads)
+	}
+}
+
+// A poll that reused a read made just before doesn't wait another usage_every for the next one.
+func TestALimitIsSeenWithinUsageEveryOfTheLastRead(t *testing.T) {
+	b := makeBarn(t, "")
+	dashboard(t, b, false)
+	moveClock(14)
+	poll(t, b)
+	writeUsage(t, b, "work", full5h)
+	moveClock(1)
+	if n := len(poll(t, b)); n != 1 {
+		t.Fatalf("found %d", n)
+	}
+}
+
+func TestALimitTheDashboardReadIsRaisedOnTheNextPass(t *testing.T) {
+	reads := countReads(t)
+	b := makeBarn(t, "")
+	poll(t, b)
+	writeUsage(t, b, "work", full5h)
+	moveClock(2)
+	dashboard(t, b, true)
+	moveClock(1)
+	if n := len(poll(t, b)); n != 1 {
+		t.Fatalf("found %d", n)
+	}
+	if reads["work"] != 2 {
+		t.Fatalf("reads %v", reads)
+	}
+}
+
+func TestACachedLimitWhoseResetPassedIsNotRaised(t *testing.T) {
+	b := makeBarn(t, "")
+	soon := full5h
+	soon.ResetsAt = fixedNow.Add(5 * time.Minute)
+	writeUsage(t, b, "work", soon)
+	dashboard(t, b, false)
+	moveClock(5)
+	if found := poll(t, b); len(found) != 0 {
+		t.Fatalf("found %v", found)
+	}
+}
+
+func TestUsageOffRaisesNoLimitFromTheCache(t *testing.T) {
+	b := makeBarn(t, "")
+	writeUsage(t, b, "work", full5h)
+	dashboard(t, b, false)
+	b.Config.Harness.Get("fake").(*model.Dict).Set("usage", "off")
+	if found := poll(t, b); len(found) != 0 {
+		t.Fatalf("found %v", found)
 	}
 }

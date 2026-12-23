@@ -34,7 +34,7 @@ func TestProbeSignedIn(t *testing.T) {
 	if !p.Installed || p.SignedIn == nil || !*p.SignedIn || p.Version != "0.172.0" || p.Detail != "Logged in using ChatGPT" {
 		t.Errorf("probe %s", model.Dumps(p.ToJSON()))
 	}
-	for _, c := range []string{"stop", "resume", "usage", "events"} {
+	for _, c := range []string{"stop", "resume", "usage"} {
 		if !p.Capabilities[c] {
 			t.Errorf("no %s", c)
 		}
@@ -83,7 +83,7 @@ func TestProbeWithUsageOff(t *testing.T) {
 	e := setup(t)
 	h := e.adapter(newRecorder(probeScript(t, "login_status_signed_in")), map[string]any{"usage": "off"})
 	p, _ := h.Probe(e.account)
-	if !p.Capabilities["stop"] || !p.Capabilities["resume"] || p.Capabilities["usage"] || p.Capabilities["events"] {
+	if !p.Capabilities["stop"] || !p.Capabilities["resume"] || p.Capabilities["usage"] {
 		t.Errorf("capabilities %v", p.Capabilities)
 	}
 	if harness.Can(h, "usage", &p) || !harness.Can(h, "stop", &p) {

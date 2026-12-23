@@ -8,8 +8,13 @@ import (
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/commands"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/fake"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/testutil"
 	"github.com/Aydin-ab/barn/internal/watch"
 )
@@ -104,5 +109,54 @@ func TestWatchJSONLinesWithoutOnce(t *testing.T) {
 	}
 	if !reflect.DeepEqual(sleeps, []time.Duration{90*time.Minute + 5*time.Second}) {
 		t.Errorf("sleeps %v", sleeps)
+	}
+}
+
+// countingFake is the fake harness, counting its usage reads.
+type countingFake struct {
+	*fake.FakeHarness
+	reads *int
+}
+
+func (c countingFake) Usage(account model.Account) (*model.Usage, error) {
+	*c.reads++
+	return c.FakeHarness.Usage(account)
+}
+
+func TestTheDashboardAccountsAndWatchShareUsageReads(t *testing.T) {
+	watchOnce := []string{"watch", "--once"}
+	for _, c := range []struct{ first, second []string }{
+		{[]string{"status"}, watchOnce},
+		{[]string{"accounts"}, watchOnce},
+		{watchOnce, []string{"status"}},
+		{watchOnce, []string{"accounts"}},
+	} {
+		t.Run(strings.Join(c.first, " ")+" then "+strings.Join(c.second, " "), func(t *testing.T) {
+			reads := 0
+			old := registry.Builtins["fake"]
+			registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+				return countingFake{old(settings, runner, cacheDir).(*fake.FakeHarness), &reads}
+			}
+			t.Cleanup(func() { registry.Builtins["fake"] = old })
+			watchBarn(t)
+			for _, step := range []struct {
+				after time.Duration
+				argv  []string
+				want  int
+			}{
+				{0, c.first, 1},
+				{14 * time.Minute, c.second, 1},
+				{15 * time.Minute, c.second, 2},
+				{29 * time.Minute, c.first, 2},
+			} {
+				clock.Set(testutil.FixedNow.Add(step.after))
+				if code, _, errOut := barn(t, step.argv...); code != 0 || errOut != "" {
+					t.Fatalf("%v: got %d %q", step.argv, code, errOut)
+				}
+				if reads != step.want {
+					t.Errorf("%v after %s: %d reads, want %d", step.argv, step.after, reads, step.want)
+				}
+			}
+		})
 	}
 }

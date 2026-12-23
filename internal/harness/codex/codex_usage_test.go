@@ -155,35 +155,39 @@ func TestUsageOffReadsNothing(t *testing.T) {
 	r := newRecorder(nil)
 	h := e.adapter(r, map[string]any{"usage": "off"})
 	u, err := h.Usage(e.account)
-	events, err2 := h.Events(e.account, clock.Now())
-	if u != nil || err != nil || len(events) != 0 || err2 != nil || len(r.Calls) != 0 {
-		t.Error(u, err, events, err2)
+	if u != nil || err != nil || len(r.Calls) != 0 {
+		t.Error(u, err, r.Calls)
 	}
 }
 
-func TestEventsRaiseALimitPerWindowAtItsLimit(t *testing.T) {
+func TestUsageSaysWhichWindowsAreAtTheirLimit(t *testing.T) {
 	e := setup(t)
 	limits := businessResult(t)
 	rl := limits.Get("rateLimits").(*model.Dict)
 	rl.Set("primary", model.NewDict("usedPercent", 100, "windowDurationMins", 300, "resetsAt", 1798700000))
 	rl.Set("secondary", model.NewDict("usedPercent", 40, "windowDurationMins", 10080, "resetsAt", 1798761600))
 	r := newRecorder(map[string][]run.Completed{"codex app-server": ok(appServer(t, limits))})
-	events, err := e.adapter(r, nil).Events(e.account, clock.Now().Add(-time.Hour))
-	if err != nil || len(events) != 1 {
-		t.Fatal(events, err)
+	atLimit := func() []string {
+		t.Helper()
+		usage, err := e.adapter(r, nil).Usage(e.account)
+		if err != nil || usage == nil {
+			t.Fatal(usage, err)
+		}
+		var out []string
+		for _, w := range usage.Windows {
+			if w.AtLimit() {
+				out = append(out, w.Name+" "+w.Status)
+			}
+		}
+		return out
 	}
-	ev := events[0]
-	want := model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at",
-		model.IsoFormat(time.Unix(1798700000, 0).Local()), "status", "allowed")
-	if ev.Kind != "harness.limit" || ev.Source != "codex" || ev.Account != "codex:work" || !ev.At.Equal(clock.Now()) ||
-		!model.Equal(ev.Data, want) {
-		t.Errorf("event %s", model.Dumps(ev.ToDict()))
+	if got := strings.Join(atLimit(), ", "); got != "5-hour allowed" {
+		t.Errorf("at limit: %s", got)
 	}
 
 	rl.Set("rateLimitReachedType", "primary")
 	r.Script["codex app-server"] = ok(appServer(t, limits))
-	events, _ = e.adapter(r, nil).Events(e.account, clock.Now())
-	if len(events) != 3 || events[2].Data.Get("window") != "spend limit" || events[2].Data.Get("status") != "rejected" {
-		t.Errorf("events %d", len(events))
+	if got := strings.Join(atLimit(), ", "); got != "5-hour rejected, weekly rejected, spend limit rejected" {
+		t.Errorf("at limit: %s", got)
 	}
 }

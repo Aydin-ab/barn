@@ -102,7 +102,7 @@ The task moves from in progress back to to do, and Barn stops its session as `ba
 
 ## Limits and `barn watch`
 
-Barn reads each account's usage and limits, and the dashboard shows them. Claude Code and Codex report them, but Grok Build's usage shows as `unknown`. `usage = "off"` under `[harness.<harness>]` turns the read off, and `usage_every` (15 minutes by default) sets how long a read is reused.
+Barn reads each account's usage and limits, and the dashboard shows them. Claude Code and Codex report them, but Grok Build's usage shows as `unknown`. `usage = "off"` under `[harness.<harness>]` turns the read off, and `usage_every` (15 minutes by default) sets how long a read is reused. The dashboard, `barn accounts` and `barn watch` share it.
 
 To move tasks off an account when it hits a limit, set the `on_limit` step:
 
@@ -117,7 +117,7 @@ and keep `barn watch` running, for example in a spare terminal:
 barn watch
 ```
 
-`barn watch` reads each account's usage every 15 minutes (`usage_every`). It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
+`barn watch` reads each account's usage every 15 minutes (`usage_every`), or reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
 
 ## Events and handlers
 

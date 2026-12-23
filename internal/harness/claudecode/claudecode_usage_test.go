@@ -180,53 +180,6 @@ func atLimitEvent(t *testing.T) *model.Dict {
 	return event
 }
 
-func TestEventsOnePerWindowAtLimit(t *testing.T) {
-	account, tmp := usageAccount(t)
-	cc, _ := usageAdapter(stream(initLine(), atLimitEvent(t), resultLine()), tmp, 0, nil)
-	events, err := cc.Events(account, clock.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	at := model.IsoFormat(clock.Now())
-	want := []any{
-		model.NewDict(
-			"schema_version", 1, "kind", "harness.limit", "source", "claude-code", "at", at, "task", nil,
-			"account", "claude-code:second",
-			"data", model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", model.IsoFormat(fiveHourReset),
-				"status", "allowed_warning"),
-		),
-		model.NewDict(
-			"schema_version", 1, "kind", "harness.limit", "source", "claude-code", "at", at, "task", nil,
-			"account", "claude-code:second",
-			"data", model.NewDict("window", "weekly", "used_pct", 81.0, "resets_at", model.IsoFormat(weeklyReset),
-				"status", "rejected"),
-		),
-	}
-	got := make([]any, len(events))
-	for i, e := range events {
-		got[i] = e.ToDict()
-	}
-	if model.Dumps(got) != model.Dumps(want) {
-		t.Errorf("got  %s\nwant %s", model.Dumps(got), model.Dumps(want))
-	}
-}
-
-func TestEventsNoneBelowLimit(t *testing.T) {
-	account, tmp := usageAccount(t)
-	cc, _ := usageAdapter(stream(rateLimitEvent(t)), tmp, 0, nil)
-	if events, err := cc.Events(account, clock.Now()); err != nil || len(events) != 0 {
-		t.Errorf("events %v err %v", events, err)
-	}
-}
-
-func TestEventsWhenUsageFails(t *testing.T) {
-	account, tmp := usageAccount(t)
-	cc, _ := usageAdapter("", tmp, 1, nil)
-	if events, err := cc.Events(account, clock.Now()); err != nil || len(events) != 0 {
-		t.Errorf("events %v err %v", events, err)
-	}
-}
-
 // At a limit claude -p exits non-zero, and its output still says which limit.
 func TestAFailedRunsRateLimitEventIsRead(t *testing.T) {
 	account, tmp := usageAccount(t)
@@ -235,10 +188,11 @@ func TestAFailedRunsRateLimitEventIsRead(t *testing.T) {
 	if err != nil || usage == nil || !usage.AtLimit() {
 		t.Fatalf("usage %v err %v", usage, err)
 	}
-	cc, _ = usageAdapter(stream(initLine(), atLimitEvent(t), resultLine()), tmp, 1, nil)
-	events, err := cc.Events(account, clock.Now())
-	if err != nil || len(events) != 2 || events[1].Kind != "harness.limit" || events[1].Data.Get("window") != "weekly" ||
-		events[1].Data.Get("status") != "rejected" {
-		t.Errorf("events %v err %v", events, err)
+	want := []model.UsageWindow{
+		{Name: "5-hour", UsedPct: 100, ResetsAt: fiveHourReset, Status: "allowed_warning", Minutes: 300},
+		{Name: "weekly", UsedPct: 81, ResetsAt: weeklyReset, Status: "rejected", Minutes: 10080},
+	}
+	if !slices.Equal(usage.Windows, want) {
+		t.Errorf("windows %+v", usage.Windows)
 	}
 }
