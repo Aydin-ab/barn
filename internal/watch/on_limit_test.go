@@ -51,7 +51,7 @@ func TestAShellOnLimitRunsOncePerTaskWithItsValues(t *testing.T) {
 	}
 	for i, name := range []string{"a", "b"} {
 		path := filepath.Join(b.Config.TasksDir, "in-progress", name)
-		for key, want := range map[string]string{"BARN_TASK": name, "BARN_TASK_PATH": path, "BARN_ACCOUNT": "fake:work", "BARN_STEP": "on_limit"} {
+		for key, want := range map[string]string{"BARN_TASK": name, "BARN_TASK_PATH": path, "BARN_ACCOUNT": "fake:work", "BARN_STEP": "on_limit", "BARN_EVENT": "step.on_limit"} {
 			if got := calls[i].Env[key]; got == nil || *got != want {
 				t.Errorf("%s: %s isn't %q", name, key, want)
 			}
@@ -157,4 +157,42 @@ func TestHasOnLimitLeavesOutTheCommandsOwnRecipes(t *testing.T) {
 	b.RecipePicks, b.RecipeDrops, b.Hooks.Recipes = nil, []string{"auto"}, nil
 	remembers(t, b, "a", "auto")
 	check(true)
+}
+
+// The config's on_limit is a switch and the task's recipe sets a later one: the switch runs only past an empty answer.
+func TestAnEmptyOnLimitAnswerFallsBack(t *testing.T) {
+	const shell = "[steps]\non_limit = { shell = \"handle\" }\n"
+	for name, c := range map[string]struct {
+		recipe string
+		result run.Completed
+		runs   int
+		moves  bool
+	}{
+		"empty":  {shell, run.Completed{Stdout: " \n"}, 1, true},
+		"answer": {shell, run.Completed{Stdout: "handled\n"}, 1, false},
+		"failed": {shell, run.Completed{Returncode: 1}, 1, false},
+		"false":  {"[steps]\non_limit = false\n", run.Completed{}, 0, false},
+		"prompt": {"[steps]\non_limit = { prompt = \"/limit\", account = \"fake:second\" }\n", run.Completed{}, 0, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := makeBarn(t, "[steps]\non_limit = { switch_to = \"fake:second\" }\n")
+			switches := fakeSwitches(t)
+			errOut := captureStderr(t)
+			writeRecipe(t, b, "r", c.recipe)
+			runnerOf(b).Script["sh -c handle"] = []run.Completed{c.result}
+			inProgress(t, b, "a", "fake:work")
+			remembers(t, b, "a", "r")
+			writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+			poll(t, b)
+			if n := len(handlerCalls(b, "handle")); n != c.runs {
+				t.Errorf("the shell handler ran %d times", n)
+			}
+			if moved := len(*switches) == 1; moved != c.moves {
+				t.Errorf("switches %v", *switches)
+			}
+			if warned := errOut.Len() > 0; warned != (name == "failed") {
+				t.Errorf("stderr %q", errOut.String())
+			}
+		})
+	}
 }

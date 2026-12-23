@@ -44,7 +44,7 @@ func HasOnLimit(b *app.Barn) (bool, error) {
 	return false, failure
 }
 
-// Ensure starts barn watch in the background when a task in progress has an on_limit, [watch] auto isn't false and none
+// Ensure starts barn watch in the background when a task with an on_limit is in progress, [watch] auto isn't false and none
 // runs. It returns once the new watcher holds the lock, so that the next command finds it.
 func Ensure(b *app.Barn) error {
 	if !b.Config.WatchAuto {

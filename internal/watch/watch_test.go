@@ -345,7 +345,7 @@ func TestHandlerOnLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if seen.Get("kind") != "harness.limit" || seen.Get("account") != "fake:work" {
+	if seen.Get("kind") != "step.on_limit" || seen.Get("account") != "fake:work" {
 		t.Fatalf("stdin %s", *calls[0].Stdin)
 	}
 	if len(*switches) != 0 {

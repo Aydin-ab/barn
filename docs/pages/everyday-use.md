@@ -115,9 +115,9 @@ Each task in progress on the limited account runs its own `on_limit`, from your 
 
 Something to do once per limit, such as a notification, belongs in an [`[events]` handler](#events-and-handlers) on `harness.limit`.
 
-Barn starts `barn watch` on its own while a task in progress has an `on_limit`. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
+Barn starts `barn watch` on its own while a task with an `on_limit` is in progress. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
 
-The one Barn starts stops once no task in progress has an `on_limit`, even if other tasks are still in progress. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
+The one Barn starts stops once no task with an `on_limit` is in progress, even if other tasks are. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
 
 A running `barn watch` keeps the config it started with. A change to your config waits for the next one.
 

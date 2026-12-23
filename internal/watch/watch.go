@@ -28,7 +28,6 @@ import (
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/clock"
-	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/harness"
@@ -338,8 +337,7 @@ func onLimit(b *app.Barn, s *state, event model.Event) (bool, error) {
 		if len(handlers) == 0 {
 			continue
 		}
-		handler := handlers[len(handlers)-1]
-		if err := runOnLimit(b, task, event, handler.Spec); err != nil {
+		if handler, err := runOnLimit(b, task, event, handlers); err != nil {
 			failed(b, event, task.Name, handler, err)
 			ok = false
 			continue
@@ -356,24 +354,31 @@ func onLimit(b *app.Barn, s *state, event model.Event) (bool, error) {
 	return ok, nil
 }
 
-// runOnLimit runs task's on_limit, whose handler in effect is spec: the switch, or the step with the task's values.
-func runOnLimit(b *app.Barn, task *model.Task, event model.Event, spec config.HandlerSpec) error {
-	if spec.Kind == "switch_to" {
-		if spec.Value == event.Account {
-			return nil
-		}
-		_, err := switchTask(b, task.Name, spec.Value, false, nil)
-		return err
-	}
-	event.Task = task.Name
-	event.Data = event.Data.Copy()
-	event.Data.Set("path", task.Path)
+// runOnLimit runs task's on_limit from the latest of handlers, going on to the one before while a shell handler prints
+// nothing. A switch or a prompt is always the last. With an error, it gives the handler that failed.
+func runOnLimit(b *app.Barn, task *model.Task, limit model.Event, handlers []hooks.Handler) (hooks.Handler, error) {
+	data := limit.Data.Copy()
+	data.Set("path", task.Path)
+	event := model.Event{Kind: "step.on_limit", Source: "barn", At: clock.Now(), Task: task.Name, Account: limit.Account, Data: data}
 	session := ""
 	if ref := task.State.Current(); ref != nil {
 		session = ref.ID
 	}
-	_, err := b.Hooks.RunStepFor("on_limit", event, session, func() (string, error) { return "", nil })
-	return err
+	for i := len(handlers) - 1; i >= 0; i-- {
+		handler := handlers[i]
+		if handler.Spec.Kind == "switch_to" {
+			if handler.Spec.Value == limit.Account {
+				return handler, nil
+			}
+			_, err := switchTask(b, task.Name, handler.Spec.Value, false, nil)
+			return handler, err
+		}
+		answer, err := b.Hooks.RunLayer("on_limit", handler, event, session)
+		if err != nil || answer != "" || handler.Spec.Kind == "prompt" {
+			return handler, err
+		}
+	}
+	return hooks.Handler{}, nil
 }
 
 func failed(b *app.Barn, event model.Event, task string, handler hooks.Handler, err error) {
@@ -468,7 +473,7 @@ func Line(event model.Event) string {
 
 // Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
 // with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
-// Barn started in the background, when no task in progress has an on_limit.
+// Barn started in the background, when no task with an on_limit is in progress.
 func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
 	pause := every
 	if every == 0 {

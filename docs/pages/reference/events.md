@@ -44,7 +44,7 @@ A shell handler reads the event as JSON on stdin, plus a top-level `vars` object
 
 It also gets the run's values as `BARN_` variables. [Values](config.md#values) lists them.
 
-A step handler gets an event of kind `step.<step>`, such as `step.setup`, built for the handler and never logged. It carries `task`, `account` once chosen, and `data.path`, plus `folder` once `setup` has answered, `text` and `link` for `intake`, and `attach` for `open`.
+A step handler gets an event of kind `step.<step>`, such as `step.setup`, built for the handler and never logged. It carries `task`, `account` once chosen, and `data.path`, plus `folder` once `setup` has answered, `text` and `link` for `intake`, `attach` for `open`, and the data of the `harness.limit` for `on_limit`.
 
 ```sh
 #!/bin/sh

@@ -85,3 +85,14 @@ func TestDoctorWarnsForATasksOwnOnLimit(t *testing.T) {
 	w.ok("finish", "a")
 	equal(t, warns(), false)
 }
+
+func TestAnEmptyOnLimitAnswerFallsBackToTheConfigsSwitch(t *testing.T) {
+	for shell, want := range map[string]string{"true": "fake:second", "echo handled": "fake:work"} {
+		w := watchWorld(t, noAuto+onLimit)
+		w.write(filepath.Join(w.root, "recipes", "own", "recipe.toml"), "[steps]\non_limit = { shell = '"+shell+"' }\n")
+		w.ok("start", "a", "--recipe", "own", "--no-open")
+		w.writeLimit("work")
+		w.ok("watch", "--once")
+		equal(t, w.accountsOf("a"), []any{want})
+	}
+}
