@@ -111,8 +111,8 @@ on_limit = { switch_to = "claude-code:personal" }
 [events]
 # open the task's folder in VS Code when it starts
 "task.started" = { shell = 'code "$BARN_TASK_PATH"' }
-# have an agent write a summary when a task finishes
-"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
+# when a task finishes, a copy of its session writes a summary
+"task.finished" = { prompt = "Write a short summary of what you did in $BARN_TASK_PATH/SUMMARY.md", session = "fork" }
 ```
 
 > [!TIP]
