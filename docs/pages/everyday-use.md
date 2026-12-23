@@ -102,7 +102,7 @@ The task moves from in progress back to to do, and Barn stops its session as `ba
 
 ## Limits and `barn watch`
 
-Barn reads each account's usage and limits, and the dashboard shows them. Claude Code and Codex report them, but Grok Build's usage shows as `unknown`. `usage = "off"` under `[harness.<harness>]` turns the read off, and `usage_every` (15 minutes by default) sets how long a read is reused. The dashboard, `barn accounts` and `barn watch` share it.
+Barn reads each account's usage and limits, and the dashboard shows them. Claude Code and Codex report them, but Grok Build's usage shows as `unknown`. `usage = "off"` under `[harness.<harness>]` turns the read off, and `usage_every` (15 minutes by default) sets how long a read is reused. A read is reused for only 2 minutes when a window would reach its limit within 30 minutes at its pace. The dashboard, `barn accounts` and `barn watch` share it.
 
 To move tasks off an account when it hits a limit, set the `on_limit` step:
 
@@ -115,7 +115,7 @@ Barn starts `barn watch` on its own while `on_limit` is set and a task is in pro
 
 A running `barn watch` keeps the config it started with. A change to your config waits for the next one.
 
-`barn watch` reads each account's usage every 15 minutes (`usage_every`), or reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
+`barn watch` reads each account's usage every 15 minutes (`usage_every`), or every 2 minutes near a limit. It reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
 
 ## Events and handlers
 

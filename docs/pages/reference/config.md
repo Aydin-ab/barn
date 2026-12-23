@@ -100,7 +100,7 @@ Barn runs every harness command with that variable set to the folder, so each ac
 | Key | Default | Meaning |
 |---|---|---|
 | `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage. Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
-| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. The dashboard, `barn accounts` and `barn watch` share the read. It's also how often `barn watch` polls each account, though it picks up a newer read at its next check. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
+| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. A read is reused for 2 minutes instead, or for `usage_every` if that's shorter, when a window would reach its limit within 30 minutes at its pace. The pace is the faster of its rise since the previous read and its average since the window started. A window with no length or no reset time has no average, so on its first read it counts from 90%. The dashboard, `barn accounts` and `barn watch` share the read. It's also how often `barn watch` polls each account, though it picks up a newer read at its next check. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
 | `args` | `[]` | A list of strings, the harness's command-line arguments for every session Barn launches on it: a task's, and a prompt handler's. They come first, before a recipe's `args`, then the command's own `-- <args>` or the prompt handler's `args`. See [Args](#args). `options` here is `E005`: it was renamed `args` |
 | `dir` | `<cache>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
 
@@ -136,7 +136,7 @@ A cookbook recipe's name has a `/`, so quote it. A key the recipe doesn't declar
 
 | Key | Default | Meaning |
 |---|---|---|
-| `every` | `"60s"` | How often `barn watch` checks whether an account's poll is due. Each account is polled once per `usage_every` |
+| `every` | `"60s"` | How often `barn watch` checks whether an account's poll is due. Each account is polled once per `usage_every`, or every 2 minutes near a limit |
 | `auto` | `true` | Whether Barn starts `barn watch` in the background. It does when a command leaves a task in progress, `on_limit` is set in the config or a listed recipe, and none is running. `false` never starts one. Any value but `true` or `false` is `E005` |
 
 Any other key is `E005`.
