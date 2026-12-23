@@ -4,11 +4,13 @@ Create tasks, start agents on them, move them between accounts and finish them.
 
 ## Create a task
 
+A new task gets its own folder and `TASK.md` in [your tasks folder](reference/files.md):
+
 ```sh
 barn new fix-login "Fix the login redirect loop" --priority high
 ```
 
-This creates `todo/fix-login/` in [your tasks folder](reference/files.md), with a `TASK.md` written from your text and flags. `--priority`, `--type` and `--due YYYY-MM-DD` each set their field.
+`--priority`, `--type` and `--due YYYY-MM-DD` set its fields.
 
 You can leave out the name, and Barn names the task from its text:
 
@@ -62,11 +64,13 @@ Leave out the name to check every task *to do* and *in progress*.
 
 ## Start a task
 
+Starting a task moves it to *in progress* and starts its session on the account you pick:
+
 ```sh
 barn start fix-login --account claude-code:work
 ```
 
-The task moves to *in progress*, its session starts in the background on that account, and Barn opens it in this terminal. When you detach, the session keeps running.
+Barn opens the session in this terminal. When you detach, it keeps running in the background.
 
 An account is written `harness:name`, such as `claude-code:work`. See the list of [Supported harnesses](reference/harnesses.md). Without `--account`, Barn uses the `default_account` from your config.
 
@@ -90,27 +94,31 @@ barn start fix-login -- --model opus
 
 ## View the dashboard
 
+The dashboard shows your tasks by status, and each account's usage:
+
 ```sh
 barn
 ```
 
-The dashboard shows the tasks *in progress*, the ones *to do*, the last few *done*, and each account's usage. `barn status` is the same, and `barn accounts` shows [the accounts alone](limits.md#check-each-accounts-usage).
+`barn status` is the same. `barn accounts` shows [the accounts alone](limits.md#check-each-accounts-usage).
 
 ## Open a task's session
+
+You can open a task's current session in this terminal:
 
 ```sh
 barn attach fix-login
 ```
 
-The task's current session opens in this terminal, with the harness's own resume command.
-
 ## Switch a task to another account
+
+Switching a task moves it to a new session on another account:
 
 ```sh
 barn switch fix-login claude-code:personal
 ```
 
-Barn starts a new session on the other account in the same folder, and tells it to continue where the last one stopped. It stops the old session where the harness can. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
+The new session starts in the same folder and is told to continue where the last one stopped. Barn stops the old one. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
 
 You can switch across harnesses too:
 
@@ -122,39 +130,42 @@ Claude Code only starts in a folder the account trusts. [Trust your tasks folder
 
 ## Finish a task
 
+Finishing a task moves it to *done* and stops its session:
+
 ```sh
 barn finish fix-login
 ```
 
-The task moves to *done*, and Barn stops its session where the harness can. Add `--keep-session` to leave it running. Barn says which happened:
+Add `--keep-session` to leave the session running.
 
-```text
-Finished fix-login; session 46457969 stopped.
-Finished fix-login. Session 46457969 on claude-code:work is still running.
-```
-
-If you set a `finish` step, such as a check that the branch is pushed, and it fails, the task stays *in progress*. Add `--force` to finish it anyway.
+If your [`finish` step](handlers.md#refuse-a-start-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish it anyway.
 
 ## Reopen a finished task
+
+Reopening a task moves it back to *in progress* and resumes its last session:
 
 ```sh
 barn reopen fix-login
 ```
 
-The task moves back to *in progress*. Barn resumes its last session where the harness can, or starts a new one. Add `--fresh` to always start a new one.
+Add `--fresh` to start a new session instead.
 
 ## Put a task back in *to do*
+
+Resetting a task moves it back to *to do* and stops its session:
 
 ```sh
 barn reset fix-login
 ```
 
-The task moves from *in progress* to *to do*, and Barn stops its session. Add `--keep-session` to leave it running.
+Add `--keep-session` to leave the session running.
 
 ## Delete a task
+
+Deleting a task removes its folder:
 
 ```sh
 barn rm fix-login
 ```
 
-It takes the task's exact name and deletes its folder. It refuses a task *in progress*, and one that other tasks depend on unless you add `-f`.
+Barn refuses a task *in progress*. Add `-f` to delete one that other tasks depend on.
