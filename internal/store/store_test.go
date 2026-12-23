@@ -143,15 +143,15 @@ func TestEnsureLayout(t *testing.T) {
 	}
 }
 
-func TestCreateWritesTaskMdAndRefs(t *testing.T) {
+func TestCreateWritesTaskMd(t *testing.T) {
 	s := newStore(t)
 	meta := todoMeta("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18}, "priority", "high", "zz", 1)
 	task := must(s.Create("fix-auth", meta, "# fix-auth\n"))
 	if task.Status != model.Todo || task.Path != filepath.Join(s.Root, "todo", "fix-auth") {
 		t.Fatal(task.Status, task.Path)
 	}
-	if !isDirPath(filepath.Join(task.Path, "refs")) {
-		t.Fatal("no refs")
+	if isDirPath(filepath.Join(task.Path, "refs")) {
+		t.Fatal("refs was made")
 	}
 	if !model.Equal(task.Meta.Keys(), []any{"type", "created", "priority", "zz"}) || task.Body != "# fix-auth\n" {
 		t.Fatal(task.Meta.Keys(), task.Body)
@@ -186,7 +186,7 @@ func TestCreateRefusesATakenNameInAnyStatus(t *testing.T) {
 func TestMakeFolder(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("x1"))
-	if !isDirPath(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
+	if !isDirPath(path) || isDirPath(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
 		t.Fatal(path)
 	}
 }
@@ -310,7 +310,7 @@ func TestMoveRenamesIntoTheOtherStatus(t *testing.T) {
 	if moved.Status != model.InProgress || moved.Path != filepath.Join(s.Root, "in-progress", "fix-auth") {
 		t.Fatal(moved.Status, moved.Path)
 	}
-	if exists(task.Path) || !isDirPath(filepath.Join(moved.Path, "refs")) || moved.Body != "body\n" {
+	if exists(task.Path) || !exists(filepath.Join(moved.Path, "TASK.md")) || moved.Body != "body\n" {
 		t.Fatal(moved.Body)
 	}
 }
@@ -344,7 +344,7 @@ func TestSidecarRoundTrip(t *testing.T) {
 	if got := s.Load(task.Path).State.ToDict(); !model.Equal(got, want) {
 		t.Fatal(got)
 	}
-	if got := dirNames(t, task.Path); !slices.Equal(got, []string{Sidecar, "TASK.md", "refs"}) {
+	if got := dirNames(t, task.Path); !slices.Equal(got, []string{Sidecar, "TASK.md"}) {
 		t.Fatal(got)
 	}
 	if got := must(s.Move(task, model.InProgress)).State.ToDict(); !model.Equal(got, want) {

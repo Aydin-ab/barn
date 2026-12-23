@@ -75,7 +75,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-Runs the `intake` step, which creates `todo/<name>/` with a `TASK.md` and `refs/`. The text is one argument, in quotes. More words are a bad argument, never joined.
+Runs the `intake` step, which creates `todo/<name>/` with a `TASK.md`. The text is one argument, in quotes. More words are a bad argument, never joined.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).

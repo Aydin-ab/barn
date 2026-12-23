@@ -60,8 +60,9 @@ One folder per status, each with one folder per task:
 | Path | Holds |
 |---|---|
 | `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
-| `refs/` | Anything the agent should read. Empty at first |
 | `.barn.json` | Barn's own record of the task: its account, folder, sessions, start and finish times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
+
+Anything else in the folder is yours. Barn moves it with the task and never reads it.
 
 ## `TASK.md`
 

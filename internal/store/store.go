@@ -1,4 +1,4 @@
-// Package store is the tasks folder: <root>/<status>/<name>/TASK.md, refs/ and the .barn.json sidecar.
+// Package store is the tasks folder: <root>/<status>/<name>/, with TASK.md and the .barn.json sidecar.
 package store
 
 import (
@@ -277,7 +277,7 @@ func cmpDate(x, y model.Date) int {
 	return x.Day - y.Day
 }
 
-// Create makes a new task in todo/ with TASK.md and refs/; E003 when the name is taken in any status.
+// Create makes a new task in todo/ with TASK.md; E003 when the name is taken in any status.
 // It is built under a dot name and renamed into place, so a failure leaves nothing behind.
 func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *model.Task, err error) {
 	s.deps = nil
@@ -306,9 +306,6 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 			os.RemoveAll(building)
 		}
 	}()
-	if err := os.Mkdir(filepath.Join(building, "refs"), 0o777); err != nil {
-		return nil, err
-	}
 	if err := writeAtomic(filepath.Join(building, TaskFile), data); err != nil {
 		return nil, err
 	}
@@ -322,7 +319,7 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 	return s.Load(target), nil
 }
 
-// MakeFolder makes todo/<name>/ with refs/ and no TASK.md, for a custom intake step to fill; E003 when taken.
+// MakeFolder makes an empty todo/<name>/, for a custom intake step to fill; E003 when taken.
 func (s *TaskStore) MakeFolder(name string) (string, error) {
 	s.deps = nil
 	if err := s.checkNew(name); err != nil {
@@ -336,9 +333,6 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 		if errors.Is(err, fs.ErrExist) {
 			return "", errs.New("E003", name)
 		}
-		return "", err
-	}
-	if err := os.Mkdir(filepath.Join(path, "refs"), 0o777); err != nil {
 		return "", err
 	}
 	return path, nil

@@ -68,8 +68,6 @@ source: typed by user
 Fix the login redirect loop
 ```
 
-Files the agent should read go in the `refs/` folder next to it.
-
 ## 5. Start it
 
 ```sh

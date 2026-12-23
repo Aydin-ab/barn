@@ -411,8 +411,8 @@ func TestTaskCommands(t *testing.T) {
 	dir := filepath.Join(w.tasks, "todo", "fix-auth")
 	code, out, errOut := w.run("cd", "fix-auth")
 	equal(t, []any{code, out, errOut}, []any{0, dir + "\n", ""})
-	if !isDir(filepath.Join(dir, "refs")) {
-		t.Fatal("no refs")
+	if isDir(filepath.Join(dir, "refs")) {
+		t.Fatal("refs was made")
 	}
 
 	equal(t, w.ok("validate")["results"], []any{
