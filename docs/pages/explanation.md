@@ -6,7 +6,7 @@ Barn keeps track of agent tasks and starts their sessions. It leaves the agent's
 
 A task is a folder with a `TASK.md`, and its status is the folder it sits in: `todo/`, `in-progress/` or `done/`. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
 
-Only a `barn` command moves a task. A session that ends or crashes leaves its task in progress, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
+Only a `barn` command moves a task. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
 
 ## Barn starts sessions, and the harness runs them
 
@@ -80,7 +80,7 @@ A fixed 15 minutes would miss a limit that's close. When a window would reach it
 
 `barn watch` checks usage while you're away, so a limit doesn't go unseen. It costs reads, so Barn runs it only while it can matter.
 
-When a command leaves a task in progress and any task in progress has an `on_limit`, Barn starts a watcher if none runs. It stops once no task with an `on_limit` is in progress, even if other tasks are. A watcher you start yourself runs until you stop it.
+When a command leaves a task *in progress* and any task *in progress* has an `on_limit`, Barn starts a watcher if none runs. It stops once no task with an `on_limit` is *in progress*, even if other tasks are. A watcher you start yourself runs until you stop it.
 
 Only one runs at a time, so a limit is never handled twice at once. Every 60 seconds it checks whether a read is due, and it picks up a read that the dashboard just made.
 
@@ -88,7 +88,7 @@ A watcher keeps the config it started with. A change waits for the next one.
 
 ## What happens at a limit
 
-The watcher logs one `harness.limit` event for the account. Then each task in progress on it runs its own `on_limit`, from your config or any recipe it gets. A task with none stays where it is.
+The watcher logs one `harness.limit` event for the account. Then each task *in progress* on it runs its own `on_limit`, from your config or any recipe it gets. A task with none stays where it is.
 
 Running it per task lets tasks on one account go different ways: urgent ones to a paid account, the others left to wait for the reset. A recipe picked for one task sets that task's `on_limit` and no other's.
 

@@ -20,7 +20,7 @@ When an account is close to its limit, switch the task yourself:
 barn switch fix-login claude-code:personal
 ```
 
-The task stays in progress, in [a new session](tasks.md#switch-a-task-to-another-account) on the other account.
+The task stays *in progress*, in [a new session](tasks.md#switch-a-task-to-another-account) on the other account.
 
 ## Move tasks to another account at a limit
 
@@ -31,7 +31,7 @@ Set the `on_limit` step in [your config](reference/files.md):
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-When an account hits a limit, each of its tasks in progress switches to `claude-code:personal`, as with `barn switch`. Barn [watches for limits](explanation.md#the-background-watcher) in the background while such a task is in progress.
+When an account hits a limit, each of its tasks *in progress* switches to `claude-code:personal`, as with `barn switch`. Barn [watches for limits](explanation.md#the-background-watcher) in the background while such a task is *in progress*.
 
 ## Move only some tasks
 

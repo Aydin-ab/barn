@@ -69,7 +69,7 @@ Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor th
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [The state folder](../files.md#the-state-folder), with the event log and `barn watch`'s files |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [The cache folder](../files.md#the-cache-folder), with each account's last usage read |
 | `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account`. A [prompt handler](handlers.md) with no account or task to go by uses it too |
-| `recent_done` | `5` | How many done tasks the dashboard shows |
+| `recent_done` | `5` | How many *done* tasks the dashboard shows |
 | `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches. A recipe not listed applies only when picked |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
 | `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |

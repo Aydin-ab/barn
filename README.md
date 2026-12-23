@@ -17,7 +17,7 @@ Barn starts your coding agents' tasks in the background and keeps track of them.
 
 Here are a few things you can do with Barn:
 
-- Every task is a folder with a `TASK.md`, kept in a standard layout by status: to do, in progress, done.
+- Every task is a folder with a `TASK.md`, kept in a standard layout by status: *to do*, *in progress*, *done*.
 - See what's running, where and for how long, how close each account is to its limits, and every event in a log.
 - Switch a task to another account or harness mid-task, by hand or automatically when an account hits its limit.
 - Customize each step of a task's life, from creating it to finishing it, with your own shell commands or prompts, packaged as recipes you can share.
@@ -116,7 +116,7 @@ on_limit = { switch_to = "claude-code:personal" }
 ```
 
 > [!TIP]
-> Barn runs `barn watch` in the background while a task with an `on_limit` is in progress.\
+> Barn runs `barn watch` in the background while a task with an `on_limit` is *in progress*.\
 > It checks usage every 15 minutes, or every 2 minutes near a limit.
 
 See [Steps](https://aydin-ab.github.io/barn/reference/config/steps/) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.

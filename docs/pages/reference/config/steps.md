@@ -17,7 +17,7 @@ What Barn does at each step of a task, and on each event.
 | `prompt` | `barn start` | "Do the task in TASK.md at `<path>`." |
 | `open` | After a launch, unless `--no-open` or `--json` | Runs the harness's attach command in this terminal |
 | `handoff` | `switch`, `reopen` | The prompt, plus "Continue where the last session stopped." |
-| `on_limit` | A `harness.limit` in `barn watch`, once for each task in progress on the limited account | Nothing |
+| `on_limit` | A `harness.limit` in `barn watch`, once for each task *in progress* on the limited account | Nothing |
 | `finish` | `barn finish` | Nothing. A handler that exits non-zero stops the finish unless `--force` |
 
 | Steps | Take | A list |
