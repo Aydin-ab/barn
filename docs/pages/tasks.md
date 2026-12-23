@@ -24,12 +24,6 @@ You can keep a link to where the task came from, such as a Jira ticket or a Slac
 barn new fix-login --from https://jira.example.com/browse/WEB-42
 ```
 
-You can create a task and start it at once:
-
-```sh
-barn new fix-login --start
-```
-
 ## Find and check tasks
 
 You can list the tasks *to do* and *in progress*:
