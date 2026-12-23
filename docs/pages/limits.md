@@ -2,7 +2,7 @@
 
 See how close each account is to its limits, and move tasks off one that reaches them.
 
-## See how close each account is
+## Check each account's usage
 
 ```sh
 barn accounts
@@ -17,8 +17,6 @@ Each account shows its usage per window, when the window resets, and `at limit` 
 When an account is close to its limit, switch the task yourself:
 
 ```sh
-barn new fix-login "Login fails after token refresh" --priority high
-barn start fix-login
 barn switch fix-login claude-code:personal
 ```
 
@@ -43,7 +41,7 @@ Put `on_limit` in a [recipe](recipes.md) instead of your config, and pick it for
 barn start fix-login --recipe auto-switch
 ```
 
-Only those tasks switch at a limit. A task with no `on_limit` stays where it is. This `auto-switch` is the [small recipe](cookbooks.md#write-a-cookbook) in the cookbook guide.
+Only those tasks switch at a limit. A task with no `on_limit` stays where it is. [Share a cookbook](cookbooks.md#write-a-cookbook) shows an `auto-switch` recipe to copy.
 
 ## Get notified at a limit
 

@@ -90,7 +90,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/Tasks/in-progress/fix-login (session 46457969).
 ```
 
-The agent's session opens in your terminal. Leave it the way you leave any Claude Code session. It keeps running.
+The agent's session opens in your terminal. When you detach from it, it keeps running.
 
 ## 6. Watch it
 

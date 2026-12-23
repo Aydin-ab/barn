@@ -4,8 +4,6 @@ Notable changes to Barn, newest first.
 
 ## Unreleased
 
-- The docs are now a tutorial, how-to guides, a reference and an explanation. The Everyday use page is split across them.
-
 ## 0.1.0 (2026-12-22)
 
 The first public release.

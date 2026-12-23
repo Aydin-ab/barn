@@ -13,7 +13,7 @@
 | `--json` | Prints one JSON object with `"api_version": 1` |
 | `--config <file>` | Reads that file as [your config](files.md) (else `BARN_CONFIG`, then the default path) |
 
-Both go before or after the command, and options may come before or after a command's arguments. `barn events --follow --json` prints one JSON event per line instead.
+Both go before or after the command, and options may come before or after a command's arguments. `barn events --follow --json` and `barn watch --json` print one JSON event per line instead.
 
 ### `account` in `--json`
 
@@ -287,6 +287,7 @@ barn watch [--once] [--every DURATION]
 Polls each account's harness for events such as `harness.limit` once per `usage_every`, or every 2 minutes near a limit, logs them and runs their handlers, then the `on_limit` of each task in progress on a limited account. It runs until you stop it.
 
 - `--once` polls once and stops.
+- `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
 - `--every` sets how often it checks whether a poll is due: a [duration](config.md#durations), `[watch] every` by default, or 60 s.
 
 Only one runs at a time: another, with `--once` too, is `E016`, which names the process that runs and its log. Barn also [starts it on its own](config.md#watch), and that one stops after a pass that finds no task in progress with an `on_limit`.

@@ -82,7 +82,7 @@ A fixed 15 minutes would miss a limit that's close. When a window would reach it
 
 ## The background watcher
 
-Something has to look at usage while you're away, or a limit goes unseen. That's `barn watch`. It costs reads, so Barn runs it only while it can matter.
+`barn watch` checks usage while you're away, so a limit doesn't go unseen. It costs reads, so Barn runs it only while it can matter.
 
 When a command leaves a task in progress and any task in progress has an `on_limit`, Barn starts a watcher if none runs. It stops once no task with an `on_limit` is in progress, even if other tasks are. A watcher you start yourself runs until you stop it.
 

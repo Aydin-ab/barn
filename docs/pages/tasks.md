@@ -35,7 +35,7 @@ barn new "write the release notes"     # Created write-the-release-notes.
 barn start fix-login --account claude-code:work
 ```
 
-The task moves to in progress, its session starts in the background on that account, and Barn opens it in this terminal. Leave it the harness's way. The session keeps running.
+The task moves to in progress, its session starts in the background on that account, and Barn opens it in this terminal. When you detach, the session keeps running.
 
 An account is written `harness:name`, such as `claude-code:work`, `codex:work` or `grok:work`.
 
@@ -44,13 +44,13 @@ An account is written `harness:name`, such as `claude-code:work`, `codex:work` o
 - `--no-open` starts it without opening it.
 - Anything after `--` goes to the harness: `barn start fix-login -- --model opus`.
 
-## See what's running
+## View the dashboard
 
 ```sh
 barn
 ```
 
-The dashboard shows the tasks in progress, the ones to do, the last few done, and each account's usage. `barn status` is the same, and `barn accounts` shows [the accounts alone](limits.md#see-how-close-each-account-is).
+The dashboard shows the tasks in progress, the ones to do, the last few done, and each account's usage. `barn status` is the same, and `barn accounts` shows [the accounts alone](limits.md#check-each-accounts-usage).
 
 ## Open a task's session
 
