@@ -192,6 +192,23 @@ func TestResumeRunningMakesACopy(t *testing.T) {
 	}
 }
 
+func TestForkCopiesAStoppedSession(t *testing.T) {
+	testutil.Isolated(t)
+	tmp := t.TempDir()
+	h := newFake(map[string]any{}, tmp)
+	ref := must(h.Launch(spec(tmp, "go")))(t)
+	if err := h.Stop(ref); err != nil {
+		t.Fatal(err)
+	}
+	if copied := must(h.Fork(ref, spec(tmp, "review")))(t); copied.ID != "f0002" {
+		t.Fatalf("copy %+v", copied)
+	}
+	old, copied := must(h.readSession("f0001"))(t), must(h.readSession("f0002"))(t)
+	if len(old.Get("prompts").([]any)) != 1 || old.Get("state") != "stopped" || len(copied.Get("prompts").([]any)) != 2 {
+		t.Fatalf("%s\n%s", model.Dumps(old), model.Dumps(copied))
+	}
+}
+
 func TestResumeStoppedReusesID(t *testing.T) {
 	h, tmp := setup(t)
 	ref := must(h.Launch(spec(tmp, "do it")))(t)

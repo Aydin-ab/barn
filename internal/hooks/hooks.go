@@ -19,6 +19,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/events"
 	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -50,6 +51,9 @@ type Hooks struct {
 	// for its task. When nil, Resolve gives each event's task its recipes ("" for no task).
 	Recipes []*config.Recipe
 	Resolve func(task string) ([]*config.Recipe, error)
+
+	// Task is the task with this name as it is now, nil for none: its account and session are a prompt handler's.
+	Task func(name string) *model.Task
 }
 
 // Handler is a step's handler in effect, with where it is configured, as steps.open (shell).
@@ -505,11 +509,27 @@ func withSkill(skill, text string) string {
 	return skill + " " + text
 }
 
+// prompt launches the handler's session: a new one, or for session "task" or "fork" the task's current session,
+// continued or copied. That session isn't recorded as the task's.
 func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[string]string, step, label string) error {
-	on := spec.On
-	if on == "" {
-		on = h.Config.DefaultOn
+	var task *model.Task
+	if h.Task != nil && event.Task != "" {
+		task = h.Task(event.Task)
 	}
+	var current *model.SessionRef
+	if spec.Session != "" {
+		if task != nil {
+			current = task.State.Current()
+		}
+		if current == nil {
+			who := event.Task + " has none"
+			if event.Task == "" {
+				who = "this event has no task"
+			}
+			return failed(label, fmt.Sprintf("session = %q needs a task with a session, and %s", spec.Session, who))
+		}
+	}
+	on := h.promptAccount(spec, step, task, current)
 	if on == "" {
 		return failed(label, "the prompt handler has no account, and there's no default_account")
 	}
@@ -521,9 +541,9 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 	if err != nil {
 		return err
 	}
-	task, stepName := event.Task, step
-	if task == "" {
-		task = "barn"
+	name, stepName := event.Task, step
+	if name == "" {
+		name = "barn"
 	}
 	if stepName == "" {
 		stepName = "event"
@@ -533,13 +553,56 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 		return err
 	}
 	launch := map[string]string{"BARN_TASK": event.Task, "BARN_TASK_PATH": values["BARN_TASK_PATH"], "BARN_ACCOUNT": on}
-	args := run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch)
 	own := maps.Clone(launch)
 	maps.Copy(own, spec.Env)
-	args = append(args, run.ExpandArgs(spec.Args, own)...)
-	_, err = adapter.Launch(model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: fill(spec, values),
-		Name: task + "-" + stepName, Args: args})
+	args := run.ExpandArgs(spec.Args, own)
+	// The config's load can't know which harness a task runs on.
+	if flag := registry.ReservedArg(harnessName, args); flag != "" {
+		return failed(label, "args: "+flag+" is set by Barn; remove it")
+	}
+	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: fill(spec, values), Name: name + "-" + stepName,
+		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
+	switch spec.Session {
+	case "task":
+		if !harness.Can(adapter, "resume", nil) {
+			return errs.New("E010", harnessName, "send a prompt to a task's session")
+		}
+		out.Folder = h.sessionFolder(task, event)
+		_, err = adapter.(harness.Resumer).Resume(*current, out)
+	case "fork":
+		if !harness.Can(adapter, "fork", nil) {
+			return errs.New("E010", harnessName, "fork a task's session")
+		}
+		out.Folder = h.sessionFolder(task, event)
+		_, err = adapter.(harness.Forker).Fork(*current, out)
+	default:
+		_, err = adapter.Launch(out)
+	}
 	return err
+}
+
+// promptAccount is the account a prompt handler runs on: the one of the session it continues or copies, else its own,
+// else its task's, else default_account. on_limit skips its task's, which is the one at its limit.
+func (h *Hooks) promptAccount(spec config.HandlerSpec, step string, task *model.Task, current *model.SessionRef) string {
+	switch {
+	case current != nil:
+		return current.On()
+	case spec.On != "":
+		return spec.On
+	case step != "on_limit" && task != nil && task.State.On != "":
+		return task.State.On
+	}
+	return h.Config.DefaultOn
+}
+
+// sessionFolder is the folder task's session runs in, as reopen finds it, else the event's.
+func (h *Hooks) sessionFolder(task *model.Task, event model.Event) string {
+	for _, folder := range []string{task.State.Folder, task.FolderKey()} {
+		if info, err := os.Stat(folder); folder != "" && err == nil && info.IsDir() {
+			return folder
+		}
+	}
+	return h.folder(event)
 }
 
 func failed(step, reason string) error {

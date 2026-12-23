@@ -71,3 +71,34 @@ func TestOpenPromptGetsAttach(t *testing.T) {
 	prompts := strs(f.session("f0002").Get("prompts"))
 	eq(t, prompts[0], "run "+shlexJoin(attachArgv("f0001"))+" for f0001")
 }
+
+// A prompt handler's session, on the task's session or a copy of it, isn't recorded as the task's.
+func TestAPromptHandlerLeavesTheTasksSessionAsItIs(t *testing.T) {
+	for session, want := range map[string]string{"task": "f0001", "fork": "f0002"} {
+		t.Run(session, func(t *testing.T) {
+			f := newFixture(t)
+			b := f.make("[events]\n\"task.finished\" = { prompt = \"Sum up.\", session = \""+session+"\" }\n", nil)
+			must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
+			must[*model.Task](t)(Finish(b, "fix-auth", false, false))
+			eq(t, f.stderr.String(), "")
+			prompts := strs(f.session(want).Get("prompts"))
+			eq(t, prompts[len(prompts)-1], "Sum up.")
+			eq(t, f.session(want).Get("account"), any("other"))
+			task := find(t, b, "fix-auth")
+			eq(t, ids(task), "f0001")
+			eq(t, task.State.Current().Ended, "stopped")
+			if session == "fork" {
+				eq(t, f.session("f0001").Get("state"), any("stopped"))
+			}
+		})
+	}
+}
+
+func TestAPromptHandlerRunsOnTheTasksAccount(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("[events]\n\"task.started\" = { prompt = \"look\" }\n\"task.switched\" = { prompt = \"look\" }\n", nil)
+	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
+	eq(t, f.session("f0002").Get("account"), any("other"))
+	must[*model.Task](t)(Switch(b, "fix-auth", "fake:work", false, nil))
+	eq(t, f.session("f0004").Get("account"), any("work"))
+}

@@ -143,10 +143,24 @@ func handlerAccount(spec HandlerSpec) (field, on string) {
 	return field, on
 }
 
-// handlerArgsProblem refuses a prompt handler whose args set a flag that Barn sets on its account's harness.
+// sessionless are the event kinds whose handlers never have a task with a session: a new task has none yet, a
+// removed one took its record along, and a limit is an account's.
+var sessionless = []string{"task.created", "task.removed", "harness.limit"}
+
+// sessionProblem refuses a prompt handler at where that continues or copies a session there never is.
+func sessionProblem(where string, spec HandlerSpec) error {
+	if spec.Session == "" {
+		return nil
+	}
+	return problem(fmt.Sprintf(`%s can't take session = %s: there's no task session there; write session = "new"`, where, Repr(spec.Session)))
+}
+
+// handlerArgsProblem refuses a prompt handler whose args set a flag that Barn sets on its account's harness, or
+// without an account on default_account's. A task's session can be on any harness, so its args are checked only
+// when the handler runs.
 func (c *Config) handlerArgsProblem(steps, events *model.Dict) error {
 	return eachHandler(steps, events, func(at place, spec HandlerSpec) error {
-		if spec.Kind != "prompt" || pending(spec.On) {
+		if spec.Kind != "prompt" || pending(spec.On) || spec.Session != "" {
 			return nil
 		}
 		on := spec.On

@@ -216,7 +216,7 @@ func TestProbe(t *testing.T) {
 	if p.Version != "2.1.352" || p.Detail != "Example Org" {
 		t.Errorf("version %q detail %q", p.Version, p.Detail)
 	}
-	if !sameSet(p.Capabilities, set("stop", "resume", "usage")) || !sameSet(p.EventKinds, set("harness.limit")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage")) || !sameSet(p.EventKinds, set("harness.limit")) {
 		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
 	}
 	env := dirEnv(e.second.ConfigDir)
@@ -269,7 +269,7 @@ func TestProbeUsageOffDropsUsage(t *testing.T) {
 		"claude auth status": ok(fixture(t, "auth_status_json")),
 	}}
 	p, _ := New(map[string]any{"usage": "off"}, runner, filepath.Join(e.tmp, "state")).Probe(e.second)
-	if !sameSet(p.Capabilities, set("stop", "resume")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "fork")) {
 		t.Errorf("capabilities %v", p.Capabilities)
 	}
 }
@@ -637,6 +637,32 @@ func TestResumeRunningRecordsCopy(t *testing.T) {
 			dirEnv(e.second.ConfigDir, "X", "1"), 120*time.Second, "Continue."),
 		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
 	)
+}
+
+func TestForkCopiesTheSessionWithItsOwnNameAndArgs(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude --bg"] = ok("backgrounded · 68c6a4d0\n")
+	script["claude agents --json"] = ok(model.Dumps([]any{model.NewDict("id", "68c6a4d0", "sessionId", copySessionID)}))
+	cc, runner := adapter(script, e)
+	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+	ref, err := cc.Fork(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "Review it.", Name: "fix-auth-event", Args: []string{"--model", "opus"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref.ID != "68c6a4d0" || ref.Extra.Get("session_id") != copySessionID {
+		t.Errorf("got %s", model.Dumps(ref.ToDict()))
+	}
+	checkCalls(t, runner,
+		callIn([]string{"claude", "--bg", "--resume", sessionID, "--fork-session", "-n", "fix-auth-event", "--model", "opus"}, e.tmp,
+			dirEnv(e.second.ConfigDir), 120*time.Second, "Review it."),
+		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
+	)
+	for _, extra := range []*model.Dict{model.NewDict(), model.NewDict("session_id", "../../etc")} {
+		old.Extra = extra
+		_, err = cc.Fork(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+		barnError(t, err, "E010", "claude-code can't fork this session")
+	}
 }
 
 func TestResumeCopyNotListedHasNoSessionID(t *testing.T) {

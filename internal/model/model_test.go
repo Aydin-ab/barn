@@ -280,7 +280,7 @@ func TestAccountAndSessionOn(t *testing.T) {
 	if (Account{"claude-code", "work", "/c"}).On() != "claude-code:work" || (SessionRef{Harness: "fake", Account: "a"}).On() != "fake:a" {
 		t.Fatal("on")
 	}
-	if strings.Join(Capabilities, ",") != "stop,resume,usage,events" {
+	if strings.Join(Capabilities, ",") != "stop,resume,fork,usage,events" {
 		t.Fatal("capabilities")
 	}
 }

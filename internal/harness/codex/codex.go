@@ -91,7 +91,7 @@ func envForDir(configDir any) map[string]*string {
 
 func (c *Codex) Probe(account model.Account) (model.Probe, error) {
 	env := c.EnvFor(account)
-	caps := map[string]bool{"stop": true, "resume": true}
+	caps := map[string]bool{"stop": true, "resume": true, "fork": true}
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
@@ -153,18 +153,36 @@ func (c *Codex) Stop(ref model.SessionRef) error {
 }
 
 func (c *Codex) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
-	if ref.ID == "" {
-		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
+	if err := c.usable(ref, "resume this session"); err != nil {
+		return model.SessionRef{}, err
 	}
-	if !validID(ref.ID) {
-		errs.Warn(unusable)
-		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
-	}
-	argv := []string{"codex", "exec", "resume", ref.ID}
 	if c.running(ref) {
-		argv = []string{"codex", "exec", "fork", ref.ID}
+		return c.from("fork", ref, spec)
 	}
-	argv = append(append(argv, "--json", "--skip-git-repo-check"), spec.Args...)
+	return c.from("resume", ref, spec)
+}
+
+func (c *Codex) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	if err := c.usable(ref, "fork this session"); err != nil {
+		return model.SessionRef{}, err
+	}
+	return c.from("fork", ref, spec)
+}
+
+// usable is E010 for action when the ref has no thread id.
+func (c *Codex) usable(ref model.SessionRef, action string) error {
+	if validID(ref.ID) {
+		return nil
+	}
+	if ref.ID != "" {
+		errs.Warn(unusable)
+	}
+	return errs.New("E010", c.Name(), action)
+}
+
+// from starts `codex exec resume` or `codex exec fork` on the ref's thread.
+func (c *Codex) from(command string, ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	argv := append([]string{"codex", "exec", command, ref.ID, "--json", "--skip-git-repo-check"}, spec.Args...)
 	return c.detach(append(argv, "-"), spec)
 }
 

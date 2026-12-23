@@ -361,6 +361,23 @@ func TestResumeForksASessionThatStillRuns(t *testing.T) {
 	checkCalls(t, r, call([]string{"ps", "-o", "lstart=", "-p", "4242"}, map[string]*string{"LC_ALL": new("C"), "TZ": new("UTC")}, 10*time.Second))
 }
 
+func TestForkCopiesASessionThatHasEnded(t *testing.T) {
+	e := setup(t)
+	r := newRecorder(map[string][]run.Completed{"ps -o lstart= -p": fail("", "", 1)})
+	r.outputs = []output{{stdout: forkLines(t)}}
+	ref, err := e.adapter(r, nil).Fork(storedRef(t), launchSpec(e, "Review it.", "--model", "gpt-5"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := r.calls("Detach")[0]
+	want := []string{"codex", "exec", "fork", threadID1, "--json", "--skip-git-repo-check", "--model", "gpt-5", "-"}
+	if !slices.Equal(d.Argv, want) || r.stdinOf(t, d) != "Review it." || ref.ID != threadID2 {
+		t.Errorf("argv %q ref %s", d.Argv, model.Dumps(ref.ToDict()))
+	}
+	_, err = e.adapter(r, nil).Fork(model.SessionRef{Harness: "codex", Account: "work", Extra: &model.Dict{}}, launchSpec(e, "ok"))
+	checkErr(t, err, "E010", "codex can't fork this session")
+}
+
 func TestResumeWithoutAnIdIsE010(t *testing.T) {
 	e := setup(t)
 	r := newRecorder(nil)

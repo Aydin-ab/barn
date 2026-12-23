@@ -34,7 +34,8 @@ var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "r
 
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
 // command, the prompt or "harness:account"; On is the harness:account a prompt handler launches on ("" for
-// none); Args are a prompt handler's own arguments for its session, after the harness's.
+// none); Args are a prompt handler's own arguments for its session, after the harness's. Session is where a prompt
+// handler's prompt goes: "" for a new session, "task" for the task's current one or "fork" for a copy of it.
 //
 // On prompt and handoff it's the session's message: Skill is what it starts with ("" for none), and Kind is
 // where its text comes from, "shell", "text" or "file" with Value the command, the text or the path, or
@@ -44,7 +45,9 @@ type HandlerSpec struct {
 	Value string
 	On    string
 	Args  []string
-	Skill string
+	// Session is never "new", which reads as "".
+	Session string
+	Skill   string
 	// Env are a recipe's own values, from when it loaded: BARN_RECIPE and BARN_INPUT_<NAME>. A shell command gets
 	// them as variables, a prompt, a text and a file path fill them in with the run's, args with the launch's, and
 	// a skill takes only them.
@@ -473,7 +476,7 @@ func handler(value any) (HandlerSpec, error) {
 		prompt, ok := v.Get("prompt").(string)
 		extra := false
 		for _, k := range v.Keys() {
-			if k != "prompt" && k != "account" && k != "args" {
+			if k != "prompt" && k != "account" && k != "args" && k != "session" {
 				extra = true
 			}
 		}
@@ -484,6 +487,9 @@ func handler(value any) (HandlerSpec, error) {
 				return HandlerSpec{}, badHandler(value)
 			}
 			spec.Args = args
+			if spec.Session, err = promptSession(v); err != nil {
+				return HandlerSpec{}, err
+			}
 			if on, has := v.Lookup("account"); has {
 				s, isStr := on.(string)
 				if !isStr {
@@ -500,11 +506,28 @@ func handler(value any) (HandlerSpec, error) {
 	return HandlerSpec{}, badHandler(value)
 }
 
+// promptSession is a prompt handler's session, "" for a new one. The other two run on the task's account, so they
+// take no account.
+func promptSession(d *model.Dict) (string, error) {
+	value, has := d.Lookup("session")
+	if !has || value == "new" {
+		return "", nil
+	}
+	if value != "task" && value != "fork" {
+		return "", problem(fmt.Sprintf(`a prompt handler's session is %s: write "new", "task" or "fork"`, Repr(value)))
+	}
+	session := value.(string)
+	if d.Has("account") {
+		return "", problem(fmt.Sprintf("a prompt handler with session = %s takes no account: it runs on the task's account", Repr(session)))
+	}
+	return session, nil
+}
+
 func badHandler(value any) error {
 	return problem("bad handler " + Repr(value) + ": write a table with shell, prompt or switch_to")
 }
 
-// ParseHandler is a handler from config: {shell=…}, {prompt=…, account=…, args=…} or {switch_to=…}.
+// ParseHandler is a handler from config: {shell=…}, {prompt=…, account=…, args=…, session=…} or {switch_to=…}.
 // A {python=…} handler is E005: python handlers were removed.
 func ParseHandler(value any) (HandlerSpec, error) {
 	spec, err := readHandler(value, nil, handler)

@@ -639,6 +639,11 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 			return RecipeStep{}, problem(fmt.Sprintf(
 				"steps.%s can't take a prompt handler: it answers with a handler's exit status, and a prompt handler gives none; write a shell handler", step))
 		}
+		if step == "intake" {
+			if err := sessionProblem("steps.intake", spec); err != nil {
+				return RecipeStep{}, err
+			}
+		}
 		out.Handlers = append(out.Handlers, spec)
 	}
 	return out, nil
@@ -662,6 +667,11 @@ func eventHandlers(kind string, value any, parse func(any) (HandlerSpec, error))
 		}
 		if spec.Kind == "switch_to" {
 			return nil, problem(fmt.Sprintf("events.%q can't take switch_to: it works only on on_limit", kind))
+		}
+		if contains(sessionless, kind) {
+			if err := sessionProblem(fmt.Sprintf("events.%q", kind), spec); err != nil {
+				return nil, err
+			}
 		}
 		specs = append(specs, spec)
 	}

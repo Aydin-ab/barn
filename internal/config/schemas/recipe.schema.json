@@ -80,14 +80,27 @@
     },
     "session": {
       "type": "object",
-      "description": "A prompt, run as a background session.",
+      "description": "A prompt, sent to a background session: a new one, the task's own or a copy of it.",
       "required": ["prompt"],
       "additionalProperties": false,
       "properties": {
         "prompt": {"type": "string", "description": "The prompt, with values such as $BARN_TASK filled in."},
-        "account": {"$ref": "#/$defs/account"},
+        "session": {
+          "enum": ["new", "task", "fork"],
+          "default": "new",
+          "description": "\"new\" starts a session in the task's folder. \"task\" sends the prompt to the task's current session. \"fork\" starts a copy of that session with the prompt."
+        },
+        "account": {
+          "$ref": "#/$defs/account",
+          "description": "The account a new session runs on, as harness:account. The task's account by default. default_account for on_limit, or when there's no task."
+        },
         "args": {"$ref": "#/$defs/args"}
-      }
+      },
+      "not": {"required": ["account", "session"], "properties": {"session": {"enum": ["task", "fork"]}}}
+    },
+    "newSession": {
+      "description": "A prompt, sent to a new background session: there's no task session here.",
+      "allOf": [{"$ref": "#/$defs/session"}, {"properties": {"session": {"const": "new"}}}]
     },
     "switchTo": {
       "type": "object",
@@ -122,6 +135,13 @@
       ]
     },
     "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]},
+    "sessionlessEvent": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newSession"}]},
+    "sessionlessEvents": {
+      "anyOf": [
+        {"$ref": "#/$defs/sessionlessEvent"},
+        {"type": "array", "items": {"$ref": "#/$defs/sessionlessEvent"}, "description": "Handlers, run in order."}
+      ]
+    },
     "steps": {
       "type": "object",
       "description": "Handlers that replace the steps' defaults; false means Barn's own default.",
@@ -129,7 +149,7 @@
       "properties": {
         "intake": {
           "description": "barn new: writes TASK.md.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/session"}]
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newSession"}]
         },
         "queue": {
           "description": "barn start, before anything changes: a command that exits non-zero refuses the start.",
@@ -202,6 +222,11 @@
           },
           {"not": {"pattern": "^(task|barn)\\."}}
         ]
+      },
+      "properties": {
+        "task.created": {"$ref": "#/$defs/sessionlessEvents"},
+        "task.removed": {"$ref": "#/$defs/sessionlessEvents"},
+        "harness.limit": {"$ref": "#/$defs/sessionlessEvents"}
       },
       "additionalProperties": {
         "anyOf": [

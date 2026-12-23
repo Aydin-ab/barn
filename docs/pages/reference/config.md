@@ -74,7 +74,7 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 | `tasks_dir` | `"~/Tasks"` | Your tasks folder, with `todo/`, `in-progress/` and `done/` |
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | The state folder, with the event log (`events.jsonl`), and `barn watch`'s `watch.json`, `watch.lock` and `watch.log` |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | The cache folder, with the account caches (`accounts/`) and each harness's cache folder (`harness/`) |
-| `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
+| `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account`. A [prompt handler](#handlers) with no account or task to go by uses it too |
 | `recent_done` | `5` | How many done tasks the dashboard shows |
 | `recipes` | `[]` | The default recipes, in order, such as `["repo-folder"]`. Each applies to a task when it has no `when` or its `when` matches. A recipe not listed applies only when picked |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
@@ -161,12 +161,26 @@ A handler is a table in one of three forms. A plain string isn't one: `"cmd"` is
 | Form | Runs |
 |---|---|
 | `{ shell = "cmd" }` | A shell command (`sh -c`), run as written in the task folder, with the event as JSON on stdin |
-| `{ prompt = "…", account = "H:A", args = ["--model", "haiku"] }` | A background session on `H:A`, with its [values](#values) filled in. `account` and `args` are optional. `args`, a list of strings, goes to that session only, after the harness's own `[harness.<h>] args`. `args` on any other form is a bad handler (`E005`). It gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it with `E005`, but events take it |
+| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | The prompt, in a background session, with its [values](#values) filled in. Only `prompt` is required. `session` says [which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"`. `account` is the one a new session runs on. Without it, that's the task's current account. It's `default_account` for `on_limit`, whose task is on the account at its limit, and when there's no task or the task has no account. `args`, a list of strings, goes to that session only, after the harness's own `[harness.<h>] args`. `args` on any other form is a bad handler (`E005`). It gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it with `E005`, but events take it |
 | `{ switch_to = "H:A" }` | Built in. `on_limit` only: moves the task to `H:A` |
 
 A handler gets the run's [values](#values), such as the task's name.
 
 **Answers.** A step that answers takes its shell handler's stdout, trimmed: `choose` a `harness:account`, `setup` a folder. `prompt` and `handoff` answer with their [message](#messages). An empty answer falls back to the default. An `intake` handler writes `TASK.md` itself.
+
+### A prompt handler's session
+
+| `session` | Where the prompt goes |
+|---|---|
+| `"new"` | A new background session in the task's folder. The default |
+| `"task"` | The task's current session. One that has stopped continues. When the harness can't continue it in place, such as while it's running, it starts a copy |
+| `"fork"` | A copy of the task's current session. The session itself is untouched |
+
+- `"task"` and `"fork"` run in the session's folder, on the task's account, since the session lives there. `account` with either is `E005`.
+- They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so there they're `E005`. Elsewhere, a handler that finds none fails, as any handler does.
+- Barn doesn't record the session they continue or start. The task's own session stays the one `barn attach` opens and `barn finish` stops.
+- Claude Code and Codex do both. Grok Build does only `"task"`, and `"fork"` there fails with `E010`.
+- With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply.
 
 ## Messages
 
@@ -245,12 +259,12 @@ Barn sets some flags itself, so `args` can't: one of these, alone or as `--flag=
 
 | Harness | Flags Barn sets |
 |---|---|
-| `claude-code` | `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id` |
+| `claude-code` | `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session` |
 | `codex` | `--json`, `--skip-git-repo-check` |
 | `grok` | `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume` |
 | `fake` | none |
 
-A prompt handler's `args` are checked for its `account`'s harness, else `default_account`'s.
+A prompt handler's `args` are checked for its `account`'s harness, else `default_account`'s. They're checked again when it runs, for the harness it runs on, and a flag Barn sets there fails the handler. With `session = "task"` or `"fork"`, that's the only check.
 
 Args show in the process list to every user on the machine, so don't put a secret in them, nor in an input they use.
 

@@ -133,7 +133,7 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 		}
 	}
 	for harness, flags := range map[string][]string{
-		"claude-code": {"-p", "--print", "--output-format", "--input-format", "--resume", "-r", "--continue", "-c", "--session-id", "--bg", "-n", "--name"},
+		"claude-code": {"-p", "--print", "--output-format", "--input-format", "--resume", "-r", "--continue", "-c", "--session-id", "--fork-session", "--bg", "-n", "--name"},
 		"codex":       {"--json", "--skip-git-repo-check"},
 		"grok":        {"--prompt-file", "--output-format", "-s", "--session-id", "--cwd", "-r", "--resume"},
 	} {
@@ -162,6 +162,39 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 	}
 	const input = "[inputs]\nflag = { description = \"d\", default = \"--json\" }\n[harness.codex]\nargs = [\"$BARN_INPUT_FLAG\"]\n"
 	if got := recipeProblem(t, twoAccounts, input, false); got != "recipe r: harness.codex.args: --json is set by Barn; remove it" {
+		t.Error(got)
+	}
+}
+
+func TestAPromptHandlersSession(t *testing.T) {
+	testutil.Isolated(t)
+	both := func(text, want string) {
+		t.Helper()
+		if got := loadProblem(t, twoAccounts+text); got != want {
+			t.Errorf("%s\ngot  %s\nwant %s", text, got, want)
+		}
+		if want != "" {
+			want = "recipe r: " + want
+		}
+		if got := recipeProblem(t, twoAccounts, text, false); strings.TrimPrefix(got, "recipe r: ") != strings.TrimPrefix(want, "recipe r: ") {
+			t.Errorf("recipe %s\ngot  %s\nwant %s", text, got, want)
+		}
+	}
+	for _, session := range []string{"task", "fork"} {
+		handler := "{ prompt = \"p\", session = \"" + session + "\" }"
+		const why = ": there's no task session there; write session = \"new\""
+		both("[steps]\nintake = "+handler+"\n", `steps.intake can't take session = "`+session+`"`+why)
+		for _, kind := range []string{"harness.limit", "task.created", "task.removed"} {
+			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" can't take session = "`+session+`"`+why)
+		}
+		both("[steps]\nopen = "+handler+"\non_limit = "+handler+"\n[events]\n\"task.finished\" = "+handler+"\n\"*\" = "+handler+"\n", "")
+		both("[steps]\nopen = { prompt = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
+			`a prompt handler with session = "`+session+`" takes no account: it runs on the task's account`)
+	}
+	both("[steps]\nintake = { prompt = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { prompt = \"p\", session = \"new\" }\n", "")
+	both("[steps]\nopen = { prompt = \"p\", session = \"other\" }\n", `a prompt handler's session is "other": write "new", "task" or "fork"`)
+	// The task's session can be on any harness, so default_account's flags don't matter.
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[steps]\nopen = { prompt = \"p\", session = \"fork\", args = [\"--json\"] }\n"); got != "" {
 		t.Error(got)
 	}
 }
