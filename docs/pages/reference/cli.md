@@ -89,6 +89,8 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 - `--due` is a date, `YYYY-MM-DD`.
 - `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder` and `--no-open`.
 
+An `intake` handler writes `TASK.md` instead. It gets the text and flags as [values](config/values.md): `$BARN_TEXT`, `$BARN_LINK`, `$BARN_TYPE`, `$BARN_PRIORITY` and `$BARN_DUE`, each empty when not given.
+
 When the first argument is two or more words rather than a name, as in `barn new "fix the typo in README"`, Barn's own intake names the task from its text. It takes up to six words, lowercase and joined by `-`, with accents removed, in at most 40 characters. It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).` A single word that isn't a valid name is `E011`.
 
 Event: `task.created`.

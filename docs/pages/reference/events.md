@@ -49,7 +49,7 @@ A shell handler reads the event as JSON on stdin. The JSON adds a top-level `var
 
 It also gets the run's values as `BARN_` variables. [Values](config/values.md) lists them.
 
-A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` also has `folder` once `setup` has answered, `text` and `link` for `intake`, `attach` for `open`, and the `harness.limit` data for `on_limit`.
+A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` also has `folder` once `setup` has answered, `text`, `link`, `type`, `priority` and `due` for `intake`, `attach` for `open`, and the `harness.limit` data for `on_limit`.
 
 This script, as a `task.finished` handler, appends each finished task to a log:
 
