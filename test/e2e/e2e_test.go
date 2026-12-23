@@ -517,6 +517,32 @@ func TestStartOpensByDefault(t *testing.T) {
 	equal(t, execs[0][len(execs[0])-1], "print('attached f0001')")
 }
 
+// barn restore resumes a session that stopped, as a reboot leaves it, keeps the task in progress, and leaves a
+// running one alone.
+func TestRestore(t *testing.T) {
+	w := readyWorld(t)
+	w.ok("new", "fix-auth")
+	w.ok("start", "fix-auth", "--no-open")
+	path := filepath.Join(w.fake, "sessions", "f0001.json")
+	session := loads(t, w.read(path))
+	session["state"] = "stopped"
+	data, err := json.Marshal(session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.write(path, string(data))
+
+	code, out, errOut := w.run("restore")
+	equal(t, []any{code, out, errOut}, []any{0, "Restored fix-auth on fake:work (session f0001).\n", ""})
+	equal(t, loads(t, w.read(path))["state"], "running")
+	equal(t, w.taskOf("fix-auth")["status"], "in-progress")
+	equal(t, len(w.events("kind", "task.restored")), 1)
+	equal(t, w.execs(), [][]string(nil))
+
+	code, out, _ = w.run("restore")
+	equal(t, []any{code, out}, []any{0, "Nothing to restore.\n"})
+}
+
 // barn switch keeps the task in progress and its folder, stops the old session and launches on the target.
 func TestSwitch(t *testing.T) {
 	w := readyWorld(t)

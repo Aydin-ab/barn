@@ -10,8 +10,8 @@ import (
 
 // Harness is an adapter for one harness. Build one with a Constructor.
 //
-// Stop, Resume, Fork, Usage and Events are optional: an adapter has one when it implements Stopper, Resumer,
-// Forker, UsageReader or EventReader and its Probe's Capabilities name it.
+// Stop, Resume, Fork, Usage, Events and Running are optional: an adapter has one when it implements Stopper,
+// Resumer, Forker, UsageReader, EventReader or StatusReader and its Probe's Capabilities name it.
 type Harness interface {
 	Name() string
 	// Probe finds out: installed, signed in, version, capabilities and the harness.* event kinds it raises.
@@ -63,6 +63,12 @@ type EventReader interface {
 	Events(account model.Account, since time.Time) ([]model.Event, error)
 }
 
+// StatusReader is an adapter with the "status" capability, for a harness whose sessions run until stopped, so
+// that one which no longer runs has ended. Running is an error when the harness can't tell.
+type StatusReader interface {
+	Running(ref model.SessionRef) (bool, error)
+}
+
 // Can reports whether h has an optional capability: declared in probe (when given) and implemented.
 func Can(h Harness, capability string, probe *model.Probe) bool {
 	if probe != nil && !probe.Capabilities[capability] {
@@ -83,6 +89,9 @@ func Can(h Harness, capability string, probe *model.Probe) bool {
 		return ok
 	case "events":
 		_, ok := h.(EventReader)
+		return ok
+	case "status":
+		_, ok := h.(StatusReader)
 		return ok
 	}
 	return false

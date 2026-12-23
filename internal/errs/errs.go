@@ -2,6 +2,7 @@
 package errs
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -89,4 +90,13 @@ func fields(code string) []string {
 		out = append(out, rest[open+1:open+end])
 		rest = rest[open+end+1:]
 	}
+}
+
+// Of is err as a Barn error: itself when it is one, else E000 with its text.
+func Of(err error) *Error {
+	var e *Error
+	if errors.As(err, &e) {
+		return e
+	}
+	return New("E000", err.Error())
 }

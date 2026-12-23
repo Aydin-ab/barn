@@ -469,37 +469,7 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 		if err := probeProblem(probe, on); err != nil {
 			return err
 		}
-		at = task.State.Folder
-		if at == "" {
-			at = task.FolderKey()
-		}
-		if at == "" || !isDir(at) {
-			if at, err = setup(b, task, on, previous, "", task.Path); err != nil {
-				return err
-			}
-		}
-		prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "folder", at), previous, none)
-		if err != nil {
-			return err
-		}
-		launch := launchArgs(b, task, on, args)
-		spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
-			Name: task.Name, Args: launch}
-		resumed := false
-		if !fresh && current != nil {
-			if !harness.Can(h, "resume", &probe) {
-				warnMissing(h, "resume this session")
-			} else if ref, err = h.(harness.Resumer).Resume(*current, spec); err == nil {
-				resumed = true
-			} else if e, ok := barnError(err); ok && e.Code == "E010" {
-				warn("%s %s", e.Code, e.Message)
-			} else {
-				return err
-			}
-		}
-		if !resumed {
-			ref, err = h.Launch(spec)
-		}
+		at, ref, err = relaunch(b, task, current, account, h, probe, fresh, args)
 		return err
 	}()
 	if err != nil {
@@ -767,12 +737,13 @@ func sessionID(task *model.Task) string {
 
 // TaskStatuses are the statuses each command takes its task in; a command that isn't here takes any.
 var TaskStatuses = map[string][]model.Status{
-	"start":  {model.Todo},
-	"switch": {model.InProgress},
-	"finish": {model.InProgress},
-	"reset":  {model.InProgress},
-	"reopen": {model.Done},
-	"rm":     {model.Todo, model.Done},
+	"start":   {model.Todo},
+	"switch":  {model.InProgress},
+	"finish":  {model.InProgress},
+	"reset":   {model.InProgress},
+	"reopen":  {model.Done},
+	"restore": {model.InProgress},
+	"rm":      {model.Todo, model.Done},
 }
 
 // need is E004 when task isn't in a status that command takes.
@@ -1010,4 +981,153 @@ func shlexJoin(argv []string) string {
 		quoted[i] = shlexQuote(a)
 	}
 	return strings.Join(quoted, " ")
+}
+
+// relaunch brings a task's session back on account: in the task's folder, after setup when that folder is gone,
+// with the handoff prompt. It resumes current where the harness can, unless fresh, and else starts a new session.
+// It gives the folder and the session.
+func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account model.Account, h harness.Harness,
+	probe model.Probe, fresh bool, args []string) (string, model.SessionRef, error) {
+	on, previous := account.On(), ""
+	if current != nil {
+		previous = current.ID
+	}
+	at := task.State.Folder
+	if at == "" {
+		at = task.FolderKey()
+	}
+	if at == "" || !isDir(at) {
+		var err error
+		if at, err = setup(b, task, on, previous, "", task.Path); err != nil {
+			return "", model.SessionRef{}, err
+		}
+	}
+	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "folder", at), previous, none)
+	if err != nil {
+		return "", model.SessionRef{}, err
+	}
+	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
+		Name: task.Name, Args: launchArgs(b, task, on, args)}
+	if !fresh && current != nil {
+		if !harness.Can(h, "resume", &probe) {
+			warnMissing(h, "resume this session")
+		} else if ref, err := h.(harness.Resumer).Resume(*current, spec); err == nil {
+			return at, ref, nil
+		} else if e, ok := barnError(err); ok && e.Code == "E010" {
+			warn("%s %s", e.Code, e.Message)
+		} else {
+			return "", model.SessionRef{}, err
+		}
+	}
+	ref, err := h.Launch(spec)
+	return at, ref, err
+}
+
+// Restored is what Restore did with one task: Outcome is "restored", "running" when its session still runs,
+// "unknown" when Barn can't tell, with Err saying why, or "failed", with Err.
+type Restored struct {
+	Task    *model.Task
+	Outcome string
+	Err     error
+}
+
+// Restore brings back the session of each task in progress, or of each one named, that no longer runs, such as
+// after a reboot. A task stays in progress, and its time since start runs on. It checks every name before it
+// restores any, and goes on after a task fails. Without names, it leaves out the tasks on a harness that can't
+// tell whether a session runs.
+func Restore(b *app.Barn, names []string) ([]Restored, error) {
+	tasks, err := b.Store.List([]model.Status{model.InProgress})
+	if len(names) > 0 {
+		tasks, err = nil, nil
+		seen := map[string]bool{}
+		for _, name := range names {
+			task, err := b.Store.Find(name)
+			if err != nil {
+				return nil, err
+			}
+			if err := need(task, "restore"); err != nil {
+				return nil, err
+			}
+			if !seen[task.Name] {
+				seen[task.Name] = true
+				tasks = append(tasks, task)
+			}
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	results := []Restored{}
+	restored := false
+	for _, task := range tasks {
+		outcome, err := restoreOne(b, task)
+		if len(names) == 0 && outcome == "unknown" && hasCode(err, "E010") {
+			continue
+		}
+		restored = restored || outcome == "restored"
+		results = append(results, Restored{Task: task, Outcome: outcome, Err: err})
+	}
+	if restored && b.Started != nil {
+		b.Started()
+	}
+	return results, nil
+}
+
+func restoreOne(b *app.Barn, task *model.Task) (string, error) {
+	if err := b.Store.CheckWritable(task); err != nil {
+		return "failed", err
+	}
+	current := task.State.Current()
+	if current == nil {
+		return "failed", errs.New("E013", task.Name)
+	}
+	previous := *current
+	on := previous.On()
+	account, err := b.Account(on)
+	if err != nil {
+		return "failed", err
+	}
+	h, err := b.Harness(account.Harness)
+	if err != nil {
+		return "failed", err
+	}
+	probe, err := h.Probe(account)
+	if err != nil {
+		return "failed", err
+	}
+	if !harness.Can(h, "status", &probe) {
+		return "unknown", errs.New("E010", h.Name(), "tell whether a session runs")
+	}
+	if running, err := h.(harness.StatusReader).Running(previous); err != nil || running {
+		if err != nil {
+			return "unknown", err
+		}
+		return "running", nil
+	}
+	if err := probeProblem(probe, on); err != nil {
+		return "failed", err
+	}
+	undo, err := useRecipes(b, task)
+	if err != nil {
+		return "failed", err
+	}
+	defer undo()
+	at, ref, err := relaunch(b, task, &previous, account, h, probe, false, nil)
+	if err != nil {
+		return "failed", err
+	}
+	state := &task.State
+	state.On, state.Folder = on, at
+	if ref.ID == previous.ID {
+		state.Sessions[len(state.Sessions)-1] = ref
+	} else {
+		state.Sessions = append(state.Sessions, ref)
+	}
+	if err := b.Store.SaveState(task); err != nil {
+		return "failed", err
+	}
+	data := withSession(where(task), task)
+	data.Set("previous_session", previous.ID)
+	b.Hooks.Emit(model.Event{Kind: "task.restored", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
+	return "restored", nil
 }

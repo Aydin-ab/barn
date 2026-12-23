@@ -248,7 +248,7 @@ func (c *ClaudeCode) EnvFor(account model.Account) map[string]*string {
 
 func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
 	env := c.EnvFor(account)
-	caps := map[string]bool{"stop": true, "resume": true, "fork": true}
+	caps := map[string]bool{"stop": true, "resume": true, "fork": true, "status": true}
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
@@ -625,4 +625,32 @@ func fromTimestamp(f float64) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return t, true
+}
+
+// Running tells whether `claude agents --json`, the list of live background sessions, has the session, and whether
+// its process runs when the list gives a pid. A background session runs until it's stopped, so one that isn't
+// there has ended. Barn can't tell when the list fails or isn't a list, or when ps can't tell.
+func (c *ClaudeCode) Running(ref model.SessionRef) (bool, error) {
+	if !validShortID(ref.ID) {
+		return false, errs.New("E008", ref.On(), unusable("session id"))
+	}
+	done := c.Runner.Run([]string{"claude", "agents", "--json"}, run.Options{Env: envForDir(ref.Extra.Get("config_dir")), Timeout: quickTimeout})
+	parsed, err := model.Loads(done.Stdout)
+	agents, isList := parsed.([]any)
+	if done.Returncode != 0 || err != nil || !isList {
+		problem := firstLine(done.Stderr)
+		if problem == "" {
+			problem = "claude agents --json gave no list of sessions"
+		}
+		return false, errs.New("E008", ref.On(), problem)
+	}
+	for _, a := range agents {
+		if agent, ok := a.(*model.Dict); ok && model.PyStr(agent.Get("id")) == ref.ID {
+			if pid := pidOf(agent.Get("pid")); pid > 0 {
+				return run.Runs(c.Runner, pid)
+			}
+			return true, nil
+		}
+	}
+	return false, nil
 }

@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -29,6 +30,7 @@ func (full) Fork(ref model.SessionRef, _ model.LaunchSpec) (model.SessionRef, er
 	return ref, nil
 }
 func (full) Usage(model.Account) (*model.Usage, error) { return nil, nil }
+func (full) Running(model.SessionRef) (bool, error)    { return true, nil }
 func (full) Events(model.Account, time.Time) ([]model.Event, error) {
 	return nil, nil
 }
@@ -57,5 +59,14 @@ func TestConstructorBuildsAHarness(t *testing.T) {
 	ref, err := h.Launch(model.LaunchSpec{Account: model.Account{Harness: "basic", Name: "work"}})
 	if err != nil || ref.On() != "basic:work" || h.AttachArgv(ref)[1] != "1" || h.Name() != "basic" {
 		t.Fatalf("got %+v %v", ref, err)
+	}
+}
+
+func TestCanTellWhetherASessionRuns(t *testing.T) {
+	if !slices.Contains(model.Capabilities, "status") {
+		t.Fatal("status isn't a capability")
+	}
+	if !Can(full{}, "status", nil) || Can(basic{}, "status", nil) {
+		t.Fatal("status follows the StatusReader interface")
 	}
 }

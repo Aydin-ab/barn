@@ -35,6 +35,7 @@ Barn raises these kinds:
 | `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session` (the new one), `previous_session` (the one switched from, or null) |
 | `task.finished` | `barn finish` | `session` (the one stopped, or kept), `stopped`: true when Barn stopped the session, false with `--keep-session` or when the harness couldn't stop it |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
+| `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
 | `task.reset` | `barn reset` | `session` (the one stopped or kept), `stopped` as for `task.finished`, also false with no session |
 | `task.removed` | `barn rm` | `session` (the task's last, or null) |
 | `harness.limit` | The harness, through `barn watch` | `window` (`5-hour`, `weekly` or another name the harness gives, as [Supported harnesses](harnesses.md) lists), `used_pct`, `resets_at`, `status` (what the harness reported: `allowed`, `allowed_warning` or `rejected`, or `unknown` when it gave none) |

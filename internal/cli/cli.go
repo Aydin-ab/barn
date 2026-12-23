@@ -37,6 +37,7 @@ var Commands = map[string]commands.Func{
 	"switch":   commands.Switch,
 	"finish":   commands.Finish,
 	"reopen":   commands.Reopen,
+	"restore":  commands.Restore,
 	"reset":    commands.Reset,
 	"status":   commands.Status,
 	"accounts": commands.Accounts,
@@ -224,6 +225,8 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		noOpen(""),
 		vars(),
 	}, recipe()...), taskArg())
+	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", nil,
+		&positional{name: "task", nargs: "*", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Tasks = vs }})
 	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession(), vars()}, recipe()...), taskArg())
 	cmd("status", "the dashboard: In progress, To do, Done, Accounts", nil)
 	cmd("accounts", "each account: installed, signed in, usage and limits; --refresh skips the cache", []*option{
@@ -518,11 +521,7 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		if errors.As(err, &bad) {
 			return usageFail(stderr, command, bad.Usage())
 		}
-		var e *errs.Error
-		if errors.As(err, &e) {
-			return fail(a, stderr, e)
-		}
-		return fail(a, stderr, errs.New("E000", err.Error()))
+		return fail(a, stderr, errs.Of(err))
 	}
 	return code
 }

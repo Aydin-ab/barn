@@ -29,8 +29,10 @@ type patches struct {
 	stop     func(model.SessionRef) error
 	resume   func(model.SessionRef, model.LaunchSpec) (model.SessionRef, error)
 	attach   func(model.SessionRef) []string
+	running  func(model.SessionRef) (bool, error)
 	noStop   bool
 	noResume bool
+	noStatus bool
 }
 
 type patchedFake struct {
@@ -40,7 +42,7 @@ type patchedFake struct {
 
 func (h *patchedFake) Probe(account model.Account) (model.Probe, error) {
 	probe, err := h.FakeHarness.Probe(account)
-	if err == nil && (h.p.noStop || h.p.noResume) {
+	if err == nil && (h.p.noStop || h.p.noResume || h.p.noStatus) {
 		caps := map[string]bool{}
 		for k, v := range probe.Capabilities {
 			caps[k] = v
@@ -50,6 +52,9 @@ func (h *patchedFake) Probe(account model.Account) (model.Probe, error) {
 		}
 		if h.p.noResume {
 			delete(caps, "resume")
+		}
+		if h.p.noStatus {
+			delete(caps, "status")
 		}
 		probe.Capabilities = caps
 	}
@@ -75,6 +80,13 @@ func (h *patchedFake) Resume(ref model.SessionRef, spec model.LaunchSpec) (model
 		return h.p.resume(ref, spec)
 	}
 	return h.FakeHarness.Resume(ref, spec)
+}
+
+func (h *patchedFake) Running(ref model.SessionRef) (bool, error) {
+	if h.p.running != nil {
+		return h.p.running(ref)
+	}
+	return h.FakeHarness.Running(ref)
 }
 
 func (h *patchedFake) AttachArgv(ref model.SessionRef) []string {
