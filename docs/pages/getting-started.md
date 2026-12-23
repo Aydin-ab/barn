@@ -28,7 +28,7 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-These are Claude Code accounts. For another harness, use its name and folder from [Supported harnesses](reference/harnesses.md).
+For a harness other than Claude Code, use its name and folder from [Supported harnesses](reference/harnesses.md).
 
 Save it and run `barn config`. It prints the accounts you listed.
 
