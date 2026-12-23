@@ -114,7 +114,7 @@ barn attach fix-login --session 4a3f21
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session, but its task stays *in progress*. You can resume each one where it stopped:
+A reboot or a crash stops every session, but its task stays *in progress*. The dashboard shows `(stopped)` after the task's name. You can resume each one where it stopped:
 
 ```sh
 barn restore

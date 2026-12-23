@@ -10,13 +10,13 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 
 - The name is the harness part of an account, as in `claude-code:work`, and of the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
-- A prompt handler with `session = "fork"` needs Fork. Without usage, Barn can't see an account hit a limit. [`barn restore`](cli.md#barn-restore) needs Restore.
+- A prompt handler with `session = "fork"` needs Fork. Without usage, Barn can't see an account hit a limit. [`barn restore`](cli.md#barn-restore) and the dashboard's `(stopped)` need Restore.
 
 ## Claude Code
 
 - `barn start` runs `claude --bg`, and `barn attach` runs `claude attach`, or `claude --resume` once the session has stopped.
 - Claude Code must trust the folder a session starts in. See [Trust your tasks folder in Claude Code](../install.md#trust-your-tasks-folder-in-claude-code).
-- A background session runs until it's stopped. `barn restore` finds the ones that stopped in `claude agents`.
+- A background session runs until it's stopped. `barn restore` and the dashboard find the ones that stopped in `claude agents`.
 - Each usage read asks Haiku to reply "ok", which costs a little of the account's own usage. [How usage is read](../explanation.md#how-usage-is-read) says why.
 - Barn sets these flags itself, so `args` can't: `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session`.
 

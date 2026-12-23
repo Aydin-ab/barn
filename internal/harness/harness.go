@@ -64,9 +64,10 @@ type EventReader interface {
 }
 
 // StatusReader is an adapter with the "status" capability, for a harness whose sessions run until stopped, so
-// that one which no longer runs has ended. Running is an error when the harness can't tell.
+// that one which no longer runs has ended. Running answers, in order, whether each of refs' sessions still runs,
+// asking the harness once per account. It's an error when the harness can't tell.
 type StatusReader interface {
-	Running(ref model.SessionRef) (bool, error)
+	Running(refs ...model.SessionRef) ([]bool, error)
 }
 
 // Can reports whether h has an optional capability: declared in probe (when given) and implemented.

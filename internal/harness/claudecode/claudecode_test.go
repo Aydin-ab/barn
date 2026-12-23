@@ -803,7 +803,7 @@ func TestRunningIsWhetherTheLiveListHasTheSession(t *testing.T) {
 		"claude agents --json": ok(fixture(t, "agents_json")),
 		"ps -o lstart= -p":     running(1),
 	}, e)
-	if got, err := cc.Running(secondRef(e)); err != nil || !got {
+	if got, err := one(cc.Running(secondRef(e))); err != nil || !got {
 		t.Fatalf("got %v %v", got, err)
 	}
 	checkCalls(t, runner, agentsCall(e), psCall())
@@ -812,7 +812,7 @@ func TestRunningIsWhetherTheLiveListHasTheSession(t *testing.T) {
 func TestRunningIsFalseForASessionTheListDoesntHave(t *testing.T) {
 	e := setup(t)
 	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok("[]")}, e)
-	if got, err := cc.Running(secondRef(e)); err != nil || got {
+	if got, err := one(cc.Running(secondRef(e))); err != nil || got {
 		t.Fatalf("got %v %v", got, err)
 	}
 }
@@ -823,7 +823,7 @@ func TestRunningIsFalseWhenTheSessionsProcessIsGone(t *testing.T) {
 		"claude agents --json": ok(fixture(t, "agents_json")),
 		"ps -o lstart= -p":     {exited},
 	}, e)
-	if got, err := cc.Running(secondRef(e)); err != nil || got {
+	if got, err := one(cc.Running(secondRef(e))); err != nil || got {
 		t.Fatalf("got %v %v", got, err)
 	}
 }
@@ -831,7 +831,7 @@ func TestRunningIsFalseWhenTheSessionsProcessIsGone(t *testing.T) {
 func TestRunningTrustsAListedSessionWithoutAPid(t *testing.T) {
 	e := setup(t)
 	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok(noPid())}, e)
-	if got, err := cc.Running(secondRef(e)); err != nil || !got {
+	if got, err := one(cc.Running(secondRef(e))); err != nil || !got {
 		t.Fatalf("got %v %v", got, err)
 	}
 }
@@ -840,7 +840,7 @@ func TestRunningCantTellWhenTheListFailsOrIsntAList(t *testing.T) {
 	e := setup(t)
 	for _, answer := range [][]run.Completed{fail("", "boom\n", 1), ok("not json"), ok(`{"id": "46457969"}`)} {
 		cc, _ := adapter(map[string][]run.Completed{"claude agents --json": answer}, e)
-		if _, err := cc.Running(secondRef(e)); err == nil {
+		if _, err := one(cc.Running(secondRef(e))); err == nil {
 			t.Errorf("%q: no error", answer[0].Stdout+answer[0].Stderr)
 		}
 	}
@@ -854,7 +854,7 @@ func TestRunningCantTellWhenPsCant(t *testing.T) {
 		"claude agents --json": ok(fixture(t, "agents_json")),
 		"ps -o lstart= -p":     {{Returncode: 2, Stderr: "ps: broken\n"}},
 	}, e)
-	if got, err := cc.Running(secondRef(e)); err == nil {
+	if got, err := one(cc.Running(secondRef(e))); err == nil {
 		t.Fatalf("got %v and no error", got)
 	}
 }
@@ -907,11 +907,34 @@ func TestRunningFindsTheSessionUnderItsFullID(t *testing.T) {
 	}, e)
 	ref := secondRef(e)
 	ref.Extra.Set("session_id", sessionID)
-	if got, err := cc.Running(ref); err != nil || !got {
+	if got, err := one(cc.Running(ref)); err != nil || !got {
 		t.Fatalf("got %v %v", got, err)
 	}
 	cc, _ = adapter(map[string][]run.Completed{"claude agents --json": ok(foreground)}, e)
-	if got, err := cc.Running(secondRef(e)); err != nil || got {
+	if got, err := one(cc.Running(secondRef(e))); err != nil || got {
 		t.Fatalf("without its full id: got %v %v", got, err)
 	}
+}
+
+// one is Running's answer for a single ref.
+func one(got []bool, err error) (bool, error) {
+	if err != nil {
+		return false, err
+	}
+	return got[0], nil
+}
+
+// The dashboard asks about every task on an account at once: one live list answers them all, in order.
+func TestRunningListsTheAccountOnce(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(fixture(t, "agents_json")),
+		"ps -o lstart= -p":     running(1),
+	}, e)
+	gone := secondRef(e)
+	gone.ID = "0badc0de"
+	if got, err := cc.Running(gone, secondRef(e)); err != nil || !slices.Equal(got, []bool{false, true}) {
+		t.Fatalf("got %v %v", got, err)
+	}
+	checkCalls(t, runner, agentsCall(e), psCall())
 }

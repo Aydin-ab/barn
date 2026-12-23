@@ -9,7 +9,11 @@ import (
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/config"
+	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/fake"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
@@ -176,6 +180,7 @@ func TestInProgress(t *testing.T) {
 		"started_at", model.IsoFormat(now.Add(-2*time.Hour-5*time.Minute)),
 		"since", 7500,
 		"session", "s1",
+		"running", nil,
 	))
 	sameTime(t, rows["a"].Get("started_at"), now.Add(-2*time.Hour-5*time.Minute))
 	if rows["b"].Get("folder") != b.Store.PathFor("b") {
@@ -291,6 +296,7 @@ func TestToJSON(t *testing.T) {
 		"started_at", "2026-12-18T22:55:00+01:00",
 		"since", 300,
 		"session", "s1",
+		"running", nil,
 	)})
 	same(t, data.Get("todo"), []any{
 		model.NewDict("name", "b", "priority", "medium", "due", "2027-01-02", "created", "2026-12-01", "waiting_on", []any{}, "missing", []any{}),
@@ -321,4 +327,69 @@ func TestBoardDefaults(t *testing.T) {
 		"done", []any{},
 		"accounts", []any{},
 	))
+}
+
+// countingFake is the fake harness, counting its calls to Running.
+type countingFake struct {
+	*fake.FakeHarness
+	calls *int
+}
+
+func (h countingFake) Running(refs ...model.SessionRef) ([]bool, error) {
+	*h.calls++
+	return h.FakeHarness.Running(refs...)
+}
+
+func countRunning(t *testing.T) *int {
+	calls := new(int)
+	real := registry.Builtins["fake"]
+	registry.Builtins["fake"] = func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
+		return countingFake{real(settings, runner, cacheDir).(*fake.FakeHarness), calls}
+	}
+	t.Cleanup(func() { registry.Builtins["fake"] = real })
+	return calls
+}
+
+// A task in progress says whether its session still runs, when its harness can tell. Each account is asked once,
+// and one that can't answer leaves its own tasks unmarked.
+func TestInProgressSaysWhetherItsSessionRuns(t *testing.T) {
+	b, tmp := makeBarn(t, 5)
+	b.Config.Accounts = model.NewDict("fake", model.NewDict(
+		"work", model.Account{Harness: "fake", Name: "work", ConfigDir: filepath.Join(tmp, "fw")},
+		"second", model.Account{Harness: "fake", Name: "second", ConfigDir: filepath.Join(tmp, "fs")},
+	))
+	calls := countRunning(t)
+	h, err := b.Harness("fake")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := filepath.Join(h.(interface{ Folder() string }).Folder(), "sessions")
+	if err := os.MkdirAll(sessions, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for id, text := range map[string]string{"s1": `{"state": "running"}`, "s2": `{"state": "stopped"}`, "s3": "not JSON", "s4": `{"state": "running"}`} {
+		if err := os.WriteFile(filepath.Join(sessions, id+".json"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	started(t, b, make_(t, b, "a", model.InProgress), now.Add(-time.Hour), "", "s1")
+	started(t, b, make_(t, b, "b", model.InProgress), now.Add(-time.Hour), "", "s2")
+	started(t, b, make_(t, b, "c", model.InProgress), now.Add(-time.Hour), "", "")
+	for name, session := range map[string]string{"d": "s3", "e": "s4"} {
+		task := make_(t, b, name, model.InProgress)
+		started(t, b, task, now.Add(-time.Hour), "", session)
+		task.State.On, task.State.Sessions[0].Account = "fake:second", "second"
+		if err := b.Store.SaveState(task); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows := byName(build(t, b, false).InProgress)
+	for name, want := range map[string]any{"a": true, "b": false, "c": nil, "d": nil, "e": nil} {
+		if got := rows[name].Get("running"); got != want {
+			t.Errorf("%s: running %v, want %v", name, got, want)
+		}
+	}
+	if *calls != 2 {
+		t.Errorf("asked %d times, want once per account", *calls)
+	}
 }

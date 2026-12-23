@@ -82,11 +82,19 @@ func (h *patchedFake) Resume(ref model.SessionRef, spec model.LaunchSpec) (model
 	return h.FakeHarness.Resume(ref, spec)
 }
 
-func (h *patchedFake) Running(ref model.SessionRef) (bool, error) {
-	if h.p.running != nil {
-		return h.p.running(ref)
+func (h *patchedFake) Running(refs ...model.SessionRef) ([]bool, error) {
+	if h.p.running == nil {
+		return h.FakeHarness.Running(refs...)
 	}
-	return h.FakeHarness.Running(ref)
+	out := make([]bool, len(refs))
+	for i, ref := range refs {
+		running, err := h.p.running(ref)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = running
+	}
+	return out, nil
 }
 
 func (h *patchedFake) AttachArgv(ref model.SessionRef) []string {

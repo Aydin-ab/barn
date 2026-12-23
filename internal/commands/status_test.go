@@ -83,6 +83,7 @@ func fillBoard(t *testing.T, b *app.Barn) {
 	if err := st.SaveState(running); err != nil {
 		t.Fatal(err)
 	}
+	write(t, filepath.Join(fakeFolder(t, b), "sessions", "f0001.json"), `{"state": "running"}`)
 	if _, err := st.Create("next", meta("priority", "high", "depends_on", []any{"running"}), ""); err != nil {
 		t.Fatal(err)
 	}

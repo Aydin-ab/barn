@@ -258,13 +258,13 @@ func TestEventsAfterSince(t *testing.T) {
 func TestRunningFollowsTheSessionState(t *testing.T) {
 	h, tmp := setup(t)
 	ref := must(h.Launch(spec(tmp, "go")))(t)
-	if !must(h.Running(ref))(t) {
+	if !must(h.Running(ref))(t)[0] {
 		t.Fatal("a launched session isn't running")
 	}
 	if err := h.Stop(ref); err != nil {
 		t.Fatal(err)
 	}
-	if must(h.Running(ref))(t) {
+	if must(h.Running(ref))(t)[0] {
 		t.Fatal("a stopped session is running")
 	}
 }

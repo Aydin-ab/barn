@@ -31,7 +31,11 @@ func FitBoard(b board.Board, width int, styled bool) string {
 			since = Duration(time.Duration(s) * time.Second)
 		}
 		on, _ := r.Get("account").(string)
-		inProgress = append(inProgress, []string{model.PyStr(r.Get("name")), on, Tilde(model.PyStr(r.Get("folder"))), since})
+		name := model.PyStr(r.Get("name"))
+		if r.Get("running") == false {
+			name += " (stopped)"
+		}
+		inProgress = append(inProgress, []string{name, on, Tilde(model.PyStr(r.Get("folder"))), since})
 	}
 	for _, r := range b.Todo {
 		todo = append(todo, []string{model.PyStr(r.Get("name")), model.PyStr(r.Get("priority")), date(r.Get("due")), strings.Join(MarkMissing(stringList(r.Get("waiting_on")), stringList(r.Get("missing"))), ", ")})

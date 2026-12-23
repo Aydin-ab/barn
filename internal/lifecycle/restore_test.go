@@ -178,7 +178,8 @@ func TestRestoreRereadsEachTaskBeforeItActs(t *testing.T) {
 			switched = true
 			must[*model.Task](t)(Switch(elsewhere, "other", "fake:other", false, nil))
 		}
-		return real.Running(ref)
+		running, err := real.Running(ref)
+		return err == nil && running[0], err
 	}
 	eq(t, outcomes(must[[]Restored](t)(Restore(b, nil))), "fix-auth:restored other:running ")
 	other := find(t, b, "other")
