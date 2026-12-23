@@ -19,11 +19,12 @@ Barn passes [values](reference/config/values.md) such as `BARN_TASK`, `BARN_TASK
 
 ## Choose the account or the folder
 
-You can have a command pick each task's account with `choose`, or its folder with `setup`. Barn takes what the command prints. Here it runs a script of yours, `pick-account.sh`:
+You can have a command pick each task's account with `choose`, or its folder with `setup`. Barn takes what the command prints. Here they run scripts of yours, from a `scripts` folder next to your config:
 
 ```toml
 [steps]
-choose = { shell = '~/.config/barn/pick-account.sh "$BARN_TASK"' }
+choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
+setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
 Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default. [Write a recipe](recipes.md#write-the-recipe) has a `setup` that makes a worktree per task.
@@ -35,9 +36,14 @@ You can refuse a start with the `queue` step, or a finish with the `finish` step
 ```toml
 [steps]
 queue = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }' }
+finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unchecked boxes" >&2; exit 1; }' }
 ```
 
-Barn shows the reason and changes nothing. A failed `finish` keeps the task *in progress*. Add `--force` to finish it anyway.
+Each command runs in the task's folder, next to its `TASK.md`. Barn shows the reason and changes nothing. A failed `finish` keeps the task *in progress*. Add `--force` to finish it anyway:
+
+```sh
+barn finish fix-login --force
+```
 
 ## Set your own prompt
 
@@ -51,15 +57,23 @@ handoff = { file = "~/prompts/handoff.md" }
 
 `barn start` now sends `/work-on-task`, a space, then the task's folder. A switch sends the file's contents.
 
+A message can also take its text from a command:
+
+```toml
+[steps]
+prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
+```
+
 Use a `skill`, one of `text`, `file` and `shell`, or both. [Messages](reference/config/handlers.md#messages) has the rules for each.
 
 ## Run a command on an event
 
-You can run a command after a change, with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind. This one adds each finished task to a log:
+You can run a command after a change, with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind. These add each finished task to a log, and post every event to a webhook:
 
 ```toml
 [events]
 "task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
+"*" = { shell = 'curl -s -d @- https://example.com/barn-hook' }
 ```
 
 It gets the event as JSON on stdin. If it fails, Barn warns and the command still succeeds. [Events](reference/events.md) lists every kind.
@@ -75,7 +89,19 @@ You can send a prompt to a new background session instead:
 
 Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and its other values.
 
-A prompt can also handle the `intake`, `open` and `on_limit` steps. The other steps need an answer or an exit status, which a prompt can't give.
+A prompt can also handle the `intake`, `open` and `on_limit` steps:
+
+```toml
+[steps]
+# On barn new, an agent writes the task from your text
+intake = { prompt = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
+# On barn start, a second agent reviews the plan, and you don't attach
+open = { prompt = "Review the plan in $BARN_TASK_PATH/TASK.md and list its risks at the end" }
+# At a usage limit, an agent on another account notes where each task stands
+on_limit = { prompt = "Write where the task in $BARN_TASK_PATH/TASK.md stands in $BARN_TASK_PATH/STATUS.md", account = "claude-code:personal" }
+```
+
+The other steps need an answer or an exit status, which a prompt can't give.
 
 ## Send a prompt to the task's own session
 
@@ -83,28 +109,21 @@ A prompt handler starts a new session by default. You can send the prompt to a c
 
 ```toml
 [events]
-"task.finished" = { prompt = "Write what you learned to $BARN_TASK_PATH/NOTES.md", session = "fork" }
+"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "fork" }
 ```
 
 The copy leaves the task's session untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
 
-You can also continue the task's session itself, with `session = "task"`. Barn forks instead when it can't continue in place, such as while the session is still running.
-
-[A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
-
-## Require a summary before a task is done
-
-Ask for one in the prompt, and have the `finish` step check that it exists:
+You can also continue the task's session itself:
 
 ```toml
-[steps]
-prompt = { text = "Do the task in $BARN_TASK_PATH/TASK.md. When it's done, write a short summary in $BARN_TASK_PATH/SUMMARY.md." }
-finish = { shell = 'test -s "$BARN_TASK_PATH/SUMMARY.md" || { echo "no SUMMARY.md yet" >&2; exit 1; }' }
+[events]
+"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-`barn finish` then refuses a task with no summary. Add `--force` to finish it anyway.
+Barn forks instead when it can't continue in place, such as while the session is still running.
 
-For a summary written after the task is done, use a `task.finished` prompt with `session = "fork"`, as above.
+[A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
 
 ## Go back to a default
 
@@ -132,7 +151,14 @@ You can pass them for one launch after `--`:
 barn start fix-login -- --model haiku
 ```
 
-For one prompt handler, give the handler its own `args`. The later ones come last on the command line. [Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
+For one prompt handler, give the handler its own `args`:
+
+```toml
+[events]
+"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", args = ["--model", "haiku"] }
+```
+
+The later ones come last on the command line. [Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 
@@ -142,6 +168,22 @@ You can read what Barn logged, whether or not a handler ran:
 barn events
 ```
 
-It shows the last 20 changes, newest last. Add `--tail 50` for more, or `--follow` to keep printing new ones. `--since 2h`, `--kind task.finished` and `--task fix-login` narrow it down.
+It shows the last 20 changes, newest last. Add `--tail` to show more:
+
+```sh
+barn events --tail 50
+```
+
+Add `--follow` to keep printing new ones:
+
+```sh
+barn events --follow
+```
+
+Add `--since`, `--kind` or `--task` to narrow it down:
+
+```sh
+barn events --since 2h --kind task.finished --task fix-login
+```
 
 A handler that failed shows as `barn.handler_failed`, with the step or event it was for.

@@ -124,7 +124,14 @@ You can pass a value to one command's handlers with `--var`. `--var confirm=stag
 barn start fix-login --recipe guard --var confirm=staging
 ```
 
-Here a `guard` recipe's `queue` step can refuse the start unless `$BARN_VAR_CONFIRM` names the right environment.
+Here a `guard` recipe's `queue` step refuses the start unless `$BARN_VAR_CONFIRM` is `staging`:
+
+```toml
+description = "Check the environment before a start"
+
+[steps]
+queue = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
+```
 
 A var isn't remembered or written to a file, so it may carry a secret.
 
