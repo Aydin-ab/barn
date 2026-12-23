@@ -159,3 +159,43 @@ func TestRestoreRunsSetupWhenTheFolderIsGone(t *testing.T) {
 	eq(t, task.State.Folder, task.Path)
 	eq(t, f.session("f0001").Get("folder"), any(task.Path))
 }
+
+// A command that changes a task while restore works on an earlier one wins: restore reads each task again
+// before it acts, so it doesn't resume an old session beside the new one or write over what was saved.
+func TestRestoreRereadsEachTaskBeforeItActs(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	must[*model.Task](t)(b.Store.Create("other", model.NewDict(), "# other\n"))
+	must[*model.Task](t)(Start(b, "other", "", "", nil, false))
+	crash(t, b, "fix-auth")
+	crash(t, b, "other")
+	elsewhere := f.barn("", nil)
+	real := fake.New(nil, nil, "").(*fake.FakeHarness)
+	switched := false
+	f.patch.running = func(ref model.SessionRef) (bool, error) {
+		if !switched {
+			switched = true
+			must[*model.Task](t)(Switch(elsewhere, "other", "fake:other", false, nil))
+		}
+		return real.Running(ref)
+	}
+	eq(t, outcomes(must[[]Restored](t)(Restore(b, nil))), "fix-auth:restored other:running ")
+	other := find(t, b, "other")
+	eq(t, ids(other), "f0002 f0003")
+	eq(t, other.State.On, "fake:other")
+	eq(t, f.session("f0002").Get("state"), any("stopped"))
+}
+
+// Without names, a task on a harness that can't tell whether a session runs is left out before anything else
+// about it is checked, such as an account that's gone from the config.
+func TestRestoreLeavesOutAHarnessThatCantTellBeforeOtherChecks(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	task := must[*model.Task](t)(b.Store.SetStatus(find(t, b, "fix-auth"), model.InProgress))
+	task.State.Sessions = []model.SessionRef{{Harness: "codex", Account: "gone", ID: "0199a213-81c0-7800-8aa1-bbab2a035a53", Extra: model.NewDict()}}
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+	eq(t, outcomes(must[[]Restored](t)(Restore(b, nil))), "")
+}

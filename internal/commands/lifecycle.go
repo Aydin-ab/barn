@@ -227,7 +227,11 @@ func Restore(args *Args) (int, error) {
 			e := errs.Of(r.Err)
 			failed = append(failed, model.NewDict("task", r.Task.Name, "error", model.NewDict("code", e.Code, "message", e.Message)))
 			if !args.JSON {
-				fmt.Fprintf(args.Stderr, "barn: %s %s\n", e.Code, e.Message)
+				message := e.Message
+				if !strings.HasPrefix(message, r.Task.Name+" ") && !strings.HasPrefix(message, r.Task.Name+":") {
+					message = r.Task.Name + ": " + message
+				}
+				fmt.Fprintf(args.Stderr, "barn: %s %s\n", e.Code, message)
 			}
 			code = 1
 		}

@@ -1059,8 +1059,8 @@ func Restore(b *app.Barn, names []string) ([]Restored, error) {
 	}
 	results := []Restored{}
 	restored := false
-	for _, task := range tasks {
-		outcome, err := restoreOne(b, task)
+	for _, listed := range tasks {
+		task, outcome, err := restoreOne(b, listed)
 		if len(names) == 0 && outcome == "unknown" && hasCode(err, "E010") {
 			continue
 		}
@@ -1073,48 +1073,57 @@ func Restore(b *app.Barn, names []string) ([]Restored, error) {
 	return results, nil
 }
 
-func restoreOne(b *app.Barn, task *model.Task) (string, error) {
-	if err := b.Store.CheckWritable(task); err != nil {
-		return "failed", err
-	}
+// restoreOne reads the task again, since another command may have changed it while restore worked on an earlier
+// one, and gives it as it is now, with the outcome.
+func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
+	task := b.Store.Load(listed.Path)
 	current := task.State.Current()
 	if current == nil {
-		return "failed", errs.New("E013", task.Name)
+		return task, "failed", errs.New("E013", task.Name)
 	}
 	previous := *current
+	h, err := b.Harness(previous.Harness)
+	if err != nil {
+		return task, "failed", err
+	}
+	if _, ok := h.(harness.StatusReader); !ok {
+		return task, "unknown", cantTell(h)
+	}
+	if err := need(task, "restore"); err != nil {
+		return task, "failed", err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return task, "failed", err
+	}
 	on := previous.On()
 	account, err := b.Account(on)
 	if err != nil {
-		return "failed", err
-	}
-	h, err := b.Harness(account.Harness)
-	if err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	probe, err := h.Probe(account)
 	if err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	if !harness.Can(h, "status", &probe) {
-		return "unknown", errs.New("E010", h.Name(), "tell whether a session runs")
+		return task, "unknown", cantTell(h)
 	}
 	if running, err := h.(harness.StatusReader).Running(previous); err != nil || running {
 		if err != nil {
-			return "unknown", err
+			return task, "unknown", err
 		}
-		return "running", nil
+		return task, "running", nil
 	}
 	if err := probeProblem(probe, on); err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	undo, err := useRecipes(b, task)
 	if err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	defer undo()
 	at, ref, err := relaunch(b, task, &previous, account, h, probe, false, nil)
 	if err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	state := &task.State
 	state.On, state.Folder = on, at
@@ -1124,10 +1133,14 @@ func restoreOne(b *app.Barn, task *model.Task) (string, error) {
 		state.Sessions = append(state.Sessions, ref)
 	}
 	if err := b.Store.SaveState(task); err != nil {
-		return "failed", err
+		return task, "failed", err
 	}
 	data := withSession(where(task), task)
 	data.Set("previous_session", previous.ID)
 	b.Hooks.Emit(model.Event{Kind: "task.restored", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
-	return "restored", nil
+	return task, "restored", nil
+}
+
+func cantTell(h harness.Harness) error {
+	return errs.New("E010", h.Name(), "tell whether a session runs")
 }

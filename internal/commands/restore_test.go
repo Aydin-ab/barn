@@ -67,7 +67,7 @@ func TestRestoreReportsAFailureAndExitsOne(t *testing.T) {
 	if err := b.Store.SaveState(task); err != nil {
 		t.Fatal(err)
 	}
-	if code, out, errOut := barn(t, "restore"); code != 1 || out != "" || errOut != "barn: E007 no account fake:gone in config\n" {
+	if code, out, errOut := barn(t, "restore"); code != 1 || out != "" || errOut != "barn: E007 fix-auth: no account fake:gone in config\n" {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
 	code, data := runJSON(t, "restore")
