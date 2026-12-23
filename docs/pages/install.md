@@ -61,9 +61,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 ## Change folder with `barn cd`
 
-`barn cd fix-login` prints the task's folder. Add this function to your shell, and `barn cd fix-login` goes there. With fzf, `barn cd` alone lets you pick the task.
-
-Every other command goes to Barn unchanged, and Tab still completes.
+`barn cd fix-login` prints the task's folder, but most users would rather move there. You can add this function to your shell to wrap it and change its behavior.
 
 ### fish
 
@@ -121,19 +119,7 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 
 ## Check your config as you type
 
-Your editor can mark misspelled keys and wrong types in your config, complete keys and show what each one does.
-
-1. Install an editor extension that reads JSON Schemas for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml) in VS Code.
-2. Run `barn init`. It writes [the two schema files](reference/config/index.md#schemas) next to your config, and keeps a config you already have as it is.
-3. Make this the config's first line. A config that `barn init` wrote has it already:
-
-```toml
-#:schema ./config.schema.json
-```
-
-A misspelled key is now marked in your editor.
-
-After an update, `barn doctor` warns when a schema file is out of date. Run `barn init` again to refresh both.
+Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. `barn init` writes them next to your config.
 
 ## Uninstall Barn
 
