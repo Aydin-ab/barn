@@ -1,6 +1,10 @@
 # Files and folders
 
+Where Barn keeps your settings, your tasks and its own files.
+
 ## Locations
+
+Barn uses six locations:
 
 | Location | Default path | With the XDG variable | What moves it |
 |---|---|---|---|
@@ -11,7 +15,7 @@
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
-An XDG variable, when set, replaces the start of the default path. The last column wins over both. The keys go in your config, at the [top level](config/index.md#top-level-keys).
+An XDG variable, when set, replaces the start of the default path. The last column wins over both. Its keys go at the [top level](config/index.md#top-level-keys) of your config.
 
 ## Your config
 
@@ -23,12 +27,12 @@ An XDG variable, when set, replaces the start of the default path. The last colu
 | `config.schema.json` | The [JSON Schema](config/index.md#schemas) of `config.toml` |
 | `recipe.schema.json` | The JSON Schema of `recipe.toml` |
 
-- When the file at the default path doesn't exist, Barn uses the defaults. A file named by `--config` or `BARN_CONFIG` must exist: a missing one is `E005` (`no such file`).
-- `barn doctor` fails when group or others can write the config, since its handlers run as you.
+- With no file at the default path, Barn uses the defaults. A file you name with `--config` or `BARN_CONFIG` must exist.
+- `barn doctor` fails when other users can write the config, since its handlers run as you.
 
 ## Your recipes folder
 
-One folder per recipe, its name lowercase letters, digits and `-`:
+It holds one folder per recipe, named with lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
@@ -37,21 +41,23 @@ One folder per recipe, its name lowercase letters, digits and `-`:
 
 ## Your cookbooks folder
 
-One folder per cookbook, its name lowercase letters, digits and `-`:
+It holds one folder per cookbook, named with lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
 | `<cookbook>/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
 
-Recipes are read one level deep. Barn ignores everything else in a cookbook, such as its `README.md`, `install.sh` and `LICENSE`. A cookbook with any other name is skipped, with a warning from `barn doctor`.
+Barn reads recipes one level deep, and ignores everything else in a cookbook, such as its `README.md`. A cookbook with any other name is skipped, with a warning from `barn doctor`.
 
 ## Your tasks folder
 
-One folder per task, `<name>/`, whatever its status. Barn keeps the status in the task's `.barn.json`, and a folder without one is *to do*.
+It holds one folder per task, `<name>/`, whatever its status. Barn keeps the status in the task's `.barn.json`, and a folder without one is *to do*.
 
 Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
 ## A task folder
+
+Each task's folder holds:
 
 | Path | Holds |
 |---|---|
@@ -62,7 +68,7 @@ Anything else in the folder is yours, and Barn never reads it.
 
 ## `TASK.md`
 
-Every key in the header is optional, and an empty `type:` or `created:` counts as not given. `barn new` writes `type`, `created`, `priority` and `source`.
+Every key in the header is optional. An empty `type:` or `created:` counts as not given. `barn new` writes `type`, `created`, `priority` and `source`:
 
 | Key | Holds |
 |---|---|
@@ -79,6 +85,8 @@ Any other key is yours, kept as written.
 
 ## The state folder
 
+Barn keeps its own records here:
+
 | File | Holds |
 |---|---|
 | `events.jsonl` | The event log, [one JSON event per line](events.md) |
@@ -89,6 +97,8 @@ Any other key is yours, kept as written.
 `barn doctor` warns when others can read this folder.
 
 ## The cache folder
+
+Barn keeps its working files here:
 
 | Path | Holds |
 |---|---|
