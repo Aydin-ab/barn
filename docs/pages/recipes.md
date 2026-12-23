@@ -39,13 +39,6 @@ barn recipe show repo-folder
 
 This prints the recipe's steps and events with its inputs filled in, and runs nothing. `barn doctor` checks that every recipe parses, that its `when` is well formed, and that its scripts exist and are executable.
 
-To have [your editor check it](install.md#check-your-config-as-you-type) as you type, start the file with a `#:schema` line. From `recipes/<name>/recipe.toml`, the schema is two folders up:
-
-```toml
-#:schema ../../recipe.schema.json
-description = "Work in a folder of its own for a task with a repo"
-```
-
 ## Choose which tasks get it
 
 For every task that matches its `when`, list the recipe in your config. Without a `when`, it applies to every task:
@@ -119,7 +112,7 @@ barn start fix-login --recipe guard --var confirm=staging
 
 Here a `guard` recipe's `queue` step can refuse the start unless `$BARN_VAR_CONFIRM` names the right environment.
 
-A var isn't remembered or written to a file, so it may carry a secret. Data that should stay with a task belongs in its `TASK.md`.
+A var isn't remembered or written to a file, so it may carry a secret.
 
 ## Skip your usual steps for a small fix
 
@@ -141,7 +134,7 @@ Leave it out of `recipes`, and pick it when you want it:
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-`--start` creates the task and starts it in one go. The recipe applies to both, and so do any `--var`s. `--account`, `--folder`, `--no-open` and `-- <args>` work as on `barn start`.
+`--start` creates the task and starts it in one go. The recipe applies to both, and so do any `--var`s.
 
 ## Put a whole setup together
 

@@ -1,10 +1,8 @@
 # Manage tasks
 
-Take a task from capture to done, and move it between accounts on the way.
+Create tasks, start agents on them, move them between accounts and finish them.
 
-A unique start of a task's name is enough: `barn start fix` finds `fix-login`. [Commands](reference/cli.md) lists every option.
-
-## Capture a task
+## Create a task
 
 ```sh
 barn new fix-login "Fix the login redirect loop" --priority high

@@ -61,7 +61,7 @@ It runs after the command's change is made, with the event as JSON on stdin. If 
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
-Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and its other values. Any other `$NAME` stays as written, and `$$` is a literal `$`.
+Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and its other values.
 
 A prompt can also handle the `intake`, `open` and `on_limit` steps. The other steps need an answer or an exit status, which a prompt can't give, so they refuse one.
 
