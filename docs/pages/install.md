@@ -42,7 +42,9 @@ Next, [run your first task](getting-started.md), which sets up your config and a
 
 Tab completes [commands, options, tasks, accounts and recipes](reference/cli.md#barn-completion).
 
-With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking) when you leave it out.
+!!! tip
+
+    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking) when you leave it out.
 
 ### fish
 
