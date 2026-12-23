@@ -8,11 +8,12 @@ Barn starts your coding agents on tasks in the background and keeps track of the
 
 ## What you can do
 
-- Keep each task in a folder of its own, with a note that describes the work. Barn files it under to do, in progress or done, and moves it when you start or finish it.
-- Start an agent on a task, on the account you choose. It runs in the background, so you can detach from its session and come back to it whenever you like.
+- Write down tasks for your agents and keep track of each one until it's done.
+- Start an agent on a task with the account you choose. It keeps working in the background, and you can jump back into its session at any time.
 - See what's running, on which account and for how long, and how close each account is to its usage limits.
-- Move a task to another account by hand, or have Barn move it when an account hits a limit. A new session there carries on in the same folder, without the old conversation.
-- [Run your own scripts or prompts](handlers.md) as a task is created, started or finished. For example, start every task in its own git worktree.
+- Move a task to another account by hand, or [have Barn move it when an account hits its limit](limits.md). A new session there continues the work, without the old conversation.
+- [Customize how Barn runs your tasks](handlers.md). For example, start each one in its own git worktree.
+- Bundle your favorite setups into [recipes](recipes.md), combine them, and [share them as a cookbook](cookbooks.md). The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has recipes to start from.
 
 ## How it works
 
