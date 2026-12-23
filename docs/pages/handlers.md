@@ -2,7 +2,7 @@
 
 Change what Barn does at a step of a task's life, or act on an event, with a shell command or a prompt of your own.
 
-Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them. [Steps](reference/config.md#steps) lists each step and its default, and [Handlers](reference/config.md#handlers) every form.
+Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them. [Steps](reference/config/steps.md#steps) lists each step and its default, and [Handlers](reference/config/handlers.md) every form.
 
 ## Replace a step
 
@@ -15,7 +15,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 The next `barn start` opens a tmux window instead of using your terminal.
 
-Barn passes [values](reference/config.md#values) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables.
+Barn passes [values](reference/config/values.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables.
 
 ## Choose the account or the folder
 
@@ -39,7 +39,7 @@ handoff = { file = "~/prompts/handoff.md" }
 
 `barn start` now sends `/work-on-task`, a space, then the task's folder. A switch sends the file's contents.
 
-Use a `skill`, one of `text`, `file` and `shell`, or both. [Messages](reference/config.md#messages) has the rules for each.
+Use a `skill`, one of `text`, `file` and `shell`, or both. [Messages](reference/config/handlers.md#messages) has the rules for each.
 
 ## Run a command on an event
 
@@ -80,7 +80,7 @@ A prompt handler starts a new session by default. Set `session` to use the task'
 
 For a `task.finished` handler, use `session = "fork"`. The task's folder has already moved by then.
 
-[A prompt handler's session](reference/config.md#a-prompt-handlers-session) says where each one works.
+[A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
 
 ## Require a summary before a task is done
 
@@ -109,7 +109,7 @@ args = ["--model", "opus"]
 
 For one launch, put them after `--`: `barn start fix-login -- --model haiku`. For one prompt handler, give the handler its own `args`. The later ones come last on the command line.
 
-[Args](reference/config.md#args) has the order, the values you can use and the flags Barn sets itself.
+[Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 

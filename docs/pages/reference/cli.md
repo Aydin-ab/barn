@@ -47,7 +47,7 @@ Commands that launch a session open it afterwards (the `open` step), unless `--n
 
 ### Harness args
 
-`start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`, after the config's and the recipes' `[harness.<h>] args` (see [Args](config.md#args)).
+`start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`, after the config's and the recipes' `[harness.<h>] args` (see [Args](config/accounts.md#args)).
 
 Other commands refuse args after `--`, and a flag Barn sets itself, such as Claude Code's `--resume`, is a bad argument.
 
@@ -63,7 +63,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
 |---|---|
 | `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. An unknown name is `E005` |
 | `--no-recipe <name>` (repeatable) | Drops a recipe wherever it comes from, a default, an include or a remembered pick, with its own includes. Remembered the same way. A drop on a later command removes an earlier pick. Within one command, `--recipe x --no-recipe x` keeps the pick |
-| `--var KEY=VALUE` (repeatable) | Gives the command's handlers the value: `$BARN_VAR_KEY` in a shell command, a prompt or a message ([Values](config.md#values)), and a `vars` object in the JSON. The last value wins for a repeated key. Never remembered or written to a file. `KEY` is lowercase letters, digits and `_` |
+| `--var KEY=VALUE` (repeatable) | Gives the command's handlers the value: `$BARN_VAR_KEY` in a shell command, a prompt or a message ([Values](config/values.md)), and a `vars` object in the JSON. The last value wins for a repeated key. Never remembered or written to a file. `KEY` is lowercase letters, digits and `_` |
 
 ## Tasks
 
@@ -262,7 +262,7 @@ Prints [the event log](events.md), newest last.
 - `--task T` looks for a current task's exact name, then an exact name in the log, such as a removed task's, then a unique prefix of a current task (`E002` when several match). A name that matches none shows nothing. `--follow` looks once, at the start, and waits for a name that matches none.
 - `--follow` prints those events, then new ones as they come, one JSON object per line with `--json`. `--tail 0 --follow` prints only new ones. `--until` doesn't go with `--follow`.
 
-`WHEN` is a [duration](config.md#durations), meaning that long ago (`30m`, `3d`, `2h40m`), or a time:
+`WHEN` is a [duration](config/index.md#durations), meaning that long ago (`30m`, `3d`, `2h40m`), or a time:
 
 | Form | Means |
 |---|---|
@@ -288,9 +288,9 @@ Polls each account's harness for events such as `harness.limit` once per `usage_
 
 - `--once` polls once and stops.
 - `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
-- `--every` sets how often it checks whether a poll is due: a [duration](config.md#durations), `[watch] every` by default, or 60 s.
+- `--every` sets how often it checks whether a poll is due: a [duration](config/index.md#durations), `[watch] every` by default, or 60 s.
 
-Only one runs at a time: another, with `--once` too, is `E016`, which names the process that runs and its log. Barn also [starts it on its own](config.md#watch), and that one stops after a pass that finds no task in progress with an `on_limit`.
+Only one runs at a time: another, with `--once` too, is `E016`, which names the process that runs and its log. Barn also [starts it on its own](config/watch.md#watch), and that one stops after a pass that finds no task in progress with an `on_limit`.
 
 ## Setup
 
@@ -312,7 +312,7 @@ When a config exists, it keeps it: it refreshes the two schema files, makes any 
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. [What Barn checks](config.md#what-barn-checks) lists the failures and warnings.
+Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. [What Barn checks](config/checks.md) lists the failures and warnings.
 
 It checks:
 
@@ -333,7 +333,7 @@ Prints the effective config, as valid TOML you could paste back, followed by eve
 
 - `--path` prints the config file's path.
 - `--edit` opens it in `$EDITOR`.
-- `--schema` prints the [JSON Schema](config.md#schemas) of `config.toml`, without reading your config. With `--json` it's under `schema`.
+- `--schema` prints the [JSON Schema](config/index.md#schemas) of `config.toml`, without reading your config. With `--json` it's under `schema`.
 
 ### `barn recipe show`
 

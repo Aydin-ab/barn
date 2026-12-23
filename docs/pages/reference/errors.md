@@ -45,7 +45,7 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `unknown key "<key>" in [harness.<h>]; it has …`, and the same for `[watch]` | Remove or rename the key |
 | `harness.fake.dir must be a folder path` | Write the folder as a string |
 | `default_account: no account "<h>:<a>" under [accounts]; the accounts are …`, and the same for `steps.<step>.account`, `steps.on_limit.switch_to` and `events."<kind>".account` | Use an account the message lists, or add it under `[accounts.<h>]`. In a recipe, `(input "<input>")` after the key means the account is made from that input, or from each one named: set it under `[recipe."<name>"]` in your config |
-| `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config.md#args) lists the ones Barn sets |
+| `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config/accounts.md#args) lists the ones Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
 | `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use one of the names the message lists |
 | `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
@@ -54,7 +54,7 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `default_on was renamed: write default_account` | Rename the key |
 | `a prompt handler's on was renamed: write account` | Rename the key, in the config or a recipe |
 | `$BARN_ON was renamed: write $BARN_ACCOUNT` | Write `$BARN_ACCOUNT`, in a shell command, a prompt or `args`. A script file that a handler runs isn't checked: change it there too |
-| `not a duration: <value> (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`, after `harness.<h>.usage_every: ` for that key | Write a [duration](config.md#durations) |
+| `not a duration: <value> (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`, after `harness.<h>.usage_every: ` for that key | Write a [duration](config/index.md#durations) |
 | `harness.<h>.options was renamed: write args` | Rename the key `args`, in the config or a recipe |
 | `harness.<h>.args must be a list of strings, such as ["--model", "opus"]` | Write each argument as its own string |
 | `steps.options was removed: put the arguments in args under [harness.<h>]` | Move the arguments to `args` under `[harness.<h>]`, or to a prompt handler's `args` |
@@ -67,8 +67,8 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `skill must start with /, such as "/work-on-task"` | Write the skill with its `/` |
 | `skill takes no $<NAME>: put it in text` | A skill is fixed text: move the name to `text`. In a recipe, it may hold `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` |
 | `account takes no $BARN_<NAME>: only a recipe's $BARN_RECIPE and $BARN_INPUT_<NAME>`, and the same for `switch_to` | Write the account itself, or in a recipe, an input that holds it |
-| `bad message <message>: write a table with skill, one of text, file and shell, or both` | Fix the `prompt` or `handoff` [message](config.md#messages): no other key, and one text source |
-| `{<name>} was renamed: write $BARN_<NAME>`, `${<name>} was renamed: write $BARN_<NAME>; put $$ before it for a literal $` | Write the name shown, in double quotes in a shell command. Outside a recipe, `, which works only in a recipe` follows a recipe's own name. For `${var.price}` meaning a dollar sign and the value, write `$$$BARN_VAR_PRICE`. [Values](config.md#values) lists them |
+| `bad message <message>: write a table with skill, one of text, file and shell, or both` | Fix the `prompt` or `handoff` [message](config/handlers.md#messages): no other key, and one text source |
+| `{<name>} was renamed: write $BARN_<NAME>`, `${<name>} was renamed: write $BARN_<NAME>; put $$ before it for a literal $` | Write the name shown, in double quotes in a shell command. Outside a recipe, `, which works only in a recipe` follows a recipe's own name. For `${var.price}` meaning a dollar sign and the value, write `$$$BARN_VAR_PRICE`. [Values](config/values.md) lists them |
 | `unknown $BARN_<NAME>; the names are …` | Fix the name. `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` work only in a recipe. For a literal `$`, write `$$` |
 | `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere use a shell handler: `choose` and `setup` answer with its output, `queue` and `finish` with its exit status. A wrap-up prompt goes on the `task.finished` event |
 | `steps.<step> can't take switch_to: it works only on on_limit`, `events."<kind>" can't take switch_to: it works only on on_limit` | On `prompt` and `handoff`, where the message ends with `; write { text = "…" }`, write a message. Elsewhere, move the `switch_to` handler to `on_limit`, the only place it runs |
@@ -128,4 +128,4 @@ A warning about a recipe starts with `recipe <name>`. A handler's script that ex
 - `--to was removed: give the account after the task, as in barn switch fix-login codex:work`, on `barn switch`
 - `-n was renamed: use --tail`, on `barn events`
 - `takes no args after --`, for a command that doesn't launch
-- `args after --: <flag> is set by Barn; remove it`, on `barn start`, `barn switch`, `barn reopen` and `barn new --start`. [Args](config.md#args) lists the flags
+- `args after --: <flag> is set by Barn; remove it`, on `barn start`, `barn switch`, `barn reopen` and `barn new --start`. [Args](config/accounts.md#args) lists the flags

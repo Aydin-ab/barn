@@ -1,6 +1,6 @@
 # Events
 
-An event records something that happened. Barn appends each to `events.jsonl` in [the state folder](files.md#the-state-folder), `barn events` prints them, and [`[events]` handlers](config.md#events) run for each event of their kind.
+An event records something that happened. Barn appends each to `events.jsonl` in [the state folder](files.md#the-state-folder), `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run for each event of their kind.
 
 ## The record
 
@@ -42,7 +42,7 @@ Kinds are an open set: a harness can add its own, and a `"*"` handler gets every
 
 A shell handler reads the event as JSON on stdin, plus a top-level `vars` object holding the command's `--var` values (`{}` when none). Vars are only in this payload, and in the `$BARN_VAR_<KEY>` that a shell command, a prompt or a message names: Barn never writes them to the event log or any file.
 
-It also gets the run's values as `BARN_` variables. [Values](config.md#values) lists them.
+It also gets the run's values as `BARN_` variables. [Values](config/values.md) lists them.
 
 A step handler gets an event of kind `step.<step>`, such as `step.setup`, built for the handler and never logged. It carries `task`, `account` once chosen, and `data.path`, plus `folder` once `setup` has answered, `text` and `link` for `intake`, `attach` for `open`, and the data of the `harness.limit` for `on_limit`.
 
