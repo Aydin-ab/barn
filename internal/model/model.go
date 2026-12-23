@@ -20,7 +20,7 @@ import (
 // Capabilities are the optional parts of the Harness interface.
 var Capabilities = []string{"stop", "resume", "fork", "usage", "events"}
 
-// Status is a task's status, the name of its status folder.
+// Status is a task's status, kept in its .barn.json sidecar.
 type Status string
 
 const (
@@ -244,6 +244,7 @@ const TaskStateSchemaVersion = 1
 // TaskState is Barn's own state for a task, kept in the task's .barn.json sidecar. Recipes and NoRecipes are
 // the recipes picked and dropped by new or start, kept until the task is done.
 type TaskState struct {
+	Status     Status
 	On         string
 	Folder     string
 	StartedAt  time.Time
@@ -251,6 +252,13 @@ type TaskState struct {
 	Sessions   []SessionRef
 	Recipes    []string
 	NoRecipes  []string
+}
+
+func orTodo(s Status) Status {
+	if s == "" {
+		return Todo
+	}
+	return s
 }
 
 // Current is the last session, or nil.
@@ -268,6 +276,7 @@ func (t *TaskState) ToDict() *Dict {
 	}
 	d := NewDict(
 		"schema_version", TaskStateSchemaVersion,
+		"status", string(orTodo(t.Status)),
 		"on", strOrNil(t.On),
 		"folder", strOrNil(t.Folder),
 		"started_at", isoOrNil(t.StartedAt),
@@ -314,6 +323,14 @@ func nameList(d *Dict, key string) ([]string, error) {
 func TaskStateFromDict(d *Dict) (TaskState, error) {
 	var t TaskState
 	var err error
+	status, err := optString(d, "status")
+	if err != nil {
+		return t, err
+	}
+	if status != "" && !slices.Contains(Statuses, Status(status)) {
+		return t, errors.New("status: not one of todo, in-progress, done")
+	}
+	t.Status = Status(status)
 	if t.On, err = optString(d, "on"); err != nil {
 		return t, err
 	}

@@ -8,5 +8,5 @@
 - **Errors** — return `errs.New(code, args…)` with a code from the catalog in `internal/errs`. The args fill the message's `{fields}` in order, and a new code is a new public name.
 - **Time and subprocesses** — read the time only through `clock.Now()` (tests fix it with `clock.Set`), and start processes only through a `run.Runner`.
 - **JSON** — ordered objects are `*model.Dict`, written with `model.Dumps` and read with `model.Loads`. An absent string is `""` and an absent time the zero time.
-- **Files** — write `TASK.md`, the sidecar and the config with `frontmatter.WriteAtomic`. A task moves with one `os.Rename`, and only `barn rm` deletes a task folder.
+- **Files** — write `TASK.md`, the sidecar and the config with `frontmatter.WriteAtomic`. A task's folder never moves: its status changes in the sidecar under the folder's lock, and only `barn rm` deletes a task folder.
 - **Test isolation** — a test that touches Barn's folders calls `testutil.Isolated(t)`, which gives it a scratch home and a fixed clock, so it can't run in parallel. Other files go in `t.TempDir()`.

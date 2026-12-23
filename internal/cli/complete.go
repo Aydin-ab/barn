@@ -278,7 +278,8 @@ func (l *line) tasks(statuses []model.Status, withFile bool) []candidate {
 	if cfg == nil {
 		return nil
 	}
-	paths, err := store.NewTaskStore(cfg.TasksDir).Folders(statuses)
+	st := store.NewTaskStore(cfg.TasksDir)
+	paths, err := st.Folders(statuses)
 	if err != nil {
 		l.err = err
 		return nil
@@ -290,7 +291,7 @@ func (l *line) tasks(statuses []model.Status, withFile bool) []candidate {
 				continue
 			}
 		}
-		out = append(out, candidate{filepath.Base(path), model.Status(filepath.Base(filepath.Dir(path))).Label()})
+		out = append(out, candidate{filepath.Base(path), st.StatusOf(path).Label()})
 	}
 	return out
 }

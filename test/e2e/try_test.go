@@ -80,18 +80,18 @@ func TestTryCheckPasses(t *testing.T) {
 	if !strings.Contains(done.stdout, "All steps passed.") {
 		t.Fatal(done.stdout)
 	}
-	if !exists(filepath.Join(folder, "config.toml")) || !exists(filepath.Join(folder, "Tasks", "done", "fix-login", "TASK.md")) {
+	if !exists(filepath.Join(folder, "config.toml")) || !exists(filepath.Join(folder, "Tasks", "fix-login", "TASK.md")) {
 		t.Fatal("no config or no finished task")
 	}
-	finished := readJSON(t, filepath.Join(folder, "Tasks", "done", "fix-login", ".barn.json"))
-	if got := ended(finished); !reflect.DeepEqual(got, []any{"switched", "stopped"}) {
-		t.Fatal(got)
+	finished := readJSON(t, filepath.Join(folder, "Tasks", "fix-login", ".barn.json"))
+	if got := ended(finished); !reflect.DeepEqual(got, []any{"switched", "stopped"}) || finished["status"] != "done" {
+		t.Fatal(got, finished["status"])
 	}
-	shipping, err := os.ReadFile(filepath.Join(folder, "Tasks", "todo", "ship-release", "TASK.md"))
+	shipping, err := os.ReadFile(filepath.Join(folder, "Tasks", "ship-release", "TASK.md"))
 	if err != nil || !strings.Contains(string(shipping), "depends_on:\n- fix-login") {
 		t.Fatal(err, string(shipping))
 	}
-	sidecar := readJSON(t, filepath.Join(folder, "Tasks", "in-progress", "write-notes", ".barn.json"))
+	sidecar := readJSON(t, filepath.Join(folder, "Tasks", "write-notes", ".barn.json"))
 	if sidecar["on"] != "fake:second" {
 		t.Fatal(sidecar["on"])
 	}

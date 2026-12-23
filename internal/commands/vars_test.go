@@ -71,7 +71,7 @@ func TestVarsReachHandlersAndNoFile(t *testing.T) {
 			return nil
 		})
 	}
-	sidecar := filepath.Join(b.Store.Root, "in-progress", "fix-auth", ".barn.json")
+	sidecar := filepath.Join(b.Store.Root, "fix-auth", ".barn.json")
 	log := filepath.Join(b.Config.StateDir, "events.jsonl")
 	if !exists(sidecar) || !exists(log) || files < 3 {
 		t.Fatalf("the sidecar and the log should have been checked (%d files)", files)

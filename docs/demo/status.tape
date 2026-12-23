@@ -17,7 +17,7 @@ Type@1ms `repo=$PWD && scratch=$(mktemp -d) && export HOME=$scratch BARN_CONFIG=
 Type@1ms `unset NO_COLOR CLAUDE_CONFIG_DIR CODEX_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME && export TZ=UTC` Enter
 Type@1ms `export PATH="$HOME/bin:/usr/bin:/bin" && mkdir -p accounts/work accounts/personal accounts/codex bin` Enter
 Type@1ms `cp "$repo/bin/barn" "$repo/docs/demo/claude" "$repo/docs/demo/codex" bin/` Enter
-Type@1ms `printf '%s\n' "tasks_dir = '$HOME/Tasks'" "state_dir = '$HOME/state'" "default_account = 'claude-code:work'" >config.toml` Enter
+Type@1ms `printf '%s\n' "tasks_dir = '$HOME/barn-tasks'" "state_dir = '$HOME/state'" "default_account = 'claude-code:work'" >config.toml` Enter
 Type@1ms `printf '%s\n' '[accounts.claude-code]' "work = '$HOME/accounts/work'" "personal = '$HOME/accounts/personal'" >>config.toml` Enter
 Type@1ms `printf '%s\n' '[accounts.codex]' "personal = '$HOME/accounts/codex'" >>config.toml` Enter
 Type@1ms `printf '%s\n' '[steps]' "open = { shell = 'true' }" >>config.toml` Enter
@@ -31,13 +31,13 @@ Type@1ms `barn new add-dark-mode "Add a dark mode" --start --account claude-code
 Type@1ms `barn new add-rate-limits "Rate-limit the public API" --start --account codex:personal` Enter
 Type@1ms `due=$(date -v+3d +%F 2>/dev/null || date -d '+3 days' +%F)` Enter
 Type@1ms `barn new speed-up-search "Make search faster" --priority high --due $due; barn new publish-api-docs "Publish the API docs"` Enter
-Type@1ms `sed 's/^source:.*/depends_on: [add-rate-limits]/' Tasks/todo/publish-api-docs/TASK.md >t && cp t Tasks/todo/publish-api-docs/TASK.md` Enter
+Type@1ms `sed 's/^source:.*/depends_on: [add-rate-limits]/' barn-tasks/publish-api-docs/TASK.md >t && cp t barn-tasks/publish-api-docs/TASK.md` Enter
 
 # Tasks started and finished some minutes ago: Barn reads both times from a task's .barn.json. BSD date, then GNU date.
 Type@1ms `ago() { date -u -v-"$1"M +%FT%T+00:00 2>/dev/null || date -u -d "$1 minutes ago" +%FT%T+00:00; }` Enter
-Type@1ms `set_time() { f=Tasks/$1/.barn.json; sed "s/^  \"$2\": .*/  \"$2\": \"$(ago $3)\",/" $f >t && cp t $f; }` Enter
-Type@1ms `for t in "fix-login 72" "add-dark-mode 26" "add-rate-limits 4"; do set_time in-progress/${t% *} started_at ${t#* }; done` Enter
-Type@1ms `for t in "bump-dependencies 205" "fix-flaky-tests 94"; do set_time done/${t% *} finished_at ${t#* }; done` Enter
+Type@1ms `set_time() { f=barn-tasks/$1/.barn.json; sed "s/^  \"$2\": .*/  \"$2\": \"$(ago $3)\",/" $f >t && cp t $f; }` Enter
+Type@1ms `for t in "fix-login 72" "add-dark-mode 26" "add-rate-limits 4"; do set_time ${t% *} started_at ${t#* }; done` Enter
+Type@1ms `for t in "bump-dependencies 205" "fix-flaky-tests 94"; do set_time ${t% *} finished_at ${t#* }; done` Enter
 Sleep 4s
 
 # One prompt, then none after the output, and no cursor.

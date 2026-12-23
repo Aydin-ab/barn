@@ -27,7 +27,7 @@ import (
 
 const template = `#:schema ./{schema}
 # Barn's config. Every key is optional: ` + "`barn config`" + ` prints the effective values.
-tasks_dir = "~/Tasks"
+tasks_dir = "~/barn-tasks"
 # state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
 # cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
 {default_account}recent_done = 5
@@ -134,10 +134,8 @@ func Init(args *Args) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	for _, status := range model.Statuses {
-		if err := os.MkdirAll(filepath.Join(cfg.TasksDir, string(status)), 0o777); err != nil {
-			return 1, err
-		}
+	if err := os.MkdirAll(cfg.TasksDir, 0o777); err != nil {
+		return 1, err
 	}
 	text := fmt.Sprintf("Wrote %s.\nTasks folder: %s", path, cfg.TasksDir)
 	if kept {
@@ -888,14 +886,6 @@ func Doctor(args *Args) (int, error) {
 			checks = append(checks, check("tasks_dir", true, cfg.TasksDir))
 		} else {
 			checks = append(checks, check("tasks_dir", false, cfg.TasksDir+" is missing"))
-		}
-		for _, status := range model.Statuses {
-			folder := filepath.Join(cfg.TasksDir, string(status))
-			if isDir(folder) {
-				checks = append(checks, check("tasks_dir/"+string(status), true, folder))
-			} else {
-				checks = append(checks, check("tasks_dir/"+string(status), false, folder+" is missing"))
-			}
 		}
 		readsLimits := false
 		for _, a := range cfg.AllAccounts() {

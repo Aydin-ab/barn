@@ -7,7 +7,7 @@
 | Your config | `~/.config/barn/config.toml` | `$XDG_CONFIG_HOME/barn/config.toml` | `--config`, else `BARN_CONFIG` |
 | Your recipes folder | `~/.config/barn/recipes/`, next to your config | `$XDG_CONFIG_HOME/barn/recipes/` | The `recipes_dir` key, or moving your config |
 | Your cookbooks folder | `~/.config/barn/cookbooks/`, next to your config | `$XDG_CONFIG_HOME/barn/cookbooks/` | The `cookbooks_dir` key, or moving your config |
-| Your tasks folder | `~/Tasks/` | None | The `tasks_dir` key |
+| Your tasks folder | `~/barn-tasks/` | None | The `tasks_dir` key |
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
@@ -47,22 +47,18 @@ Recipes are read one level deep. Barn ignores everything else in a cookbook, suc
 
 ## Your tasks folder
 
-One folder per status, each with one folder per task:
+One folder per task, `<name>/`, whatever its status. Barn keeps the status in the task's `.barn.json`, and a folder without one is *to do*.
 
-| Path | Holds |
-|---|---|
-| `todo/<name>/` | A task *to do* |
-| `in-progress/<name>/` | A task *in progress* |
-| `done/<name>/` | A finished task |
+Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
 ## A task folder
 
 | Path | Holds |
 |---|---|
 | `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
-| `.barn.json` | Barn's own record of the task: its account, folder, sessions, start and finish times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
+| `.barn.json` | Barn's own record of the task: its status, account, folder, sessions, start and finish times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
 
-Anything else in the folder is yours. Barn moves it with the task and never reads it.
+Anything else in the folder is yours, and Barn never reads it.
 
 ## `TASK.md`
 

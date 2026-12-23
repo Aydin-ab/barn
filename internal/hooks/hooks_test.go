@@ -70,7 +70,7 @@ func (f *fixture) make(toml string, runner run.Runner) *Hooks {
 }
 
 func (f *fixture) taskEvent(kind string, data ...any) model.Event {
-	folder := filepath.Join(f.dir, "Tasks", "in-progress", "fix-auth")
+	folder := filepath.Join(f.dir, "Tasks", "fix-auth")
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		f.t.Fatal(err)
 	}
@@ -481,7 +481,7 @@ func TestTaskRemovedHandlerRunsInTheTasksFolder(t *testing.T) {
 	}
 	h := NewHooks(cfg, run.SubprocessRunner{}, events.NewEventLog(filepath.Join(dir, "state", "events.jsonl")),
 		func(string) (harness.Harness, error) { return nil, nil })
-	gone := filepath.Join(tasks, "todo", "old-task")
+	gone := filepath.Join(tasks, "old-task")
 	h.Emit(model.Event{Kind: "task.removed", Source: "barn", At: clock.Now(), Task: "old-task", Data: model.NewDict("path", gone)})
 	if got := lines(t, out); resolve(got) != resolve(tasks) {
 		t.Fatal(got)

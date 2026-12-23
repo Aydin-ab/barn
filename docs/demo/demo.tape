@@ -20,7 +20,7 @@ Type@1ms `repo=$PWD && scratch=$(mktemp -d) && export HOME=$scratch BARN_CONFIG=
 Type@1ms `unset NO_COLOR CLAUDE_CONFIG_DIR XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME && export TZ=UTC` Enter
 Type@1ms `export PATH="$HOME/bin:/usr/bin:/bin" && mkdir -p accounts/work accounts/personal bin` Enter
 Type@1ms `cp "$repo/bin/barn" "$repo/docs/demo/claude" bin/` Enter
-Type@1ms `printf '%s\n' "tasks_dir = '$HOME/Tasks'" "state_dir = '$HOME/state'" "default_account = 'claude-code:work'" >config.toml` Enter
+Type@1ms `printf '%s\n' "tasks_dir = '$HOME/barn-tasks'" "state_dir = '$HOME/state'" "default_account = 'claude-code:work'" >config.toml` Enter
 Type@1ms `printf '%s\n' '[accounts.claude-code]' "work = '$HOME/accounts/work'" "personal = '$HOME/accounts/personal'" >>config.toml` Enter
 Type@1ms `printf '%s\n' '[steps]' "open = { shell = 'true' }" >>config.toml` Enter
 Type@1ms `echo 0.88 0.41 >accounts/work/usage; echo 0.12 0.09 >accounts/personal/usage; barn accounts --refresh` Enter

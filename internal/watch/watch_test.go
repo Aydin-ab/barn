@@ -92,7 +92,7 @@ func inProgress(t *testing.T, b *app.Barn, name, on string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	task, err = b.Store.Move(task, model.InProgress)
+	task, err = b.Store.SetStatus(task, model.InProgress)
 	if err != nil {
 		t.Fatal(err)
 	}

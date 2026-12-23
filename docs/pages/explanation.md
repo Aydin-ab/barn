@@ -4,9 +4,9 @@ Barn keeps track of agent tasks and starts their sessions. It leaves the agent's
 
 ## Tasks are folders
 
-A task is a folder with a `TASK.md`, and its status is the folder it sits in: `todo/`, `in-progress/` or `done/`. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
+A task is a folder with a `TASK.md`, and Barn keeps its status next to it, in `.barn.json`. The folder stays where it is for the task's whole life, so the harness's sessions and any path that names the folder keep working. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
 
-Only a `barn` command moves a task. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
+Only a `barn` command changes a task's status. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
 
 ## Barn starts sessions, and the harness runs them
 

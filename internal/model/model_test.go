@@ -70,6 +70,7 @@ func TestStateRoundTrips(t *testing.T) {
 	sameState(t, again, state)
 	want := `{
   "schema_version": 1,
+  "status": "todo",
   "on": "claude-code:work",
   "folder": "/w",
   "started_at": "2026-12-18T23:00:00+01:00",

@@ -3,10 +3,12 @@ package store
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -20,10 +22,11 @@ import (
 
 const none = "\x00none"
 
+// writeTask writes a task folder with this frontmatter, and a sidecar with its status unless it's to do.
 func writeTask(t *testing.T, root, status, name, fmText string, body ...string) string {
 	t.Helper()
-	path := filepath.Join(root, status, name)
-	if err := os.MkdirAll(filepath.Join(path, "refs"), 0o755); err != nil {
+	path := filepath.Join(root, name)
+	if err := os.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	b := "# " + name + "\n"
@@ -31,6 +34,9 @@ func writeTask(t *testing.T, root, status, name, fmText string, body ...string) 
 		b = body[0]
 	}
 	writeFile(t, filepath.Join(path, "TASK.md"), "---\n"+fmText+"---\n"+b)
+	if status != "todo" {
+		writeFile(t, filepath.Join(path, Sidecar), `{"schema_version": 1, "status": "`+status+`"}`)
+	}
 	return path
 }
 
@@ -129,16 +135,11 @@ func dirNames(t *testing.T, path string) []string {
 	return out
 }
 
-func isDirPath(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
-
 func todoMeta(kv ...any) *model.Dict { return model.NewDict(kv...) }
 
-func TestEnsureLayout(t *testing.T) {
+func TestEnsureLayoutMakesOnlyTheRoot(t *testing.T) {
 	s := newStore(t)
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "in-progress", "todo"}) {
+	if got := dirNames(t, s.Root); len(got) != 0 {
 		t.Fatal(got)
 	}
 }
@@ -147,7 +148,7 @@ func TestCreateWritesTaskMd(t *testing.T) {
 	s := newStore(t)
 	meta := todoMeta("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18}, "priority", "high", "zz", 1)
 	task := must(s.Create("fix-auth", meta, "# fix-auth\n"))
-	if task.Status != model.Todo || task.Path != filepath.Join(s.Root, "todo", "fix-auth") {
+	if task.Status != model.Todo || task.Path != filepath.Join(s.Root, "fix-auth") {
 		t.Fatal(task.Status, task.Path)
 	}
 	if isDirPath(filepath.Join(task.Path, "refs")) {
@@ -210,8 +211,8 @@ func TestFindExactThenPrefix(t *testing.T) {
 func TestFindSkipsFoldersWithNoTaskFile(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "todo", "deploy", fm())
-	mkdir(t, filepath.Join(s.Root, "todo", "deploy-old"))
-	mkdir(t, filepath.Join(s.Root, "todo", "fix-notes", "refs"))
+	mkdir(t, filepath.Join(s.Root, "deploy-old"))
+	must(s.MakeFolder("fix-notes"))
 	if _, err := s.Find("fix-notes"); code(err) != "E001" {
 		t.Fatalf("fix-notes: %v", err)
 	}
@@ -228,7 +229,7 @@ func TestFindSkipsFoldersWithNoTaskFile(t *testing.T) {
 
 func TestFindNeverTakesAnIntakeFolderAsAPrefix(t *testing.T) {
 	s := newStore(t)
-	mkdir(t, filepath.Join(s.Root, "todo", "foo"))
+	must(s.MakeFolder("foo"))
 	writeTask(t, s.Root, "in-progress", "foo-bar", fm())
 	if got, err := s.Find("foo"); code(err) != "E001" {
 		t.Fatalf("Find(foo) gave %v %v, not E001", got, err)
@@ -262,8 +263,8 @@ func TestListSortingAndSkips(t *testing.T) {
 	writeTask(t, s.Root, "todo", "med-a", fm("priority", none))
 	writeTask(t, s.Root, "in-progress", "working", fm("priority", "low"))
 	writeTask(t, s.Root, "done", "finished", fm("priority", "high"))
-	mkdir(t, filepath.Join(s.Root, "todo", "no-task-md"))
-	mkdir(t, filepath.Join(s.Root, "todo", ".hidden"))
+	mkdir(t, filepath.Join(s.Root, "no-task-md"))
+	mkdir(t, filepath.Join(s.Root, ".hidden"))
 	want := []string{"working", "high-soon", "high-late", "high-nodue-old", "high-nodue-new", "med-a", "med-b", "low-one", "finished"}
 	if got := names(must(s.List(nil))); !slices.Equal(got, want) {
 		t.Fatal(got)
@@ -277,8 +278,8 @@ func TestListToleratesBadValues(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "todo", "a", fm("due", "soon", "priority", "urgent"))
 	writeTask(t, s.Root, "todo", "b", fm("due", "2026-12-20"))
-	mkdir(t, filepath.Join(s.Root, "todo", "c"))
-	writeFile(t, filepath.Join(s.Root, "todo", "c", "TASK.md"), "---\ntype: [broken\n---\nbody\n")
+	mkdir(t, filepath.Join(s.Root, "c"))
+	writeFile(t, filepath.Join(s.Root, "c", "TASK.md"), "---\ntype: [broken\n---\nbody\n")
 	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"b", "a", "c"}) {
 		t.Fatal(got)
 	}
@@ -303,23 +304,90 @@ func TestList300TasksFast(t *testing.T) {
 	}
 }
 
-func TestMoveRenamesIntoTheOtherStatus(t *testing.T) {
+func TestSetStatusKeepsTheFolder(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding"), "body\n"))
-	moved := must(s.Move(task, model.InProgress))
-	if moved.Status != model.InProgress || moved.Path != filepath.Join(s.Root, "in-progress", "fix-auth") {
-		t.Fatal(moved.Status, moved.Path)
+	moved := must(s.SetStatus(task, model.InProgress))
+	if moved.Status != model.InProgress || moved.Path != task.Path || moved.Body != "body\n" {
+		t.Fatal(moved.Status, moved.Path, moved.Body)
 	}
-	if exists(task.Path) || !exists(filepath.Join(moved.Path, "TASK.md")) || moved.Body != "body\n" {
-		t.Fatal(moved.Body)
+	if got := s.Load(task.Path).Status; got != model.InProgress {
+		t.Fatal(got)
+	}
+	if got := must(s.List([]model.Status{model.InProgress})); len(got) != 1 || got[0].Name != "fix-auth" {
+		t.Fatal(got)
 	}
 }
 
-func TestMoveRefusesAnExistingTarget(t *testing.T) {
+func TestSetStatusRefusesAStatusChangedSinceTheRead(t *testing.T) {
+	s := newStore(t)
+	stale := must(s.Create("fix-auth", todoMeta("type", "coding"), ""))
+	must(s.SetStatus(stale, model.InProgress))
+	if _, err := s.SetStatus(stale, model.Done); code(err) != "E004" {
+		t.Fatal(err)
+	}
+	if got := s.Load(stale.Path).Status; got != model.InProgress {
+		t.Fatal(got)
+	}
+}
+
+func TestSaveStateKeepsTheStatusOnDisk(t *testing.T) {
+	s := newStore(t)
+	stale := must(s.Create("fix-auth", todoMeta("type", "coding"), ""))
+	must(s.SetStatus(stale, model.InProgress))
+	stale.State.On = "fake:a"
+	if err := s.SaveState(stale); err != nil {
+		t.Fatal(err)
+	}
+	loaded := s.Load(stale.Path)
+	if loaded.Status != model.InProgress || loaded.State.On != "fake:a" || stale.Status != model.InProgress {
+		t.Fatal(loaded.Status, loaded.State.On, stale.Status)
+	}
+}
+
+func TestOnlyOneOfManyStatusChangesWins(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding"), ""))
-	mkdir(t, filepath.Join(s.Root, "done", "fix-auth"))
-	if _, err := s.Move(task, model.Done); code(err) != "E003" || !exists(task.Path) {
+	var wg sync.WaitGroup
+	results := make(chan error, 20)
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := NewTaskStore(s.Root).SetStatus(task, model.InProgress)
+			results <- err
+		}()
+	}
+	wg.Wait()
+	close(results)
+	won := 0
+	for err := range results {
+		switch code(err) {
+		case "":
+			won++
+		case "E004":
+		default:
+			t.Fatal(err)
+		}
+	}
+	if won != 1 {
+		t.Fatal(won)
+	}
+}
+
+func TestAFolderWithNoSidecarIsToDo(t *testing.T) {
+	s := newStore(t)
+	mkdir(t, filepath.Join(s.Root, "by-hand"))
+	writeFile(t, filepath.Join(s.Root, "by-hand", "TASK.md"), "---\ntype: other\n---\n")
+	if got := must(s.Find("by-hand")).Status; got != model.Todo {
+		t.Fatal(got)
+	}
+	writeFile(t, filepath.Join(s.Root, "by-hand", Sidecar), `{"schema_version": 1, "status": "doing"}`)
+	task := must(s.Find("by-hand"))
+	if task.Status != model.Todo || code(s.CheckWritable(task)) != "E011" {
+		t.Fatal(task.Status)
+	}
+	if _, err := s.SetStatus(task, model.InProgress); code(err) != "E011" {
 		t.Fatal(err)
 	}
 }
@@ -347,12 +415,17 @@ func TestSidecarRoundTrip(t *testing.T) {
 	if got := dirNames(t, task.Path); !slices.Equal(got, []string{Sidecar, "TASK.md"}) {
 		t.Fatal(got)
 	}
-	if got := must(s.Move(task, model.InProgress)).State.ToDict(); !model.Equal(got, want) {
+	moved := must(s.SetStatus(task, model.InProgress))
+	if moved.State.Status != model.InProgress {
+		t.Fatal(moved.State.Status)
+	}
+	moved.State.Status = model.Todo
+	if got := moved.State.ToDict(); !model.Equal(got, want) {
 		t.Fatal(got)
 	}
 }
 
-func TestUnreadableSidecarLoadsAsEmptyAndWarns(t *testing.T) {
+func TestUnreadableSidecarLoadsAsEmptyAndIsAnError(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 1}), ""))
 	writeFile(t, filepath.Join(task.Path, Sidecar), "{not json")
@@ -361,7 +434,7 @@ func TestUnreadableSidecarLoadsAsEmptyAndWarns(t *testing.T) {
 		t.Fatal(loaded.State)
 	}
 	found := must(s.Validate(loaded))
-	if len(found) != 1 || found[0].Level != "warning" || !strings.Contains(found[0].Message, Sidecar) {
+	if len(found) != 1 || found[0].Level != "error" || !strings.Contains(found[0].Message, Sidecar) {
 		t.Fatal(found)
 	}
 }
@@ -459,7 +532,7 @@ func TestValidateRereadsAfterTheStoreWrites(t *testing.T) {
 		t.Fatal(got)
 	}
 	writeTask(t, s.Root, "todo", "b", fm()+"depends_on:\n- a\n")
-	moved := must(s.Move(s.Load(filepath.Join(s.Root, "todo", "b")), model.InProgress))
+	moved := must(s.SetStatus(s.Load(filepath.Join(s.Root, "b")), model.InProgress))
 	if got := problems(t, s, a); !slices.Equal(got, []Problem{{"warning", "depends_on makes a cycle: a → b → a"}}) {
 		t.Fatalf("after %s moved: %v", moved.Name, got)
 	}
@@ -495,18 +568,18 @@ func TestValidateErrors(t *testing.T) {
 
 func TestValidateMissingTaskMdAndFrontmatter(t *testing.T) {
 	s := newStore(t)
-	mkdir(t, filepath.Join(s.Root, "todo", "empty"))
-	if got := problems(t, s, filepath.Join(s.Root, "todo", "empty")); !slices.Equal(got, []Problem{{"error", "no TASK.md"}}) {
+	mkdir(t, filepath.Join(s.Root, "empty"))
+	if got := problems(t, s, filepath.Join(s.Root, "empty")); !slices.Equal(got, []Problem{{"error", "no TASK.md"}}) {
 		t.Fatal(got)
 	}
-	mkdir(t, filepath.Join(s.Root, "todo", "plain"))
-	writeFile(t, filepath.Join(s.Root, "todo", "plain", "TASK.md"), "# plain\n")
-	if got := problems(t, s, filepath.Join(s.Root, "todo", "plain")); !slices.Equal(got, []Problem{{"error", "no frontmatter"}}) {
+	mkdir(t, filepath.Join(s.Root, "plain"))
+	writeFile(t, filepath.Join(s.Root, "plain", "TASK.md"), "# plain\n")
+	if got := problems(t, s, filepath.Join(s.Root, "plain")); !slices.Equal(got, []Problem{{"error", "no frontmatter"}}) {
 		t.Fatal(got)
 	}
-	mkdir(t, filepath.Join(s.Root, "todo", "bad"))
-	writeFile(t, filepath.Join(s.Root, "todo", "bad", "TASK.md"), "---\ntype: [x\n---\n")
-	if got := problems(t, s, filepath.Join(s.Root, "todo", "bad")); len(got) == 0 || got[0].Level != "error" {
+	mkdir(t, filepath.Join(s.Root, "bad"))
+	writeFile(t, filepath.Join(s.Root, "bad", "TASK.md"), "---\ntype: [x\n---\n")
+	if got := problems(t, s, filepath.Join(s.Root, "bad")); len(got) == 0 || got[0].Level != "error" {
 		t.Fatal(got)
 	}
 }
@@ -589,7 +662,7 @@ func TestRemove(t *testing.T) {
 	if err := s.Remove(task); err != nil {
 		t.Fatal(err)
 	}
-	if exists(task.Path) || !isDirPath(filepath.Join(s.Root, "todo")) {
+	if exists(task.Path) || !isDirPath(s.Root) {
 		t.Fatal("not removed")
 	}
 }
@@ -636,8 +709,8 @@ func TestDependentsCountUnreadableDependsOnAndTaskMd(t *testing.T) {
 	}
 	writeTask(t, s.Root, "todo", "as-str", fm("depends_on", "base"))
 	writeTask(t, s.Root, "todo", "as-dict", fm()+"depends_on:\n  a: 1\n")
-	mkdir(t, filepath.Join(s.Root, "in-progress", "broken"))
-	writeFile(t, filepath.Join(s.Root, "in-progress", "broken", "TASK.md"), "---\ntype: [x\n---\n")
+	mkdir(t, filepath.Join(s.Root, "broken"))
+	writeFile(t, filepath.Join(s.Root, "broken", "TASK.md"), "---\ntype: [x\n---\n")
 	writeTask(t, s.Root, "todo", "other", fm("depends_on", "elsewhere"))
 	if got := must(s.Dependents("base")); !slices.Equal(got, []string{"as-dict", "as-str", "broken"}) {
 		t.Fatal(got)
@@ -660,11 +733,11 @@ func TestFindGivesTheOnDiskName(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "todo", "fix-auth", fm())
 	writeTask(t, s.Root, "done", "fix", fm())
-	if got := must(s.Find("fix")).Path; got != filepath.Join(s.Root, "done", "fix") {
+	if got := must(s.Find("fix")).Path; got != filepath.Join(s.Root, "fix") {
 		t.Fatal(got)
 	}
 	task := must(s.Find("fix-"))
-	if task.Name != "fix-auth" || task.Path != filepath.Join(s.Root, "todo", "fix-auth") {
+	if task.Name != "fix-auth" || task.Path != filepath.Join(s.Root, "fix-auth") {
 		t.Fatal(task.Name, task.Path)
 	}
 }
@@ -674,7 +747,7 @@ func TestRemoveRefusesSymlinksAndMismatchedPaths(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "precious")
 	mkdir(t, outside)
 	writeFile(t, filepath.Join(outside, "TASK.md"), "---\ntype: other\n---\n")
-	link := filepath.Join(s.Root, "todo", "linked")
+	link := filepath.Join(s.Root, "linked")
 	if err := os.Symlink(outside, link); err != nil {
 		t.Fatal(err)
 	}
@@ -682,8 +755,11 @@ func TestRemoveRefusesSymlinksAndMismatchedPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	task := must(s.Create("real", todoMeta("type", "other"), ""))
-	task.Status = model.Done
-	if err := s.Remove(task); err == nil || !exists(task.Path) {
+	elsewhere := filepath.Join(t.TempDir(), "real")
+	mkdir(t, elsewhere)
+	moved := *task
+	moved.Path = elsewhere
+	if err := s.Remove(&moved); code(err) != "E001" || !exists(elsewhere) || !exists(task.Path) {
 		t.Fatal(err)
 	}
 }
@@ -699,7 +775,7 @@ func TestRemoveRefusesANameThatLeavesItsStatusFolder(t *testing.T) {
 		}
 	}
 	whole := *task
-	whole.Name, whole.Path = "", filepath.Join(s.Root, "todo")
+	whole.Name, whole.Path = "", s.Root
 	if err := s.Remove(&whole); code(err) != "E001" || !exists(task.Path) {
 		t.Fatal(err)
 	}
@@ -712,7 +788,7 @@ func TestCreateLeavesNothingWhenItFails(t *testing.T) {
 	if _, err := s.Create("y", todoMeta("type", "other"), ""); !errors.Is(err, syscall.ENOSPC) {
 		t.Fatal(err)
 	}
-	if got := dirNames(t, filepath.Join(s.Root, "todo")); len(got) != 0 {
+	if got := dirNames(t, s.Root); len(got) != 0 {
 		t.Fatal(got)
 	}
 }
@@ -728,7 +804,7 @@ func TestCreateBuildsUnderADotNameAndRenames(t *testing.T) {
 	t.Cleanup(func() { rename = os.Rename })
 	must(s.Create("fix-auth", todoMeta("type", "other"), ""))
 	if len(seen) != 1 || !strings.HasPrefix(seen[0].src, ".fix-auth.") || !strings.HasSuffix(seen[0].src, ".new") ||
-		seen[0].dst != filepath.Join(s.Root, "todo", "fix-auth") {
+		seen[0].dst != filepath.Join(s.Root, "fix-auth") {
 		t.Fatal(seen)
 	}
 }
@@ -760,23 +836,20 @@ func TestSaveStateRefusesAnUnreadableSidecar(t *testing.T) {
 	}
 }
 
-func TestMoveTurnsOsErrorsIntoBarnErrors(t *testing.T) {
+func TestSetStatusTurnsOsErrorsIntoBarnErrors(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding"), ""))
 	if err := os.RemoveAll(task.Path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Move(task, model.Done); code(err) != "E001" {
+	if _, err := s.SetStatus(task, model.Done); code(err) != "E001" {
 		t.Fatal(err)
 	}
 
-	task = must(s.Create("race", todoMeta("type", "coding"), ""))
-	rename = func(src, dst string) error {
-		mkdir(t, filepath.Join(dst, "refs"))
-		return &os.LinkError{Op: "rename", Old: src, New: dst, Err: syscall.ENOTEMPTY}
-	}
-	t.Cleanup(func() { rename = os.Rename })
-	if _, err := s.Move(task, model.Done); code(err) != "E003" || !exists(task.Path) {
+	task = must(s.Create("full", todoMeta("type", "coding"), ""))
+	writeAtomic = func(string, []byte) error { return syscall.ENOSPC }
+	t.Cleanup(func() { writeAtomic = frontmatter.WriteAtomic })
+	if _, err := s.SetStatus(task, model.Done); err == nil || s.Load(task.Path).Status != model.Todo {
 		t.Fatal(err)
 	}
 }
@@ -800,7 +873,7 @@ func TestCheckWritable(t *testing.T) {
 
 func TestBomIsIgnored(t *testing.T) {
 	s := newStore(t)
-	path := filepath.Join(s.Root, "todo", "a")
+	path := filepath.Join(s.Root, "a")
 	mkdir(t, filepath.Join(path, "refs"))
 	writeFile(t, filepath.Join(path, "TASK.md"), "\ufeff---\ntype: coding\ncreated: 2026-12-01\npriority: high\n---\n# a\n")
 	task := must(s.Find("a"))
@@ -824,7 +897,7 @@ func TestBadValuesListShowStartFinishRm(t *testing.T) {
 	for _, line := range badValues {
 		t.Run(line, func(t *testing.T) {
 			s := newStore(t)
-			path := filepath.Join(s.Root, "todo", "a")
+			path := filepath.Join(s.Root, "a")
 			mkdir(t, filepath.Join(path, "refs"))
 			writeFile(t, filepath.Join(path, "TASK.md"), "---\ntype: coding\n"+line+"---\n# a\n")
 			if got := names(must(s.List(nil))); !slices.Equal(got, []string{"a"}) {
@@ -837,11 +910,11 @@ func TestBadValuesListShowStartFinishRm(t *testing.T) {
 			if !hasError && !strings.HasPrefix(line, "folder") {
 				t.Fatal(found)
 			}
-			moved := must(s.Move(task, model.InProgress))
+			moved := must(s.SetStatus(task, model.InProgress))
 			if err := s.SaveState(moved); err != nil {
 				t.Fatal(err)
 			}
-			done := must(s.Move(moved, model.Done))
+			done := must(s.SetStatus(moved, model.Done))
 			if err := s.Remove(done); err != nil || exists(done.Path) {
 				t.Fatal(err)
 			}
@@ -868,23 +941,23 @@ func TestBadValuesAsPlainText(t *testing.T) {
 
 func TestValidateReportsAnUnreadableTaskMd(t *testing.T) {
 	s := newStore(t)
-	path := filepath.Join(s.Root, "todo", "a")
+	path := filepath.Join(s.Root, "a")
 	mkdir(t, path)
 	writeFile(t, filepath.Join(path, "TASK.md"), "---\ntype: coding\n---\n\xff\n")
 	want := []Problem{{"error", "can't read TASK.md: 'utf-8' codec can't decode byte 0xff in position 21: invalid start byte"}}
 	if got := problems(t, s, path); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
-	mkdir(t, filepath.Join(s.Root, "todo", "d", "TASK.md"))
-	want = []Problem{{"error", fmt.Sprintf("can't read TASK.md: [Errno 21] Is a directory: '%s'", filepath.Join(s.Root, "todo", "d", "TASK.md"))}}
-	if got := problems(t, s, filepath.Join(s.Root, "todo", "d")); !slices.Equal(got, want) {
+	mkdir(t, filepath.Join(s.Root, "d", "TASK.md"))
+	want = []Problem{{"error", fmt.Sprintf("can't read TASK.md: [Errno 21] Is a directory: '%s'", filepath.Join(s.Root, "d", "TASK.md"))}}
+	if got := problems(t, s, filepath.Join(s.Root, "d")); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
 }
 
 func TestLoadReplacesBadUTF8InTheBody(t *testing.T) {
 	s := newStore(t)
-	path := filepath.Join(s.Root, "todo", "a")
+	path := filepath.Join(s.Root, "a")
 	mkdir(t, path)
 	writeFile(t, filepath.Join(path, "TASK.md"), "---\ntype: coding\n---\nx\xffy\n")
 	task := s.Load(path)
@@ -896,10 +969,10 @@ func TestLoadReplacesBadUTF8InTheBody(t *testing.T) {
 func TestFindReportsAnUnreadableStatusFolder(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "done", "fix-auth", fm())
-	if err := os.RemoveAll(filepath.Join(s.Root, "todo")); err != nil {
+	if err := os.RemoveAll(s.Root); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(s.Root, "todo"), "")
+	writeFile(t, s.Root, "")
 	if _, err := s.Find("fix"); err == nil || code(err) != "" {
 		t.Fatal(err)
 	}
@@ -935,7 +1008,7 @@ func TestMoveRefusesAnUnknownStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Move(a, "../elsewhere"); err == nil {
+	if _, err := s.SetStatus(a, "../elsewhere"); err == nil {
 		t.Fatal("moved a task out of the tasks tree")
 	}
 	if _, err := os.Stat(a.Path); err != nil {
@@ -949,19 +1022,19 @@ func TestRemoveRefusesDotDotThroughASymlink(t *testing.T) {
 	deep := filepath.Join(elsewhere, "deep")
 	mkdir(t, deep)
 	mkdir(t, filepath.Join(elsewhere, "foo"))
-	if err := os.Symlink(deep, filepath.Join(s.Root, "todo", "link")); err != nil {
+	if err := os.Symlink(deep, filepath.Join(s.Root, "link")); err != nil {
 		t.Fatal(err)
 	}
 	foo, err := s.Create("foo", model.NewDict("type", "other"), "b\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	crafted := &model.Task{Name: "foo", Status: model.Todo, Path: s.Root + "/todo/link/../foo"}
+	crafted := &model.Task{Name: "foo", Status: model.Todo, Path: s.Root + "/link/../foo"}
 	if err := s.Remove(crafted); code(err) != "E001" {
 		t.Fatalf("got %v, want E001", err)
 	}
-	if _, err := os.Stat(foo.Path); err != nil {
-		t.Fatal("todo/foo was removed")
+	if !exists(foo.Path) || !exists(filepath.Join(elsewhere, "foo")) {
+		t.Fatal("a folder was removed")
 	}
 }
 
@@ -974,7 +1047,7 @@ func TestCreateRefusesTextThatIsntUTF8(t *testing.T) {
 		t.Fatal("created a task from a body that isn't UTF-8")
 	}
 	for _, name := range []string{"bad-meta", "bad-body"} {
-		if _, err := os.Stat(s.PathFor(name, model.Todo)); err == nil {
+		if _, err := os.Stat(s.PathFor(name)); err == nil {
 			t.Fatalf("%s was created", name)
 		}
 	}
@@ -1055,11 +1128,244 @@ func TestALongNameFromBeforeTheCapStillMovesAndDeletes(t *testing.T) {
 	task := must(s.Find(name))
 	for _, to := range []model.Status{model.InProgress, model.Done, model.InProgress, model.Todo} {
 		var err error
-		if task, err = s.Move(task, to); err != nil {
+		if task, err = s.SetStatus(task, to); err != nil {
 			t.Fatal(to, err)
 		}
 	}
 	if err := s.Remove(task); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func oldLayout(t *testing.T, root string) {
+	t.Helper()
+	for _, f := range []struct{ status, name string }{{"todo", "a"}, {"in-progress", "b"}, {"done", "c"}} {
+		mkdir(t, filepath.Join(root, f.status, f.name))
+		writeFile(t, filepath.Join(root, f.status, f.name, "TASK.md"), "---\ntype: other\n---\n")
+	}
+	writeFile(t, filepath.Join(root, "in-progress", "b", Sidecar), `{"schema_version": 1, "on": "fake:a"}`)
+}
+
+func TestMigrateMovesEachTaskUpAndKeepsItsStatus(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	if moved := must(s.Migrate()); moved != 3 {
+		t.Fatal(moved)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Fatal(got)
+	}
+	for name, want := range map[string]model.Status{"a": model.Todo, "b": model.InProgress, "c": model.Done} {
+		if got := must(s.Find(name)); got.Status != want {
+			t.Fatal(name, got.Status)
+		}
+	}
+	if got := s.Load(filepath.Join(s.Root, "b")).State.On; got != "fake:a" {
+		t.Fatal(got)
+	}
+	if moved := must(s.Migrate()); moved != 0 {
+		t.Fatal("a second run moved", moved)
+	}
+}
+
+func TestMigrateMovesNothingWhenANameClashes(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	mkdir(t, filepath.Join(s.Root, "done", "a"))
+	writeFile(t, filepath.Join(s.Root, "done", "a", "TASK.md"), "---\ntype: other\n---\n")
+	moved, err := s.Migrate()
+	if code(err) != "E017" || moved != 0 || !strings.Contains(message(err), "a is in both todo/ and done/") {
+		t.Fatal(moved, err)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "in-progress", "todo"}) {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateLeavesFoldersThatArentTasks(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	mkdir(t, filepath.Join(s.Root, "todo", "notes"))
+	writeFile(t, filepath.Join(s.Root, "todo", "notes", "readme.txt"), "mine")
+	must(s.Migrate())
+	if !isDirPath(filepath.Join(s.Root, "todo", "notes")) || exists(filepath.Join(s.Root, "notes")) {
+		t.Fatal(dirNames(t, s.Root))
+	}
+}
+
+func TestMigrateLeavesATaskNamedLikeAStatus(t *testing.T) {
+	s := newStore(t)
+	writeTask(t, s.Root, "in-progress", "done", fm())
+	mkdir(t, filepath.Join(s.Root, "done", "sub"))
+	writeFile(t, filepath.Join(s.Root, "done", "sub", "TASK.md"), "---\ntype: other\n---\n")
+	if moved := must(s.Migrate()); moved != 0 || !exists(filepath.Join(s.Root, "done", "sub", "TASK.md")) {
+		t.Fatal(moved)
+	}
+}
+
+func TestMigrateCutShortPicksUpWhereItStopped(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	calls := 0
+	rename = func(src, dst string) error {
+		if calls++; calls == 2 {
+			return syscall.EIO
+		}
+		return os.Rename(src, dst)
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	if moved, err := s.Migrate(); err == nil || moved != 1 {
+		t.Fatal(moved, err)
+	}
+	rename = os.Rename
+	if moved := must(s.Migrate()); moved != 2 {
+		t.Fatal(moved)
+	}
+	for name, want := range map[string]model.Status{"a": model.Todo, "b": model.InProgress, "c": model.Done} {
+		if got := must(s.Find(name)); got.Status != want {
+			t.Fatal(name, got.Status)
+		}
+	}
+}
+
+func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
+	s := newStore(t)
+	mkdir(t, filepath.Join(s.Root, "archive"))
+	writeFile(t, filepath.Join(s.Root, "archive", "notes.txt"), "keep me")
+	if got := must(s.Folders(nil)); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if _, err := s.FindExact("archive"); code(err) != "E001" {
+		t.Fatal(err)
+	}
+	crafted := &model.Task{Name: "archive", Status: model.Todo, Path: filepath.Join(s.Root, "archive")}
+	if err := s.Remove(crafted); code(err) != "E001" || !exists(filepath.Join(s.Root, "archive", "notes.txt")) {
+		t.Fatal(err)
+	}
+}
+
+func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("half"))
+	if got := dirNames(t, path); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
+		t.Fatal(got)
+	}
+	writeFile(t, filepath.Join(path, "partial.txt"), "x")
+	if _, err := s.FindExact("half"); code(err) != "E001" {
+		t.Fatal(err)
+	}
+	s.KeepFailedIntake(path)
+	if got := must(s.FindExact("half")); got.Path != path {
+		t.Fatal(got)
+	}
+}
+
+func TestNewNamesCantBeAStatus(t *testing.T) {
+	s := newStore(t)
+	for _, name := range []string{"todo", "in-progress", "done"} {
+		if _, err := s.Create(name, todoMeta(), ""); code(err) != "E011" || !strings.Contains(message(err), "can't be todo, in-progress or done") {
+			t.Fatal(name, err)
+		}
+		if _, err := s.MakeFolder(name); code(err) != "E011" {
+			t.Fatal(name, err)
+		}
+	}
+}
+
+func TestMigrateRemovesEmptyStatusFolders(t *testing.T) {
+	s := newStore(t)
+	for _, status := range []string{"todo", "in-progress", "done"} {
+		mkdir(t, filepath.Join(s.Root, status))
+	}
+	if moved := must(s.Migrate()); moved != 0 {
+		t.Fatal(moved)
+	}
+	if got := dirNames(t, s.Root); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateLeavesTasksNamedLikeAStatus(t *testing.T) {
+	s := newStore(t)
+	mkdir(t, filepath.Join(s.Root, "todo", "a"))
+	writeFile(t, filepath.Join(s.Root, "todo", "a", "TASK.md"), "---\ntype: other\n---\n")
+	elsewhere := filepath.Join(t.TempDir(), "done")
+	mkdir(t, elsewhere)
+	writeFile(t, filepath.Join(elsewhere, "TASK.md"), "---\ntype: other\n---\n")
+	if err := os.Symlink(elsewhere, filepath.Join(s.Root, "done")); err != nil {
+		t.Fatal(err)
+	}
+	writeTask(t, s.Root, "todo", "in-progress", fm())
+	if moved := must(s.Migrate()); moved != 1 {
+		t.Fatal(moved)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "done", "in-progress"}) {
+		t.Fatal(got)
+	}
+	if info, err := os.Lstat(filepath.Join(s.Root, "done")); err != nil || info.Mode()&fs.ModeSymlink == 0 {
+		t.Fatal("the linked task named done is gone")
+	}
+	if !exists(filepath.Join(s.Root, "in-progress", "TASK.md")) {
+		t.Fatal("the task named in-progress is gone")
+	}
+}
+
+func TestMigrateMovesTheRecordedFolderToo(t *testing.T) {
+	s := newStore(t)
+	old := filepath.Join(s.Root, "in-progress", "b")
+	mkdir(t, filepath.Join(old, "sub"))
+	writeFile(t, filepath.Join(old, "TASK.md"), "---\ntype: other\n---\n")
+	writeFile(t, filepath.Join(old, Sidecar), `{"schema_version": 1, "folder": "`+filepath.Join(old, "sub")+`"}`)
+	must(s.Migrate())
+	if got := s.Load(filepath.Join(s.Root, "b")).State.Folder; got != filepath.Join(s.Root, "b", "sub") {
+		t.Fatal(got)
+	}
+}
+
+func TestMigrateRefusesNamesThatDifferOnlyInCase(t *testing.T) {
+	s := newStore(t)
+	for _, p := range []string{"todo/foo", "done/Foo"} {
+		mkdir(t, filepath.Join(s.Root, p))
+		writeFile(t, filepath.Join(s.Root, p, "TASK.md"), "---\ntype: other\n---\n")
+	}
+	moved, err := s.Migrate()
+	if code(err) != "E017" || moved != 0 || !strings.Contains(message(err), "foo in todo/ and Foo in done/ differ only in case") {
+		t.Fatal(moved, err)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "todo"}) {
+		t.Fatal(got)
+	}
+}
+
+func TestConcurrentMigrationsMoveEachTaskOnce(t *testing.T) {
+	s := newStore(t)
+	oldLayout(t, s.Root)
+	var wg sync.WaitGroup
+	moved := make(chan int, 4)
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			n, err := NewTaskStore(s.Root).Migrate()
+			if err != nil {
+				t.Error(err)
+			}
+			moved <- n
+		}()
+	}
+	wg.Wait()
+	close(moved)
+	total := 0
+	for n := range moved {
+		total += n
+	}
+	if total != 3 {
+		t.Fatal(total)
+	}
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "b", "c"}) {
+		t.Fatal(got)
 	}
 }

@@ -51,7 +51,7 @@ func TestAShellOnLimitRunsOncePerTaskWithItsValues(t *testing.T) {
 		t.Fatalf("calls %v", calls)
 	}
 	for i, name := range []string{"a", "b"} {
-		path := filepath.Join(b.Config.TasksDir, "in-progress", name)
+		path := filepath.Join(b.Config.TasksDir, name)
 		for key, want := range map[string]string{"BARN_TASK": name, "BARN_TASK_PATH": path, "BARN_ACCOUNT": "fake:work", "BARN_STEP": "on_limit", "BARN_EVENT": "step.on_limit"} {
 			if got := calls[i].Env[key]; got == nil || *got != want {
 				t.Errorf("%s: %s isn't %q", name, key, want)

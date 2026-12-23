@@ -7,7 +7,7 @@ An event records something that happened. Barn appends each to `events.jsonl` in
 ```json
 {"schema_version": 1, "kind": "task.started", "source": "barn", "at": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
- "data": {"folder": "/home/you/Tasks/in-progress/fix-login", "session": "46457969", "path": "/home/you/Tasks/in-progress/fix-login"}}
+ "data": {"folder": "/home/you/barn-tasks/fix-login", "session": "46457969", "path": "/home/you/barn-tasks/fix-login"}}
 ```
 
 | Field | Type | Meaning |
@@ -20,7 +20,7 @@ An event records something that happened. Barn appends each to `events.jsonl` in
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` carries `path`, the task folder after the change (for `task.removed`, the folder it was in), and `session`, the current session id or null.
+Every `task.*` event's `data` carries `path`, the task's folder (for `task.removed`, the folder it was in), and `session`, the current session id or null.
 
 ## Kinds
 

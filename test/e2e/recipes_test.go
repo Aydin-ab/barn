@@ -40,7 +40,7 @@ finish = { shell = '"$BARN_RECIPE/log.sh" finished' }
 	prompts := func(id string) any {
 		return loads(t, w.read(filepath.Join(w.fake, "sessions", id+".json")))["prompts"]
 	}
-	doing := filepath.Join(w.tasks, "in-progress", "fix-auth")
+	doing := filepath.Join(w.tasks, "fix-auth")
 	equal(t, prompts("f0001"), []any{"Do the task in TASK.md at " + doing + "."})
 	equal(t, prompts("f0002"), []any{"From the config."})
 	equal(t, w.read(logFile), "started fix-auth\nstarted other\n")

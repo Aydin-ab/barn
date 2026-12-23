@@ -76,7 +76,7 @@ A prompt handler starts a new session by default. You can send the prompt to a c
 
 The copy leaves the task's session untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
 
-You can also continue the task's session itself, with `session = "task"`. Barn forks instead when it can't continue in place, such as after `barn finish` has moved the task's folder.
+You can also continue the task's session itself, with `session = "task"`. Barn forks instead when it can't continue in place, such as while the session is still running.
 
 [A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
 

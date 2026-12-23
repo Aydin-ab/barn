@@ -7,6 +7,7 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/store"
 )
 
 // Reset stops the session as finish does, so a start after it launches a second session and
@@ -61,43 +62,45 @@ func TestSwitchLaunchFailureLeavesAnUnstoppedSessionOpen(t *testing.T) {
 	eq(t, endeds(find(t, b, "fix-auth")), "f0001:None")
 }
 
-// When the rollback move fails too, the original error stays and a warning says where the
-// task's folder is.
+// setStatusOnDisk is another command changing the task's status while this one runs.
+func setStatusOnDisk(t *testing.T, path string, status model.Status) {
+	t.Helper()
+	sidecar := `{"schema_version": 1, "status": "` + string(status) + `"}`
+	if err := os.WriteFile(filepath.Join(path, store.Sidecar), []byte(sidecar), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// When the rollback fails too, the original error stays and a warning says why.
 func TestStartRollbackFailureKeepsTheErrorAndWarns(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
-	todo := filepath.Join(b.Store.Root, "todo", "fix-auth")
-	inProgress := filepath.Join(b.Store.Root, "in-progress", "fix-auth")
+	path := filepath.Join(b.Store.Root, "fix-auth")
 	f.patch.launch = func(model.LaunchSpec) (model.SessionRef, error) {
-		if err := os.MkdirAll(todo, 0o755); err != nil {
-			t.Fatal(err)
-		}
+		setStatusOnDisk(t, path, model.Done)
 		return model.SessionRef{}, errs.New("E014", "fake:work", "full")
 	}
 	_, err := Start(b, "fix-auth", "", "", nil, false)
 	eq(t, code(t, err, "E014").Message, "launch on fake:work failed: full")
-	eq(t, f.stderr.String(), "barn: warning: couldn't move fix-auth back to to do (E003 a task named fix-auth "+
-		"exists); its folder is still "+inProgress+"\n")
-	eq(t, isFile(filepath.Join(inProgress, "TASK.md")), true)
+	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to to do (E004 fix-auth is done; "+
+		"this needs in progress)\n")
+	eq(t, isFile(filepath.Join(path, "TASK.md")), true)
 }
 
 func TestReopenRollbackFailureKeepsTheErrorAndWarns(t *testing.T) {
 	f := newFixture(t)
 	b := f.makeStarted("", nil)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
-	done := filepath.Join(b.Store.Root, "done", "fix-auth")
-	inProgress := filepath.Join(b.Store.Root, "in-progress", "fix-auth")
+	path := filepath.Join(b.Store.Root, "fix-auth")
 	f.patch.resume = func(model.SessionRef, model.LaunchSpec) (model.SessionRef, error) {
-		if err := os.MkdirAll(done, 0o755); err != nil {
-			t.Fatal(err)
-		}
+		setStatusOnDisk(t, path, model.Todo)
 		return model.SessionRef{}, errs.New("E014", "fake:work", "full")
 	}
 	_, err := Reopen(b, "fix-auth", false, false, nil)
 	code(t, err, "E014")
-	eq(t, f.stderr.String(), "barn: warning: couldn't move fix-auth back to done (E003 a task named fix-auth "+
-		"exists); its folder is still "+inProgress+"\n")
-	eq(t, isFile(filepath.Join(inProgress, "TASK.md")), true)
+	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to done (E004 fix-auth is to do; "+
+		"this needs in progress)\n")
+	eq(t, isFile(filepath.Join(path, "TASK.md")), true)
 }
 
 func TestStartRollbackMovesBackWithoutAWarning(t *testing.T) {
@@ -110,4 +113,33 @@ func TestStartRollbackMovesBackWithoutAWarning(t *testing.T) {
 	code(t, err, "E014")
 	eq(t, f.stderr.String(), "")
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
+}
+
+// rm never deletes a task whose sidecar it can't read: its status is unknown, so it may be in progress.
+func TestRmRefusesATaskWhoseSidecarIsUnreadable(t *testing.T) {
+	f := newFixture(t)
+	b := f.makeStarted("", nil)
+	path := filepath.Join(b.Store.Root, "fix-auth")
+	if err := os.WriteFile(filepath.Join(path, store.Sidecar), []byte("{oops"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, force := range []bool{false, true} {
+		_, err := Remove(b, "fix-auth", force)
+		code(t, err, "E011")
+		eq(t, isFile(filepath.Join(path, "TASK.md")), true)
+	}
+}
+
+// A switch whose recorded folder is gone runs the setup step again, as reopen does, before it stops anything.
+func TestSwitchRunsSetupWhenTheFolderIsGone(t *testing.T) {
+	f := newFixture(t)
+	b := f.makeStarted("", nil)
+	task := find(t, b, "fix-auth")
+	task.State.Folder = filepath.Join(t.TempDir(), "gone")
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+	switched := must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", false, nil))
+	eq(t, switched.State.Folder, task.Path)
+	eq(t, switched.Status, model.InProgress)
 }

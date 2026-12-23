@@ -8,7 +8,7 @@ Notable changes to Barn, newest first.
 
 The first public release.
 
-- Tasks are folders in `~/Tasks` (to do, in progress, done), each with a `TASK.md`. `barn new`, `barn validate` and `barn rm` manage them.
+- Each task is a folder in `~/barn-tasks` with a `TASK.md`. Its status (to do, in progress, done) is kept in the folder, which never moves. `barn new`, `barn validate` and `barn rm` manage them.
 - `barn` shows what's in progress, on which account and for how long, what's to do, and each account's usage and limits.
 - A task starts as Claude Code's, Codex's or Grok Build's own background session, on the account you pick. `barn attach` opens it again, and `barn switch` moves it to another account, by hand or at a usage limit.
 - Every opinionated step of a command is a handler you can replace with a shell command or a prompt. Recipes bundle handlers, picked per task or applied by `when` rules.

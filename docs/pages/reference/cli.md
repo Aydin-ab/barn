@@ -75,7 +75,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-Runs the `intake` step, which creates `todo/<name>/` with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, and is at most 64 characters. The text is one argument, in quotes. More words are a bad argument, never joined.
+Runs the `intake` step, which creates `<name>/` in your tasks folder, with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, is at most 64 characters, and isn't `todo`, `in-progress` or `done`. The text is one argument, in quotes. More words are a bad argument, never joined.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
@@ -133,7 +133,7 @@ These are warnings:
 barn rm <task> [-f]
 ```
 
-Deletes a task from *to do* or *done*. It takes the exact name, refuses a task *in progress* (`E004`), and refuses one that others depend on (`E012`) unless `-f`.
+Deletes a task from *to do* or *done*. It takes the exact name, and refuses a task *in progress* (`E004`) or one whose `.barn.json` it can't read (`E011`). It refuses one that others depend on (`E012`) unless `-f`.
 
 Event: `task.removed`.
 
@@ -170,7 +170,7 @@ Runs the current session's attach command in this terminal. With `--json` it pri
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-Runs `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`, in the same folder.
+Runs `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`, in the same folder. When that folder is gone, it runs `setup` first, as `reopen` does.
 
 ### `barn finish`
 
@@ -178,7 +178,7 @@ Runs `handoff`, stops the current session if the harness can, and launches on th
 barn finish <task> [--force] [--keep-session]
 ```
 
-Runs the `finish` step (a non-zero exit stops the finish unless `--force`), stops the current session where the harness can unless `--keep-session`, then moves the task.
+Runs the `finish` step (a non-zero exit stops the finish unless `--force`), stops the current session where the harness can unless `--keep-session`, then marks the task *done*.
 
 Prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. A harness that can't stop sessions gives a `barn: warning: E010 …` and the finish goes on.
 
@@ -196,7 +196,7 @@ Resumes the last session with the handoff prompt where the harness can. Else, or
 barn reset <task> [--keep-session]
 ```
 
-Stops the current session as `finish` does, unless `--keep-session`, and moves the task back to *to do*.
+Stops the current session as `finish` does, unless `--keep-session`, and puts the task back in *to do*.
 
 Prints `Reset <task>; session <id> stopped.`, `Reset <task>. Session <id> on <H:A> is still running.`, or `Reset <task>.` with no session.
 
@@ -300,9 +300,9 @@ Only one runs at a time: another, with `--once` too, is `E016`, which names the 
 barn init [--force]
 ```
 
-Writes a starter config, with a `claude-code:default` account at `~/.claude` when `claude` is on your `PATH`, and starts it with a `#:schema` line. Writes the JSON Schemas `config.schema.json` and `recipe.schema.json` next to it, and makes your tasks folder's `todo/`, `in-progress/` and `done/`.
+Writes a starter config, with a `claude-code:default` account at `~/.claude` when `claude` is on your `PATH`, and starts it with a `#:schema` line. Writes the JSON Schemas `config.schema.json` and `recipe.schema.json` next to it, and makes your tasks folder.
 
-When a config exists, it keeps it: it refreshes the two schema files, makes any missing status folder, and says so. `--force` overwrites an existing config.
+When a config exists, it keeps it: it refreshes the two schema files, makes the tasks folder if it's missing, and says so. `--force` overwrites an existing config.
 
 `--json` gives `config`, `tasks_dir` and `wrote`, the paths of the files it wrote.
 

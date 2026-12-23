@@ -58,17 +58,17 @@ func loadConfig(t *testing.T, path string) *config.Config {
 	return cfg
 }
 
-func TestInitWritesAStarterConfigAndTheStatusFolders(t *testing.T) {
+func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 	path, home := configFile(t)
 	noClaude(t)
 	code, out, _ := barn(t, "init", "--json")
-	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", filepath.Join(home, "Tasks"),
+	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", filepath.Join(home, "barn-tasks"),
 		"wrote", []any{filepath.Join(filepath.Dir(path), "config.schema.json"), filepath.Join(filepath.Dir(path), "recipe.schema.json"), path})) + "\n"
 	if code != 0 || out != want {
 		t.Errorf("got %d %q", code, out)
 	}
 	text, _ := os.ReadFile(path)
-	for _, part := range []string{`tasks_dir = "~/Tasks"`, "# [steps]", "# [events]", `# state_dir = "~/.local/state/barn"`, `# cache_dir = "~/.cache/barn"`} {
+	for _, part := range []string{`tasks_dir = "~/barn-tasks"`, "# [steps]", "# [events]", `# state_dir = "~/.local/state/barn"`, `# cache_dir = "~/.cache/barn"`} {
 		if !strings.Contains(string(text), part) {
 			t.Errorf("no %q in %q", part, text)
 		}
@@ -79,8 +79,8 @@ func TestInitWritesAStarterConfigAndTheStatusFolders(t *testing.T) {
 	if loadConfig(t, path).Raw.Has("default_account") {
 		t.Error("default_account is set")
 	}
-	if got := entries(t, filepath.Join(home, "Tasks")); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
-		t.Errorf("Tasks: %v", got)
+	if got := entries(t, filepath.Join(home, "barn-tasks")); len(got) != 0 {
+		t.Errorf("barn-tasks: %v", got)
 	}
 	if got := entries(t, filepath.Dir(path)); !reflect.DeepEqual(got, []string{"config.schema.json", "config.toml", "recipe.schema.json"}) {
 		t.Errorf("cfg: %v", got)
@@ -105,19 +105,19 @@ func TestInitDetectsClaude(t *testing.T) {
 	}
 }
 
-// With a config, init refreshes the schema files and makes the missing status folders, and only --force replaces it.
+// With a config, init refreshes the schema files and makes the tasks folder if it's missing, and only --force replaces it.
 func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 	path, _ := configFile(t)
 	noClaude(t)
 	tasks := filepath.Join(t.TempDir(), "T")
 	mine := "recent_done = 9\ntasks_dir = \"" + tasks + "\"\n"
 	write(t, path, mine)
-	write(t, filepath.Join(tasks, "todo", "a", "TASK.md"), "x")
+	write(t, filepath.Join(tasks, "a", "TASK.md"), "x")
 	code, out, errOut := barn(t, "init")
 	if want := "Refreshed config.schema.json and recipe.schema.json; kept " + path + " (--force replaces it).\n"; code != 0 || out != want || errOut != "" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
-	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
+	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"a"}) {
 		t.Errorf("tasks: %v", got)
 	}
 	dir := filepath.Dir(path)
@@ -140,7 +140,7 @@ func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 func TestInitKeepsExistingTasks(t *testing.T) {
 	_, home := configFile(t)
 	noClaude(t)
-	task := filepath.Join(home, "Tasks", "todo", "a")
+	task := filepath.Join(home, "Tasks", "a")
 	if err := os.MkdirAll(task, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestDoctorPassesOnAFreshInit(t *testing.T) {
 	barn(t, "init")
 	code, out, _ := barn(t, "doctor")
 	got := lines(out)
-	if code != 0 || len(got) != 7 || !strings.HasPrefix(got[0], "ok   config") {
+	if code != 0 || len(got) != 4 || !strings.HasPrefix(got[0], "ok   config") {
 		t.Fatalf("got %d %q", code, out)
 	}
 	for _, line := range got {
@@ -310,16 +310,16 @@ func TestDoctorPassesOnAFreshInit(t *testing.T) {
 			t.Errorf("not ok: %q", line)
 		}
 	}
-	if !strings.HasPrefix(got[1], "ok   config not writable by others: ") || got[6] != "ok   tasks valid: 0 tasks, 0 warnings" {
+	if !strings.HasPrefix(got[1], "ok   config not writable by others: ") || got[3] != "ok   tasks valid: 0 tasks, 0 warnings" {
 		t.Errorf("got %q", out)
 	}
 }
 
-func TestDoctorReportsMissingFoldersAndBadHandlers(t *testing.T) {
+func TestDoctorReportsBadHandlers(t *testing.T) {
 	path, _ := configFile(t)
 	dir := t.TempDir()
 	tasks := filepath.Join(dir, "T")
-	if err := os.MkdirAll(filepath.Join(tasks, "todo"), 0o755); err != nil {
+	if err := os.MkdirAll(tasks, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	hook := filepath.Join(dir, "hook.sh")
@@ -327,11 +327,8 @@ func TestDoctorReportsMissingFoldersAndBadHandlers(t *testing.T) {
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nqueue = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
 		"finish = { shell = \"sh -c true\" }\nopen = { prompt = \"p\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
-	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) || !ok(checks["tasks_dir/todo"]) {
+	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) {
 		t.Errorf("got %d %v", code, checks)
-	}
-	if ok(checks["tasks_dir/in-progress"]) || ok(checks["tasks_dir/done"]) {
-		t.Error("missing folders pass")
 	}
 	if !ok(checks["step setup"]) || !ok(checks["step finish"]) {
 		t.Errorf("setup %v, finish %v", checks["step setup"], checks["step finish"])
@@ -339,7 +336,7 @@ func TestDoctorReportsMissingFoldersAndBadHandlers(t *testing.T) {
 	if ok(checks["step queue"]) || !strings.Contains(checks["step queue"].Get("detail").(string), "no-such-cmd-xyz") {
 		t.Errorf("queue: %v", model.Dumps(checks["step queue"]))
 	}
-	if _, found := checks["step open"]; found || len(checks) != 10 {
+	if _, found := checks["step open"]; found || len(checks) != 7 {
 		t.Errorf("%d checks", len(checks))
 	}
 }
@@ -478,9 +475,13 @@ func TestDoctorPassesTheModeCheckOnAMissingConfig(t *testing.T) {
 	}
 }
 
+// writeTask writes a task folder with this frontmatter, and a sidecar with its status unless it's to do.
 func writeTask(t *testing.T, root, status, name, frontmatter string) {
 	t.Helper()
-	write(t, filepath.Join(root, status, name, "TASK.md"), "---\n"+frontmatter+"---\n")
+	write(t, filepath.Join(root, name, "TASK.md"), "---\n"+frontmatter+"---\n")
+	if status != "todo" {
+		write(t, filepath.Join(root, name, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
+	}
 }
 
 func TestDoctorCountsWarningsButPasses(t *testing.T) {
@@ -489,9 +490,6 @@ func TestDoctorCountsWarningsButPasses(t *testing.T) {
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
 	writeTask(t, tasks, "todo", "a", "type: other\ncreated: 2026-12-01\nprioirty: high\n")
 	writeTask(t, tasks, "done", "b", "type: other\ncreated: 2026-12-01\n")
-	if err := os.Mkdir(filepath.Join(tasks, "in-progress"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	code, out, _ := barn(t, "doctor")
 	got := lines(out)
 	if code != 0 || got[len(got)-1] != "ok   tasks valid: 2 tasks, 1 warning" {
@@ -620,5 +618,53 @@ setup = { shell = "printf 'a\tb\n'" }
 	handlers, _ := got["events"].(map[string]any)[`odd."x"`].([]any)
 	if len(handlers) != 1 || handlers[0].(map[string]any)["shell"] != `echo "hi"` {
 		t.Errorf("events: %#v\n%s", got["events"], out)
+	}
+}
+
+func earlierLayout(t *testing.T) string {
+	t.Helper()
+	path, _ := configFile(t)
+	tasks := filepath.Join(t.TempDir(), "T")
+	write(t, path, fmt.Sprintf("tasks_dir = %q\n", tasks))
+	for status, name := range map[string]string{"todo": "a", "in-progress": "b", "done": "c"} {
+		write(t, filepath.Join(tasks, status, name, "TASK.md"), "---\ntype: other\n---\n")
+	}
+	return tasks
+}
+
+func TestACommandMovesTheEarlierLayoutOnceAndSaysSo(t *testing.T) {
+	tasks := earlierLayout(t)
+	code, out, errOut := barn(t, "list", "--all", "--json")
+	if code != 0 || errOut != "barn: moved 3 tasks out of todo/, in-progress/ and done/ in "+tasks+"\n" {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	data, err := model.LoadsDict(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	statuses := map[string]any{}
+	for _, task := range data.Get("tasks").([]any) {
+		statuses[task.(*model.Dict).Get("name").(string)] = task.(*model.Dict).Get("status")
+	}
+	if !reflect.DeepEqual(statuses, map[string]any{"a": "todo", "b": "in-progress", "c": "done"}) {
+		t.Fatal(statuses)
+	}
+	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"a", "b", "c"}) {
+		t.Fatal(got)
+	}
+	if code, _, errOut := barn(t, "list"); code != 0 || errOut != "" {
+		t.Fatalf("a second command: %d %q", code, errOut)
+	}
+}
+
+func TestACommandRefusesTheEarlierLayoutWhenNamesClash(t *testing.T) {
+	tasks := earlierLayout(t)
+	write(t, filepath.Join(tasks, "done", "a", "TASK.md"), "---\ntype: other\n---\n")
+	code, _, errOut := barn(t, "list")
+	if code != 1 || !strings.HasPrefix(errOut, "barn: E017 tasks folder: can't move the tasks out of todo/, in-progress/ and done/: a is in both todo/ and done/") {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
+		t.Fatal(got)
 	}
 }
