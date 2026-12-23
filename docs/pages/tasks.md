@@ -22,10 +22,35 @@ barn new "write the release notes"     # Created write-the-release-notes.
 
 ## Find and check tasks
 
-- `barn list` lists what's to do and in progress. `--all` adds done, and `--status todo` shows one status.
-- `barn show <task>` prints a task's `TASK.md`, with its status, account, folder, sessions and recipes.
-- `barn cd <task>` prints its folder, for `cd "$(barn cd fix-login)"`. With a [shell function](install.md#change-folder-with-barn-cd), it goes there.
-- `barn validate` checks each `TASK.md` in to do and in progress. `barn validate <task>` checks one.
+List what's to do and in progress:
+
+```sh
+barn list
+```
+
+Add `--all` to include the done ones.
+
+Show a task's `TASK.md`, with its status, account and sessions:
+
+```sh
+barn show fix-login
+```
+
+Print a task's folder:
+
+```sh
+barn cd fix-login
+```
+
+To go there instead, [add the shell function](install.md#change-folder-with-barn-cd).
+
+Check that each task's `TASK.md` is valid:
+
+```sh
+barn validate
+```
+
+Add a task's name to check only that one.
 
 ## Start a task
 
