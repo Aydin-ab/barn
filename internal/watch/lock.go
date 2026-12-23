@@ -18,7 +18,8 @@ import (
 // process dies. The file itself stays, with the last holder in it: removing it would let two watchers each lock a
 // file of their own.
 type Lock struct {
-	file *os.File
+	file       *os.File
+	background bool
 }
 
 // Holder is the process that watch.lock names, and its log, "" when it was started by hand.
@@ -77,11 +78,12 @@ func take(b *app.Barn) (*Lock, error) {
 		f.Close()
 		return nil, err
 	}
-	return &Lock{f}, nil
+	return &Lock{file: f}, nil
 }
 
-// Acquire locks watch.lock for this process and writes its pid and log there; E016 when a watcher holds it.
-func Acquire(b *app.Barn) (*Lock, error) {
+// Acquire locks watch.lock for this process and writes its pid there, with its log when Barn started it in the
+// background; E016 when a watcher holds it.
+func Acquire(b *app.Barn, background bool) (*Lock, error) {
 	lock, err := take(b)
 	if err != nil {
 		return nil, err
@@ -89,9 +91,10 @@ func Acquire(b *app.Barn) (*Lock, error) {
 	if lock == nil {
 		return nil, errs.New("E016", readHolder(b))
 	}
+	lock.background = background
 	var log any
-	if path := LogPath(b); isStdout(path) {
-		log = path
+	if background {
+		log = LogPath(b)
 	}
 	text := model.Dumps(model.NewDict("pid", os.Getpid(), "log", log)) + "\n"
 	if err = lock.file.Truncate(0); err == nil {
@@ -104,13 +107,13 @@ func Acquire(b *app.Barn) (*Lock, error) {
 	return lock, nil
 }
 
-// isStdout is whether this process prints to the file at path, as a watcher that Barn started does.
-func isStdout(path string) bool {
+// InBackground is whether Barn started this watcher: it then prints to watch.log.
+func InBackground(b *app.Barn) bool {
 	out, err := os.Stdout.Stat()
 	if err != nil {
 		return false
 	}
-	info, err := os.Stat(path)
+	info, err := os.Stat(LogPath(b))
 	return err == nil && os.SameFile(out, info)
 }
 

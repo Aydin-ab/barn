@@ -111,7 +111,9 @@ To move tasks off an account when it hits a limit, set the `on_limit` step:
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Barn starts `barn watch` on its own while `on_limit` is set and a task is in progress, and stops it when none is. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off. You can still run `barn watch` yourself, one at a time.
+Barn starts `barn watch` on its own while `on_limit` is set and a task is in progress. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
+
+The one Barn starts stops when no task is in progress. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
 
 A running `barn watch` keeps the config it started with. A change to your config waits for the next one.
 

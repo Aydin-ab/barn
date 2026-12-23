@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/Aydin-ab/barn/internal/model"
 )
@@ -11,12 +12,12 @@ import (
 func mustAcquire(t *testing.T) (*Lock, func() (*Lock, error)) {
 	t.Helper()
 	b := makeBarn(t, "")
-	lock, err := Acquire(b)
+	lock, err := Acquire(b, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(lock.Release)
-	return lock, func() (*Lock, error) { return Acquire(b) }
+	return lock, func() (*Lock, error) { return Acquire(b, false) }
 }
 
 func TestOneLockAtATime(t *testing.T) {
@@ -45,7 +46,7 @@ func TestRunningSaysWhetherTheLockIsHeldAndMakesNoFile(t *testing.T) {
 	if _, err := os.Stat(lockPath(b)); !os.IsNotExist(err) {
 		t.Fatalf("watch.lock: %v", err)
 	}
-	lock, err := Acquire(b)
+	lock, err := Acquire(b, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +59,7 @@ func TestRunningSaysWhetherTheLockIsHeldAndMakesNoFile(t *testing.T) {
 func TestTheLoopEndsWhenItsLockIsLost(t *testing.T) {
 	b := makeBarn(t, "")
 	inProgress(t, b, "a", "fake:work")
-	lock, err := Acquire(b)
+	lock, err := Acquire(b, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,5 +69,34 @@ func TestTheLoopEndsWhenItsLockIsLost(t *testing.T) {
 	}
 	if err := Loop(b, false, 5, func(model.Event) {}, lock); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Neither has a task in progress: the one in the background ends after its pass, and one started by hand goes on.
+func TestOnlyTheBackgroundLoopEndsWithNoTaskInProgress(t *testing.T) {
+	for _, background := range []bool{true, false} {
+		t.Run(fmt.Sprintf("background %v", background), func(t *testing.T) {
+			b := makeBarn(t, "")
+			lock, err := Acquire(b, background)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Release()
+			slept := false
+			saved := Sleep
+			Sleep = func(time.Duration) { slept = true; panic(stop{}) }
+			t.Cleanup(func() { Sleep = saved })
+			defer func() {
+				if r := recover(); r != nil && r != (stop{}) {
+					panic(r)
+				}
+				if slept == background {
+					t.Errorf("went on to another pass: %v", slept)
+				}
+			}()
+			if err := Loop(b, false, 5, func(model.Event) {}, lock); err != nil {
+				t.Error(err)
+			}
+		})
 	}
 }

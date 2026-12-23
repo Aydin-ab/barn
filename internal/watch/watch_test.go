@@ -467,7 +467,6 @@ type stop struct{}
 
 func TestWatchLoopsAndSleeps(t *testing.T) {
 	b := makeBarn(t, "")
-	inProgress(t, b, "a", "fake:work")
 	var sleeps []time.Duration
 	saved := Sleep
 	Sleep = func(d time.Duration) {

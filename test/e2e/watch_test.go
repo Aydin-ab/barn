@@ -232,3 +232,37 @@ func TestTheBackgroundWatcherRunsOnLimit(t *testing.T) {
 		return strings.Contains(w.read(w.state("watch.log")), "harness.limit fake:work 5-hour 100%")
 	})
 }
+
+// It passes every 0.1 s: with no task in progress at first, then after one is finished.
+func TestAWatcherStartedByHandKeepsRunning(t *testing.T) {
+	w := watchWorld(t, fastWatch+onLimit)
+	w.writeLimit("work")
+	printed := filepath.Join(w.root, "by-hand.txt")
+	out, err := os.Create(printed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer out.Close()
+	cmd := exec.Command(barn, "watch")
+	cmd.Env, cmd.Dir, cmd.Stdout, cmd.Stderr = w.env(), w.root, out, out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+	w.until("its first pass", func() bool { return strings.Contains(w.read(printed), "harness.limit") })
+	time.Sleep(500 * time.Millisecond)
+	equal(t, w.running(), cmd.Process.Pid)
+	want := fmt.Sprintf("barn: E016 barn watch is already running (process %d, started by hand, so it has no log)\n", cmd.Process.Pid)
+	equal(t, w.fails("E016", "watch"), want)
+
+	w.ok("start", "a", "--no-open")
+	w.ok("finish", "a")
+	time.Sleep(500 * time.Millisecond)
+	equal(t, w.running(), cmd.Process.Pid)
+	if got := w.read(printed); strings.Contains(got, "stopped") {
+		t.Errorf("printed %q", got)
+	}
+}

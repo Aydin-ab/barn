@@ -23,7 +23,8 @@ func Watch(args *Args) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	lock, err := watch.Acquire(barn)
+	background := watch.InBackground(barn)
+	lock, err := watch.Acquire(barn, background)
 	if err != nil {
 		return 1, err
 	}
@@ -69,15 +70,15 @@ func Watch(args *Args) (int, error) {
 		// A command that put a task in progress since the last pass found the lock held and started no watcher. One
 		// that does so from here on finds it free.
 		lock.Release()
-		if busy, err := watch.Busy(barn); err != nil {
-			return 1, err
-		} else if !busy {
-			if !args.JSON {
+		if background {
+			if busy, err := watch.Busy(barn); err != nil {
+				return 1, err
+			} else if !busy {
 				fmt.Fprintln(args.Stdout, "No task in progress, so barn watch stopped.")
+				return 0, nil
 			}
-			return 0, nil
 		}
-		if lock, err = watch.Acquire(barn); err != nil {
+		if lock, err = watch.Acquire(barn, background); err != nil {
 			return 1, err
 		}
 	}

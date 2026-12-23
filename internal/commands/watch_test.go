@@ -87,8 +87,7 @@ func TestWatchBadEveryShowsTheUsageLine(t *testing.T) {
 }
 
 func TestWatchJSONLinesWithoutOnce(t *testing.T) {
-	b := watchBarn(t)
-	write(t, filepath.Join(b.Config.TasksDir, "in-progress", "a", "TASK.md"), "# a\n")
+	watchBarn(t)
 	stop := make(chan struct{})
 	commands.SetInterrupted(t, stop)
 	var sleeps []time.Duration
@@ -159,14 +158,6 @@ func TestTheDashboardAccountsAndWatchShareUsageReads(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestWatchStopsWithNoTaskInProgress(t *testing.T) {
-	watchBarn(t)
-	code, out, errOut := barn(t, "watch")
-	if code != 0 || errOut != "" || !strings.HasSuffix(out, "\nNo task in progress, so barn watch stopped.\n") {
-		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 

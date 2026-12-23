@@ -439,7 +439,8 @@ func Line(event model.Event) string {
 }
 
 // Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
-// with once, it polls once. After a poll it returns when no task is in progress, or when lock was lost.
+// with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
+// Barn started in the background, when no task is in progress.
 func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
 	pause := every
 	if every == 0 {
@@ -456,8 +457,10 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *L
 		if once || lock.lost() {
 			return nil
 		}
-		if busy, err := Busy(b); err != nil || !busy {
-			return err
+		if lock != nil && lock.background {
+			if busy, err := Busy(b); err != nil || !busy {
+				return err
+			}
 		}
 		Sleep(seconds(pause))
 	}
