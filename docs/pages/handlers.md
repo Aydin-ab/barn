@@ -15,7 +15,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 The next `barn start` opens a tmux window instead of using your terminal.
 
-Barn passes [values](reference/config.md#values) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables. Quote them, as in `"$BARN_TASK"`, so the shell never reads one as code.
+Barn passes [values](reference/config.md#values) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables.
 
 ## Choose the account or the folder
 
@@ -97,7 +97,7 @@ args = ["--model", "opus"]
 
 For one launch, put them after `--`: `barn start fix-login -- --model haiku`. For one prompt handler, give the handler its own `args`. The later ones come last on the command line.
 
-Args show in the process list to other users on the machine, so keep secrets out of them. [Args](reference/config.md#args) has the order, the values you can use and the flags Barn sets itself.
+[Args](reference/config.md#args) has the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 

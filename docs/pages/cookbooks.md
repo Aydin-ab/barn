@@ -89,7 +89,7 @@ Your next task gets it, and `barn show <task>` lists it.
 
 ## Update or drop a cookbook's recipes
 
-- `git pull` in the cookbook's folder updates it. Barn never fetches or updates one.
+- Barn never fetches or updates a cookbook.
 - `--no-recipe alice/daily` drops a recipe for one task, with everything it includes.
 - Taking it out of `recipes` stops using it.
 
@@ -107,7 +107,6 @@ Make a git repo with one folder per recipe, at the top level:
 barn-cookbook/            # cloned as <name>/, in your cookbooks folder
   README.md               # what each recipe does and needs, with install steps
   install.sh              # optional: the user reads it, then runs it
-  LICENSE                 # if it's public
   daily/                  # recipe.toml with includes = [...]
   worktree/               # recipe.toml, setup.sh, check.sh (a queue-step check)
   work-on-task/           # recipe.toml, prompt.md (the prompt text, kept in a file)

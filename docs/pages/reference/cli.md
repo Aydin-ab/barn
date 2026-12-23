@@ -49,7 +49,7 @@ Commands that launch a session open it afterwards (the `open` step), unless `--n
 
 `start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`, after the config's and the recipes' `[harness.<h>] args` (see [Args](config.md#args)).
 
-Other commands refuse args after `--`, and a flag Barn sets itself, such as Claude Code's `--resume`, is a bad argument. Args show in the process list to other users on the machine, so don't pass a secret this way.
+Other commands refuse args after `--`, and a flag Barn sets itself, such as Claude Code's `--resume`, is a bad argument.
 
 ### Bold and dim
 

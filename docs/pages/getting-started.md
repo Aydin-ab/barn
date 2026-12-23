@@ -46,11 +46,7 @@ First, [trust your tasks folder in Claude Code](install.md#trust-your-tasks-fold
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and warnings start with `barn: warning:`. Fix any `fail` before you go on: an account that isn't signed in, a folder that's missing, a config file others can write. For that last one:
-
-```sh
-chmod 600 ~/.config/barn/config.toml
-```
+Each line starts with `ok` or `fail`, and warnings start with `barn: warning:`. Fix any `fail` before you go on: an account that isn't signed in, a folder that's missing, a config file others can write.
 
 Run `barn doctor` again until every line says `ok`.
 

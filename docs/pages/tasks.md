@@ -2,7 +2,7 @@
 
 Take a task from capture to done, and move it between accounts on the way.
 
-A unique start of a task's name is enough: `barn start fix` finds `fix-login`. `barn <command> --help` lists a command's options, and [Commands](reference/cli.md) has them all.
+A unique start of a task's name is enough: `barn start fix` finds `fix-login`. [Commands](reference/cli.md) lists every option.
 
 ## Capture a task
 
@@ -12,7 +12,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 
 This creates `todo/fix-login/` in [your tasks folder](reference/files.md), with a `TASK.md` written from your text and flags, and an empty `refs/` folder for files the agent should read.
 
-Put the text in quotes, as one argument. Without a name, Barn names the task from its text:
+Without a name, Barn names the task from its text:
 
 ```sh
 barn new "write the release notes"     # Created write-the-release-notes.

@@ -29,7 +29,7 @@ git -C "$repo" worktree add "$dir" >&2
 echo "$dir"
 ```
 
-Make it executable, with `chmod +x make-folder.sh`. Refer to a script as `"$BARN_RECIPE/make-folder.sh"`: `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
+Make it executable. Refer to a script as `"$BARN_RECIPE/make-folder.sh"`: `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
 
 ## Check what it runs
 
