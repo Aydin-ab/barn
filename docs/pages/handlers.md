@@ -19,7 +19,7 @@ Barn passes [values](reference/config/values.md) such as `BARN_TASK`, `BARN_TASK
 
 ## Choose the account or the folder
 
-You can have a command pick each task's account with `choose`, or its folder with `setup`. Barn takes what the command prints:
+You can have a command pick each task's account with `choose`, or its folder with `setup`. Barn takes what the command prints. Here it runs a script of yours, `pick-account.sh`:
 
 ```toml
 [steps]
@@ -55,11 +55,11 @@ Use a `skill`, one of `text`, `file` and `shell`, or both. [Messages](reference/
 
 ## Run a command on an event
 
-You can run a command after a change, with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind:
+You can run a command after a change, with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind. This one adds each finished task to a log:
 
 ```toml
 [events]
-"task.finished" = { shell = '~/.config/barn/log-done.sh "$BARN_TASK"' }
+"task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
 ```
 
 It gets the event as JSON on stdin. If it fails, Barn warns and the command still succeeds. [Events](reference/events.md) lists every kind.

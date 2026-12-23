@@ -48,10 +48,10 @@ usage_every = "10m"
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
 prompt = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
-open = [{ shell = '~/.config/barn/notify.sh "$BARN_TASK"' }, { shell = 'tmux new-window "$BARN_ATTACH"' }]
+open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 [events]
-"task.finished" = { shell = '~/.config/barn/log-done.sh "$BARN_TASK"' }
+"task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
 
 [recipe.repo-folder]
 root = "~/src"
