@@ -173,7 +173,7 @@ The docs call each location by its name here. A variable, when set, replaces the
 | **Your recipes folder** | `~/.config/barn/recipes/`, next to your config | `$XDG_CONFIG_HOME/barn/recipes/` | The `recipes_dir` key, or moving your config |
 | **Your cookbooks folder** | `~/.config/barn/cookbooks/`, next to your config | `$XDG_CONFIG_HOME/barn/cookbooks/` | The `cookbooks_dir` key, or moving your config |
 | **Your tasks folder** | `~/Tasks/` | None | The `tasks_dir` key |
-| **The state folder**: the event log (`events.jsonl`) and `watch.json` | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
+| **The state folder**: the event log (`events.jsonl`), and `barn watch`'s `watch.json`, `watch.lock` and `watch.log` | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | **The cache folder**: what Barn can read again, such as each account's usage | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
 The keys go in your config, as the [configuration reference](reference/config.md#top-level-keys) says.

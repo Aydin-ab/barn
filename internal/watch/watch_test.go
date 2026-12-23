@@ -833,7 +833,7 @@ func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
 		"dashboard": func(t *testing.T, b *app.Barn) []model.Event { dashboard(t, b, false); return nil },
 		"watch": func(t *testing.T, b *app.Barn) []model.Event {
 			var found []model.Event
-			if err := Loop(b, true, 0, func(e model.Event) { found = append(found, e) }); err != nil {
+			if err := Loop(b, true, 0, func(e model.Event) { found = append(found, e) }, nil); err != nil {
 				t.Fatal(err)
 			}
 			return found

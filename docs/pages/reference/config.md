@@ -72,7 +72,7 @@ The schemas refuse the keys and types that Barn refuses. Some mistakes only Barn
 | Key | Default | Meaning |
 |---|---|---|
 | `tasks_dir` | `"~/Tasks"` | Your tasks folder, with `todo/`, `in-progress/` and `done/` |
-| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | The state folder, with the event log (`events.jsonl`) and `watch.json` |
+| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | The state folder, with the event log (`events.jsonl`), and `barn watch`'s `watch.json`, `watch.lock` and `watch.log` |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | The cache folder, with the account caches (`accounts/`) and each harness's cache folder (`harness/`) |
 | `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account` |
 | `recent_done` | `5` | How many done tasks the dashboard shows |
@@ -137,6 +137,7 @@ A cookbook recipe's name has a `/`, so quote it. A key the recipe doesn't declar
 | Key | Default | Meaning |
 |---|---|---|
 | `every` | `"60s"` | How often `barn watch` checks whether an account's poll is due. Each account is polled once per `usage_every`, or every 2 minutes near a limit |
+| `auto` | `true` | Whether Barn starts `barn watch` in the background. It does when a command leaves a task in progress, `on_limit` is set in the config or a listed recipe, and none is running. `false` never starts one. Any value but `true` or `false` is `E005` |
 
 Any other key is `E005`.
 
@@ -292,6 +293,7 @@ A name close to a known one gets a suggestion: `unknown step "opne" (did you mea
 - an account that isn't under `[accounts]`, in an installed recipe that isn't listed.
 - a `[recipe."<name>"]` table for a recipe that isn't installed.
 - `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds.
+- `on_limit` set and a task in progress, with no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 

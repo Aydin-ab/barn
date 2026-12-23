@@ -160,3 +160,15 @@ func TestTheDashboardAccountsAndWatchShareUsageReads(t *testing.T) {
 		})
 	}
 }
+
+// The runner here has no scripted detach, so the watcher can't start.
+func TestStartGoesOnWhenTheWatcherCant(t *testing.T) {
+	b := overviewBarn(t, func(tmp string) string {
+		return "default_account = \"fake:work\"\n[accounts.fake]\nwork = \"" + filepath.Join(tmp, "w") + "\"\n[steps]\non_limit = { shell = \"true\" }\n"
+	})
+	write(t, filepath.Join(b.Config.TasksDir, "todo", "a", "TASK.md"), "# a\n")
+	code, out, errOut := barn(t, "start", "a", "--no-open")
+	if code != 0 || !strings.HasPrefix(out, "Started a on fake:work") || !strings.HasPrefix(errOut, "barn: warning: can't start barn watch in the background: no scripted detach") {
+		t.Errorf("got %d %q %q", code, out, errOut)
+	}
+}

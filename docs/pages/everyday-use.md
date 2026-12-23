@@ -111,11 +111,11 @@ To move tasks off an account when it hits a limit, set the `on_limit` step:
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-and keep `barn watch` running, for example in a spare terminal:
+Barn starts `barn watch` on its own while `on_limit` is set and a task is in progress. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
 
-```sh
-barn watch
-```
+The one Barn starts stops when no task is in progress. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
+
+A running `barn watch` keeps the config it started with. A change to your config waits for the next one.
 
 `barn watch` reads each account's usage every 15 minutes (`usage_every`), or every 2 minutes near a limit. It reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
 

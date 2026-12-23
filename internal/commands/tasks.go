@@ -62,7 +62,7 @@ func New(args *Args) (int, error) {
 			return 1, errs.New("E011", args.Name, fmt.Sprintf("due '%s' isn't a date (YYYY-MM-DD)", args.Due))
 		}
 	}
-	barn, err := loadVars(args)
+	barn, err := loadStarts(args)
 	if err != nil {
 		return 1, err
 	}

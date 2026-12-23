@@ -16,6 +16,11 @@ import (
 // real Barn folder (~/.config/barn, ~/.local/state/barn, ~/.cache/barn) gained anything that names that scratch folder, or was
 // created. Every package's TestMain is os.Exit(testutil.Main(m)).
 func Main(m interface{ Run() int }) int {
+	// Barn starts itself as barn watch in the background. In a test binary that would run every test again.
+	if args := os.Args[1:]; len(args) > 0 && args[len(args)-1] == "watch" {
+		fmt.Fprintln(os.Stderr, "testutil.Main: a test started its own binary as barn watch; set [watch] auto = false")
+		return 1
+	}
 	env := map[string]string{}
 	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"} {
 		env[name] = os.Getenv(name)

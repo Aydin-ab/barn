@@ -24,6 +24,7 @@ var Catalog = map[string]string{
 	"E013": "{name} has no session",
 	"E014": "launch on {account} failed: {reason}",
 	"E015": "event log: {problem}",
+	"E016": "barn watch is already running ({holder})",
 }
 
 // Error is a Barn error: a catalog code and its message.

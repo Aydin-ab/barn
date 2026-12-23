@@ -76,7 +76,8 @@
       "description": "Settings of barn watch.",
       "additionalProperties": false,
       "properties": {
-        "every": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."}
+        "every": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."},
+        "auto": {"type": "boolean", "default": true, "description": "Whether Barn starts barn watch in the background while on_limit is set and a task is in progress."}
       }
     }
   },

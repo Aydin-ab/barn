@@ -6,7 +6,7 @@ Every error a user can see, with its code, message and fix.
 
 - An error prints `barn: E### <message>` on stderr and exits 1. With `--json`, stdout also gets `{"api_version": 1, "error": {"code": "E###", "message": "…"}}`.
 - Bad arguments print the command's usage and `barn <command>: error: …` on stderr, and exit 2.
-- A warning prints `barn: warning: …` on stderr and exits 0: an unknown `TASK.md` key, a handler that failed after the change, a failed usage read, a harness that can't stop or resume a session during `finish`, `reset`, `switch` or `reopen`, and the like.
+- A warning prints `barn: warning: …` on stderr and exits 0: an unknown `TASK.md` key, a handler that failed after the change, a failed usage read, a `barn watch` that can't start in the background, a harness that can't stop or resume a session during `finish`, `reset`, `switch` or `reopen`, and the like.
 
 ## Codes
 
@@ -28,6 +28,7 @@ Every error a user can see, with its code, message and fix.
 | `E013` | `<name> has no session` | `barn attach` on a task never started, or whose session id in `.barn.json` isn't one of the harness's (`<name> has no session: "<id>" in .barn.json isn't a <h> session id`) | `barn start`, or fix the id |
 | `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says to run `claude` once there or in a parent, such as [your tasks folder](../install.md#where-barn-keeps-things) | Read the reason. See [Folder trust](../install.md#folder-trust-for-claude-code) |
 | `E015` | `event log: <problem>` | `events.jsonl` can't be written | Check the state folder's space and permissions |
+| `E016` | `barn watch is already running (process <pid>, log <path>)` | `barn watch` while another runs. One started by hand has no log, and the message says so | Read its log, or stop that process first |
 
 `E015` comes after the command's change is on disk, so the change stands and only its event is missing.
 
@@ -51,6 +52,7 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use `claude-code`, `codex`, `grok` or `fake` |
 | `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
+| `watch.auto = <value>: write true or false` | Write `true` or `false`, with no quotes |
 | `default_on was renamed: write default_account` | Rename the key |
 | `a prompt handler's on was renamed: write account` | Rename the key, in the config or a recipe |
 | `$BARN_ON was renamed: write $BARN_ACCOUNT` | Write `$BARN_ACCOUNT`, in a shell command, a prompt or `args`. A script file that a handler runs isn't checked: change it there too |
@@ -102,6 +104,7 @@ A missing required input, or an account that isn't under `[accounts]`, is an err
 - `harness.<h>.args gives <flag> a value: args show in the process list, so keep secrets out of them`, for a flag such as `--api-key`, `--token` or `--password`, and `harness.<h>.args[<n>] looks like a secret: …`, for a value such as `sk-…`, and the same for a prompt handler's `args`. Neither shows the value
 - `harness.<h>.usage_every = <value> is under 1m, and each read runs the harness; write 1m or more`
 - `watch.every = <value> is under 10s, and each poll asks every account; write 10s or more`
+- `on_limit is set and a task is in progress, but no barn watch is running, so a limit goes unseen; run barn watch`
 - `steps.<step> starts with /<skill>, which <h>:<a> doesn't have; <h>:<b> does`
 - `recipe <name>: steps.<step>.account: no account "<h>:<a>" under [accounts]; …`, and the same for `switch_to` and an event, for an installed recipe that isn't listed
 - `schema file <path> isn't the one this Barn writes, so an editor may check by old rules; run barn init`

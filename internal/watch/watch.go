@@ -9,6 +9,9 @@
 //
 // watch.json is saved after the handlers run, so an interrupted poll raises its events again on the next one:
 // at least once, never lost.
+//
+// One watcher runs at a time, the one that holds the lock on <state>/watch.lock. Ensure starts it in the background,
+// with its output in <state>/watch.log.
 package watch
 
 import (
@@ -436,8 +439,9 @@ func Line(event model.Event) string {
 }
 
 // Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
-// with once, it polls once.
-func Loop(b *app.Barn, once bool, every float64, show func(model.Event)) error {
+// with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
+// Barn started in the background, when no task is in progress.
+func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
 	pause := every
 	if every == 0 {
 		pause = b.Config.WatchEvery
@@ -450,8 +454,13 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event)) error {
 		for _, event := range found {
 			show(event)
 		}
-		if once {
+		if once || lock.lost() {
 			return nil
+		}
+		if lock != nil && lock.background {
+			if busy, err := Busy(b); err != nil || !busy {
+				return err
+			}
 		}
 		Sleep(seconds(pause))
 	}
@@ -459,5 +468,5 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event)) error {
 
 // Watch is Loop that prints each event's Line to out.
 func Watch(b *app.Barn, once bool, every float64, out io.Writer) error {
-	return Loop(b, once, every, func(e model.Event) { fmt.Fprintln(out, Line(e)) })
+	return Loop(b, once, every, func(e model.Event) { fmt.Fprintln(out, Line(e)) }, nil)
 }

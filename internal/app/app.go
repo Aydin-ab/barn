@@ -26,6 +26,10 @@ type Barn struct {
 	// RecipePicks and RecipeDrops are the command's --recipe and --no-recipe names.
 	RecipePicks []string
 	RecipeDrops []string
+
+	// Started, when set, runs once a command has put a task in progress or switched it, before the open step,
+	// which may hold the terminal for as long as the session is open.
+	Started func()
 }
 
 // NewBarn is Python's Barn(config, store, log, runner): it builds the hooks over the other parts.

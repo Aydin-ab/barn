@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/watch"
@@ -22,6 +23,12 @@ func Watch(args *Args) (int, error) {
 	if err != nil {
 		return 1, err
 	}
+	background := watch.InBackground(barn)
+	lock, err := watch.Acquire(barn, background)
+	if err != nil {
+		return 1, err
+	}
+	defer func() { lock.Release() }()
 	if args.Once {
 		found, err := watch.Poll(barn)
 		if err != nil {
@@ -48,10 +55,42 @@ func Watch(args *Args) (int, error) {
 	}
 	stop, done := interrupted()
 	defer done()
-	type result struct {
-		err      error
-		panicked any
+	for {
+		select {
+		case r := <-loop(barn, every, show, lock):
+			if r.panicked != nil {
+				panic(r.panicked)
+			}
+			if r.err != nil {
+				return 1, r.err
+			}
+		case <-stop:
+			return 130, nil
+		}
+		// A command that put a task in progress since the last pass found the lock held and started no watcher. One
+		// that does so from here on finds it free.
+		lock.Release()
+		if background {
+			if busy, err := watch.Busy(barn); err != nil {
+				return 1, err
+			} else if !busy {
+				fmt.Fprintln(args.Stdout, "No task in progress, so barn watch stopped.")
+				return 0, nil
+			}
+		}
+		if lock, err = watch.Acquire(barn, background); err != nil {
+			return 1, err
+		}
 	}
+}
+
+type result struct {
+	err      error
+	panicked any
+}
+
+// loop runs watch.Loop beside the command, which can then answer a Ctrl-C, and sends how it ended.
+func loop(b *app.Barn, every float64, show func(model.Event), lock *watch.Lock) <-chan result {
 	finished := make(chan result, 1)
 	go func() {
 		defer func() {
@@ -59,18 +98,7 @@ func Watch(args *Args) (int, error) {
 				finished <- result{panicked: r}
 			}
 		}()
-		finished <- result{err: watch.Loop(barn, false, every, show)}
+		finished <- result{err: watch.Loop(b, false, every, show, lock)}
 	}()
-	select {
-	case r := <-finished:
-		if r.panicked != nil {
-			panic(r.panicked)
-		}
-		if r.err != nil {
-			return 1, r.err
-		}
-		return 0, nil
-	case <-stop:
-		return 130, nil
-	}
+	return finished
 }

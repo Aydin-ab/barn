@@ -58,7 +58,7 @@ func harnessArgs(args *Args) []string {
 }
 
 func Start(args *Args) (int, error) {
-	barn, err := loadVars(args)
+	barn, err := loadStarts(args)
 	if err != nil {
 		return 1, err
 	}
@@ -134,7 +134,7 @@ func Finish(args *Args) (int, error) {
 }
 
 func Reopen(args *Args) (int, error) {
-	barn, err := loadVars(args)
+	barn, err := loadStarts(args)
 	if err != nil {
 		return 1, err
 	}
@@ -168,7 +168,7 @@ func Reset(args *Args) (int, error) {
 }
 
 func Switch(args *Args) (int, error) {
-	barn, err := loadVars(args)
+	barn, err := loadStarts(args)
 	if err != nil {
 		return 1, err
 	}

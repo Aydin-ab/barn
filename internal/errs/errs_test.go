@@ -20,8 +20,8 @@ func TestErrorsComeFromTheCatalog(t *testing.T) {
 	}
 }
 
-func TestCatalogIsE000ToE015(t *testing.T) {
-	if len(Catalog) != 16 {
+func TestCatalogIsE000ToE016(t *testing.T) {
+	if len(Catalog) != 17 {
 		t.Fatalf("catalog has %d codes", len(Catalog))
 	}
 	for i := 0; i <= 15; i++ {

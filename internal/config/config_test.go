@@ -402,6 +402,8 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[steps]\nsetup = 3\n", "bad handler"},
 		{"[events]\n'*' = [3]\n", "bad handler"},
 		{"[watch]\nevery = 'soon'\n", "not a duration"},
+		{"[watch]\nauto = 'no'\n", `watch.auto = "no": write true or false`},
+		{"[watch]\nauto = 1\n", "watch.auto = 1: write true or false"},
 		{"[watch]\nevery = 'inf'\n", "not a duration"},
 		{"[watch]\nevery = 0\n", "not a duration"},
 		{"[watch]\nevery = '40m2h'\n", `not a duration: "40m2h" (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`},
@@ -458,6 +460,14 @@ func TestAnAccountNameUnsafeInAPathIsRefused(t *testing.T) {
 			if want := "accounts." + harness + ": " + c.shown + " isn't an account name"; e.Code != "E005" || !strings.Contains(e.Message, want) {
 				t.Errorf("%s: %s %q, want E005 with %q", c.key, e.Code, e.Message, want)
 			}
+		}
+	}
+}
+
+func TestWatchAutoIsOnUnlessFalse(t *testing.T) {
+	for text, want := range map[string]bool{"": true, "[watch]\nauto = true\n": true, "[watch]\nauto = false\n": false} {
+		if cfg := mustLoad(t, write(t, t.TempDir(), text)); cfg.WatchAuto != want {
+			t.Errorf("%q: got %v", text, cfg.WatchAuto)
 		}
 	}
 }

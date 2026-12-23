@@ -89,7 +89,7 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 		"[harness.nope]\nusage = \"probe\"\n":          `unknown harness "nope" in [harness.nope]; the harnesses are claude-code, codex, fake, grok`,
 		"[harness.claude-code]\nusage = \"on\"\n":      `harness.claude-code.usage = "on": write "probe" or "off"`,
 		"[harness.codex]\nusage = false\n":             `harness.codex.usage = false: write "probe" or "off"`,
-		"[watch]\nevry = \"30s\"\n":                    `unknown key "evry" (did you mean "every"?) in [watch]; it has every`,
+		"[watch]\nevry = \"30s\"\n":                    `unknown key "evry" (did you mean "every"?) in [watch]; it has every, auto`,
 		"[harness.codex]\nusage_evry = \"30m\"\n":      `unknown key "usage_evry" (did you mean "usage_every"?) in [harness.codex]; it has usage, usage_every, args`,
 		"[harness.claude-code]\ndir = \"~/x\"\n":       `unknown key "dir" in [harness.claude-code]; it has usage, usage_every, args`,
 		"[harness.grok]\ncolour = 1\n":                 `unknown key "colour" in [harness.grok]; it has usage, usage_every, args`,
