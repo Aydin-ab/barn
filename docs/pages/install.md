@@ -1,8 +1,6 @@
 # Install Barn
 
-Install `barn`, a single binary for macOS and Linux, and set up your shell for it.
-
-You need at least one [supported harness](reference/harnesses.md), installed and signed in.
+See [Supported harnesses](reference/harnesses.md) for the list of harnesses Barn works with.
 
 ## Install the binary
 
