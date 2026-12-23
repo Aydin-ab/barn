@@ -640,7 +640,9 @@ func TestNewDefaultIntake(t *testing.T) {
 func TestNameFrom(t *testing.T) {
 	for text, want := range map[string]string{
 		"fix the typo in README":                                   "fix-the-typo-in-readme",
-		"Don't break the café's e2e tests, please now":             "dont-break-the-cafs-e2e-tests",
+		"Don't break the café's e2e tests, please now":             "dont-break-the-cafes-e2e-tests",
+		"Écrire les notes de version":                              "ecrire-les-notes-de-version",
+		"Straße bauen, naïve façade":                               "strasse-bauen-naive-facade",
 		"one two three four five six seven":                        "one-two-three-four-five-six",
 		"internationalization localization globalization":          "internationalization-localization",
 		"supercalifragilisticexpialidocious-and-even-longer-words": "supercalifragilisticexpialidocious-and-e",

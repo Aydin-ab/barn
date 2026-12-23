@@ -75,14 +75,14 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-Runs the `intake` step, which creates `todo/<name>/` with a `TASK.md`. The text is one argument, in quotes. More words are a bad argument, never joined.
+Runs the `intake` step, which creates `todo/<name>/` with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, and is at most 64 characters. The text is one argument, in quotes. More words are a bad argument, never joined.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
 - `--priority` is `low`, `medium` (the default) or `high`.
 - `--start` starts the task in the same command and allows `start`'s `--account`, `--folder` and `--no-open`.
 
-When the first argument isn't a valid name but holds two or more words, as in `barn new "fix the typo in README"`, the built-in intake names the task from its text: up to six lowercase words joined by `-`, at most 40 characters. It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).`. A single word that isn't a valid name is `E011`.
+When the first argument isn't a valid name but holds two or more words, as in `barn new "fix the typo in README"`, the built-in intake names the task from its text: up to six lowercase words joined by `-`, at most 40 characters, with accents removed (`é` becomes `e`). It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).`. A single word that isn't a valid name is `E011`.
 
 Event: `task.created`.
 

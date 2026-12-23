@@ -59,7 +59,7 @@ func New(args *Args) (int, error) {
 	if args.Due != "" {
 		var ok bool
 		if due, ok = parseDate(args.Due); !ok {
-			return 1, errs.New("E011", args.Name, fmt.Sprintf("due '%s' isn't a date (YYYY-MM-DD)", args.Due))
+			return 1, errs.New("E011", args.Name, fmt.Sprintf("TASK.md: due '%s' isn't a date (YYYY-MM-DD)", args.Due))
 		}
 	}
 	barn, err := loadStarts(args)

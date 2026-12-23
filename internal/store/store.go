@@ -131,9 +131,15 @@ func (s *TaskStore) taken(name string) bool {
 	return false
 }
 
+// MaxName is the longest task name a new task can have.
+const MaxName = 64
+
 func (s *TaskStore) checkNew(name string) error {
 	if !nameRule.MatchString(name) {
 		return errs.New("E011", name, "a task name is lowercase letters, digits and dashes")
+	}
+	if len(name) > MaxName {
+		return errs.New("E011", name[:MaxName]+"…", fmt.Sprintf("a task name is at most %d characters", MaxName))
 	}
 	if s.taken(name) {
 		return errs.New("E003", name)
