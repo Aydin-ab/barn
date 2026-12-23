@@ -100,7 +100,7 @@ Barn runs every harness command with that variable set to the folder, so each ac
 | Key | Default | Meaning |
 |---|---|---|
 | `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage. Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
-| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. The dashboard, `barn accounts` and `barn watch` share the read. It is also how often `barn watch` polls each account, and it takes up a newer read at its next check. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
+| `usage_every` | `"15m"` | How long a usage read is reused, even one that gave nothing. The dashboard, `barn accounts` and `barn watch` share the read. It's also how often `barn watch` polls each account, though it picks up a newer read at its next check. An account found not installed or not signed in is checked again each time. A [duration](#durations). A bad one is `E005` |
 | `args` | `[]` | A list of strings, the harness's command-line arguments for every session Barn launches on it: a task's, and a prompt handler's. They come first, before a recipe's `args`, then the command's own `-- <args>` or the prompt handler's `args`. See [Args](#args). `options` here is `E005`: it was renamed `args` |
 | `dir` | `<cache>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
 
