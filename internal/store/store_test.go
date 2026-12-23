@@ -143,7 +143,7 @@ func TestEnsureLayout(t *testing.T) {
 	}
 }
 
-func TestCreateWritesTaskMdAndRefs(t *testing.T) {
+func TestCreateWritesTaskMd(t *testing.T) {
 	s := newStore(t)
 	meta := todoMeta("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18}, "priority", "high", "zz", 1)
 	task := must(s.Create("fix-auth", meta, "# fix-auth\n"))
