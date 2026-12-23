@@ -116,7 +116,7 @@ on_limit = { switch_to = "claude-code:personal" }
 ```
 
 > [!TIP]
-> Barn runs `barn watch` in the background while tasks are in progress.\
+> Barn runs `barn watch` in the background while a task in progress has an `on_limit`.\
 > It checks usage every 15 minutes, or every 2 minutes near a limit.
 
 See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.

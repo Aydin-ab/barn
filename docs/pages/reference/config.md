@@ -137,7 +137,7 @@ A cookbook recipe's name has a `/`, so quote it. A key the recipe doesn't declar
 | Key | Default | Meaning |
 |---|---|---|
 | `every` | `"60s"` | How often `barn watch` checks whether an account's poll is due. Each account is polled once per `usage_every`, or every 2 minutes near a limit |
-| `auto` | `true` | Whether Barn starts `barn watch` in the background. It does when a command leaves a task in progress, `on_limit` is set in the config or a listed recipe, and none is running. `false` never starts one. Any value but `true` or `false` is `E005` |
+| `auto` | `true` | Whether Barn starts `barn watch` in the background. It does when a command leaves a task in progress, any task in progress has an `on_limit`, from the config or its own recipes, and none is running. That one stops once no task in progress has an `on_limit`. `false` never starts one. Any value but `true` or `false` is `E005` |
 
 Any other key is `E005`.
 
@@ -162,7 +162,7 @@ A handler is a table in one of three forms. A plain string isn't one: `"cmd"` is
 |---|---|
 | `{ shell = "cmd" }` | A shell command (`sh -c`), run as written in the task folder, with the event as JSON on stdin |
 | `{ prompt = "…", account = "H:A", args = ["--model", "haiku"] }` | A background session on `H:A`, with its [values](#values) filled in. `account` and `args` are optional. `args`, a list of strings, goes to that session only, after the harness's own `[harness.<h>] args`. `args` on any other form is a bad handler (`E005`). It gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it with `E005`, but events take it |
-| `{ switch_to = "H:A" }` | Built in. `on_limit` only: moves every task on the limited account to `H:A` |
+| `{ switch_to = "H:A" }` | Built in. `on_limit` only: moves the task to `H:A` |
 
 A handler gets the run's [values](#values), such as the task's name.
 
@@ -293,7 +293,7 @@ A name close to a known one gets a suggestion: `unknown step "opne" (did you mea
 - an account that isn't under `[accounts]`, in an installed recipe that isn't listed.
 - a `[recipe."<name>"]` table for a recipe that isn't installed.
 - `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds.
-- `on_limit` set and a task in progress, with no `barn watch` running.
+- a task in progress with an `on_limit`, from the config or its recipes, and no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 

@@ -81,7 +81,7 @@ var load = func(args *Args) (*app.Barn, error) {
 }
 
 // loadStarts is loadVars for a command that puts a task in progress: barn watch then runs in the background, when
-// on_limit needs it. The task has started, so a watcher that can't is only a warning.
+// a task's on_limit needs it. The task has started, so a watcher that can't is only a warning.
 func loadStarts(args *Args) (*app.Barn, error) {
 	b, err := loadVars(args)
 	if err != nil {

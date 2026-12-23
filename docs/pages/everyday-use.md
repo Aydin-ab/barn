@@ -111,13 +111,17 @@ To move tasks off an account when it hits a limit, set the `on_limit` step:
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Barn starts `barn watch` on its own while `on_limit` is set and a task is in progress. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
+Each task in progress on the limited account runs its own `on_limit`, from your config or any [recipe](recipes.md) it gets. A task with none stays where it is.
 
-The one Barn starts stops when no task is in progress. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
+Something to do once per limit, such as a notification, belongs in an [`[events]` handler](#events-and-handlers) on `harness.limit`.
+
+Barn starts `barn watch` on its own while a task in progress has an `on_limit`. It runs in the background, with its output in `watch.log` in the state folder. `[watch] auto = false` turns that off.
+
+The one Barn starts stops once no task in progress has an `on_limit`, even if other tasks are still in progress. You can still run `barn watch` yourself, one at a time. One you start yourself runs until you stop it.
 
 A running `barn watch` keeps the config it started with. A change to your config waits for the next one.
 
-`barn watch` reads each account's usage every 15 minutes (`usage_every`), or every 2 minutes near a limit. It reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, and `on_limit` switches every task on the limited account to the one you named. Without `on_limit`, a limit is only logged. `barn watch --once` polls once and stops.
+`barn watch` reads each account's usage every 15 minutes (`usage_every`), or every 2 minutes near a limit. It reuses a read the dashboard or `barn accounts` just made. It checks whether a read is due every 60 seconds (`[watch] every`, or `--every 5m`). On a limit, it logs a `harness.limit` event, then runs the `on_limit` of each task on the account. Without one, a limit is only logged. `barn watch --once` polls once and stops.
 
 ## Events and handlers
 
@@ -161,7 +165,7 @@ Each opinionated part of a command is a *step* with a plain default, and a handl
 | `prompt` | `barn start` | "Do the task in TASK.md at `<path>`." |
 | `open` | After a launch, unless `--no-open` or `--json` | Runs the harness's attach command in this terminal |
 | `handoff` | `switch`, `reopen` | The prompt, plus "Continue where the last session stopped." |
-| `on_limit` | A `harness.limit` in `barn watch` | Nothing |
+| `on_limit` | A `harness.limit` in `barn watch`, once for each task in progress on the limited account | Nothing |
 | `finish` | `barn finish` | Nothing. A handler that exits non-zero stops the finish unless `--force` |
 
 `choose` and `setup` take their shell handler's output, trimmed, and `prompt` and `handoff` a [message](#your-own-prompt). An empty answer falls back to the default. A prompt handler gives no answer, so these steps refuse one with `E005`, and so do `queue` and `finish`, which answer with the handler's exit status. A wrap-up prompt goes on the `task.finished` event instead. For example, to open every session in a new tmux window:

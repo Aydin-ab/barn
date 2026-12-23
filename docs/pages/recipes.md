@@ -82,6 +82,8 @@ The config comes first, then each default that applies, in order, then each pick
 - For `queue`, `open` and `finish`, every recipe's handlers run, in order. These steps also take a list.
 - Event handlers all run.
 
+A recipe picked for a task sets that task's `on_limit`, and no other task's.
+
 `false` on a step means Barn's own default. For a step that answers, it ignores everything before it. For `open`, it drops the earlier handlers, so the session opens in this terminal.
 
 ## Inputs

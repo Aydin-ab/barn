@@ -149,7 +149,7 @@ func TestTheWatcherStopsOnceNoTaskIsInProgress(t *testing.T) {
 	equal(t, w.running(), pid)
 	w.ok("reset", "b")
 	w.stopped()
-	equal(t, w.read(w.state("watch.log")), "No task in progress, so barn watch stopped.\n")
+	equal(t, w.read(w.state("watch.log")), "No task in progress has an on_limit, so barn watch stopped.\n")
 }
 
 func TestNoWatcherWithoutOnLimitOrWithAutoOff(t *testing.T) {
@@ -183,7 +183,7 @@ func TestAKilledWatcherIsReplaced(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenNoWatcherRuns(t *testing.T) {
-	const warning = "barn: warning: on_limit is set and a task is in progress, but no barn watch is running"
+	const warning = "barn: warning: a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch\n"
 	warns := func(w *world) bool {
 		_, _, errOut := w.run("doctor")
 		return strings.Contains(errOut, warning)

@@ -357,6 +357,7 @@ func TestHandlerOnLimitFailureIsLogged(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"bad-limit\" }\n")
 	errOut := captureStderr(t)
 	runnerOf(b).Script["sh -c bad-limit"] = []run.Completed{{Returncode: 1, Stderr: "nope\n"}}
+	inProgress(t, b, "a", "fake:work")
 	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
@@ -369,8 +370,8 @@ func TestHandlerOnLimitFailureIsLogged(t *testing.T) {
 		t.Fatalf("stderr %q", errOut.String())
 	}
 	failed := logged(t, b, "barn.handler_failed")
-	if exit := failed[0].Data.Get("exit"); exit != 1 {
-		t.Fatalf("exit %v", exit)
+	if exit := failed[0].Data.Get("exit"); exit != 1 || failed[0].Task != "a" {
+		t.Fatalf("exit %v, task %q", exit, failed[0].Task)
 	}
 }
 
@@ -380,6 +381,7 @@ func TestOnLimitFailureLogsNoHandlerTextOrStderr(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \""+handler+"\" }\n")
 	errOut := captureStderr(t)
 	runnerOf(b).Script["sh -c"] = []run.Completed{{Returncode: 2, Stderr: "api_key=SECRET\n"}}
+	inProgress(t, b, "a", "fake:work")
 	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
 	poll(t, b)
 	failed := logged(t, b, "barn.handler_failed")
@@ -537,6 +539,7 @@ func TestAFailedHandlerIsRaisedAgain(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"flaky\" }\n")
 	captureStderr(t)
 	runnerOf(b).Script["sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "x\n"}}
+	inProgress(t, b, "a", "fake:work")
 	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
 	poll(t, b)
 	moveClock(16)
