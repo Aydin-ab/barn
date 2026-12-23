@@ -17,11 +17,11 @@ Barn starts your coding agents' tasks in the background and keeps track of them.
 
 Here are a few things you can do with Barn:
 
-- Every task is a folder with a `TASK.md`, in one tasks folder. Its status, *to do*, *in progress* or *done*, never moves it.
+- Keep each task in its own folder, with a `TASK.md` that you and your agents can edit.
 - See what's running, where and for how long, how close each account is to its limits, and every event in a log.
 - Switch a task to another account or harness mid-task, by hand or automatically when an account hits its limit.
-- Customize each step of a task's life, from creating it to finishing it, with your own shell commands or prompts, packaged as recipes you can share.
-- Combine recipes, and plug them in or out per task.
+- Customize each step of a task's life with your own shell commands or prompts.
+- Package them as recipes you can share, and plug them in or out per task.
 
 ## Install
 
@@ -36,7 +36,7 @@ brew install Aydin-ab/tap/barn
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-Needs Go >= 1.27.
+Needs Go 1.27 or later.
 
 </details>
 
@@ -49,7 +49,7 @@ git clone https://github.com/Aydin-ab/barn.git && cd barn && make install
 
 </details>
 
-Then:
+Then set Barn up and check it:
 
 ```sh
 barn init      # a starter config and your tasks folder
@@ -57,6 +57,8 @@ barn doctor    # checks the config, accounts and tasks
 ```
 
 ## Get started
+
+Create a task, start it, then follow it to the end:
 
 ```sh
 barn new fix-login "Fix the login redirect loop" --priority high   # a task in to do
@@ -95,9 +97,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs for you at various steps of a task's lifecycle.
-
-You can define custom handlers under `[steps]` or `[events]` in your config:
+A handler is a shell command or a prompt that Barn runs at a step of a task's life, or after an event. Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]
@@ -119,7 +119,7 @@ on_limit = { switch_to = "claude-code:personal" }
 > Barn runs `barn watch` in the background while a task with an `on_limit` is *in progress*.\
 > It checks usage every 15 minutes, or every 2 minutes near a limit.
 
-See [Steps](https://aydin-ab.github.io/barn/reference/config/steps/) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
+[Steps](https://aydin-ab.github.io/barn/reference/config/steps/) and [Events](https://aydin-ab.github.io/barn/reference/events/) list every step and event.
 
 ## Recipes
 
@@ -162,9 +162,7 @@ You can contribute your recipes to the [community cookbook repository](https://g
 
 ## Task folders
 
-`barn cd fix-login` prints the task's path. To actually go there, run `cd "$(barn cd fix-login)"`.
-
-Or [install the shell function](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) so `barn cd fix-login` takes you there directly.
+`barn cd fix-login` prints the task's folder, but most users would rather move there. You can [add a function to your shell](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) so that `barn cd fix-login` takes you there.
 
 ## Shell completions
 
@@ -180,7 +178,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
-Install [fzf](https://github.com/junegunn/fzf) for fuzzy search.
+With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking) when you leave it out.
 
 ## Develop
 
