@@ -88,4 +88,4 @@ You can set how long a harness's usage read is reused:
 usage_every = "10m"
 ```
 
-A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limit. Set `usage = "off"` in the same table to stop the reads. Barn then sees no limit on that harness.
+A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limit. The shortest you can set is 5 minutes, since each Claude Code read is a small request on the account. Set `usage = "off"` in the same table to stop the reads. Barn then sees no limit on that harness.

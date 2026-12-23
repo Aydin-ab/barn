@@ -662,8 +662,13 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 			return nil, problem(fmt.Sprintf("harness.%s.usage = %s: write \"probe\" or \"off\"", tomlKey(name), Repr(v)))
 		}
 		if v, has := settings.Lookup("usage_every"); has {
-			if _, err := ParseDuration(v); err != nil {
+			seconds, err := ParseDuration(v)
+			if err != nil {
 				return nil, problem(fmt.Sprintf("harness.%s.usage_every: %s", tomlKey(name), err))
+			}
+			if seconds < shortestUsageEvery && settings.Get("usage") != "off" {
+				return nil, problem(fmt.Sprintf("harness.%s.usage_every = %s is under 5m, and each read runs the harness; write 5m or more",
+					tomlKey(name), Repr(v)))
 			}
 		}
 		if err := unknownSetting(settings, "harness."+tomlKey(name), registry.SettingKeys(name)); err != nil {

@@ -364,14 +364,11 @@ func TestWarnsAboutSecretsInArgsWithoutShowingThem(t *testing.T) {
 	}
 }
 
-func TestWarnsAboutShortIntervals(t *testing.T) {
+func TestWarnsAboutAShortWatchInterval(t *testing.T) {
 	testutil.Isolated(t)
 	for text, want := range map[string]string{
-		"[harness.codex]\nusage_every = \"30s\"\n":                  `harness.codex.usage_every = "30s" is under 1m, and each read runs the harness; write 1m or more`,
-		"[harness.codex]\nusage_every = \"1m\"\n":                   "",
-		"[harness.codex]\nusage_every = \"30s\"\nusage = \"off\"\n": "",
-		"[watch]\nevery = 5\n":                                      "watch.every = 5 is under 10s, and each poll asks every account; write 10s or more",
-		"[watch]\nevery = \"10s\"\n":                                "",
+		"[watch]\nevery = 5\n":       "watch.every = 5 is under 10s, and each poll asks every account; write 10s or more",
+		"[watch]\nevery = \"10s\"\n": "",
 	} {
 		if got := warnings(t, text, ""); got != want {
 			t.Errorf("%s: %q", text, got)

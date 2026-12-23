@@ -12,6 +12,7 @@ Besides wrong types, unknown keys and bad handlers, Barn refuses:
 - a flag in `args` that Barn sets itself (see [Args](accounts.md#args)).
 - a key under `[recipe."<name>"]` that the recipe doesn't declare.
 - a `task.` or `barn.` event kind that Barn doesn't raise.
+- `usage_every` under 5 minutes, unless `usage = "off"`.
 
 The message names the key and the file, so a typo such as `taks_dir` shows. A name close to a known one gets a suggestion, as in `unknown step "opne" (did you mean "open"?)`. [Errors](../errors.md#config-and-recipe-problems-e005) has every message.
 
@@ -33,7 +34,7 @@ It warns about a likely mistake, in your config and every installed recipe unles
 - a message's `skill` that some Claude Code accounts have and others don't, once for each account without it. Barn looks in the account's `skills/` and `commands/` folders. When no account has it, doctor says nothing, since it may come with Claude Code, a plugin or the project.
 - an account missing from `[accounts]`, in an installed recipe that isn't listed.
 - a `[recipe."<name>"]` table for a recipe that isn't installed.
-- `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds.
+- `[watch] every` under 10 seconds.
 - a task *in progress* with an `on_limit`, from the config or its recipes, and no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.

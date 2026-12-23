@@ -57,6 +57,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
 | `watch.auto = <value>: write true or false` | Write `true` or `false`, with no quotes |
 | `not a duration: <value> (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`, after `harness.<h>.usage_every: ` for that key | Write a [duration](config/index.md#durations) |
+| `harness.<h>.usage_every = <value> is under 5m, and each read runs the harness; write 5m or more` | Write `5m` or more, or set `usage = "off"` |
 | `harness.<h>.args must be a list of strings, such as ["--model", "opus"]` | Write each argument as its own string |
 | `bad handler <handler>: write a table with shell, prompt or switch_to` | Fix the handler. Only a prompt handler takes `account`, `args` and `session`, and `args` must be a list of strings |
 | `a prompt handler's session is <value>: write "new", "task" or "fork"` | Write one of the three, or leave `session` out for a new session |
@@ -102,7 +103,6 @@ A missing required input, or an account missing from `[accounts]`, is an error o
 - `steps.on_limit never runs: no account's harness reads usage, so nothing raises harness.limit`, and the same for `events."harness.limit"`
 - `events."<kind>" never runs: no harness raises "<kind>"`, for a kind outside `task.` and `barn.`
 - `harness.<h>.args gives <flag> a value: args show in the process list, so keep secrets out of them`, for a flag such as `--api-key`, `--token` or `--password`, and `harness.<h>.args[<n>] looks like a secret: …`, for a value such as `sk-…`, and the same for a prompt handler's `args`. Neither shows the value
-- `harness.<h>.usage_every = <value> is under 1m, and each read runs the harness; write 1m or more`
 - `watch.every = <value> is under 10s, and each poll asks every account; write 10s or more`
 - `a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch`
 - `steps.<step> starts with /<skill>, which <h>:<a> doesn't have; <h>:<b> does`

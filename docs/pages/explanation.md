@@ -72,7 +72,7 @@ Inputs belong to the recipe that declares them. Setting one for `alice/daily` do
 
 Each harness reports usage in its own way, as [Supported harnesses](reference/harnesses.md) lists. Claude Code gives its limits only as part of a model reply, so Barn makes the smallest one it can, asking Haiku to reply "ok". Each of those reads costs a little of the account's own usage.
 
-Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes (`usage_every`).
+Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes (`usage_every`). You can't set less than 5 minutes, so reads never come more often than that, except near a limit.
 
 A fixed 15 minutes would miss a limit that's close. When a window would reach its limit within 30 minutes at its pace, a read is reused for only 2 minutes. The pace is the faster of two: its rise since the last read, which catches a sudden burst, and its average since the window started, which catches a steady climb.
 

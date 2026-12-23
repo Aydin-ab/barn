@@ -129,9 +129,8 @@ func TestAReadNearALimitIsReusedForTwoMinutes(t *testing.T) {
 		first, second model.UsageWindow
 		want          time.Duration
 	}{
-		"5-hour":           {"", fiveHour, win(75, fiveHours, 2*time.Hour), 2 * time.Minute},
-		"weekly":           {"", weekly, win(95, week, 6*24*time.Hour), 15 * time.Minute},
-		"usage_every = 1m": {"[harness.fake]\nusage_every = \"1m\"\n", fiveHour, win(75, fiveHours, 2*time.Hour), time.Minute},
+		"5-hour": {"", fiveHour, win(75, fiveHours, 2*time.Hour), 2 * time.Minute},
+		"weekly": {"", weekly, win(95, week, 6*24*time.Hour), 15 * time.Minute},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, _ := makeBarn(t, c.extra)
