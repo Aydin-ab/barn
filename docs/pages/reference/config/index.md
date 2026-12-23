@@ -19,7 +19,7 @@ Each part of the config has its own page:
 ## Example
 
 ```toml
-tasks_dir = "~/Tasks"
+tasks_dir = "~/barn-tasks"
 default_account = "claude-code:work"
 recipes = ["repo-folder"]
 
@@ -65,7 +65,7 @@ Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor th
 
 | Key | Default | Meaning |
 |---|---|---|
-| `tasks_dir` | `"~/Tasks"` | Your tasks folder, with `todo/`, `in-progress/` and `done/` |
+| `tasks_dir` | `"~/barn-tasks"` | Your tasks folder, with one folder per task |
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [The state folder](../files.md#the-state-folder), with the event log and `barn watch`'s files |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [The cache folder](../files.md#the-cache-folder), with each account's last usage read |
 | `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, as `harness:account`. A [prompt handler](handlers.md) with no account or task to go by uses it too |

@@ -38,7 +38,7 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 | `session` | Where the prompt goes |
 |---|---|
 | `"new"` | A new background session in the task's folder. The default |
-| `"task"` | The task's current session. One that has stopped continues. When it can't continue in place, it forks instead. That happens while it's running, or after `barn finish` has moved the task's folder |
+| `"task"` | The task's current session. One that has stopped continues. When it can't continue in place, it forks instead. That happens while it's running |
 | `"fork"` | A copy of the task's current session. The session itself is untouched |
 
 - `"task"` and `"fork"` run in the session's folder, on the task's account, since the session lives there. `account` with either is `E005`.
@@ -48,7 +48,6 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 - With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply. They do apply to a fork Barn starts instead.
 - When the harness refuses to continue the session and Barn forks it, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. On a harness that can't fork, the handler fails with the first error.
 - When continuing times out or gives no session id, Barn doesn't fork, since the prompt may already have gone through. The handler fails with that error.
-- For a `task.finished` handler, write `"fork"`, since `barn finish` has moved the folder by then.
 
 ## Messages
 

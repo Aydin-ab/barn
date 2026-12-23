@@ -54,7 +54,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 Created fix-login.
 ```
 
-Open `todo/fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header, and you can add detail:
+Open `fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header, and you can add detail:
 
 ```markdown
 ---
@@ -75,7 +75,7 @@ barn start fix-login
 ```
 
 ```text
-Started fix-login on claude-code:work in ~/Tasks/in-progress/fix-login (session 46457969).
+Started fix-login on claude-code:work in ~/barn-tasks/fix-login (session 46457969).
 ```
 
 The agent's session opens in your terminal. When you detach from it, it keeps running.

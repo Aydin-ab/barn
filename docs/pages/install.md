@@ -112,7 +112,7 @@ Claude Code must trust [your tasks folder](reference/files.md), once for each Cl
 In that folder, run `claude` with each account's config folder, as listed under `[accounts.claude-code]` in your config, and accept its prompt:
 
 ```sh
-cd ~/Tasks
+cd ~/barn-tasks
 CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```

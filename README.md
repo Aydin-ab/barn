@@ -17,7 +17,7 @@ Barn starts your coding agents' tasks in the background and keeps track of them.
 
 Here are a few things you can do with Barn:
 
-- Every task is a folder with a `TASK.md`, kept in a standard layout by status: *to do*, *in progress*, *done*.
+- Every task is a folder with a `TASK.md`, in one tasks folder. Its status, *to do*, *in progress* or *done*, never moves it.
 - See what's running, where and for how long, how close each account is to its limits, and every event in a log.
 - Switch a task to another account or harness mid-task, by hand or automatically when an account hits its limit.
 - Customize each step of a task's life, from creating it to finishing it, with your own shell commands or prompts, packaged as recipes you can share.
@@ -64,7 +64,7 @@ barn start fix-login --account claude-code:work                     # launch it 
 barn                                                                # the dashboard
 barn attach fix-login                                               # open its session again
 barn switch fix-login claude-code:personal                          # carry on on another account
-barn finish fix-login                                               # move it to done
+barn finish fix-login                                               # mark it done
 ```
 
 > [!TIP]
@@ -80,17 +80,17 @@ barn finish fix-login                                               # move it to
 
 ## Task lifecycle
 
-A task is a folder in `todo/`, `in-progress/` or `done/`, inside [your tasks folder](https://aydin-ab.github.io/barn/reference/files/), depending on its current status.
+A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/reference/files/). Barn keeps its status in the folder's `.barn.json`, so the folder never moves.
 
 | Command | What it does |
 |---|---|
-| `barn new <name> "<text>"` | Creates it in `todo/` |
-| `barn start <task>` | Moves it to `in-progress/` and starts its session |
+| `barn new <name> "<text>"` | Creates it, *to do* |
+| `barn start <task>` | Marks it *in progress* and starts its session |
 | `barn attach <task>` | Opens its session |
 | `barn switch <task> <account>` | Moves it to another account, where a new session carries on |
-| `barn reset <task>` | Moves it back to `todo/` and stops its session |
-| `barn finish <task>` | Moves it to `done/` and stops its session |
-| `barn reopen <task>` | Moves it from `done/` back to `in-progress/` |
+| `barn reset <task>` | Puts it back in *to do* and stops its session |
+| `barn finish <task>` | Marks it *done* and stops its session |
+| `barn reopen <task>` | Puts it back *in progress* |
 | `barn rm <task>` | Deletes it |
 
 ## Handlers
