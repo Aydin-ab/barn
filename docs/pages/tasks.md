@@ -54,7 +54,7 @@ You can check that a task's `TASK.md` is valid:
 barn validate fix-login
 ```
 
-Leave out the name to check every task *to do* and *in progress*.
+Or simply run `barn validate` to check every task *to do* and *in progress*.
 
 ## Start a task
 
