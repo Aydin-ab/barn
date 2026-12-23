@@ -14,15 +14,17 @@ brew install Aydin-ab/tap/barn
 
 ### go install
 
+You need Go 1.27 or later.
+
 ```sh
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
 This puts `barn` in `$(go env GOPATH)/bin`, usually `~/go/bin`. Make sure that folder is on your `PATH`.
 
-You need the Go version named in [`go.mod`](https://github.com/Aydin-ab/barn/blob/main/go.mod). With an older one, the `go` command usually downloads the right version by itself.
-
 ### From source
+
+You need Go 1.27 or later.
 
 ```sh
 git clone https://github.com/Aydin-ab/barn.git
@@ -30,7 +32,7 @@ cd barn
 make install      # builds ~/.local/bin/barn
 ```
 
-Make sure `~/.local/bin` is on your `PATH`. `make build` builds `bin/barn` in the repo instead. The Go version is the same as for `go install`.
+Make sure `~/.local/bin` is on your `PATH`. `make build` builds `bin/barn` in the repo instead.
 
 ### Check it worked
 
