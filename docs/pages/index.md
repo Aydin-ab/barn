@@ -37,5 +37,5 @@ barn finish fix-login                              # mark it done and stop its s
 ## Next steps
 
 - [Install Barn](install.md) on macOS or Linux.
-- [Run your first task](getting-started.md): name your accounts, then take a task from idea to done in about five minutes.
+- [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.
 - Read [how Barn works](explanation.md) for the ideas behind it.

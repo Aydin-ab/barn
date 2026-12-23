@@ -1,6 +1,6 @@
 # Run your first task
 
-Take a task from idea to done, in about five minutes.
+Set up Barn, then write down a task, start an agent on it, follow it and finish it.
 
 ## 1. Initialize
 
