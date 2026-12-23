@@ -80,7 +80,7 @@ barn finish fix-login                                               # move it to
 
 ## Task lifecycle
 
-A task is a folder in `todo/`, `in-progress/` or `done/`, inside [your tasks folder](https://aydin-ab.github.io/barn/install/#where-barn-keeps-things), depending on its current status.
+A task is a folder in `todo/`, `in-progress/` or `done/`, inside [your tasks folder](https://aydin-ab.github.io/barn/reference/files/), depending on its current status.
 
 | Command | What it does |
 |---|---|
@@ -119,7 +119,7 @@ on_limit = { switch_to = "claude-code:personal" }
 > Barn runs `barn watch` in the background while a task with an `on_limit` is in progress.\
 > It checks usage every 15 minutes, or every 2 minutes near a limit.
 
-See [Steps](https://aydin-ab.github.io/barn/everyday-use/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
+See [Steps](https://aydin-ab.github.io/barn/reference/config/#steps) and [Events](https://aydin-ab.github.io/barn/reference/events/) for a list of every step and event.
 
 ## Recipes
 
@@ -178,7 +178,7 @@ barn completion fish > ~/.config/fish/completions/barn.fish
 barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 ```
 
-Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#tab-completion).
+Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
 Install [fzf](https://github.com/junegunn/fzf) for fuzzy search.
 

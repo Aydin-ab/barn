@@ -1,16 +1,22 @@
-# Getting started
+# Get started
 
-From a fresh install to a first task, finished. This takes about five minutes and assumes Claude Code. For Codex or Grok Build, swap the account names as shown in step 2.
+Install Barn, then take a first task from idea to done, in about five minutes.
+
+You need Claude Code, installed and signed in. For Codex or Grok Build, name [their accounts](reference/config.md#accountsharness) in step 2 instead.
 
 ## 1. Install and initialize
 
-Install Barn one of the ways on the [install page](install.md), then:
+```sh
+brew install Aydin-ab/tap/barn
+```
+
+There are [other ways to install](install.md#install-the-binary). Then:
 
 ```sh
 barn init
 ```
 
-It prints where it put [your config and your tasks folder](install.md#where-barn-keeps-things).
+Barn prints where it put [your config and your tasks folder](reference/files.md).
 
 ## 2. Name your accounts
 
@@ -20,7 +26,7 @@ Open your config:
 barn config --edit
 ```
 
-List each account you sign in with, as `name = "its config folder"`, and pick the one `barn start` uses by default:
+List each account you sign in with, as `name = "its config folder"`, and pick a default. Replace the starter's `default` account, or keep it:
 
 ```toml
 default_account = "claude-code:work"
@@ -30,25 +36,23 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-Codex and Grok Build accounts work the same way: the folder is the harness's `CODEX_HOME` or `GROK_HOME`:
-
-```toml
-[accounts.codex]
-work = "~/.codex"
-
-[accounts.grok]
-work = "~/.grok"
-```
+Save it and run `barn config`. It prints the accounts you listed.
 
 ## 3. Check everything
+
+First, [trust your tasks folder in Claude Code](install.md#trust-your-tasks-folder-in-claude-code), once per account. Then:
 
 ```sh
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and warnings come on stderr as `barn: warning: …`. Fix any `fail` before you go on: an account that isn't signed in, a config file others can write, a folder that's missing.
+Each line starts with `ok` or `fail`, and warnings start with `barn: warning:`. Fix any `fail` before you go on: an account that isn't signed in, a folder that's missing, a config file others can write. For that last one:
 
-For Claude Code, trust your tasks folder once per account, as shown in [Folder trust](install.md#folder-trust-for-claude-code).
+```sh
+chmod 600 ~/.config/barn/config.toml
+```
+
+Run `barn doctor` again until every line says `ok`.
 
 ## 4. Capture a task
 
@@ -60,7 +64,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 Created fix-login.
 ```
 
-This creates `todo/fix-login/` in your tasks folder, with a `TASK.md`, written from your text and flags, and an empty `refs/` folder for anything the agent should read. Open `TASK.md` and add detail if you like. It's plain Markdown with a short YAML header:
+Open `todo/fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header, and you can add detail:
 
 ```markdown
 ---
@@ -74,11 +78,7 @@ source: typed by user
 Fix the login redirect loop
 ```
 
-You can leave the name out, and Barn names the task from its text:
-
-```sh
-barn new "write the release notes"     # Created write-the-release-notes.
-```
+Files the agent should read go in the `refs/` folder next to it.
 
 ## 5. Start it
 
@@ -90,9 +90,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/Tasks/in-progress/fix-login (session 46457969).
 ```
 
-The task moves to `in-progress/`, and the agent starts as a background session on `default_account`, with the prompt "Do the task in TASK.md at `<path>`." Barn then opens the session in this terminal. Leave it the harness's way. The session keeps running.
-
-`--account claude-code:personal` picks another account, `--folder ~/src/api` starts the session in another folder, such as the repo the task is about, and `--no-open` starts it without opening it.
+The agent's session opens in your terminal. When you detach from it, it keeps running.
 
 ## 6. Watch it
 
@@ -100,7 +98,7 @@ The task moves to `in-progress/`, and the agent starts as a background session o
 barn
 ```
 
-The dashboard shows what's in progress (with its account, folder and how long it has run), what's to do, the last few done, and each account's usage and limits. To look at the session again:
+The dashboard shows `fix-login` in progress, with its account and how long it has run. Open its session again:
 
 ```sh
 barn attach fix-login
@@ -116,9 +114,11 @@ barn finish fix-login
 Finished fix-login; session 46457969 stopped.
 ```
 
-The task moves to `done/` and Barn stops its session. Changed your mind? `barn reopen fix-login` brings it back to in progress and resumes the session.
+Run `barn` once more. The task is under Done.
 
 ## Next
 
-- [Everyday use](everyday-use.md): switching accounts, limits, events, and driving Barn from scripts.
-- [Recipes](recipes.md): make Barn work your way, such as starting each task in a fresh worktree.
+- [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
+- [Handle usage limits](limits.md): move tasks to another account when theirs hits a limit.
+- [Write a recipe](recipes.md): start each task in a fresh worktree, for example.
+- [How Barn works](explanation.md): the ideas behind the commands.

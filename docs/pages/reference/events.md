@@ -1,6 +1,6 @@
 # Events
 
-An event is a record of something that happened. Barn appends one per line to `events.jsonl` in [the state folder](../install.md#where-barn-keeps-things), and `barn events` prints them. `[events]` handlers in your config or a recipe run for each event of their kind.
+An event records something that happened. Barn appends each to `events.jsonl` in [the state folder](files.md#the-state-folder), `barn events` prints them, and [`[events]` handlers](config.md#events) run for each event of their kind.
 
 ## The record
 
@@ -33,7 +33,7 @@ Every `task.*` event's `data` carries `path`, the task folder after the change (
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.reset` | `barn reset` | `session` (the one stopped or kept), `stopped` as for `task.finished`, also false with no session |
 | `task.removed` | `barn rm` | `session` (the task's last, or null) |
-| `harness.limit` | The harness, through `barn watch` | `window` (`5-hour`, `weekly`, or Codex's own windows), `used_pct`, `resets_at` |
+| `harness.limit` | The harness, through `barn watch` | `window` (`5-hour`, `weekly`, or Codex's own windows), `used_pct`, `resets_at`, `status` (what the harness reported: `allowed`, `allowed_warning` or `rejected`, or `unknown` when it gave none) |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's configured and its kind, such as `events."task.finished"[0] (shell)` or `steps.on_limit (switch_to)`, naming the recipe when it comes from one), `step` or `event`, `exit`. Never the handler's text or its output |
 
 Kinds are an open set: a harness can add its own, and a `"*"` handler gets every kind, unknown ones included.
