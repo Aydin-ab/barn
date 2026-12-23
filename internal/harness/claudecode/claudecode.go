@@ -634,9 +634,10 @@ func fromTimestamp(f float64) (time.Time, bool) {
 	return t, true
 }
 
-// Running tells whether `claude agents --json`, the list of live background sessions, has the session, and whether
-// its process runs when the list gives a pid. A background session runs until it's stopped, so one that isn't
-// there has ended. Barn can't tell when the list fails or isn't a list, or when ps can't tell.
+// Running tells whether `claude agents --json`, the list of live sessions, has the session, and whether its
+// process runs when the list gives a pid. A background session runs until it's stopped, so one that isn't there
+// has ended. The list finds it by its id, or by its full session id, which a resume in the foreground keeps under
+// a new id. Barn can't tell when the list fails or isn't a list, or when ps can't tell.
 func (c *ClaudeCode) Running(ref model.SessionRef) (bool, error) {
 	if !validShortID(ref.ID) {
 		return false, errs.New("E008", ref.On(), unusable("session id"))
@@ -651,8 +652,10 @@ func (c *ClaudeCode) Running(ref model.SessionRef) (bool, error) {
 		}
 		return false, errs.New("E008", ref.On(), problem)
 	}
+	sessionID, _ := ref.Extra.Get("session_id").(string)
 	for _, a := range agents {
-		if agent, ok := a.(*model.Dict); ok && model.PyStr(agent.Get("id")) == ref.ID {
+		agent, ok := a.(*model.Dict)
+		if ok && (model.PyStr(agent.Get("id")) == ref.ID || sessionID != "" && model.PyStr(agent.Get("sessionId")) == sessionID) {
 			if pid := pidOf(agent.Get("pid")); pid > 0 {
 				return run.Runs(c.Runner, pid)
 			}

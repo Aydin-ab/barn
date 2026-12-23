@@ -895,3 +895,23 @@ func TestAttachArgvAttachesAStoppedSessionWithoutItsFullID(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// barn attach resumes a stopped session in the foreground, under a new id but the same full session id, so a
+// live session with that full id is this one: restore mustn't start a second copy beside it.
+func TestRunningFindsTheSessionUnderItsFullID(t *testing.T) {
+	e := setup(t)
+	foreground := model.Dumps([]any{model.NewDict("id", "abcd1234", "sessionId", sessionID, "kind", "interactive", "pid", 69349)})
+	cc, _ := adapter(map[string][]run.Completed{
+		"claude agents --json": ok(foreground),
+		"ps -o lstart= -p":     running(1),
+	}, e)
+	ref := secondRef(e)
+	ref.Extra.Set("session_id", sessionID)
+	if got, err := cc.Running(ref); err != nil || !got {
+		t.Fatalf("got %v %v", got, err)
+	}
+	cc, _ = adapter(map[string][]run.Completed{"claude agents --json": ok(foreground)}, e)
+	if got, err := cc.Running(secondRef(e)); err != nil || got {
+		t.Fatalf("without its full id: got %v %v", got, err)
+	}
+}
