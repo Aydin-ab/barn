@@ -212,7 +212,8 @@ func seconds(s float64) time.Duration {
 
 // Poll makes one pass over every configured account whose adapter reads usage or raises events, and returns the
 // new events. An account is due once per usage_every, and as soon as the cache has a read newer than its last
-// poll, so a limit the dashboard read is raised on the next pass.
+// poll, so a limit the dashboard read is raised on the next pass, and an account near a limit is polled at each
+// of its more frequent reads.
 func Poll(b *app.Barn) ([]model.Event, error) {
 	path := statePath(b)
 	s := readState(path)
