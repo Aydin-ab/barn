@@ -12,7 +12,7 @@ Only a `barn` command changes a task's status. A session that ends or crashes le
 
 A session is the harness's own background session, started with the harness's own command. Barn records its id, and later asks the harness to open, stop or resume it.
 
-This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what each harness allows: a handler that needs to copy a session fails on a harness that can't. [Supported harnesses](reference/harnesses.md) lists what each one allows.
+This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what each harness allows. A handler that needs to copy a session fails on a harness that can't. [Supported harnesses](reference/harnesses.md) lists what each one allows.
 
 Barn runs each harness command with the account's own config folder. That's how two accounts of one harness stay signed in side by side.
 
@@ -64,7 +64,7 @@ A recipe can include others, which puts a whole setup under one name. The includ
 
 An included recipe keeps its own `when`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `when`, and a recipe that doesn't apply brings none of its includes.
 
-`--no-recipe X` removes `X` wherever it comes from, a default, a pick or an include at any depth, with its own includes. A cycle, or a name that doesn't exist, is an error that names the chain.
+`--no-recipe X` removes `X` and its own includes, wherever it comes from: a default, a pick or an include at any depth. A cycle, or a name that doesn't exist, is an error that names the chain.
 
 Inputs belong to the recipe that declares them. Setting one for `alice/daily` doesn't set it for what `alice/daily` includes.
 
