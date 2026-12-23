@@ -121,7 +121,11 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 
 ## Check your config as you type
 
-Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. `barn init` writes them next to your config.
+Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. You'll find them next to your config after initializing Barn:
+
+```sh
+barn init
+```
 
 ## Uninstall Barn
 
