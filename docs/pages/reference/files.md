@@ -45,9 +45,9 @@ It holds one folder per cookbook, named with lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
-| `<cookbook>/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
+| `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
 
-Barn reads recipes one level deep, and ignores everything else in a cookbook, such as its `README.md`. A cookbook with any other name is skipped, with a warning from `barn doctor`.
+Barn reads the folders in a cookbook's `recipes/`, and ignores everything else in it, such as its `README.md`. `barn doctor` warns about a cookbook with no `recipes/` folder. A cookbook with any other name is skipped, with a warning too.
 
 ## Your tasks folder
 

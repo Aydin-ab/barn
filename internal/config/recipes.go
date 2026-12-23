@@ -202,10 +202,13 @@ func containsString(list []string, s string) bool {
 	return false
 }
 
-// recipeDir is the folder of the recipe name: <recipes_dir>/<name>, or <cookbooks_dir>/<cookbook>/<recipe>.
+// cookbookRecipes is the folder in a cookbook that holds its recipes, as recipes_dir does in the config's folder.
+const cookbookRecipes = "recipes"
+
+// recipeDir is the folder of the recipe name: <recipes_dir>/<name>, or <cookbooks_dir>/<cookbook>/recipes/<recipe>.
 func (c *Config) recipeDir(name string) string {
 	if book, r, ok := strings.Cut(name, "/"); ok {
-		return filepath.Join(c.CookbooksDir, book, r)
+		return filepath.Join(c.CookbooksDir, book, cookbookRecipes, r)
 	}
 	return filepath.Join(c.RecipesDir, name)
 }
@@ -674,13 +677,14 @@ func eventHandlers(kind string, value any, parse func(any) (HandlerSpec, error))
 }
 
 // FoundRecipes are the recipes there are: the folders in recipes_dir that can be recipes, sorted, then each
-// cookbook's, as <cookbook>/<recipe>, sorted. A cookbook's recipe is a folder in it holding a recipe.toml;
-// anything else in a cookbook is ignored, and so is a cookbook with a bad name.
+// cookbook's, as <cookbook>/<recipe>, sorted. A cookbook's recipe is a folder in its recipes/ holding a
+// recipe.toml; anything else in a cookbook is ignored, and so is a cookbook with a bad name.
 func (c *Config) FoundRecipes() []string {
 	out := folders(c.RecipesDir)
 	for _, book := range folders(c.CookbooksDir) {
-		for _, r := range folders(filepath.Join(c.CookbooksDir, book)) {
-			if isFile(filepath.Join(c.CookbooksDir, book, r, RecipeFile)) {
+		recipes := filepath.Join(c.CookbooksDir, book, cookbookRecipes)
+		for _, r := range folders(recipes) {
+			if isFile(filepath.Join(recipes, r, RecipeFile)) {
 				out = append(out, book+"/"+r)
 			}
 		}
@@ -710,15 +714,19 @@ func isFile(path string) bool {
 }
 
 // RecipeWarnings are what barn doctor warns about the cookbooks and the [recipe."<name>"] tables: a
-// cookbook folder with a bad name (skipped), a table for a recipe that doesn't exist, and a value or a default
+// cookbook folder with a bad name (skipped) or no recipes folder, a table for a recipe that doesn't exist, and a value or a default
 // holding a $BARN_ name, which isn't filled in.
 func (c *Config) RecipeWarnings() []string {
 	var out []string
 	entries, _ := os.ReadDir(c.CookbooksDir)
 	for _, e := range entries {
-		if !recipeName.MatchString(e.Name()) && isDir(filepath.Join(c.CookbooksDir, e.Name())) {
-			out = append(out, fmt.Sprintf("cookbook %s isn't a cookbook name (lowercase letters, digits and -), so it's skipped",
-				filepath.Join(c.CookbooksDir, e.Name())))
+		book := filepath.Join(c.CookbooksDir, e.Name())
+		switch {
+		case !isDir(book):
+		case !recipeName.MatchString(e.Name()):
+			out = append(out, fmt.Sprintf("cookbook %s isn't a cookbook name (lowercase letters, digits and -), so it's skipped", book))
+		case !isDir(filepath.Join(book, cookbookRecipes)):
+			out = append(out, fmt.Sprintf("cookbook %s has no recipes folder, so Barn finds no recipes in it", book))
 		}
 	}
 	for _, it := range c.inputs.Items() {

@@ -39,6 +39,7 @@ It warns about a likely mistake, in your config and every installed recipe unles
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 - a cookbook folder with a bad name, which is skipped.
+- a cookbook with no `recipes/` folder, which gives no recipes.
 - an input value or default that holds a `$BARN_` name, which isn't filled in.
 - a `$BARN_` name in a shell command that nothing sets.
 - a state or cache folder that others can read.

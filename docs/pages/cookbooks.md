@@ -54,7 +54,7 @@ barn recipe show alice/daily
 ```text
 Recipe    alice/daily
 About     Alice's daily setup
-Folder    ~/.config/barn/cookbooks/alice/daily
+Folder    ~/.config/barn/cookbooks/alice/recipes/daily
 When      always
 Includes  alice/worktree
           alice/auto-switch
@@ -69,7 +69,7 @@ barn recipe show alice/auto-switch
 ```text
 Recipe    alice/auto-switch
 About     Move tasks to another account at a limit
-Folder    ~/.config/barn/cookbooks/alice/auto-switch
+Folder    ~/.config/barn/cookbooks/alice/recipes/auto-switch
 When      always
 Inputs    to (missing): the account to move tasks to at a limit
 Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
@@ -134,13 +134,14 @@ Make a git repo with one folder per recipe, at the top level:
 barn-cookbook/            # cloned as <name>/, in your cookbooks folder
   README.md               # what each recipe does and needs, with install steps
   install.sh              # optional: the user reads it, then runs it
-  daily/                  # recipe.toml with includes = [...]
-  worktree/               # recipe.toml, setup.sh, check.sh (a queue-step check)
-  work-on-task/           # recipe.toml, prompt.md (the prompt text, kept in a file)
-  auto-switch/            # recipe.toml with [inputs]
+  recipes/                # one folder per recipe
+    daily/                # recipe.toml with includes = [...]
+    worktree/             # recipe.toml, setup.sh, check.sh (a queue-step check)
+    work-on-task/         # recipe.toml, prompt.md (the prompt text, kept in a file)
+    auto-switch/          # recipe.toml with [inputs]
 ```
 
-Barn reads the folders that hold a `recipe.toml`, and the other files are for people. Then prepare it for other users:
+Barn reads the folders in `recipes/` that hold a `recipe.toml`. The other files are for people. Then prepare it for other users:
 
 1. Give a default only for a value that's right for everyone. Make account names, paths and profiles required [inputs](recipes.md#ask-each-user-for-a-value).
 2. List everything a recipe needs in the README, with install steps: command-line tools, and anything the harness needs, such as plugins or MCP servers. `recipe.toml` has no `requires` key.
