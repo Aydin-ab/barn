@@ -12,7 +12,7 @@ Only a `barn` command moves a task. A session that ends or crashes leaves its ta
 
 A session is the harness's own background session, started with the harness's own command. Barn records its id, and later asks the harness to open, stop or resume it.
 
-This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what each harness allows. Grok Build can't copy a session, for example, so a handler that needs a copy fails there.
+This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what each harness allows: a handler that needs to copy a session fails on a harness that can't. [Supported harnesses](reference/harnesses.md) lists what each one allows.
 
 Barn runs each harness command with the account's own config folder. That's how two accounts of one harness stay signed in side by side.
 
@@ -70,11 +70,7 @@ Inputs belong to the recipe that declares them. Setting one for `alice/daily` do
 
 ## How usage is read
 
-Each harness reports usage in its own way:
-
-- Claude Code gives its limits only as part of a model reply. Barn makes the smallest one it can, asking Haiku to reply "ok". Each read costs a little of the account's own usage.
-- Codex answers through `codex app-server`, with no model call.
-- Grok Build reports nothing Barn can read, so its usage shows as `unknown`.
+Each harness reports usage in its own way, as [Supported harnesses](reference/harnesses.md) lists. Claude Code gives its limits only as part of a model reply, so Barn makes the smallest one it can, asking Haiku to reply "ok". Each of those reads costs a little of the account's own usage.
 
 Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes (`usage_every`).
 

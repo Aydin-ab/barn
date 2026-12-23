@@ -64,16 +64,9 @@ Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor th
 
 ## `[accounts.<harness>]`
 
-One line per account: `<name> = "<folder>"`, the folder that account signs in with. The harness is `claude-code`, `codex`, `grok` or `fake`. Any other is `E005`.
+One line per account: `<name> = "<folder>"`, the folder that account signs in with. The harness is one of the [supported harnesses](harnesses.md), which lists each one's sign-in folder. Any other is `E005`.
 
 The name becomes part of a cache file's name, so an empty name, `.`, `..`, or one with a `/`, a `\` or a NUL character is `E005`. Quote a name that has a `.` in it, as in `"team.a" = "~/.claude-team"`.
-
-| Harness | The folder is | The harness's own default |
-|---|---|---|
-| `claude-code` | Its `CLAUDE_CONFIG_DIR` | `~/.claude` |
-| `codex` | Its `CODEX_HOME` | `~/.codex` |
-| `grok` | Its `GROK_HOME` | `~/.grok` |
-| `fake` | A folder of the stand-in harness, for trying Barn and for tests | |
 
 ```toml
 [accounts.codex]
@@ -83,18 +76,18 @@ work = "~/.codex"
 work = "~/.grok"
 ```
 
-Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in. An empty folder shows as signed out. `barn doctor` reports a harness Barn doesn't know as `no harness named <h>`.
+Barn runs every harness command with the harness's sign-in variable set to the folder, so each account keeps its own sign-in. An empty folder shows as signed out. `barn doctor` reports a harness Barn doesn't know as `no harness named <h>`.
 
 ## `[harness.<harness>]`
 
 | Key | Default | Meaning |
 |---|---|---|
-| `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. Claude Code and Codex report usage. Grok Build's shows as `unknown` whatever this says. Codex's is read through `codex app-server`, with no model call |
+| `usage` | `"probe"` | `"probe"` or `"off"`. Any other value is `E005`. `"probe"` reads the account's usage and limits. `"off"` doesn't, and with it `barn watch` raises no `harness.limit`. A harness that doesn't report usage, as [Supported harnesses](harnesses.md) lists, shows `unknown` whatever this says |
 | `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, and how often `barn watch` polls each account. A [duration](#durations). A bad one is `E005` |
 | `args` | `[]` | A list of strings, the harness's command-line arguments for every session Barn launches on it: a task's, and a prompt handler's. They come first, before a recipe's `args`, then the command's own `-- <args>` or the prompt handler's `args`. See [Args](#args). `options` here is `E005`: it was renamed `args` |
 | `dir` | `<cache>/harness/fake` | `fake` only: its sessions folder, a string. `BARN_FAKE_DIR` wins over it |
 
-The harness is `claude-code`, `codex`, `grok` or `fake`. A table for any other is `E005`, and so is any other key.
+The harness is one of the [supported harnesses](harnesses.md). A table for any other is `E005`, and so is any other key.
 
 ### Usage reads
 
@@ -217,9 +210,9 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 - `"task"` and `"fork"` run in the session's folder, on the task's account, since the session lives there. `account` with either is `E005`.
 - They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so there they're `E005`. Elsewhere, a handler that finds none fails, as any handler does.
 - Barn doesn't record the session they continue or start. The task's own session stays the one `barn attach` opens and `barn finish` stops.
-- Claude Code and Codex do both. Grok Build does only `"task"`, and `"fork"` there fails with `E010`.
+- A harness that can't fork, as [Supported harnesses](harnesses.md) lists, takes only `"task"`, and `"fork"` there fails with `E010`.
 - With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply. They do apply to a fork Barn starts instead.
-- When the harness refuses to continue the session and Barn forks it, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. Grok Build can't fork, so there the handler fails with the first error.
+- When the harness refuses to continue the session and Barn forks it, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. On a harness that can't fork, the handler fails with the first error.
 - When continuing times out or gives no session id, Barn doesn't fork, since the prompt may already have gone through. The handler fails with that error.
 - For a `task.finished` handler, write `"fork"`, since `barn finish` has moved the folder by then.
 
@@ -302,14 +295,7 @@ At launch, Barn fills in each `$NAME` and `${NAME}` in a config or recipe item, 
 args = ["--model", "opus", "--add-dir", "$HOME/notes"]
 ```
 
-Barn sets some flags itself, so `args` can't: one of these, alone or as `--flag=value`, is `E005` in the config or a recipe, and a bad argument (exit 2) after `--`. An item `--` ends the flags, so nothing after it is checked.
-
-| Harness | Flags Barn sets |
-|---|---|
-| `claude-code` | `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session` |
-| `codex` | `--json`, `--skip-git-repo-check` |
-| `grok` | `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume` |
-| `fake` | none |
+Barn sets some flags itself, so `args` can't. [Supported harnesses](harnesses.md) lists them for each harness. One of them, alone or as `--flag=value`, is `E005` in the config or a recipe, and a bad argument (exit 2) after `--`. An item `--` ends the flags, so nothing after it is checked.
 
 A prompt handler's `args` are checked for its `account`'s harness, else `default_account`'s. They're checked again when it runs, for the harness it runs on, and a flag Barn sets there fails the handler. With `session = "task"` or `"fork"`, that's the only check.
 

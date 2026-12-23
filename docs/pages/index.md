@@ -2,62 +2,37 @@
 
 A task manager for your agent harnesses.
 
-Barn starts your coding agents' tasks in the background and keeps track of them, on any harness and account.
+Barn starts your coding agents on tasks in the background and keeps track of them, whether you use one account or several. It works with agent harnesses, the programs your agents run in, such as Claude Code and Codex.
 
-- A task is a folder holding a `TASK.md` and a `refs/` folder. It sits in `todo/`, `in-progress/` or `done/`, inside [your tasks folder](reference/files.md), and moves only when you run a `barn` command.
-- `barn start fix-login --account claude-code:work` starts a task as the harness's own background session, on the account you pick.
-- `barn` shows each task with its account, how long it has run, and how close each account is to its limits.
+![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](assets/demo.gif)
 
-## Who it's for
+## What you can do
 
-For anyone who runs coding agents on several tasks at once, often across accounts: a work and a personal one, or accounts in different orgs.
+- Keep each task in a folder of its own, with a note that describes the work. Barn files it under to do, in progress or done, and moves it when you start or finish it.
+- Start an agent on a task, on the account you choose. It runs in the background, so you can detach from its session and come back to it whenever you like.
+- See what's running, on which account and for how long, and how close each account is to its usage limits.
+- Move a task to another account by hand, or have Barn move it when an account hits a limit. A new session there carries on in the same folder, without the old conversation.
+- [Run your own scripts or prompts](handlers.md) as a task is created, started or finished. For example, start every task in its own git worktree.
 
-Barn tracks which task runs where, and moves a task to another account when its account hits a limit. Each harness still runs its own agent.
+## How it works
 
-Barn works with:
+Barn is a single command-line program on your machine. It has no agent of its own: each agent runs in its harness's own session, the same as if you had started it yourself. Your tasks are plain folders, so you and your agents can read and edit them with any tool.
 
-- Claude Code: background sessions, with stop, resume, usage and limits.
-- Codex: `codex exec` in the background, with resume, usage and limits.
-- Grok Build: headless sessions, with stop and resume.
+Some harnesses don't report usage, so Barn can't see their limits. [Supported harnesses](reference/harnesses.md) lists what Barn can do in each.
 
-## Customization
-
-Each decision Barn makes, such as the folder a session starts in or what happens at a usage limit, is a *step* with a plain default.
-
-You can replace any step with a *handler*: a shell command or a prompt. A [recipe](recipes.md) bundles handlers into a folder you can share, and a [cookbook](cookbooks.md) is a git repo of recipes.
-
-## Quick tour
+## A quick look
 
 ```sh
-barn new fix-login "Fix the login redirect loop" --priority high   # a task in to do
-barn start fix-login --account claude-code:work                     # launch it and open its session
-barn                                                                # the dashboard
-```
-
-```text
-In progress
-  Task       Account           Folder                         Since
-  fix-login  claude-code:work  ~/Tasks/in-progress/fix-login  12m
-
-To do
-  Task                 Priority  Due  Waiting on
-  write-release-notes  medium
-
-Done
-  Nothing done yet.
-
-Accounts
-  Account               Signed in  5-hour            Weekly            Limit
-  claude-code:personal  yes        12% · Mon 18:00   30% · Fri 09:00
-  claude-code:work      yes        64% · Mon 16:00   41% · Thu 11:00
-```
-
-```sh
+barn new fix-login "Fix the login redirect loop"   # note down a task
+barn start fix-login --account claude-code:work    # start an agent on it and open its session
+barn                                               # see what's running
 barn attach fix-login                              # open its session again
-barn switch fix-login claude-code:personal         # carry on on another account
-barn finish fix-login                              # move it to done and stop its session
+barn switch fix-login claude-code:personal         # move it to another account
+barn finish fix-login                              # mark it done and stop its session
 ```
 
-With `--json`, every command prints one JSON object, for scripts and other agents.
+## Next steps
 
-Next: [install Barn](install.md), then [get started](getting-started.md).
+- [Install Barn](install.md) on macOS or Linux.
+- [Get started](getting-started.md) by naming your accounts and taking a first task from idea to done, in about five minutes.
+- Read [how Barn works](explanation.md) for the ideas behind it.

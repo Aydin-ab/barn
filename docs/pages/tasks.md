@@ -37,7 +37,7 @@ barn start fix-login --account claude-code:work
 
 The task moves to in progress, its session starts in the background on that account, and Barn opens it in this terminal. When you detach, the session keeps running.
 
-An account is written `harness:name`, such as `claude-code:work`, `codex:work` or `grok:work`.
+An account is written `harness:name`, such as `claude-code:work`. [Supported harnesses](reference/harnesses.md) lists the harness names.
 
 - Without `--account`, Barn uses `default_account` from your config.
 - `--folder ~/src/api` starts the session in another folder, such as the repo the task is about.

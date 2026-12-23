@@ -246,13 +246,9 @@ func TestTheStarterConfigsLoadWithNoWarning(t *testing.T) {
 	}
 }
 
-// Every Go version the README names is the one on go.mod's go line, and it names at least one.
-func TestTheReadmeNamesGoModsGoVersion(t *testing.T) {
+// Every Go version the README and the install page name is the one on go.mod's go line, and each names one.
+func TestTheDocsNameGoModsGoVersion(t *testing.T) {
 	mod, err := os.ReadFile("../../go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	readme, err := os.ReadFile("../../README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,13 +256,20 @@ func TestTheReadmeNamesGoModsGoVersion(t *testing.T) {
 	if want == nil {
 		t.Fatal("no go line in go.mod")
 	}
-	named := regexp.MustCompile(`\bGo (?:(?:>=|≥) ?)?v?(\d+(?:\.\d+)*)`).FindAllSubmatch(readme, -1)
-	if len(named) == 0 {
-		t.Errorf("the README names no Go version; go.mod has %s", want[1])
-	}
-	for _, m := range named {
-		if string(m[1]) != string(want[1]) {
-			t.Errorf("the README says Go %s; go.mod has %s", m[1], want[1])
+	version := regexp.MustCompile(`\bGo (?:(?:>=|≥) ?)?v?(\d+(?:\.\d+)*)`)
+	for _, path := range []string{"../../README.md", "../../docs/pages/install.md"} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		named := version.FindAllSubmatch(data, -1)
+		if len(named) == 0 {
+			t.Errorf("%s names no Go version; go.mod has %s", path, want[1])
+		}
+		for _, m := range named {
+			if string(m[1]) != string(want[1]) {
+				t.Errorf("%s says Go %s; go.mod has %s", path, m[1], want[1])
+			}
 		}
 	}
 }

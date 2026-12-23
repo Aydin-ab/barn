@@ -2,7 +2,7 @@
 
 Install `barn`, a single binary for macOS and Linux, and set up your shell for it.
 
-You need at least one harness installed and signed in: Claude Code, Codex or Grok Build.
+You need at least one [supported harness](reference/harnesses.md), installed and signed in.
 
 ## Install the binary
 

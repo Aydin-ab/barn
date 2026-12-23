@@ -10,7 +10,7 @@ barn accounts
 
 Each account shows its usage per window, when the window resets, and `at limit` when it's at one. The dashboard shows the same usage.
 
-`barn accounts --refresh` reads usage now instead of reusing [the last read](explanation.md#how-usage-is-read). Grok Build doesn't report usage, so it shows as `unknown`.
+`barn accounts --refresh` reads usage now instead of reusing [the last read](explanation.md#how-usage-is-read). A harness that doesn't report usage shows as `unknown`. [Supported harnesses](reference/harnesses.md) says which.
 
 ## Move one task by hand
 

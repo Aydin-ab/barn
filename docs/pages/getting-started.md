@@ -2,7 +2,7 @@
 
 Install Barn, then take a first task from idea to done, in about five minutes.
 
-You need Claude Code, installed and signed in. For Codex or Grok Build, name [their accounts](reference/config.md#accountsharness) in step 2 instead.
+You need Claude Code, installed and signed in. For [another harness](reference/harnesses.md), name its accounts in step 2 instead.
 
 ## 1. Install and initialize
 
