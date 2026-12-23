@@ -165,10 +165,13 @@ barn new "fix the typo in README" --recipe quick --start
 
 ## Put a whole setup together
 
-You can combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe), and three recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
+You can combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe), and four recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
 
 ```toml
-recipes = ["repo-folder", "community/tmux-window", "community/auto-switch", "community/finish-summary"]
+recipes = ["community/write-task", "repo-folder", "community/tmux-window", "community/auto-switch", "community/finish-summary"]
+
+[recipe."community/write-task"]
+account = "claude-code:work"
 
 [recipe."community/auto-switch"]
 to = "claude-code:personal"
@@ -179,12 +182,13 @@ account = "claude-code:work"
 
 | Recipe | What it does |
 |---|---|
+| `community/write-task` | Has an agent write each new task's `TASK.md` from what you type, on the account in `account` |
 | `repo-folder` | Starts each task that has a `repo` in a worktree of its own |
 | `community/tmux-window` | Opens each session in a new tmux window |
 | `community/auto-switch` | Moves tasks to the account in `to` at a usage limit |
 | `community/finish-summary` | Writes a short summary in the task's folder once it's done, on the account in `account` |
 
-You can still pick a recipe for one task, such as `quick` and `guard` from above:
+You can still pick a recipe for one task, such as `quick` and `guard` from above. `quick` puts Barn's own intake back, so `--start` can start the task at once:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start
