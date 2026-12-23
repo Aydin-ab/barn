@@ -86,7 +86,7 @@ The agent's session opens in your terminal. When you detach from it, it keeps ru
 barn
 ```
 
-The dashboard shows `fix-login` in progress, with its account and how long it has run. Open its session again:
+The dashboard shows `fix-login` *in progress*, with its account and how long it has run. Open its session again:
 
 ```sh
 barn attach fix-login
@@ -102,7 +102,7 @@ barn finish fix-login
 Finished fix-login; session 46457969 stopped.
 ```
 
-Run `barn` once more. The task is under Done.
+Run `barn` once more. The task is under *Done*.
 
 ## Next
 

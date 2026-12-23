@@ -31,7 +31,7 @@ A likely mistake is a warning, for the config and every installed recipe unless 
 - an account that isn't under `[accounts]`, in an installed recipe that isn't listed.
 - a `[recipe."<name>"]` table for a recipe that isn't installed.
 - `usage_every` under 1 minute, unless `usage = "off"`, or `[watch] every` under 10 seconds.
-- a task in progress with an `on_limit`, from the config or its recipes, and no `barn watch` running.
+- a task *in progress* with an `on_limit`, from the config or its recipes, and no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 - a cookbook folder with a bad name, which is skipped.

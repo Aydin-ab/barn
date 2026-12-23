@@ -51,8 +51,8 @@ One folder per status, each with one folder per task:
 
 | Path | Holds |
 |---|---|
-| `todo/<name>/` | A task to do |
-| `in-progress/<name>/` | A task in progress |
+| `todo/<name>/` | A task *to do* |
+| `in-progress/<name>/` | A task *in progress* |
 | `done/<name>/` | A finished task |
 
 ## A task folder

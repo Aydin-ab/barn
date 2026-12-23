@@ -92,7 +92,7 @@ Event: `task.created`.
 barn list [--all] [--status todo|in-progress|done]
 ```
 
-Lists to do and in progress. `--all` adds done, and `--status` shows one status. Sorted by status, priority, due date, then creation. A task without `created` comes after the dated ones.
+Lists *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Sorted by status, priority, due date, then creation. A task without `created` comes after the dated ones.
 
 A task whose `depends_on` isn't done shows what it's waiting on, and a name no task has shows as `<name> (missing)`. With `--json`, each task's `missing` lists those names, empty when there are none. `barn status --json` gives each `todo` entry the same `missing`.
 
@@ -118,7 +118,7 @@ Prints the task's folder, for `cd "$(barn cd fix-login)"`. On a terminal, contro
 barn validate [<task> | --all | --status todo|in-progress|done]
 ```
 
-Checks each `TASK.md` in to do and in progress, as `barn list` lists them. `--status` checks one folder and `--all` every one. A task name checks that task, in any folder, and takes neither option. `barn doctor` checks every `TASK.md`.
+Checks each `TASK.md` in *to do* and *in progress*, as `barn list` lists them. `--status` checks one folder and `--all` every one. A task name checks that task, in any folder, and takes neither option. `barn doctor` checks every `TASK.md`.
 
 Exits 1 on any error. With no problems it says what it checked: `All tasks in to do and in progress are valid.`, or `<task> is valid.`
 
@@ -133,7 +133,7 @@ These are warnings:
 barn rm <task> [-f]
 ```
 
-Deletes a task from to do or done. It takes the exact name, refuses a task in progress (`E004`), and refuses one that others depend on (`E012`) unless `-f`.
+Deletes a task from *to do* or *done*. It takes the exact name, refuses a task *in progress* (`E004`), and refuses one that others depend on (`E012`) unless `-f`.
 
 Event: `task.removed`.
 
@@ -141,12 +141,12 @@ Event: `task.removed`.
 
 | Command | Status change | Event |
 |---|---|---|
-| [`barn start`](#barn-start) | to do → in progress | `task.started` |
+| [`barn start`](#barn-start) | *to do* → *in progress* | `task.started` |
 | [`barn attach`](#barn-attach) | none | |
-| [`barn switch`](#barn-switch) | stays in progress | `task.switched` |
-| [`barn finish`](#barn-finish) | in progress → done | `task.finished` |
-| [`barn reopen`](#barn-reopen) | done → in progress | `task.reopened` |
-| [`barn reset`](#barn-reset) | in progress → to do | `task.reset` |
+| [`barn switch`](#barn-switch) | stays *in progress* | `task.switched` |
+| [`barn finish`](#barn-finish) | *in progress* → *done* | `task.finished` |
+| [`barn reopen`](#barn-reopen) | *done* → *in progress* | `task.reopened` |
+| [`barn reset`](#barn-reset) | *in progress* → *to do* | `task.reset` |
 
 ### `barn start`
 
@@ -196,7 +196,7 @@ Resumes the last session with the handoff prompt where the harness can. Else, or
 barn reset <task> [--keep-session]
 ```
 
-Stops the current session as `finish` does, unless `--keep-session`, and moves the task back to to do.
+Stops the current session as `finish` does, unless `--keep-session`, and moves the task back to *to do*.
 
 Prints `Reset <task>; session <id> stopped.`, `Reset <task>. Session <id> on <H:A> is still running.`, or `Reset <task>.` with no session.
 
@@ -212,9 +212,9 @@ Prints the dashboard. Each section is a title, then its table, or a line such as
 
 | Section | Shows |
 |---|---|
-| In progress | Each task, its account, its folder and how long it has run, longest first |
-| To do | Each task with its priority, due date and what it's waiting on, with `(missing)` after a name no task has |
-| Done | The last few: `recent_done` in your config, 5 by default |
+| *In progress* | Each task, its account, its folder and how long it has run, longest first |
+| *To do* | Each task with its priority, due date and what it's waiting on, with `(missing)` after a name no task has |
+| *Done* | The last few: `recent_done` in your config, 5 by default |
 | Accounts | Each account, whether it's signed in, its [usage](#usage-columns), and `at limit` under `Limit` when it's at one |
 
 On a terminal, each table fits the terminal's width, indent included: `COLUMNS` when it's a positive number, else the terminal's own size, else 80.
@@ -284,13 +284,13 @@ barn events --since 1h --follow
 barn watch [--once] [--every DURATION]
 ```
 
-Polls each account's harness for events such as `harness.limit` once per `usage_every`, or every 2 minutes near a limit, logs them and runs their handlers, then the `on_limit` of each task in progress on a limited account. It runs until you stop it.
+Polls each account's harness for events such as `harness.limit` once per `usage_every`, or every 2 minutes near a limit, logs them and runs their handlers, then the `on_limit` of each task *in progress* on a limited account. It runs until you stop it.
 
 - `--once` polls once and stops.
 - `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
 - `--every` sets how often it checks whether a poll is due: a [duration](config/index.md#durations), `[watch] every` by default, or 60 s.
 
-Only one runs at a time: another, with `--once` too, is `E016`, which names the process that runs and its log. Barn also [starts it on its own](config/watch.md#watch), and that one stops after a pass that finds no task in progress with an `on_limit`.
+Only one runs at a time: another, with `--once` too, is `E016`, which names the process that runs and its log. Barn also [starts it on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* with an `on_limit`.
 
 ## Setup
 
@@ -368,7 +368,7 @@ Prints the shell's tab completion script, to [put where your shell looks](../ins
 Tab completes:
 
 - commands and their options, each with its help line. Options show once the word starts with `-`, and one you gave isn't offered again unless it's repeatable.
-- a `<task>`: the tasks in the statuses that the command takes, so `barn start` offers to do, `barn finish` in progress and `barn reopen` done. `barn attach` offers the ones in progress.
+- a `<task>`: the tasks in the statuses that the command takes, so `barn start` offers *to do*, `barn finish` *in progress* and `barn reopen` *done*. `barn attach` offers the ones *in progress*.
 - accounts, installed recipes, event kinds and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
 - folders for `--folder`, and files for `--config`, and after `--` on the commands that take harness args: `start`, `switch`, `reopen` and `new --start`.
 

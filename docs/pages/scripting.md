@@ -10,7 +10,7 @@ Add `--json` to any command, before or after its name. It prints one JSON object
 barn status --json | jq '.in_progress[].name'
 ```
 
-This prints the name of each task in progress, one per line.
+This prints the name of each task *in progress*, one per line.
 
 ## Handle errors
 

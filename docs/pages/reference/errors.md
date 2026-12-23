@@ -14,7 +14,7 @@
 | `E001` | `no task named <name>` | No name or prefix matches | `barn list --all` |
 | `E002` | `<name> matches several tasks: …` | A prefix matches more than one task | Type more of the name |
 | `E003` | `a task named <name> exists` | `barn new` with a name in use | Pick another name |
-| `E004` | `<name> is <status>; this needs <status>` | The task's status is wrong for the command, such as `barn rm` on a task in progress | Use the command for that status |
+| `E004` | `<name> is <status>; this needs <status>` | The task's status is wrong for the command, such as `barn rm` on a task *in progress* | Use the command for that status |
 | `E005` | `config: <problem> (in <path>)` | A bad config value, handler or recipe. See [Config and recipe problems](#config-and-recipe-problems-e005) | `barn config --edit`, then `barn doctor` |
 | `E006` | `no harness named <h>` | A harness Barn doesn't know | Fix the name |
 | `E007` | `no account <h>:<a> in config` | An account the config doesn't list | Add it under `[accounts.<h>]` |
