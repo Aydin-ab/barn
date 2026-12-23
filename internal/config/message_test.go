@@ -74,7 +74,7 @@ func TestMessageRefusals(t *testing.T) {
 		`{ skill = "work" }`:          `skill must start with /, such as "/work-on-task"`,
 		`{ skill = "" }`:              `skill must start with /, such as "/work-on-task"`,
 		`{ skill = 3, text = "x" }`:   `skill must start with /, such as "/work-on-task"`,
-		`{}`:                          "bad message {}: write a table with skill, one of text, file and shell, or both",
+		`{}`:                          "bad message {}: write a table with a skill, a text source (text, file or shell), or both",
 		`3`:                           "bad message 3",
 		`{ text = "a", file = "b" }`:  `bad message {text = "a", file = "b"}`,
 		`{ text = "a", shell = "b" }`: "bad message",

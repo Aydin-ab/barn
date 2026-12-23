@@ -15,7 +15,7 @@ Barn uses six locations:
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
-An XDG variable, when set, replaces the start of the default path. The last column wins over both. Its keys go at the [top level](config/index.md#top-level-keys) of your config.
+An XDG variable, when set, replaces the start of the default path. The last column wins over the default path and the XDG variable. Its keys go at the [top level](config/index.md#top-level-keys) of your config.
 
 ## Your config
 

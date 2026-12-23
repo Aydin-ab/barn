@@ -135,6 +135,12 @@ queue = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confi
 
 A var isn't remembered or written to a file, so it may carry a secret.
 
+`barn new --start` is one command, so a var given to it also reaches the start's handlers, such as the guard's check:
+
+```sh
+barn new fix-login --recipe guard --start --var confirm=staging
+```
+
 ## Skip your usual steps for a small fix
 
 You can write a recipe that puts steps back to Barn's defaults with `false`:
@@ -155,32 +161,34 @@ Leave it out of `recipes`, and pick it when you want it:
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-`--start` creates the task and starts it in one go. The recipe applies to both, and so do any `--var`s.
+`--start` creates the task and starts it in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
 
 ## Put a whole setup together
 
-You can list the recipes every task should get, with their inputs:
+You can combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe), and three recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
 
 ```toml
-recipes = ["write-task", "repo-folder", "tmux-session", "auto-switch"]
+recipes = ["repo-folder", "community/tmux-window", "community/auto-switch", "community/finish-summary"]
 
-[recipe.write-task]
-account = "claude-code:work"
-
-[recipe.repo-folder]
-root = "~/src"
-
-[recipe.auto-switch]
+[recipe."community/auto-switch"]
 to = "claude-code:personal"
+
+[recipe."community/finish-summary"]
+account = "claude-code:work"
 ```
 
 | Recipe | What it does |
 |---|---|
-| `write-task` | Writes `TASK.md` with a prompt session on the input `account`, which asks for the details |
-| `repo-folder` | A worktree as the session's folder, with `when = { repo = "*" }`, so a task without a repo gets none. The input `root` is where repos live |
-| `tmux-session` | Opens each session in a tmux window, with `tmux new-window "$BARN_ATTACH"` |
-| `auto-switch` | Moves tasks to another account at a limit. The input `to` names it |
-| `quick` | Not listed, but picked for fast-track tasks, as above |
-| `guard` | Not listed, but picked per task, with `--var confirm=<environment>` |
+| `repo-folder` | Starts each task that has a `repo` in a worktree of its own |
+| `community/tmux-window` | Opens each session in a new tmux window |
+| `community/auto-switch` | Moves tasks to the account in `to` at a usage limit |
+| `community/finish-summary` | Writes a short summary in the task's folder once it's done, on the account in `account` |
 
-To share recipes like these, put them in a [cookbook](cookbooks.md).
+You can still pick a recipe for one task, such as `quick` and `guard` from above:
+
+```sh
+barn new "fix the typo in README" --recipe quick --start
+barn start fix-login --recipe guard --var confirm=staging
+```
+
+To share recipes like these, put them in a [cookbook](cookbooks.md#write-a-cookbook).

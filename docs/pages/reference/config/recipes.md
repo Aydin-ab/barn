@@ -7,10 +7,10 @@ The inputs you set for a recipe in your config, and the recipe's own `recipe.tom
 You set a recipe's inputs in your config, one table per recipe, as strings:
 
 ```toml
-[recipe.repo-folder]
-root = "~/src"
+[recipe."community/worktree"]
+dir = "~/src/worktrees"
 
-[recipe."alice/auto-switch"]
+[recipe."community/auto-switch"]
 to = "claude-code:personal"
 ```
 

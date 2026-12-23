@@ -48,7 +48,7 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 | `"fork"` | A copy of the task's current session. The session itself is untouched |
 
 - `"task"` and `"fork"` run in the session's folder, on the task's account. They don't take `account`.
-- They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so they refuse both. Elsewhere, a handler that finds no session fails.
+- They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so they refuse `"task"` and `"fork"`. Elsewhere, a handler that finds no session fails.
 - Barn doesn't record the session they continue or start. The task's own session stays the one `barn attach` opens and `barn finish` stops.
 - On a harness that can't fork, `"fork"` fails with `E010`. [Supported harnesses](../harnesses.md) says which can.
 - With `"task"`, Claude Code keeps the session's first arguments, so `args` don't apply. They do apply when Barn forks instead.

@@ -68,7 +68,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `skill must start with /, such as "/work-on-task"` | Write the skill with its `/` |
 | `skill takes no $<NAME>: put it in text` | A skill is fixed text: move the name to `text`. In a recipe, it may hold `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` |
 | `account takes no $BARN_<NAME>: only a recipe's $BARN_RECIPE and $BARN_INPUT_<NAME>`, and the same for `switch_to` | Write the account itself, or in a recipe, an input that holds it |
-| `bad message <message>: write a table with skill, one of text, file and shell, or both` | Fix the `prompt` or `handoff` [message](config/handlers.md#messages): no other key, and one text source |
+| `bad message <message>: write a table with a skill, a text source (text, file or shell), or both` | Fix the `prompt` or `handoff` [message](config/handlers.md#messages): no other key, and one text source |
 | `unknown $BARN_<NAME>; the names are …` | Fix the name. `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` work only in a recipe. For a literal `$`, write `$$` |
 | `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere, use a shell handler. `choose` and `setup` use its output, and `queue` and `finish` its exit status. A wrap-up prompt goes on the `task.finished` event |
 | `steps.<step> can't take switch_to: it works only on on_limit`, `events."<kind>" can't take switch_to: it works only on on_limit` | On `prompt` and `handoff`, where the message ends with `; write { text = "…" }`, write a message. Elsewhere, move the `switch_to` handler to `on_limit`, the only place it runs |
@@ -92,7 +92,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipe.<name> must be a table of input = "value"` | Write each value as a string |
 | `[recipe."<name>"] sets "<input>", which <name> doesn't declare in [inputs]; its inputs are …` | Fix or remove the key in your config |
 
-A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails both for every listed recipe and its includes. It also prints these warnings, which don't change its exit code:
+A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails on either one in every listed recipe and its includes. It also prints these warnings, which don't change its exit code:
 
 - `cookbook <path> isn't a cookbook name (lowercase letters, digits and -), so it's skipped`
 - `[recipe."<name>"] in your config is for "<name>", which isn't a recipe`

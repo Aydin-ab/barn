@@ -23,7 +23,7 @@ func stepParser(step string) func(any) (HandlerSpec, error) {
 	return func(value any) (HandlerSpec, error) { return messageTable(step, value) }
 }
 
-// messageTable is a message: skill, one of text, file and shell, or both. Its Kind is the source, or "skill"
+// messageTable is a message: a skill, a text source (text, file or shell), or both. Its Kind is the source, or "skill"
 // when skill stands alone.
 func messageTable(step string, value any) (HandlerSpec, error) {
 	if s, ok := value.(string); ok {
@@ -60,7 +60,7 @@ func messageTable(step string, value any) (HandlerSpec, error) {
 }
 
 func badMessage(value any) error {
-	return problem("bad message " + Repr(value) + ": write a table with skill, one of text, file and shell, or both")
+	return problem("bad message " + Repr(value) + ": write a table with a skill, a text source (text, file or shell), or both")
 }
 
 func stringHandler(s string) error {
