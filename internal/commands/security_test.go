@@ -35,14 +35,9 @@ func TestDoctorWarnsAboutUnknownNamesInShellCommands(t *testing.T) {
 	}
 }
 
-// A shell command gets the attach line as BARN_ATTACH; one still holding {attach} is refused with that name.
-func TestAShellCommandWithAPlaceholderIsRefused(t *testing.T) {
+// A shell command gets the attach line as BARN_ATTACH, which doctor knows the open step sets.
+func TestDoctorKnowsTheOpenStepsAttachValue(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "[steps]\nopen = { shell = \"tmux new-window {attach}\" }\n")
-	code, out, errOut := barn(t, "doctor")
-	if code == 0 || !strings.Contains(out+errOut, `{attach} was renamed: write $BARN_ATTACH`) {
-		t.Errorf("%d %q %q", code, out, errOut)
-	}
 	write(t, path, "[steps]\nopen = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n")
 	if _, out, errOut := barn(t, "doctor"); strings.Contains(out+errOut, "BARN_ATTACH") {
 		t.Errorf("%q %q", out, errOut)

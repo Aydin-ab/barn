@@ -145,7 +145,6 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"start", "--var=a"}, nil, ":0"},
 		{[]string{"events", "--since", ""}, nil, ":0"},
 		{[]string{"events", "--tail", ""}, nil, ":0"},
-		{[]string{"start", "--on", ""}, nil, ":0"},
 		{[]string{"start", "--json="}, nil, ":0"},
 		{[]string{"nope", ""}, nil, ":0"},
 		{[]string{"events", "--t=x", ""}, nil, ":0"}, // ambiguous
@@ -315,7 +314,7 @@ func TestEveryValueHasACompletion(t *testing.T) {
 	main, subs := buildParsers(nil)
 	for _, p := range append([]*parser{main}, subs...) {
 		for _, o := range p.opts {
-			if o.value && o.gone == "" && len(o.choices) == 0 && o.complete == nil {
+			if o.value && len(o.choices) == 0 && o.complete == nil {
 				t.Errorf("%s %s: no completion decided; set complete, to nothing for free text", p.prog, o.name())
 			}
 			if repeats := strings.Contains(o.help, "(repeatable)"); repeats != o.repeat {

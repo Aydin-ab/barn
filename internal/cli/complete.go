@@ -199,7 +199,7 @@ func expandVars(word string) string {
 func (p *parser) optionsLeft(l *line) []candidate {
 	var out []candidate
 	for _, o := range p.opts {
-		if o.gone != "" || l.given[o.name()] && !o.repeat {
+		if l.given[o.name()] && !o.repeat {
 			continue
 		}
 		for _, f := range o.flags {

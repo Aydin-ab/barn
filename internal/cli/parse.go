@@ -21,7 +21,6 @@ type option struct {
 	choices  []string
 	repeat   bool      // it may be given more than once
 	complete completer // what a tab offers for its value; an option with choices offers those
-	gone     string    // the usage error for an option that was renamed or removed; help and usage leave it out
 	help     string
 	set      func(a *commands.Args, v string) error
 }
@@ -73,9 +72,6 @@ func (o *option) name() string { return strings.Join(o.flags, "/") }
 func (p *parser) usage() string {
 	parts := []string{"usage: " + p.prog}
 	for _, o := range p.opts {
-		if o.gone != "" {
-			continue
-		}
 		s := o.flags[0]
 		if o.value {
 			s += " " + o.meta()
@@ -137,9 +133,6 @@ func (p *parser) printHelp(w io.Writer) {
 	}
 	fmt.Fprintln(w, "\noptions:")
 	for _, o := range p.opts {
-		if o.gone != "" {
-			continue
-		}
 		head := strings.Join(o.flags, ", ")
 		if o.value {
 			head += " " + o.meta()
@@ -186,7 +179,7 @@ func (p *parser) lookup(arg string) (o *option, flag, explicit string, has bool,
 		var flags []string
 		for _, o := range p.opts {
 			for _, f := range o.flags {
-				if o.gone == "" && strings.HasPrefix(f, "--") && strings.HasPrefix(f, name) {
+				if strings.HasPrefix(f, "--") && strings.HasPrefix(f, name) {
 					found = append(found, o)
 					flags = append(flags, f)
 				}
@@ -253,9 +246,6 @@ func (p *parser) parse(a *commands.Args, args []string) []string {
 			return i + 1
 		}
 		for {
-			if o.gone != "" {
-				p.fail("%s", o.gone)
-			}
 			if o.value {
 				break
 			}

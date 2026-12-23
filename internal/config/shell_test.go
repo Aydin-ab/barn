@@ -23,24 +23,11 @@ var fieldForms = map[string]string{
 	"harness args": "[harness.fake]\nargs = ['%s']\n",
 }
 
-// Each old placeholder is refused in every field, in the config and in a recipe, with the name to write.
-func TestOldPlaceholdersAreRefused(t *testing.T) {
+// Braces pass as written: JSON, a shell's ${...} and brace expansion, and any {name}, such as {task}.
+func TestBracesPassAsWritten(t *testing.T) {
 	testutil.Isolated(t)
-	for field, name := range map[string]string{
-		"{task}": "BARN_TASK", "{path}": "BARN_TASK_PATH", "{on}": "BARN_ACCOUNT", "{session}": "BARN_SESSION",
-		"{text}": "BARN_TEXT", "{link}": "BARN_LINK", "{attach}": "BARN_ATTACH", "{var.a_1}": "BARN_VAR_A_1",
-		"{recipe}": "BARN_RECIPE", "{input.a_1}": "BARN_INPUT_A_1",
-	} {
-		for _, form := range fieldForms {
-			refused(t, strings.ReplaceAll(form, "%s", "x "+field), field+" was renamed: write $"+name)
-		}
-	}
-}
-
-// Other braces pass as written: JSON, a shell's ${...} and brace expansion, and any other {name}.
-func TestOtherBracesPass(t *testing.T) {
-	testutil.Isolated(t)
-	for _, text := range []string{`{"text": {"path": 1}}`, `${task} {a,b}`, `{print $1}`, `{Task} { text } {var} {input.} {nope} {} }{`} {
+	for _, text := range []string{`{"text": {"path": 1}}`, `${task} {a,b}`, `{print $1}`, `{Task} { text } {var} {input.} {nope} {} }{`,
+		`{task} {path} {on} {session} {text} {link} {attach} {recipe} {var.a_1} {input.a_1}`, `${var.budget} ${input.price}`} {
 		for form, toml := range fieldForms {
 			if form == "skill" && strings.Contains(text, "${task}") {
 				continue
@@ -99,75 +86,24 @@ func TestAccountAndSwitchToTakeNoRunValue(t *testing.T) {
 	}
 }
 
-// An old var or input placeholder after a $ is refused in every field Barn fills, but not in a shell command,
-// where ${…} is the shell's; one with no dot is a shell variable everywhere.
-func TestOldPlaceholdersAfterADollarAreRefused(t *testing.T) {
+// $BARN_ON is a name Barn doesn't set: a shell command reads it as the shell does, and any other field refuses it.
+func TestBarnOnIsAnUnknownName(t *testing.T) {
 	testutil.Isolated(t)
 	for form, toml := range fieldForms {
-		for _, text := range []string{"${var.budget}", "x $${var.budget}"} {
-			filled := strings.ReplaceAll(toml, "%s", text)
-			if strings.HasPrefix(form, "shell") {
-				mustLoad(t, write(t, t.TempDir(), filled))
-				continue
-			}
-			refused(t, filled, "${var.budget} was renamed: write $BARN_VAR_BUDGET; put $$ before it for a literal $")
-		}
-	}
-	dir := t.TempDir()
-	toml := "[steps]\nprompt = { text = \"Budget ${input.price}.\" }\n"
-	recipe(t, dir, "r", "[inputs]\nprice = { description = \"p\", default = \"50\" }\n"+toml)
-	if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("r", "--recipe"); err == nil || !strings.Contains(err.Error(), "${input.price} was renamed: write $BARN_INPUT_PRICE; put $$ before it for a literal $ (in ") {
-		t.Error(err)
-	}
-	if _, err := LoadConfig(write(t, dir, toml), nil); err == nil || !strings.Contains(err.Error(), "write $BARN_INPUT_PRICE, which works only in a recipe; put $$ before it for a literal $ (in ") {
-		t.Error(err)
-	}
-}
-
-// Outside a recipe, the message for a recipe's own placeholder says where its new name works.
-func TestARecipesPlaceholderInTheConfigSaysWhereItWorks(t *testing.T) {
-	testutil.Isolated(t)
-	for field, name := range map[string]string{"{recipe}": "BARN_RECIPE", "{input.x}": "BARN_INPUT_X"} {
-		for form, toml := range fieldForms {
-			dir := t.TempDir()
-			toml = strings.ReplaceAll(toml, "%s", field)
-			if _, err := LoadConfig(write(t, dir, toml), nil); err == nil || !strings.Contains(err.Error(), field+" was renamed: write $"+name+", which works only in a recipe (in ") {
-				t.Errorf("%s: %v", form, err)
-			}
-			recipe(t, dir, "r", toml)
-			if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("r", "--recipe"); err == nil || !strings.Contains(err.Error(), "write $"+name+" (in ") {
-				t.Errorf("recipe %s: %v", form, err)
-			}
-		}
-	}
-}
-
-// $BARN_ON is refused in every field, shell commands included, in the config and in a recipe.
-func TestTheOldAccountVariableIsRefused(t *testing.T) {
-	testutil.Isolated(t)
-	const want = "$BARN_ON was renamed: write $BARN_ACCOUNT"
-	for form, toml := range fieldForms {
-		forms := []string{"x $BARN_ON", "x ${BARN_ON}", "$$$BARN_ON"}
+		filled := strings.ReplaceAll(toml, "%s", "x $BARN_ON")
 		if strings.HasPrefix(form, "shell") {
-			forms = append(forms, `echo "${BARN_ON%%:*}"`, `echo ${#BARN_ON}`)
+			mustLoad(t, write(t, t.TempDir(), filled))
+			continue
 		}
-		for _, text := range forms {
-			refused(t, strings.ReplaceAll(toml, "%s", text), want)
-		}
-		for _, text := range []string{"$$BARN_ON", "BARN_ON"} {
-			mustLoad(t, write(t, t.TempDir(), "[accounts.fake]\n'$BARN_ON' = '~/a'\nBARN_ON = '~/b'\n"+strings.ReplaceAll(toml, "%s", text)))
-		}
+		refused(t, filled, "unknown $BARN_ON; the names are")
 	}
-	mustLoad(t, write(t, t.TempDir(), "[steps]\nopen = { shell = 'echo $BARN_ONCE' }\n"))
 }
 
-func TestTheOldAccountKeysAreRefused(t *testing.T) {
+// default_on and a prompt handler's on are keys Barn doesn't know.
+func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
-	if _, err := LoadConfig(write(t, t.TempDir(), "default_on = 'fake:a'\n"), nil); err == nil ||
-		!strings.Contains(err.Error(), "E005 config: default_on was renamed: write default_account (in ") {
-		t.Error(err)
-	}
+	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
 	for _, table := range []string{"[steps]\nopen", "[events]\n\"*\""} {
-		refused(t, table+" = { prompt = 'p', on = 'fake:a' }\n", "a prompt handler's on was renamed: write account")
+		refused(t, table+" = { prompt = 'p', on = 'fake:a' }\n", "bad handler")
 	}
 }

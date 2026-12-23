@@ -83,12 +83,6 @@ func checked(names []string, help string, check func(string) error, set func(a *
 	return o
 }
 
-// gone is an option that was renamed or removed: using it is a usage error with message, which says what to
-// write instead.
-func gone(name, message string) *option {
-	return &option{flags: []string{name}, value: true, gone: message}
-}
-
 func choice(names []string, choices []string, set func(a *commands.Args, v string)) *option {
 	o := value(names, "", set)
 	o.choices = choices
@@ -158,9 +152,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--keep-session"}, "leave the session running", func(a *commands.Args) { a.KeepSession = true })
 	}
 
-	oldOn := gone("--on", "--on was renamed: use --account")
-	oldIn := gone("--in", "--in was renamed: use --folder")
-
 	from := value([]string{"--from"}, "a link the task comes from", func(a *commands.Args, v string) { a.Link = v })
 	from.metavar, from.complete = "LINK", nothing
 	news := cmd("new", "runs the intake step, which creates the task's folder", append([]*option{
@@ -171,7 +162,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
 		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--folder"}, "folder the session starts in, with --start", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
-		oldOn, oldIn,
 		noOpen("don't open the session, with --start"),
 		vars(),
 	}, recipe()...),
@@ -210,12 +200,10 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	starts := cmd("start", "to do → in progress: steps queue, choose, setup, prompt; launches; then open", append([]*option{
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--folder"}, "folder the session starts in", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
-		oldOn, oldIn,
 		noOpen("don't open the session after launching it"),
 		vars(),
 	}, recipe()...), taskArg())
-	oldTo := gone("--to", "--to was removed: give the account after the task, as in barn switch fix-login codex:work")
-	switches := cmd("switch", "stays in progress: handoff, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen(""), vars(), oldTo}, recipe()...), taskArg(),
+	switches := cmd("switch", "stays in progress: handoff, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen(""), vars()}, recipe()...), taskArg(),
 		&positional{name: "account", help: "harness:account", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
 	cmd("finish", "in progress → done: finish step; stops the current session unless --keep-session; then the move", append([]*option{
 		flag([]string{"--force"}, "finish even when the finish step fails", func(a *commands.Args) { a.Force = true }),
@@ -255,7 +243,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		tail,
 		when("--since", "from WHEN on: "+whenForms, func(a *commands.Args, at time.Time) { a.Since = at }),
 		when("--until", "before WHEN", func(a *commands.Args, at time.Time) { a.Until = at }),
-		gone("-n", "-n was renamed: use --tail"),
 		value([]string{"--kind"}, "", func(a *commands.Args, v string) { a.Kind = v }).completes(eventKinds),
 		value([]string{"--task"}, "", func(a *commands.Args, v string) { a.Task = v }).completes(taskNames),
 		flag([]string{"--follow"}, "keep printing new events", func(a *commands.Args) { a.Follow = true }),
