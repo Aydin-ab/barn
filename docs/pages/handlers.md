@@ -64,7 +64,7 @@ A message can also take its text from a command:
 prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
 ```
 
-Use a `skill`, one of `text`, `file` and `shell`, or both. [Messages](reference/config/handlers.md#messages) has the rules for each.
+Use a `skill`, a text source (`text`, `file` or `shell`), or both. [Messages](reference/config/handlers.md#messages) has the rules for each.
 
 ## Run a command on an event
 
