@@ -24,24 +24,30 @@ Match on `code`. [Errors](reference/errors.md) lists them all.
 
 ## Create and start a task
 
+You can create a task and start it in one call:
+
 ```sh
 barn new "triage the flaky test" --start --no-open --json
 ```
 
-With `--json`, `barn start`, `barn switch` and `barn reopen` never open the session, so nothing takes over the terminal. Barn also never asks you to pick a missing argument: that's a bad argument, exit 2.
+With `--json`, Barn never opens a session, so nothing takes over the terminal. It also never asks you to pick a missing argument: that's a bad argument, exit 2.
 
 ## Open a session from your own tool
+
+You can get the command that opens a task's session, to run it yourself:
 
 ```sh
 barn attach fix-login --json
 ```
 
-`attach` in the output is the command to run, as a list of arguments. Barn doesn't run it.
+`attach` in the output is that command, as a list of arguments.
 
 ## Follow events as they happen
+
+You can follow events as Barn logs them, one JSON object per line, until you stop it:
 
 ```sh
 barn events --follow --json
 ```
 
-With `--follow`, the output is one JSON event per line, until you stop it. [The record](reference/events.md#the-record) has each field.
+[The record](reference/events.md#the-record) has each field.

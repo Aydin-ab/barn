@@ -64,6 +64,8 @@ Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
 
 ### 4. Try it on one task
 
+Pick the recipe for one task:
+
 ```sh
 barn start fix-login --recipe alice/daily
 ```
@@ -85,13 +87,19 @@ recipes = ["alice/daily"]
 to = "claude-code:personal"
 ```
 
-Your next task gets it, and `barn show <task>` lists it.
+Your next task gets it.
 
 ## Update or drop a cookbook's recipes
 
-- Barn never fetches or updates a cookbook.
-- `--no-recipe alice/daily` drops a recipe for one task, with everything it includes.
-- Taking it out of `recipes` stops using it.
+Barn never fetches or updates a cookbook.
+
+You can drop a recipe for one task, with everything it includes:
+
+```sh
+barn start fix-login --no-recipe alice/daily
+```
+
+To stop using it, take it out of `recipes` in your config.
 
 ## Put several recipes under one name
 
@@ -121,7 +129,13 @@ Barn reads the folders that hold a `recipe.toml`, and the other files are for pe
 4. Put a prompt in a file such as `prompt.md`, with `prompt = { file = "$BARN_RECIPE/prompt.md" }`, so it doesn't rely on a skill only you have.
 5. Refer to your scripts as `"$BARN_RECIPE/setup.sh"`, never by an absolute path.
 6. If you add an `install.sh`, say what it does. Your users read it, then run it themselves.
-7. For [editor checks](install.md#check-your-config-as-you-type), keep a copy of the schema at the top, with `barn recipe schema > recipe.schema.json`. Start each recipe with `#:schema ../recipe.schema.json`, which works wherever the cookbook is cloned.
+7. For [editor checks](install.md#check-your-config-as-you-type), keep a copy of the schema at the top:
+
+    ```sh
+    barn recipe schema > recipe.schema.json
+    ```
+
+    Start each recipe with `#:schema ../recipe.schema.json`, which works wherever the cookbook is cloned.
 
 A complete small recipe:
 
@@ -138,4 +152,11 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 
 ## Check it before you share
 
-Run `barn recipe show` on each recipe, then `barn doctor`, with a scratch config that sets only the inputs. Every line should say `ok`.
+You can check each recipe as a new user would, with a scratch config that sets only its inputs:
+
+```sh
+barn recipe show <name>/daily --config scratch.toml
+barn doctor --config scratch.toml
+```
+
+Every line should say `ok`.

@@ -33,11 +33,19 @@ Make it executable. Refer to a script as `"$BARN_RECIPE/make-folder.sh"`: `BARN_
 
 ## Check what it runs
 
+You can print a recipe's steps and events, with its inputs filled in, without running anything:
+
 ```sh
 barn recipe show repo-folder
 ```
 
-This prints the recipe's steps and events with its inputs filled in, and runs nothing. `barn doctor` checks that every recipe parses, that its `when` is well formed, and that its scripts exist and are executable.
+You can also check all your recipes, with the rest of your setup:
+
+```sh
+barn doctor
+```
+
+It checks that each recipe parses, that its `when` is well formed, and that its scripts exist and are executable.
 
 ## Choose which tasks get it
 
@@ -60,7 +68,13 @@ barn start fix-login --recipe repo-folder
 barn start fix-login --no-recipe notify
 ```
 
-`barn show <task>` lists the recipes in effect, each with its reason. [Which recipes a task gets](explanation.md#which-recipes-a-task-gets) explains how long a pick lasts, and [How layers combine](explanation.md#how-layers-combine) what happens when two recipes set the same step.
+You can see the recipes a task gets, each with its reason:
+
+```sh
+barn show fix-login
+```
+
+[Which recipes a task gets](explanation.md#which-recipes-a-task-gets) explains how long a pick lasts. [How layers combine](explanation.md#how-layers-combine) says what happens when two recipes set the same step.
 
 ## Ship a prompt with it
 
