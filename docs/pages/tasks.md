@@ -10,7 +10,7 @@ A unique start of a task's name is enough: `barn start fix` finds `fix-login`. [
 barn new fix-login "Fix the login redirect loop" --priority high
 ```
 
-This creates `todo/fix-login/` in [your tasks folder](reference/files.md), with a `TASK.md` written from your text and flags, and an empty `refs/` folder for files the agent should read.
+This creates `todo/fix-login/` in [your tasks folder](reference/files.md), with a `TASK.md` written from your text and flags.
 
 Without a name, Barn names the task from its text:
 

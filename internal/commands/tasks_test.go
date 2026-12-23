@@ -66,8 +66,8 @@ func TestNewDefaultIntake(t *testing.T) {
 	if string(text) != want {
 		t.Errorf("TASK.md: %q", text)
 	}
-	if !isDir(filepath.Join(b.Store.Root, "todo", "fix-auth", "refs")) {
-		t.Error("no refs/")
+	if isDir(filepath.Join(b.Store.Root, "todo", "fix-auth", "refs")) {
+		t.Error("refs/ was made")
 	}
 	events := emitted(t, b)
 	if len(events) != 1 || events[0].Kind != "task.created" || events[0].Task != "fix-auth" || events[0].Source != "barn" {
@@ -156,7 +156,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "link", nil, "path", path)) {
 		t.Errorf("data: %s", got)
 	}
-	if !isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
+	if !isDir(path) || isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
 		t.Error("the folder isn't as intake left it")
 	}
 	if events := emitted(t, b); len(events) != 0 {

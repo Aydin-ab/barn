@@ -125,9 +125,12 @@ func TestSetupHandlerPrintsAFolder(t *testing.T) {
 
 func TestSetupRelativeAnswerIsInsideTheTaskFolder(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok("refs\n")})
+	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok("work\n")})
+	if err := os.Mkdir(filepath.Join(b.Store.Root, "todo", "fix-auth", "work"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
-	eq(t, task.State.Folder, filepath.Join(task.Path, "refs"))
+	eq(t, task.State.Folder, filepath.Join(task.Path, "work"))
 }
 
 func TestFolderKeyIsTheSetupDefault(t *testing.T) {
@@ -715,7 +718,8 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	eq(t, ev.Get("kind"), any("step.intake"))
 	eq(t, ev.Get("task"), any("later"))
 	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "link", nil, "path", path)))
-	eq(t, isDir(filepath.Join(path, "refs")), true)
+	eq(t, isDir(path), true)
+	eq(t, isDir(filepath.Join(path, "refs")), false)
 	eq(t, isFile(filepath.Join(path, "TASK.md")), false)
 	eqList(t, kinds(t, b), []string{})
 }

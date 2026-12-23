@@ -162,7 +162,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 
 	from := value([]string{"--from"}, "a link the task comes from", func(a *commands.Args, v string) { a.Link = v })
 	from.metavar, from.complete = "LINK", nothing
-	news := cmd("new", "runs the intake step, which creates todo/<name>/ with refs/", append([]*option{
+	news := cmd("new", "runs the intake step, which creates todo/<name>/", append([]*option{
 		from,
 		value([]string{"--type"}, "any text, such as coding; other by default", func(a *commands.Args, v string) { a.Type = v }).completes(nothing),
 		choice([]string{"--priority"}, []string{"low", "medium", "high"}, func(a *commands.Args, v string) { a.Priority = v }),
