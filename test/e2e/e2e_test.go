@@ -531,9 +531,16 @@ func TestRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.write(path, string(data))
+	if _, out, _ := w.run("status"); !strings.Contains(out, "fix-auth (stopped)") {
+		t.Errorf("the dashboard doesn't mark the stopped session:\n%s", out)
+	}
+	equal(t, objs(w.ok("status")["in_progress"])[0]["running"], false)
 
 	code, out, errOut := w.run("restore")
 	equal(t, []any{code, out, errOut}, []any{0, "Restored fix-auth on fake:work (session f0001).\n", ""})
+	if _, out, _ := w.run("status"); strings.Contains(out, "(stopped)") {
+		t.Errorf("still marked after restore:\n%s", out)
+	}
 	equal(t, loads(t, w.read(path))["state"], "running")
 	equal(t, w.taskOf("fix-auth")["status"], "in-progress")
 	equal(t, len(w.events("kind", "task.restored")), 1)

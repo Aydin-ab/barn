@@ -1145,10 +1145,11 @@ func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
 	if !harness.Can(h, "status", &probe) {
 		return task, "unknown", cantTell(h)
 	}
-	if running, err := h.(harness.StatusReader).Running(previous); err != nil || running {
-		if err != nil {
-			return task, "unknown", err
-		}
+	running, err := h.(harness.StatusReader).Running(previous)
+	if err != nil {
+		return task, "unknown", err
+	}
+	if running[0] {
 		return task, "running", nil
 	}
 	if err := probeProblem(probe, on); err != nil {

@@ -9,6 +9,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/clock"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
@@ -107,7 +108,46 @@ func inProgressRow(task *model.Task, now time.Time) *model.Dict {
 		"started_at", started,
 		"since", since,
 		"session", session,
+		"running", nil,
 	)
+}
+
+// markRunning sets each in-progress row's running: whether its task's session still runs, when the harness can
+// tell. It asks each account once, and an account that can't answer leaves its rows at nil.
+func markRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []accounts.AccountView) {
+	probes := map[string]model.Probe{}
+	for _, v := range views {
+		probes[v.Account.On()] = v.Probe
+	}
+	var order []string
+	refs := map[string][]model.SessionRef{}
+	marked := map[string][]*model.Dict{}
+	for i, task := range tasks {
+		ref := task.State.Current()
+		if ref == nil {
+			continue
+		}
+		on := ref.On()
+		if _, seen := refs[on]; !seen {
+			order = append(order, on)
+		}
+		refs[on] = append(refs[on], *ref)
+		marked[on] = append(marked[on], rows[i])
+	}
+	for _, on := range order {
+		probe, known := probes[on]
+		h, err := b.Harness(refs[on][0].Harness)
+		if !known || err != nil || !harness.Can(h, "status", &probe) {
+			continue
+		}
+		running, err := h.(harness.StatusReader).Running(refs[on]...)
+		if err != nil {
+			continue
+		}
+		for i, row := range marked[on] {
+			row.Set("running", running[i])
+		}
+	}
 }
 
 // pyStop is where Python's done[:limit] stops: a negative limit counts from the end.
@@ -193,5 +233,6 @@ func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 		return board, err
 	}
 	board.Accounts = append(board.Accounts, rows...)
+	markRunning(b, running, board.InProgress, rows)
 	return board, nil
 }

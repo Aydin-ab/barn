@@ -304,7 +304,7 @@ func (c *ClaudeCode) AttachArgv(ref model.SessionRef) []string {
 		errs.Warn(unusable("session id"))
 		return append(argv, "attach")
 	}
-	if running, err := c.Running(ref); err == nil && !running {
+	if running, err := c.Running(ref); err == nil && !running[0] {
 		if sessionID := ref.Extra.Get("session_id"); truthy(sessionID) && validSessionID(sessionID) {
 			return append(argv, "--resume", sessionID.(string))
 		}
@@ -634,14 +634,40 @@ func fromTimestamp(f float64) (time.Time, bool) {
 	return t, true
 }
 
-// Running tells whether `claude agents --json`, the list of live sessions, has the session, and whether its
-// process runs when the list gives a pid. A background session runs until it's stopped, so one that isn't there
-// has ended. The list finds it by its id, or by its full session id, which a resume in the foreground keeps under
-// a new id. Barn can't tell when the list fails or isn't a list, or when ps can't tell.
-func (c *ClaudeCode) Running(ref model.SessionRef) (bool, error) {
-	if !validShortID(ref.ID) {
-		return false, errs.New("E008", ref.On(), unusable("session id"))
+// Running tells whether `claude agents --json`, the list of live sessions, has each session, and whether its
+// process runs when the list gives a pid. It reads the list once per account. A background session runs until
+// it's stopped, so one that isn't there has ended. The list finds it by its id, or by its full session id, which a
+// resume in the foreground keeps under a new id. Barn can't tell when the list fails or isn't a list, or when ps
+// can't tell.
+func (c *ClaudeCode) Running(refs ...model.SessionRef) ([]bool, error) {
+	for _, ref := range refs {
+		if !validShortID(ref.ID) {
+			return nil, errs.New("E008", ref.On(), unusable("session id"))
+		}
 	}
+	lists := map[string][]any{}
+	out := make([]bool, len(refs))
+	for i, ref := range refs {
+		dir := model.PyStr(ref.Extra.Get("config_dir"))
+		agents, read := lists[dir]
+		if !read {
+			var err error
+			if agents, err = c.agents(ref); err != nil {
+				return nil, err
+			}
+			lists[dir] = agents
+		}
+		running, err := c.listed(agents, ref)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = running
+	}
+	return out, nil
+}
+
+// agents is `claude agents --json` on ref's account: the sessions that run there.
+func (c *ClaudeCode) agents(ref model.SessionRef) ([]any, error) {
 	done := c.Runner.Run([]string{"claude", "agents", "--json"}, run.Options{Env: envForDir(ref.Extra.Get("config_dir")), Timeout: quickTimeout})
 	parsed, err := model.Loads(done.Stdout)
 	agents, isList := parsed.([]any)
@@ -650,8 +676,13 @@ func (c *ClaudeCode) Running(ref model.SessionRef) (bool, error) {
 		if problem == "" {
 			problem = "claude agents --json gave no list of sessions"
 		}
-		return false, errs.New("E008", ref.On(), problem)
+		return nil, errs.New("E008", ref.On(), problem)
 	}
+	return agents, nil
+}
+
+// listed is whether agents has ref's session, and its process runs when the entry gives a pid.
+func (c *ClaudeCode) listed(agents []any, ref model.SessionRef) (bool, error) {
 	sessionID, _ := ref.Extra.Get("session_id").(string)
 	for _, a := range agents {
 		agent, ok := a.(*model.Dict)

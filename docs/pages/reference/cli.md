@@ -266,10 +266,12 @@ Each section is a title, then its table or a line such as `Nothing in progress.`
 
 | Section | Shows |
 |---|---|
-| *In progress* | Each task, its account, its folder and how long it has run, longest first |
+| *In progress* | Each task, its account, its folder and how long it has run, longest first, with `(stopped)` after a task whose session stopped |
 | *To do* | Each task with its priority, due date and what it's waiting on, with `(missing)` after a name no task has |
 | *Done* | The last few: `recent_done` in your config, 5 by default |
 | Accounts | Each account, whether it's signed in, its [usage](#usage-columns), and `at limit` under `Limit` when it's at one |
+
+With `--json`, each task in progress has `running`: whether its session still runs, or `null` when its harness can't tell.
 
 On a terminal, each table fits the terminal's width. A table that's too wide is cut with `…`, first in the Folder column, from the start of the path (`…/barn/feature1`), then in Waiting on, from the end (`fix-the-login-…`). The other columns are never cut, and a table that still doesn't fit wraps. Piped output and `--json` are never cut.
 

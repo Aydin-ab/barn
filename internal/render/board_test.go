@@ -79,3 +79,15 @@ func TestHomeItselfIsATilde(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+// A task whose session stopped says so after its name. One that runs, or whose harness can't tell, doesn't.
+func TestAStoppedSessionIsMarked(t *testing.T) {
+	testutil.Isolated(t)
+	row := func(name string, running any) *model.Dict {
+		return model.NewDict("name", name, "account", "fake:work", "folder", "/w", "started_at", nil, "since", nil, "session", "s", "running", running)
+	}
+	out := Board(board.Board{At: testutil.FixedNow, InProgress: []*model.Dict{row("a", false), row("b", true), row("c", nil)}})
+	if !strings.Contains(out, "\n  a (stopped)  fake:work") || strings.Count(out, "(stopped)") != 1 {
+		t.Errorf("got:\n%s", out)
+	}
+}
