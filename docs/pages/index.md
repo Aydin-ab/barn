@@ -9,7 +9,7 @@ Barn starts your coding agents on tasks in the background and keeps track of the
 ## What you can do
 
 - Write down tasks for your agents and keep track of each one until it's done.
-- Start an agent on a task with the account you choose. It keeps working in the background, and you can jump back into its session at any time.
+- Start an agent on a task with the account you choose.
 - See what's running, on which account and for how long, and how close each account is to its usage limits.
 - Move a task to another account by hand, or [have Barn move it when an account hits its limit](limits.md).
 - [Customize how Barn runs your tasks](handlers.md). For example, start each one in its own git worktree.
