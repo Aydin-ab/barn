@@ -8,6 +8,9 @@ copyright: Barn is MIT licensed.
 
 docs_dir: pages
 
+extra_css:
+  - assets/extra.css
+
 theme:
   name: material
   features:
