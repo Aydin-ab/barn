@@ -17,7 +17,7 @@ barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
 - `--type`, `--priority` and `--due YYYY-MM-DD` fill those fields.
-- `--from <link>` keeps a link the task came from, such as an issue.
+- `--from <link>` keeps a link the task came from, such as a Jira ticket or a Slack message.
 - `--start` starts the task at once.
 
 ## Find and check tasks
