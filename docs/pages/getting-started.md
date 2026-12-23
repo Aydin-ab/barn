@@ -2,8 +2,6 @@
 
 Take a task from idea to done, in about five minutes.
 
-You need [Barn installed](install.md), and Claude Code installed and signed in. For [another harness](reference/harnesses.md), name its accounts in step 2 instead.
-
 ## 1. Initialize
 
 ```sh
@@ -20,7 +18,7 @@ Open your config:
 barn config --edit
 ```
 
-List each account you sign in with, as `name = "its config folder"`, and pick a default. Replace the starter's `default` account, or keep it:
+List each account you sign in with, as `name = "its config folder"`, and pick a default:
 
 ```toml
 default_account = "claude-code:work"
@@ -29,6 +27,8 @@ default_account = "claude-code:work"
 work = "~/.claude"
 personal = "~/.claude-personal"
 ```
+
+These are Claude Code accounts. For another harness, use its name and folder from [Supported harnesses](reference/harnesses.md).
 
 Save it and run `barn config`. It prints the accounts you listed.
 
