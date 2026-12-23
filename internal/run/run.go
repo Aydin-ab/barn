@@ -30,6 +30,11 @@ type Completed struct {
 	Stderr     string
 }
 
+// TimedOut reports whether the runner stopped the run at its timeout.
+func (c Completed) TimedOut() bool {
+	return c.Returncode == 124 && strings.HasPrefix(c.Stderr, "timed out after ")
+}
+
 // Options are a run's optional parts. Env adds variables; a nil value removes one.
 // A nil Stdin inherits Barn's stdin; a zero Timeout waits for ever.
 type Options struct {

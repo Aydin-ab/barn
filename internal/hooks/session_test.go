@@ -224,3 +224,32 @@ func TestATaskSessionThatCantContinueFailsWithoutFork(t *testing.T) {
 		t.Errorf("calls %v", runner.Calls)
 	}
 }
+
+// The prompt may have gone through, so a fork could run it twice.
+func TestATaskSessionThatMayHaveThePromptIsntForked(t *testing.T) {
+	for name, c := range map[string]struct {
+		resumed run.Completed
+		reason  string
+	}{
+		"timed out":     {run.Completed{Returncode: 124, Stdout: "not trusted", Stderr: "timed out after 120s"}, "timed out after 120s"},
+		"no session id": {run.Completed{Stdout: "something else\n"}, "no session id"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := setup(t)
+			runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
+				"claude --bg":          {c.resumed, {Stdout: "backgrounded · 68c6a4d0\n"}},
+				"claude agents --json": {{Stdout: "[]"}},
+			}}
+			h := f.make(accounts, runner)
+			h.realHarnesses(t.TempDir())
+			h.onTask("claude-code:work", claudeRef())
+			_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+			if e := barnErr(t, err, "E014"); e.Message != "launch on claude-code:work failed: "+c.reason || f.stderr.Len() > 0 {
+				t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
+			}
+			if len(runner.Calls) != 1 {
+				t.Errorf("calls %v", runner.Calls)
+			}
+		})
+	}
+}

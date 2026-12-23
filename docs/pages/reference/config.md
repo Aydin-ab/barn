@@ -219,7 +219,8 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 - Barn doesn't record the session they continue or start. The task's own session stays the one `barn attach` opens and `barn finish` stops.
 - Claude Code and Codex do both. Grok Build does only `"task"`, and `"fork"` there fails with `E010`.
 - With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply. They do apply to a fork Barn starts instead.
-- When continuing fails and Barn forks the session, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. Grok Build can't fork, so there the handler fails with the first error.
+- When the harness refuses to continue the session and Barn forks it, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. Grok Build can't fork, so there the handler fails with the first error.
+- When continuing times out or gives no session id, Barn doesn't fork, since the prompt may already have gone through. The handler fails with that error.
 - For a `task.finished` handler, write `"fork"`, since `barn finish` has moved the folder by then.
 
 ## Messages

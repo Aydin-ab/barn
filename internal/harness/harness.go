@@ -31,8 +31,17 @@ type Stopper interface {
 	Stop(ref model.SessionRef) error
 }
 
+// MaybeSentError is a launch, resume or fork that failed without the harness refusing it, such as a timeout: the
+// prompt may have gone through, so sending it again could run it twice.
+type MaybeSentError struct{ Err error }
+
+func (e *MaybeSentError) Error() string { return e.Err.Error() }
+
+func (e *MaybeSentError) Unwrap() error { return e.Err }
+
 // Resumer is an adapter with the "resume" capability. Resume sends the session spec's prompt: it continues the
-// session, or a copy of it under a new id when the harness can't.
+// session, or a copy of it under a new id when the harness can't. Its error is a *MaybeSentError when the harness
+// didn't refuse the prompt.
 type Resumer interface {
 	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
 }

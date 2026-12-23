@@ -1,6 +1,7 @@
 package codex
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -269,6 +270,10 @@ func TestLaunchGivesUpAfterSixtySecondsAndStopsTheProcess(t *testing.T) {
 	t.Cleanup(func() { sleep = time.Sleep })
 	_, err := e.adapter(r, nil).Launch(launchSpec(e, "ok"))
 	checkErr(t, err, "E014", "launch on codex:work failed: no session id after 60 s")
+	var maybeSent *harness.MaybeSentError
+	if !errors.As(err, &maybeSent) {
+		t.Errorf("a timeout is %T", err)
+	}
 	if waited != 60*time.Second {
 		t.Errorf("waited %v", waited)
 	}

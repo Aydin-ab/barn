@@ -19,6 +19,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -203,6 +204,10 @@ func (c *Codex) detach(argv []string, spec model.LaunchSpec) (model.SessionRef, 
 	fail := func(reason string) (model.SessionRef, error) {
 		return model.SessionRef{}, errs.New("E014", account.On(), reason)
 	}
+	maybeSent := func(reason string) (model.SessionRef, error) {
+		_, err := fail(reason)
+		return model.SessionRef{}, &harness.MaybeSentError{Err: err}
+	}
 	dir, err := c.runDir()
 	if err != nil {
 		return fail(err.Error())
@@ -230,7 +235,7 @@ func (c *Codex) detach(argv []string, spec model.LaunchSpec) (model.SessionRef, 
 		if id, found := threadID(readFile(stdout)); found {
 			if !validID(id) {
 				_ = run.StopGroup(c.Runner, d, stopGrace)
-				return fail("Codex gave a thread id that isn't a UUID")
+				return maybeSent("Codex gave a thread id that isn't a UUID")
 			}
 			waitForRollout(env["CODEX_HOME"], id)
 			extra := model.NewDict("config_dir", account.ConfigDir, "pid", d.Pid, "started", d.StartedAt)
@@ -245,7 +250,7 @@ func (c *Codex) detach(argv []string, spec model.LaunchSpec) (model.SessionRef, 
 		}
 		if waited >= launchTimeout {
 			_ = run.StopGroup(c.Runner, d, stopGrace)
-			return fail("no session id after " + strconv.Itoa(int(launchTimeout/time.Second)) + " s")
+			return maybeSent("no session id after " + strconv.Itoa(int(launchTimeout/time.Second)) + " s")
 		}
 		sleep(pollEvery)
 	}
