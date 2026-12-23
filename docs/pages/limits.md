@@ -54,7 +54,7 @@ You can run a command once per limit, however many tasks are on the account. Add
 "harness.limit" = { shell = '~/.config/barn/notify.sh "$BARN_ACCOUNT"' }
 ```
 
-The event is raised only while `barn watch` runs. Without an `on_limit`, Barn doesn't start it, so [run it yourself](#run-the-watcher-yourself).
+It only fires while the watcher runs. Barn starts the watcher on its own only for tasks with an `on_limit`, so otherwise [run it yourself](#run-the-watcher-yourself).
 
 ## Run the watcher yourself
 
@@ -64,7 +64,7 @@ You can run the watcher in a terminal. It prints each limit as it finds one, unt
 barn watch
 ```
 
-Add `--once` to poll once and stop. Add `--every 5m` to check whether a read is due every 5 minutes, instead of every 60 seconds. `every` under `[watch]` in your config does the same.
+Add `--once` to check once and stop, or `--every 5m` to check every 5 minutes instead of every minute. `every` under `[watch]` sets that in your config.
 
 Only one watcher runs at a time. It keeps the config it started with, so restart yours after you change the config. The one Barn starts picks up the change the next time it starts.
 

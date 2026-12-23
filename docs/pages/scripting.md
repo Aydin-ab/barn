@@ -4,13 +4,13 @@ Drive Barn from a script, a scheduled job or another agent.
 
 ## Read a command's output
 
-Add `--json` to any command, before or after its name. It prints one JSON object with `"api_version": 1`:
+You can get any command's output as JSON. Add `--json`, before or after the command's name:
 
 ```sh
 barn status --json | jq '.in_progress[].name'
 ```
 
-This prints the name of each task *in progress*, one per line.
+It prints one JSON object with `"api_version": 1`. This one prints the name of each task *in progress*, one per line.
 
 ## Handle errors
 

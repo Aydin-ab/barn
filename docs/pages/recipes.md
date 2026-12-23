@@ -4,7 +4,7 @@ Bundle [handlers](handlers.md) into a folder you can reuse, share, and turn on o
 
 ## Write the recipe
 
-Make a folder in [your recipes folder](reference/files.md), named with lowercase letters, digits and `-`, and put a `recipe.toml` in it:
+You can write a recipe as a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
 
 ```toml
 # repo-folder/recipe.toml, in your recipes folder
@@ -15,7 +15,7 @@ when = { repo = "*" }
 setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
 ```
 
-This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. [`recipe.toml`](reference/config/recipes.md#recipetoml) lists every key.
+Name the folder with lowercase letters, digits and `-`. This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. [`recipe.toml`](reference/config/recipes.md#recipetoml) lists every key.
 
 Then add the script it runs. This one makes a worktree of the task's repo and prints its path, so the session starts there:
 
@@ -29,7 +29,7 @@ git -C "$repo" worktree add "$dir" >&2
 echo "$dir"
 ```
 
-Make it executable. Refer to a script as `"$BARN_RECIPE/make-folder.sh"`: `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
+Refer to a script as `"$BARN_RECIPE/make-folder.sh"`. `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
 
 ## Check what it runs
 
@@ -49,7 +49,7 @@ It checks that each recipe parses, that its `when` is well formed, and that its 
 
 ## Choose which tasks get it
 
-For every task that matches its `when`, list the recipe in your config. Without a `when`, it applies to every task:
+You can give a recipe to every task that matches its `when` by listing it in your config. Without a `when`, it applies to every task:
 
 ```toml
 recipes = ["repo-folder", "notify"]
@@ -61,7 +61,7 @@ A `when` can ask for several keys, and each can take a list. This one matches a 
 when = { type = ["coding", "research"], repo = "*" }
 ```
 
-For one task, pick or drop a recipe on the command line:
+You can also pick or drop a recipe for one task:
 
 ```sh
 barn start fix-login --recipe repo-folder
@@ -78,7 +78,7 @@ barn show fix-login
 
 ## Ship a prompt with it
 
-Put the prompt in a file in the recipe's folder, and point the step at it:
+You can keep a prompt in a file in the recipe's folder, and point the step at it:
 
 ```toml
 [steps]
@@ -93,7 +93,7 @@ The file's contents are sent as written. `text`, the `file` path and a `shell` c
 
 ## Ask each user for a value
 
-Declare anything that differs from user to user, such as an account or a folder, as an input:
+You can ask each user for anything that differs between them, such as an account or a folder, with an input:
 
 ```toml
 [inputs]
@@ -118,7 +118,7 @@ If a required input has no value, Barn refuses the command and says what to add.
 
 ## Pass a value for one command
 
-`--var key=value` gives the command's handlers `$BARN_VAR_KEY`:
+You can pass a value to one command's handlers with `--var`. `--var confirm=staging` gives them `$BARN_VAR_CONFIRM`:
 
 ```sh
 barn start fix-login --recipe guard --var confirm=staging
@@ -130,7 +130,7 @@ A var isn't remembered or written to a file, so it may carry a secret.
 
 ## Skip your usual steps for a small fix
 
-Write a recipe that sets steps back to Barn's defaults with `false`:
+You can write a recipe that puts steps back to Barn's defaults with `false`:
 
 ```toml
 # quick/recipe.toml, in your recipes folder
@@ -152,7 +152,7 @@ barn new "fix the typo in README" --recipe quick --start
 
 ## Put a whole setup together
 
-List the recipes every task should get, with their inputs:
+You can list the recipes every task should get, with their inputs:
 
 ```toml
 recipes = ["write-task", "repo-folder", "tmux-session", "auto-switch"]

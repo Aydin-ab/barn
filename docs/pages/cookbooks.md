@@ -12,7 +12,7 @@ Clone it into [your cookbooks folder](reference/files.md):
 git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
 ```
 
-Its recipes are now named `community/<recipe>`. Use those names anywhere a recipe name goes: in `recipes`, `--recipe`, `--no-recipe`, `includes` and `[recipe."<name>"]`.
+Barn never fetches or updates a cookbook after that. Its recipes are now named `community/<recipe>`. Use those names anywhere a recipe name goes: in `recipes`, `--recipe`, `--no-recipe`, `includes` and `[recipe."<name>"]`.
 
 ## Try someone's setup
 
@@ -32,7 +32,7 @@ Read its README and install what it lists. Barn installs nothing for you. A harn
 
 ### 3. See what a recipe would run
 
-This runs nothing:
+You can print what a recipe would run, without running it:
 
 ```sh
 barn recipe show alice/daily
@@ -89,9 +89,7 @@ to = "claude-code:personal"
 
 Your next task gets it.
 
-## Update or drop a cookbook's recipes
-
-Barn never fetches or updates a cookbook.
+## Drop a cookbook's recipes
 
 You can drop a recipe for one task, with everything it includes:
 
@@ -103,7 +101,15 @@ To stop using it, take it out of `recipes` in your config.
 
 ## Put several recipes under one name
 
-List them under `includes` in a `recipe.toml`, such as `includes = ["worktree", "auto-switch"]`. They apply first, in order, then the recipe itself, so it can override them.
+You can bundle recipes under one name with `includes` in a `recipe.toml`:
+
+```toml
+# daily/recipe.toml
+description = "My daily setup"
+includes = ["worktree", "auto-switch"]
+```
+
+They apply first, in order, then the recipe itself, so it can override them.
 
 A bare name means a recipe in the same cookbook, or your own recipes for one of yours. `alice/worktree` names that cookbook's. [How includes apply](explanation.md#how-includes-apply) has the rest.
 
