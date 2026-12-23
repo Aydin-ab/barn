@@ -73,7 +73,7 @@ nav:
       - Watch: reference/config/watch.md
       - What Barn checks: reference/config/checks.md
   - Reference:
-      - Commands: reference/cli.md
+      - CLI: reference/cli.md
       - Events: reference/events.md
       - Errors: reference/errors.md
       - Files and folders: reference/files.md
