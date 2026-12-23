@@ -174,7 +174,7 @@ func TestRegistryBuildsClaudeCode(t *testing.T) {
 	if _, ok := h.(*ClaudeCode); !ok || h.Name() != "claude-code" {
 		t.Fatalf("got %T %q", h, h.Name())
 	}
-	for _, c := range model.Capabilities {
+	for _, c := range []string{"stop", "resume", "usage"} {
 		if !harness.Can(h, c, nil) {
 			t.Errorf("claude-code can't %s", c)
 		}
@@ -216,7 +216,7 @@ func TestProbe(t *testing.T) {
 	if p.Version != "2.1.352" || p.Detail != "Example Org" {
 		t.Errorf("version %q detail %q", p.Version, p.Detail)
 	}
-	if !sameSet(p.Capabilities, set("stop", "resume", "usage", "events")) || !sameSet(p.EventKinds, set("harness.limit")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "usage")) || !sameSet(p.EventKinds, set("harness.limit")) {
 		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
 	}
 	env := dirEnv(e.second.ConfigDir)
@@ -262,7 +262,7 @@ func TestProbeNotInstalled(t *testing.T) {
 	}
 }
 
-func TestProbeUsageOffDropsUsageAndEvents(t *testing.T) {
+func TestProbeUsageOffDropsUsage(t *testing.T) {
 	e := setup(t)
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
 		"claude --version":   ok("2.1.352 (Claude Code)\n"),

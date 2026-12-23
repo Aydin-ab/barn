@@ -250,7 +250,6 @@ func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
 	caps := map[string]bool{"stop": true, "resume": true}
 	if !c.usageOff() {
 		caps["usage"] = true
-		caps["events"] = true
 	}
 	kinds := map[string]bool{"harness.limit": true}
 	version := c.Runner.Run([]string{"claude", "--version"}, run.Options{Env: env, Timeout: quickTimeout})
@@ -506,34 +505,6 @@ func (c *ClaudeCode) Usage(account model.Account) (*model.Usage, error) {
 		}
 	}
 	return &model.Usage{Windows: found, ReadAt: clock.Now()}, nil
-}
-
-func (c *ClaudeCode) Events(account model.Account, since time.Time) ([]model.Event, error) {
-	usage, err := c.Usage(account)
-	if err != nil {
-		return nil, err
-	}
-	events := []model.Event{}
-	if usage == nil {
-		return events, nil
-	}
-	for _, w := range usage.Windows {
-		if !w.AtLimit() {
-			continue
-		}
-		var resetsAt any
-		if !w.ResetsAt.IsZero() {
-			resetsAt = model.IsoFormat(w.ResetsAt)
-		}
-		events = append(events, model.Event{
-			Kind:    "harness.limit",
-			Source:  c.Name(),
-			At:      clock.Now(),
-			Account: account.On(),
-			Data:    model.NewDict("window", w.Name, "used_pct", w.UsedPct, "resets_at", resetsAt, "status", w.Status),
-		})
-	}
-	return events, nil
 }
 
 func rateLimitInfo(stdout string) *model.Dict {

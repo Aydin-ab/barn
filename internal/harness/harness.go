@@ -41,7 +41,8 @@ type UsageReader interface {
 	Usage(account model.Account) (*model.Usage, error)
 }
 
-// EventReader is an adapter with the "events" capability: the harness's events after since.
+// EventReader is an adapter with the "events" capability: the harness's own events after since. barn watch
+// raises harness.limit from Usage, so an adapter doesn't need Events for it.
 type EventReader interface {
 	Events(account model.Account, since time.Time) ([]model.Event, error)
 }

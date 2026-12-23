@@ -33,7 +33,7 @@ func writeJSON(path string, data *model.Dict) error {
 // FakeHarness keeps sessions under BARN_FAKE_DIR, else settings["dir"], else its cache folder.
 //
 // Usage reads usage-<account>.json and Events reads events-<account>.jsonl from that folder; tests write
-// them. Events also raises harness.limit for each usage window at its limit, as Claude Code's does.
+// them.
 // AttachArgv is a command that prints "attached <id>".
 type FakeHarness struct {
 	Settings map[string]any
@@ -252,36 +252,7 @@ func (h *FakeHarness) Events(account model.Account, since time.Time) ([]model.Ev
 			found = append(found, event)
 		}
 	}
-	limits, err := h.limits(account)
-	if err != nil {
-		return nil, err
-	}
-	return append(found, limits...), nil
-}
-
-func (h *FakeHarness) limits(account model.Account) ([]model.Event, error) {
-	usage, err := h.Usage(account)
-	if usage == nil || err != nil {
-		return nil, err
-	}
-	var events []model.Event
-	for _, w := range usage.Windows {
-		if !w.AtLimit() {
-			continue
-		}
-		var resetsAt any
-		if !w.ResetsAt.IsZero() {
-			resetsAt = model.IsoFormat(w.ResetsAt)
-		}
-		events = append(events, model.Event{
-			Kind:    "harness.limit",
-			Source:  h.Name(),
-			At:      clock.Now(),
-			Account: account.On(),
-			Data:    model.NewDict("window", w.Name, "used_pct", w.UsedPct, "resets_at", resetsAt, "status", w.Status),
-		})
-	}
-	return events, nil
+	return found, nil
 }
 
 // splitLines is Python's str.splitlines for the line ends a JSONL file has.

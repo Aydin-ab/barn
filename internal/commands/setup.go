@@ -899,7 +899,7 @@ func Doctor(args *Args) (int, error) {
 			if err != nil {
 				return 1, err
 			}
-			if h, err := barn.Harness(a.Harness); err == nil && harness.Can(h, "events", &probe) {
+			if h, err := barn.Harness(a.Harness); err == nil && harness.Can(h, "usage", &probe) {
 				readsLimits = true
 			}
 			checks = append(checks, c)
