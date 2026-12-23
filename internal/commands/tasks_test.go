@@ -153,7 +153,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if *call.Env["BARN_STEP"] != "intake" || event.Get("kind") != "step.intake" || event.Get("task") != "later" {
 		t.Errorf("event: %s", *call.Stdin)
 	}
-	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "link", nil, "path", path)) {
+	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "link", nil, "type", nil, "priority", nil, "due", nil, "path", path)) {
 		t.Errorf("data: %s", got)
 	}
 	if !isDir(path) || isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
@@ -638,6 +638,21 @@ func TestShowToleratesAVeryLongFolder(t *testing.T) {
 		saveState(t, b, "ui", model.TaskState{Folder: long})
 		if code, out, errOut := barn(t, "show", "ui"); code != 0 || lines(out)[3] != "Folder    "+ui.Path {
 			t.Errorf("%d: sidecar: got %d %q %q", n, code, out, errOut)
+		}
+	}
+}
+
+// barn new's --type, --priority and --due reach an intake handler.
+func TestNewPassesItsFlagsToAnIntakeHandler(t *testing.T) {
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
+	tasksBarn(t, runner, "[steps]\nintake = { shell = \"make-task\" }\n")
+	if code, data := runJSON(t, "new", "later", "Some idea", "--type", "coding", "--priority", "high", "--due", "2027-01-15"); code != 0 {
+		t.Fatalf("got %d %s", code, model.Dumps(data))
+	}
+	env := runner.Calls[0].Env
+	for name, want := range map[string]string{"BARN_TYPE": "coding", "BARN_PRIORITY": "high", "BARN_DUE": "2027-01-15"} {
+		if got := env[name]; got == nil || *got != want {
+			t.Errorf("%s = %v, want %q", name, got, want)
 		}
 	}
 }

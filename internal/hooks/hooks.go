@@ -225,8 +225,9 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	return "", failed(label, spec.Kind+" = "+spec.Value+" works only for on_limit")
 }
 
-// values are the run's values by name, as every field gets them: BARN_TEXT and BARN_LINK only for intake,
-// BARN_ATTACH only for open, and BARN_VAR_<KEY> for each --var given.
+// values are the run's values by name, as every field gets them: BARN_TEXT, BARN_LINK and barn new's
+// BARN_TYPE, BARN_PRIORITY and BARN_DUE only for intake, BARN_ATTACH only for open, and BARN_VAR_<KEY> for
+// each --var given.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
 		session = dataText(event, "session")
@@ -242,6 +243,8 @@ func (h *Hooks) values(event model.Event, session, step string) map[string]strin
 	switch event.Kind {
 	case "step.intake":
 		values["BARN_TEXT"], values["BARN_LINK"] = dataText(event, "text"), dataText(event, "link")
+		values["BARN_TYPE"], values["BARN_PRIORITY"] = dataText(event, "type"), dataText(event, "priority")
+		values["BARN_DUE"] = dataText(event, "due")
 	case "step.open":
 		values["BARN_ATTACH"] = dataText(event, "attach")
 	}

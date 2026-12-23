@@ -719,7 +719,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
 	eq(t, ev.Get("kind"), any("step.intake"))
 	eq(t, ev.Get("task"), any("later"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "link", nil, "path", path)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "link", nil, "type", nil, "priority", nil, "due", nil, "path", path)))
 	eq(t, isDir(path), true)
 	eq(t, isDir(filepath.Join(path, "refs")), false)
 	eq(t, isFile(filepath.Join(path, "TASK.md")), false)
@@ -756,4 +756,21 @@ func TestRmRefusals(t *testing.T) {
 	code(t, err, "E001")
 	task := must[*model.Task](t)(Remove(b, "base", true))
 	eqList(t, kinds(t, b), []string{event("task.removed", "base", "", "path", task.Path, "session", nil)})
+}
+
+// barn new's --type, --priority and --due reach an intake handler as values and in its event's data.
+func TestAnIntakeHandlerGetsTheNewFlags(t *testing.T) {
+	f := newFixture(t)
+	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
+	if _, err := New(b, "later", "Some idea", "", "coding", "high", model.Date{Year: 2027, Month: 1, Day: 15}); err != nil {
+		t.Fatal(err)
+	}
+	call := calls(b)[0]
+	for name, want := range map[string]string{"BARN_TYPE": "coding", "BARN_PRIORITY": "high", "BARN_DUE": "2027-01-15"} {
+		if got := call.Env[name]; got == nil || *got != want {
+			t.Errorf("%s = %v, want %q", name, got, want)
+		}
+	}
+	data := must[*model.Dict](t)(model.LoadsDict(*call.Stdin)).Get("data").(*model.Dict)
+	eq(t, model.Dumps([]any{data.Get("type"), data.Get("priority"), data.Get("due")}), model.Dumps([]any{"coding", "high", "2027-01-15"}))
 }

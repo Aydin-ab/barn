@@ -64,12 +64,18 @@ func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*
 		if err != nil {
 			return nil, err
 		}
-		var linkValue any
-		if link != "" {
-			linkValue = link
+		given := func(s string) any {
+			if s == "" {
+				return nil
+			}
+			return s
+		}
+		var dueValue any
+		if due != (model.Date{}) {
+			dueValue = due.IsoFormat()
 		}
 		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
-			Data: model.NewDict("text", text, "link", linkValue, "path", path)}
+			Data: model.NewDict("text", text, "link", given(link), "type", given(typ), "priority", given(priority), "due", dueValue, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
 		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
 			b.Store.KeepFailedIntake(path)
