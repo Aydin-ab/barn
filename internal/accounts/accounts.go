@@ -34,6 +34,8 @@ const (
 	nearLimitMinutes = 30
 	// nearLimitPct is where a window whose pace can't be told is near its limit.
 	nearLimitPct = 90
+	// sameReset is how close the reset times of two reads of the same window are.
+	sameReset = time.Minute
 )
 
 // Warned holds what accounts and watch have already warned about, so each warning shows once.
@@ -199,30 +201,49 @@ func reusedFor(b *app.Barn, account model.Account, c *cached) float64 {
 	return every
 }
 
-// nearLimit is whether the window, read at readAt, would reach its limit within nearLimitMinutes at its pace:
-// its rise since the previous read of the same window, or else its average since the window started.
+// nearLimit is whether the window, read at readAt, would reach its limit within nearLimitMinutes at its pace: the
+// faster of its rise since the previous read of it and its average since it started. A window with no length or
+// no reset time has no average, so its first read is near at nearLimitPct.
 func nearLimit(w model.UsageWindow, readAt time.Time, previous *model.Usage) bool {
 	if w.AtLimit() {
 		return false
 	}
-	if w.Minutes <= 0 || w.ResetsAt.IsZero() {
+	before := previousWindow(w, previous)
+	hasStart := w.Minutes > 0 && !w.ResetsAt.IsZero()
+	if before == nil && !hasStart {
 		return w.UsedPct >= nearLimitPct
 	}
-	rise := w.UsedPct
-	since := w.ResetsAt.Add(-time.Duration(w.Minutes) * time.Minute)
-	if previous != nil {
-		for _, p := range previous.Windows {
-			if p.Name == w.Name && p.ResetsAt.Equal(w.ResetsAt) {
-				rise, since = w.UsedPct-p.UsedPct, previous.ReadAt
-				break
-			}
+	pace := 0.0
+	if before != nil {
+		pace = perMinute(w.UsedPct-before.UsedPct, readAt.Sub(previous.ReadAt))
+	}
+	if hasStart {
+		start := w.ResetsAt.Add(-time.Duration(w.Minutes) * time.Minute)
+		pace = max(pace, perMinute(w.UsedPct, readAt.Sub(start)))
+	}
+	return pace > 0 && 100-w.UsedPct <= pace*nearLimitMinutes
+}
+
+// previousWindow is the same window in the previous read, or nil: the same name, and a reset time less than
+// sameReset away, as a harness can shift it by a few seconds.
+func previousWindow(w model.UsageWindow, previous *model.Usage) *model.UsageWindow {
+	if previous == nil {
+		return nil
+	}
+	for i, p := range previous.Windows {
+		if p.Name == w.Name && p.ResetsAt.Sub(w.ResetsAt).Abs() < sameReset {
+			return &previous.Windows[i]
 		}
 	}
-	minutes := readAt.Sub(since).Minutes()
-	if rise <= 0 || minutes <= 0 {
-		return false
+	return nil
+}
+
+// perMinute is the pace of a rise over a time, 0 when it didn't rise or no time passed.
+func perMinute(rise float64, over time.Duration) float64 {
+	if rise <= 0 || over <= 0 {
+		return 0
 	}
-	return 100-w.UsedPct <= rise/minutes*nearLimitMinutes
+	return rise / over.Minutes()
 }
 
 func message(err error) string {

@@ -39,6 +39,12 @@ func TestNearLimit(t *testing.T) {
 		return model.UsageWindow{Name: "w", UsedPct: pct, Status: "allowed", Minutes: fiveHours}
 	}
 	noLength := win(90, 0, -48*time.Hour)
+	flat, flatWeek := win(97, fiveHours, 4*time.Hour), win(97, week, 6*24*time.Hour)
+	spend := win(92, 0, -48*time.Hour)
+	shifted := func(w model.UsageWindow, pct float64, by time.Duration) *model.UsageWindow {
+		w.UsedPct, w.ResetsAt = pct, w.ResetsAt.Add(-by)
+		return &w
+	}
 
 	for name, c := range map[string]struct {
 		window   model.UsageWindow
@@ -48,8 +54,18 @@ func TestNearLimit(t *testing.T) {
 		"5-hour, 60% to 75%":                   {fiveHour, before(fiveHour, 60), true},
 		"weekly, 94% to 95%":                   {weekly, before(weekly, 94), false},
 		"exactly 30 minutes left":              {win(70, fiveHours, 2*time.Hour), before(win(70, fiveHours, 2*time.Hour), 55), true},
-		"no rise":                              {late, before(late, 95), false},
-		"a fall":                               {late, before(late, 96), false},
+		"5-hour at 97%, flat":                  {flat, before(flat, 97), true},
+		"5-hour at 97%, a fall":                {flat, before(flat, 98), true},
+		"weekly at 97%, flat":                  {flatWeek, before(flatWeek, 97), false},
+		"no length, 92%, first read":           {spend, nil, true},
+		"no length, 92%, flat":                 {spend, before(spend, 92), false},
+		"no length, 80% to 92%":                {spend, before(spend, 80), true},
+		"no length, 92%, after a reset":        {spend, shifted(spend, 92, 30*24*time.Hour), true},
+		"no resets_at, 92%, flat":              {noReset(92), before(noReset(92), 92), false},
+		"no resets_at, 60% to 75%":             {noReset(75), before(noReset(75), 60), true},
+		"resets_at seconds apart":              {fiveHour, shifted(fiveHour, 60, 5*time.Second), true},
+		"resets_at seconds apart, earlier":     {fiveHour, shifted(fiveHour, 60, -5*time.Second), true},
+		"resets_at a minute apart":             {fiveHour, shifted(fiveHour, 60, time.Minute), false},
 		"first read, 5-hour at 95%":            {late, nil, true},
 		"first read, weekly at 95%":            {weekly, nil, false},
 		"first read at 0%":                     {win(0, fiveHours, time.Hour), nil, false},
@@ -123,6 +139,31 @@ func TestAReadNearALimitIsReusedForTwoMinutes(t *testing.T) {
 			view(t, b, "fake:work", false, true)
 			clock.Set(fixedNow.Add(15 * time.Minute))
 			report(t, b, c.second)
+			if got := nextRead(t, b); got != c.want {
+				t.Fatalf("read again after %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// Two equal reads 2 minutes apart: the window's average keeps a late 5-hour window near, and a window with no
+// length goes back to usage_every.
+func TestFlatReadsTwoMinutesApart(t *testing.T) {
+	for name, c := range map[string]struct {
+		window model.UsageWindow
+		want   time.Duration
+	}{
+		"5-hour":    {win(97, fiveHours, 4*time.Hour), 2 * time.Minute},
+		"weekly":    {win(97, week, 6*24*time.Hour), 15 * time.Minute},
+		"no length": {win(92, 0, -48*time.Hour), 15 * time.Minute},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b, _ := makeBarn(t, "")
+			report(t, b, c.window)
+			view(t, b, "fake:work", true, true)
+			clock.Set(fixedNow.Add(2 * time.Minute))
+			report(t, b, c.window)
+			view(t, b, "fake:work", true, true)
 			if got := nextRead(t, b); got != c.want {
 				t.Fatalf("read again after %v, want %v", got, c.want)
 			}
