@@ -707,7 +707,7 @@ func writeUsage(t *testing.T, b *app.Barn, account string, windows ...model.Usag
 		t.Fatal(err)
 	}
 	usage := model.Usage{Windows: windows, ReadAt: clock.Now()}
-	if err := os.WriteFile(filepath.Join(folder, "usage-"+account+".json"), []byte(model.Dumps(usage.ToJSON())), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "usage-"+account+".json"), []byte(model.Dumps(usage.CacheJSON())), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -821,5 +821,50 @@ func TestUsageOffRaisesNoLimitFromTheCache(t *testing.T) {
 	b.Config.Harness.Get("fake").(*model.Dict).Set("usage", "off")
 	if found := poll(t, b); len(found) != 0 {
 		t.Fatalf("found %v", found)
+	}
+}
+
+// The dashboard and barn watch --once read again 2 minutes after a read near a limit, and 15 after any other.
+func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
+	near := model.UsageWindow{Name: "5-hour", UsedPct: 95, ResetsAt: fixedNow.Add(time.Hour), Status: "allowed", Minutes: 300}
+	calm := near
+	calm.UsedPct = 40
+	readers := map[string]func(*testing.T, *app.Barn) []model.Event{
+		"dashboard": func(t *testing.T, b *app.Barn) []model.Event { dashboard(t, b, false); return nil },
+		"watch": func(t *testing.T, b *app.Barn) []model.Event {
+			var found []model.Event
+			if err := Loop(b, true, 0, func(e model.Event) { found = append(found, e) }); err != nil {
+				t.Fatal(err)
+			}
+			return found
+		},
+	}
+	for name, read := range readers {
+		for _, c := range []struct {
+			window model.UsageWindow
+			after  float64
+		}{{near, 2}, {calm, 15}} {
+			t.Run(fmt.Sprintf("%s at %v%%", name, c.window.UsedPct), func(t *testing.T) {
+				reads := countReads(t)
+				b := makeBarn(t, "")
+				writeUsage(t, b, "work", c.window)
+				read(t, b)
+				full := c.window
+				full.UsedPct = 100
+				writeUsage(t, b, "work", full)
+				moveClock(c.after - 0.5)
+				if read(t, b); reads["work"] != 1 {
+					t.Fatalf("read again early: %v", reads)
+				}
+				moveClock(0.5)
+				found := read(t, b)
+				if reads["work"] != 2 {
+					t.Fatalf("not read again: %v", reads)
+				}
+				if name == "watch" && (len(found) != 1 || found[0].Kind != Limit) {
+					t.Fatalf("found %v", found)
+				}
+			})
+		}
 	}
 }

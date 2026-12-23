@@ -169,6 +169,7 @@ func TestLiveReadWritesTheCache(t *testing.T) {
 	same(t, readJSON(t, cacheFile(b, "work")), model.NewDict(
 		"probe", v.Probe.ToJSON(),
 		"usage", usage.ToJSON(),
+		"previous", nil,
 		"usage_read", true,
 		"read_at", model.IsoFormat(fixedNow),
 	))

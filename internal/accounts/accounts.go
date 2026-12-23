@@ -2,7 +2,8 @@
 // usage, cached.
 //
 // The cache is <cache>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage_every (default 15m),
-// so `barn` and `barn status` don't run the harness on every call. A probe that found the harness not
+// or for 2 minutes near a limit, so `barn` and `barn status` don't run the harness on every call. It also keeps
+// the last good read before the current one, which gives each window's pace. A probe that found the harness not
 // installed or the account not signed in isn't reused, so signing in shows at once. Adapters read live;
 // caching is Barn's.
 package accounts
@@ -24,6 +25,18 @@ import (
 )
 
 const DefaultUsageEvery = "15m"
+
+const (
+	// nearLimitEvery is how many seconds a read with a window near its limit is reused, unless usage_every is
+	// shorter.
+	nearLimitEvery = 120
+	// nearLimitMinutes is how soon a window near its limit would reach it, at its pace.
+	nearLimitMinutes = 30
+	// nearLimitPct is where a window whose pace can't be told is near its limit.
+	nearLimitPct = 90
+	// sameReset is how close the reset times of two reads of the same window are.
+	sameReset = time.Minute
+)
 
 // Warned holds what accounts and watch have already warned about, so each warning shows once.
 var Warned = map[string]bool{}
@@ -76,8 +89,17 @@ func writeAtomic(path string, data *model.Dict) error {
 type cached struct {
 	probe     model.Probe
 	usage     *model.Usage
+	previous  *model.Usage // the last good read before usage
 	usageRead bool
 	readAt    time.Time
+}
+
+// lastGood is the newest read that gave usage, or nil.
+func (c *cached) lastGood() *model.Usage {
+	if c.usage != nil {
+		return c.usage
+	}
+	return c.previous
 }
 
 func readCache(path string) *cached {
@@ -97,16 +119,11 @@ func readCache(path string) *cached {
 	if c.probe, err = model.ProbeFromJSON(pd); err != nil {
 		return nil
 	}
-	if u := data.Get("usage"); truthy(u) {
-		ud, ok := u.(*model.Dict)
-		if !ok {
-			return nil
-		}
-		usage, err := model.UsageFromJSON(ud)
-		if err != nil {
-			return nil
-		}
-		c.usage = &usage
+	if c.usage, ok = cachedUsage(data.Get("usage")); !ok {
+		return nil
+	}
+	if c.previous, ok = cachedUsage(data.Get("previous")); !ok {
+		return nil
 	}
 	c.usageRead = truthy(data.Get("usage_read"))
 	at, ok := data.Get("read_at").(string)
@@ -117,6 +134,26 @@ func readCache(path string) *cached {
 		return nil
 	}
 	return c
+}
+
+// cachedUsage is the usage in a cache value, nil for none; false when it's malformed.
+func cachedUsage(v any) (*model.Usage, bool) {
+	if !truthy(v) {
+		return nil, true
+	}
+	d, ok := v.(*model.Dict)
+	if !ok {
+		return nil, false
+	}
+	usage, err := model.UsageFromJSON(d)
+	return &usage, err == nil
+}
+
+func cacheJSON(usage *model.Usage) any {
+	if usage == nil {
+		return nil
+	}
+	return usage.CacheJSON()
 }
 
 func truthy(v any) bool {
@@ -147,6 +184,66 @@ func UsageEvery(b *app.Barn, account model.Account) float64 {
 		seconds, _ = config.ParseDuration(DefaultUsageEvery)
 	}
 	return seconds
+}
+
+// reusedFor is how many seconds the cached read is reused: usage_every, or nearLimitEvery if that's shorter and
+// a window is near its limit.
+func reusedFor(b *app.Barn, account model.Account, c *cached) float64 {
+	every := UsageEvery(b, account)
+	if c.usage == nil {
+		return every
+	}
+	for _, w := range c.usage.Windows {
+		if nearLimit(w, c.usage.ReadAt, c.previous) {
+			return min(every, nearLimitEvery)
+		}
+	}
+	return every
+}
+
+// nearLimit is whether the window, read at readAt, would reach its limit within nearLimitMinutes at its pace: the
+// faster of its rise since the previous read of it and its average since it started. A window with no length or
+// no reset time has no average, so its first read is near at nearLimitPct.
+func nearLimit(w model.UsageWindow, readAt time.Time, previous *model.Usage) bool {
+	if w.AtLimit() {
+		return false
+	}
+	before := previousWindow(w, previous)
+	hasStart := w.Minutes > 0 && !w.ResetsAt.IsZero()
+	if before == nil && !hasStart {
+		return w.UsedPct >= nearLimitPct
+	}
+	pace := 0.0
+	if before != nil {
+		pace = perMinute(w.UsedPct-before.UsedPct, readAt.Sub(previous.ReadAt))
+	}
+	if hasStart {
+		start := w.ResetsAt.Add(-time.Duration(w.Minutes) * time.Minute)
+		pace = max(pace, perMinute(w.UsedPct, readAt.Sub(start)))
+	}
+	return pace > 0 && 100-w.UsedPct <= pace*nearLimitMinutes
+}
+
+// previousWindow is the same window in the previous read, or nil: the same name, and a reset time less than
+// sameReset away, as a harness can shift it by a few seconds.
+func previousWindow(w model.UsageWindow, previous *model.Usage) *model.UsageWindow {
+	if previous == nil {
+		return nil
+	}
+	for i, p := range previous.Windows {
+		if p.Name == w.Name && p.ResetsAt.Sub(w.ResetsAt).Abs() < sameReset {
+			return &previous.Windows[i]
+		}
+	}
+	return nil
+}
+
+// perMinute is the pace of a rise over a time, 0 when it didn't rise or no time passed.
+func perMinute(rise float64, over time.Duration) float64 {
+	if rise <= 0 || over <= 0 {
+		return 0
+	}
+	return rise / over.Minutes()
 }
 
 func message(err error) string {
@@ -194,12 +291,12 @@ func reusable(probe model.Probe) bool {
 
 // View is the account's probe and, when the adapter declares usage and withUsage is set, its usage.
 //
-// From the cache when it is younger than usage_every, its probe is reusable and refresh is false; otherwise
+// From the cache when it is younger than reusedFor, its probe is reusable and refresh is false; otherwise
 // read live and cached.
 func View(b *app.Barn, account model.Account, refresh, withUsage bool) (AccountView, error) {
 	path := cachePath(b, account)
 	c := readCache(path)
-	fresh := c != nil && clock.Now().Sub(c.readAt).Seconds() < UsageEvery(b, account)
+	fresh := c != nil && clock.Now().Sub(c.readAt).Seconds() < reusedFor(b, account, c)
 	if c != nil && fresh && !refresh && reusable(c.probe) {
 		if c.usageRead || c.usage != nil || !withUsage || !c.probe.Capabilities["usage"] {
 			return AccountView{account, c.probe, c.usage, c.readAt}, nil
@@ -207,16 +304,17 @@ func View(b *app.Barn, account model.Account, refresh, withUsage bool) (AccountV
 	}
 	probe, usage, usageRead := live(b, account, withUsage)
 	readAt := clock.Now()
-	if c != nil && fresh && !withUsage && (c.usageRead || c.usage != nil) {
-		usage, usageRead, readAt = c.usage, c.usageRead, c.readAt
+	var previous *model.Usage
+	if c != nil {
+		previous = c.lastGood()
 	}
-	var usageJSON any
-	if usage != nil {
-		usageJSON = usage.CacheJSON()
+	if c != nil && fresh && !withUsage && (c.usageRead || c.usage != nil) {
+		usage, previous, usageRead, readAt = c.usage, c.previous, c.usageRead, c.readAt
 	}
 	err := writeAtomic(path, model.NewDict(
 		"probe", probe.ToJSON(),
-		"usage", usageJSON,
+		"usage", cacheJSON(usage),
+		"previous", cacheJSON(previous),
 		"usage_read", usageRead,
 		"read_at", model.IsoFormat(readAt),
 	))
