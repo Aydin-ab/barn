@@ -17,6 +17,7 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -452,13 +453,17 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 	}
 	if done.Returncode != 0 || len(ids) == 0 {
 		var reason string
-		if done.Returncode != 0 && strings.Contains(strings.ToLower(done.Stdout+done.Stderr), "not trusted") {
+		if !done.TimedOut() && done.Returncode != 0 && strings.Contains(strings.ToLower(done.Stdout+done.Stderr), "not trusted") {
 			reason = "Claude Code doesn't trust " + spec.Folder + "; run claude there once, " +
 				"or in a parent such as your tasks folder, and accept its prompt"
 		} else if reason = firstLine(done.Stderr); reason == "" {
 			reason = "no session id"
 		}
-		return model.SessionRef{}, errs.New("E014", account.On(), reason)
+		err := errs.New("E014", account.On(), reason)
+		if done.TimedOut() || done.Returncode == 0 {
+			return model.SessionRef{}, &harness.MaybeSentError{Err: err}
+		}
+		return model.SessionRef{}, err
 	}
 	last := ids[len(ids)-1]
 	extra := model.NewDict("config_dir", pathStr(account.ConfigDir))
