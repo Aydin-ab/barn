@@ -1034,3 +1034,16 @@ func TestValidateErrorsOnAWrongTypedFolder(t *testing.T) {
 		}
 	}
 }
+
+func TestNewNamesAreAtMost64Characters(t *testing.T) {
+	s := newStore(t)
+	if _, err := s.Create(strings.Repeat("a", MaxName), todoMeta(), "# a\n"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create(strings.Repeat("b", MaxName+1), todoMeta(), "# b\n"); code(err) != "E011" || !strings.Contains(message(err), "a task name is at most 64 characters") {
+		t.Fatal(err)
+	}
+	if _, err := s.MakeFolder(strings.Repeat("c", MaxName+1)); code(err) != "E011" {
+		t.Fatal(err)
+	}
+}

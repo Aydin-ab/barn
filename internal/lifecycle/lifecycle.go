@@ -159,11 +159,11 @@ const maxDerived = 40
 var dashes = regexp.MustCompile(`-+`)
 
 // NameFrom is a task name from text: its lowercase ASCII words joined by dashes, at most 6 words and 40
-// characters. Within a word, letters, digits and single dashes are kept, other characters dropped. "" when
-// text has no such word.
+// characters. Accents go first (é becomes e, ß ss). Within a word, letters, digits and single dashes are kept,
+// other characters dropped. "" when text has no such word.
 func NameFrom(text string) string {
 	name, words := "", 0
-	for _, word := range strings.Fields(strings.ToLower(text)) {
+	for _, word := range strings.Fields(accents.Replace(strings.ToLower(text))) {
 		kept := strings.Map(func(r rune) rune {
 			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' {
 				return r
@@ -191,6 +191,22 @@ func NameFrom(text string) string {
 	}
 	return name
 }
+
+// accents maps each accented lowercase Latin letter to its plain spelling, such as é to e and ß to ss.
+var accents = func() *strings.Replacer {
+	var pairs []string
+	for plain, accented := range map[string]string{
+		"a": "àáâãäåāăą", "c": "çćĉċč", "d": "ďđð", "e": "èéêëēĕėęě", "g": "ĝğġģ", "h": "ĥħ",
+		"i": "ìíîïĩīĭįı", "j": "ĵ", "k": "ķ", "l": "ĺļľŀł", "n": "ñńņňŉ", "o": "òóôõöøōŏő",
+		"r": "ŕŗř", "s": "śŝşšș", "t": "ţťŧț", "u": "ùúûüũūŭůűų", "w": "ŵ", "y": "ýÿŷ", "z": "źżž",
+		"ss": "ß", "ae": "æ", "oe": "œ", "th": "þ",
+	} {
+		for _, r := range accented {
+			pairs = append(pairs, string(r), plain)
+		}
+	}
+	return strings.NewReplacer(pairs...)
+}()
 
 // shorten cuts name to at most max characters, without a dash at the end.
 func shorten(name string, max int) string {

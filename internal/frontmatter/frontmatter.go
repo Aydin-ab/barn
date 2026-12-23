@@ -26,7 +26,7 @@ func split(text, name string) (*model.Dict, string, error) {
 	}
 	meta, err := load(text[m[2]:m[3]])
 	if err != nil {
-		return nil, "", errs.New("E011", name, "frontmatter isn't YAML: "+err.Error())
+		return nil, "", errs.New("E011", name, "TASK.md: frontmatter isn't YAML: "+err.Error())
 	}
 	switch meta := meta.(type) {
 	case nil:
@@ -34,7 +34,7 @@ func split(text, name string) (*model.Dict, string, error) {
 	case *model.Dict:
 		return meta, text[m[1]:], nil
 	}
-	return nil, "", errs.New("E011", name, "frontmatter isn't a mapping")
+	return nil, "", errs.New("E011", name, "TASK.md: frontmatter isn't a mapping")
 }
 
 // Split is TASK.md's text as (frontmatter, body). No frontmatter: an empty Dict and the whole text.
