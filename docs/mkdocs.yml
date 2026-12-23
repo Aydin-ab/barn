@@ -53,19 +53,27 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Tutorial:
-      - Get started: getting-started.md
-  - How-to guides:
+  - Get started:
       - Install Barn: install.md
+      - Run your first task: getting-started.md
+  - How-to guides:
       - Manage tasks: tasks.md
       - Handle usage limits: limits.md
       - Replace steps with handlers: handlers.md
       - Write a recipe: recipes.md
       - Share a cookbook: cookbooks.md
       - Script Barn with --json: scripting.md
+  - Configuration:
+      - Overview: reference/config/index.md
+      - Accounts and harnesses: reference/config/accounts.md
+      - Steps and events: reference/config/steps.md
+      - Handlers: reference/config/handlers.md
+      - Values: reference/config/values.md
+      - Recipes: reference/config/recipes.md
+      - Watch: reference/config/watch.md
+      - What Barn checks: reference/config/checks.md
   - Reference:
       - Commands: reference/cli.md
-      - Configuration: reference/config.md
       - Events: reference/events.md
       - Errors: reference/errors.md
       - Files and folders: reference/files.md

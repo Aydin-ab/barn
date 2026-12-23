@@ -11,7 +11,7 @@
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
-An XDG variable, when set, replaces the start of the default path. The last column wins over both. The keys go in your config, at the [top level](config.md#top-level-keys).
+An XDG variable, when set, replaces the start of the default path. The last column wins over both. The keys go in your config, at the [top level](config/index.md#top-level-keys).
 
 ## Your config
 
@@ -19,8 +19,8 @@ An XDG variable, when set, replaces the start of the default path. The last colu
 
 | File | Holds |
 |---|---|
-| `config.toml` | Every [setting](config.md) |
-| `config.schema.json` | The [JSON Schema](config.md#schemas) of `config.toml` |
+| `config.toml` | Every [setting](config/index.md) |
+| `config.schema.json` | The [JSON Schema](config/index.md#schemas) of `config.toml` |
 | `recipe.schema.json` | The JSON Schema of `recipe.toml` |
 
 - When the file at the default path doesn't exist, Barn uses the defaults. A file named by `--config` or `BARN_CONFIG` must exist: a missing one is `E005` (`no such file`).
@@ -32,7 +32,7 @@ One folder per recipe, its name lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
-| `<name>/recipe.toml` | The [recipe](config.md#recipetoml) |
+| `<name>/recipe.toml` | The [recipe](config/recipes.md#recipetoml) |
 | `<name>/` | Any scripts and prompt files it needs |
 
 ## Your cookbooks folder

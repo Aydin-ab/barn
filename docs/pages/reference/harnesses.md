@@ -8,7 +8,7 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 | Codex       | `codex`       | `CODEX_HOME`, `~/.codex` by default         | yes  | yes              |
 | Grok Build  | `grok`        | `GROK_HOME`, `~/.grok` by default           | no   | no               |
 
-- The name is the harness part of an account, as in `claude-code:work`, and of the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config.md).
+- The name is the harness part of an account, as in `claude-code:work`, and of the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
 - A prompt handler with `session = "fork"` needs Fork. Without usage, Barn can't see an account hit a limit.
 

@@ -38,7 +38,7 @@ make install      # builds ~/.local/bin/barn
 barn --version
 ```
 
-To set up your config and accounts, follow [Get started](getting-started.md).
+Next, [run your first task](getting-started.md), which sets up your config and accounts.
 
 ## Pick tasks from a list
 
@@ -128,7 +128,7 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 Your editor can mark misspelled keys and wrong types in your config, complete keys and show what each one does.
 
 1. Install an editor extension that reads JSON Schemas for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml) in VS Code.
-2. Run `barn init`. It writes [the two schema files](reference/config.md#schemas) next to your config, and keeps a config you already have as it is.
+2. Run `barn init`. It writes [the two schema files](reference/config/index.md#schemas) next to your config, and keeps a config you already have as it is.
 3. Make this the config's first line. A config that `barn init` wrote has it already:
 
 ```toml

@@ -1,16 +1,10 @@
-# Get started
+# Run your first task
 
-Install Barn, then take a first task from idea to done, in about five minutes.
+Take a task from idea to done, in about five minutes.
 
-You need Claude Code, installed and signed in. For [another harness](reference/harnesses.md), name its accounts in step 2 instead.
+You need [Barn installed](install.md), and Claude Code installed and signed in. For [another harness](reference/harnesses.md), name its accounts in step 2 instead.
 
-## 1. Install and initialize
-
-```sh
-brew install Aydin-ab/tap/barn
-```
-
-There are [other ways to install](install.md#install-the-binary). Then:
+## 1. Initialize
 
 ```sh
 barn init
