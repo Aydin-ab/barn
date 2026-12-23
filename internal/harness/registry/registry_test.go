@@ -1,7 +1,9 @@
 package registry
 
 import (
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -147,5 +149,60 @@ func TestEventKindsAreTheOnesTheAdaptersRaise(t *testing.T) {
 	slices.Sort(raised)
 	if got := slices.Compact(raised); !slices.Equal(got, slices.Sorted(slices.Values(EventKinds))) {
 		t.Errorf("the adapters raise %v, EventKinds is %v", got, EventKinds)
+	}
+}
+
+// The supported harnesses page names every built-in harness, and each row's capabilities and each section's
+// reserved flags match the adapter, so a new or changed harness can't leave the page behind.
+func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
+	testutil.Isolated(t)
+	data, err := os.ReadFile("../../../docs/pages/reference/harnesses.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(data)
+	for _, name := range HarnessNames() {
+		if !strings.Contains(page, "`"+name+"`") {
+			t.Errorf("the harnesses page doesn't name %s", name)
+		}
+	}
+	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(yes|no) *\\| *(yes|no) *\\|$")
+	flag := regexp.MustCompile("`(-[^`]+)`")
+	rows := row.FindAllStringSubmatch(page, -1)
+	if len(rows) < 3 {
+		t.Fatalf("found %d harness rows on the harnesses page", len(rows))
+	}
+	for _, m := range rows {
+		display, name := m[1], m[2]
+		h, err := GetHarness(name, map[string]any{}, &run.ScriptedRunner{}, t.TempDir())
+		if err != nil {
+			t.Fatal(name, err)
+		}
+		caps := map[string]bool{"stop": true, "resume": true, "fork": m[3] == "yes", "usage": m[4] == "yes"}
+		for capability, can := range caps {
+			if harness.Can(h, capability, nil) != can {
+				t.Errorf("the harnesses page says %s %s: %v", name, capability, can)
+			}
+		}
+		start := strings.Index(page, "\n## "+display+"\n")
+		if start < 0 {
+			t.Errorf("the harnesses page has no section for %s", display)
+			continue
+		}
+		section := page[start+1:]
+		if end := strings.Index(section[3:], "\n## "); end >= 0 {
+			section = section[:end+3]
+		}
+		var flags []string
+		for _, line := range strings.Split(section, "\n") {
+			if strings.Contains(line, "flags itself") {
+				for _, f := range flag.FindAllStringSubmatch(line, -1) {
+					flags = append(flags, f[1])
+				}
+			}
+		}
+		if got, want := slices.Sorted(slices.Values(flags)), slices.Sorted(slices.Values(reserved[name])); !slices.Equal(got, want) {
+			t.Errorf("the harnesses page gives %s the flags %v; the adapter reserves %v", name, got, want)
+		}
 	}
 }

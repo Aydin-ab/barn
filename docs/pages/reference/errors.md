@@ -47,7 +47,7 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `default_account: no account "<h>:<a>" under [accounts]; the accounts are …`, and the same for `steps.<step>.account`, `steps.on_limit.switch_to` and `events."<kind>".account` | Use an account the message lists, or add it under `[accounts.<h>]`. In a recipe, `(input "<input>")` after the key means the account is made from that input, or from each one named: set it under `[recipe."<name>"]` in your config |
 | `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config.md#args) lists the ones Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
-| `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use `claude-code`, `codex`, `grok` or `fake` |
+| `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use one of the names the message lists |
 | `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
 | `watch.auto = <value>: write true or false` | Write `true` or `false`, with no quotes |
