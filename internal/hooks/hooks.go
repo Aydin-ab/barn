@@ -510,7 +510,8 @@ func withSkill(skill, text string) string {
 }
 
 // prompt launches the handler's session: a new one, or for session "task" or "fork" the task's current session,
-// continued or copied. That session isn't recorded as the task's.
+// continued or copied. A "task" session that can't continue is copied when the harness can fork. The session
+// it starts isn't recorded as the task's.
 func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[string]string, step, label string) error {
 	var task *model.Task
 	if h.Task != nil && event.Task != "" {
@@ -569,6 +570,12 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 		}
 		out.Folder = h.sessionFolder(task, event)
 		_, err = adapter.(harness.Resumer).Resume(*current, out)
+		// Claude Code can't continue a session in place once its folder has moved, but it can copy it.
+		if err != nil && harness.Can(adapter, "fork", nil) {
+			if _, err = adapter.(harness.Forker).Fork(*current, out); err == nil {
+				fmt.Fprintf(h.stderr(), "barn: warning: %s: couldn't continue its session in place, so Barn forked it\n", event.Task)
+			}
+		}
 	case "fork":
 		if !harness.Can(adapter, "fork", nil) {
 			return errs.New("E010", harnessName, "fork a task's session")

@@ -211,14 +211,16 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 | `session` | Where the prompt goes |
 |---|---|
 | `"new"` | A new background session in the task's folder. The default |
-| `"task"` | The task's current session. One that has stopped continues. When the harness can't continue it in place, such as while it's running, it starts a copy |
+| `"task"` | The task's current session. One that has stopped continues. When it can't continue in place, it forks instead. That happens while it's running, or after `barn finish` has moved the task's folder |
 | `"fork"` | A copy of the task's current session. The session itself is untouched |
 
 - `"task"` and `"fork"` run in the session's folder, on the task's account, since the session lives there. `account` with either is `E005`.
 - They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so there they're `E005`. Elsewhere, a handler that finds none fails, as any handler does.
 - Barn doesn't record the session they continue or start. The task's own session stays the one `barn attach` opens and `barn finish` stops.
 - Claude Code and Codex do both. Grok Build does only `"task"`, and `"fork"` there fails with `E010`.
-- With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply.
+- With `"task"`, Claude Code keeps the arguments the session started with, so `args` don't apply. They do apply to a fork Barn starts instead.
+- When continuing fails and Barn forks the session, it warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. Grok Build can't fork, so there the handler fails with the first error.
+- For a `task.finished` handler, write `"fork"`, since `barn finish` has moved the folder by then.
 
 ## Messages
 

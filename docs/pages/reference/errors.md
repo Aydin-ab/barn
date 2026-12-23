@@ -4,7 +4,7 @@
 
 - An error prints `barn: E### <message>` on stderr and exits 1. With `--json`, stdout also gets `{"api_version": 1, "error": {"code": "E###", "message": "…"}}`.
 - Bad arguments print the command's usage and `barn <command>: error: …` on stderr, and exit 2.
-- A warning prints `barn: warning: …` on stderr and exits 0: an unknown `TASK.md` key, a handler that failed after the change, a failed usage read, a `barn watch` that can't start in the background, a harness that can't stop or resume a session during `finish`, `reset`, `switch` or `reopen`, and the like.
+- A warning prints `barn: warning: …` on stderr and exits 0: an unknown `TASK.md` key, a handler that failed after the change, a failed usage read, a `barn watch` that can't start in the background, a harness that can't stop or resume a session during `finish`, `reset`, `switch` or `reopen`, a prompt handler's session that Barn forked because it couldn't continue in place, and the like.
 
 ## Codes
 

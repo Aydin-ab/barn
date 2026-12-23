@@ -71,12 +71,14 @@ A prompt handler starts a new session by default. Set `session` to use the task'
 
 ```toml
 [events]
-"task.finished" = { prompt = "Write what you learned to $BARN_TASK_PATH/NOTES.md", session = "task" }
+"task.finished" = { prompt = "Write what you learned to $BARN_TASK_PATH/NOTES.md", session = "fork" }
 ```
 
-- `session = "task"` continues the task's current session, so the agent still knows what it did.
+- `session = "task"` continues the task's current session, so the agent still knows what it did. It forks instead when the session can't continue in place, for example after `barn finish` has moved the task's folder.
 - `session = "fork"` continues a copy, and leaves the session itself untouched. Grok Build can't do this one.
 - `session = "new"` is the default.
+
+For a `task.finished` handler, use `session = "fork"`. The task's folder has already moved by then.
 
 [A prompt handler's session](reference/config.md#a-prompt-handlers-session) says where each one works.
 

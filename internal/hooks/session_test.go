@@ -3,6 +3,7 @@ package hooks
 import (
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -163,5 +164,63 @@ func TestAFlagReservedOnTheTasksHarnessFails(t *testing.T) {
 	h.Emit(f.taskEvent("task.finished"))
 	if !strings.Contains(f.stderr.String(), "failed: args: --json is set by Barn; remove it\n") || len(runner.Calls) != 0 {
 		t.Error(f.stderr.String(), runner.Calls)
+	}
+}
+
+func TestATaskSessionThatCantContinueIsForked(t *testing.T) {
+	const warning = "barn: warning: fix-auth: couldn't continue its session in place, so Barn forked it\n"
+	resume := []string{"claude", "--bg", "--resume", claudeID}
+	fork := append(slices.Clone(resume), "--fork-session", "-n", "fix-auth-event", "--model", "haiku")
+	for name, c := range map[string]struct {
+		forked run.Completed
+		reason string // the fork's error, "" when it works
+	}{
+		"the fork works":     {forked: run.Completed{Stdout: "backgrounded · 68c6a4d0\n"}},
+		"the fork fails too": {forked: run.Completed{Returncode: 1, Stderr: "no such conversation\n"}, reason: "no such conversation"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := setup(t)
+			runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
+				strings.Join(resume, " "):                     {{Returncode: 1, Stderr: "Workspace not trusted\n"}},
+				strings.Join(resume, " ") + " --fork-session": {c.forked},
+				"claude agents --json":                        {{Stdout: "[]"}},
+			}}
+			h := f.make(accounts, runner)
+			h.realHarnesses(t.TempDir())
+			h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
+			spec := config.HandlerSpec{Kind: "prompt", Value: "Sum up.", Session: "task", Args: []string{"--model", "haiku"}}
+			_, err := h.RunHandler(spec, f.taskEvent("task.finished"), EventTimeout, "")
+			if c.reason == "" {
+				if err != nil || f.stderr.String() != warning {
+					t.Errorf("err %v, stderr %q", err, f.stderr.String())
+				}
+			} else if e := barnErr(t, err, "E014"); !strings.Contains(e.Message, c.reason) || strings.Contains(e.Message, "trust") || f.stderr.Len() > 0 {
+				t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
+			}
+			if len(runner.Calls) < 2 {
+				t.Fatal(runner.Calls)
+			}
+			for i, want := range [][]string{resume, fork} {
+				if call := runner.Calls[i]; !reflect.DeepEqual(call.Argv, want) || *call.Stdin != "Sum up." {
+					t.Errorf("call %d: argv %q stdin %q", i, call.Argv, *call.Stdin)
+				}
+			}
+		})
+	}
+}
+
+func TestATaskSessionThatCantContinueFailsWithoutFork(t *testing.T) {
+	f := setup(t)
+	runner := &run.ScriptedRunner{}
+	h := f.make(accounts, runner)
+	h.realHarnesses(t.TempDir())
+	h.onTask("grok:work", model.SessionRef{Harness: "grok", Account: "work", ID: claudeID})
+	_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	e := barnErr(t, err, "E014")
+	if !strings.Contains(e.Message, "no scripted detach") || f.stderr.Len() > 0 {
+		t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
+	}
+	if len(runner.Calls) != 1 || !slices.Contains(runner.Calls[0].Argv, "-r") {
+		t.Errorf("calls %v", runner.Calls)
 	}
 }
