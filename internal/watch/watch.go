@@ -5,7 +5,8 @@
 //
 // <state>/watch.json keeps, per account, when it was last polled, and the keys of the events already
 // raised: a harness.limit by (account, window, resets_at), any other kind by (account, kind, at). A limit with
-// no resets_at also keeps the time it was raised, at, and is dropped a day later.
+// no resets_at also keeps the time it was raised, at, and is dropped a day later. A limit's key with a task says that
+// the task's on_limit ran while another's failed.
 //
 // watch.json is saved after the handlers run, so an interrupted poll raises its events again on the next one:
 // at least once, never lost.
@@ -27,7 +28,6 @@ import (
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/clock"
-	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/harness"
@@ -75,7 +75,7 @@ func (s *state) has(key *model.Dict) bool {
 func same(a, b *model.Dict) bool {
 	if a.Has("window") && b.Has("window") {
 		return model.Equal(a.Get("account"), b.Get("account")) && model.Equal(a.Get("window"), b.Get("window")) &&
-			model.Equal(a.Get("resets_at"), b.Get("resets_at"))
+			model.Equal(a.Get("resets_at"), b.Get("resets_at")) && model.Equal(a.Get("task"), b.Get("task"))
 	}
 	return model.Equal(a, b)
 }
@@ -293,7 +293,7 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 		if event.Kind != Limit {
 			continue
 		}
-		ok, err := onLimit(b, event)
+		ok, err := onLimit(b, s, event)
 		if err != nil {
 			return nil, err
 		}
@@ -310,26 +310,10 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 	return fresh, nil
 }
 
-// onLimit runs the on_limit step for a limit event; false when a switch or the handler failed.
-func onLimit(b *app.Barn, event model.Event) (bool, error) {
-	handlers, err := b.Hooks.Handlers("on_limit", event.Task)
-	if err != nil {
-		return false, err
-	}
-	if len(handlers) == 0 {
-		return true, nil
-	}
-	spec := handlers[len(handlers)-1].Spec
-	if spec.Kind != "switch_to" {
-		if _, err := b.Hooks.RunStep("on_limit", event, func() (string, error) { return "", nil }); err != nil {
-			failed(b, event, "", spec, err)
-			return false, nil
-		}
-		return true, nil
-	}
-	if spec.Value == event.Account {
-		return true, nil
-	}
+// onLimit runs the on_limit step of each task in progress on the limited account, with the task's own recipes; false
+// when one failed. The limit is then raised again, so until none fails, s keeps the tasks whose step ran, which don't
+// run it twice.
+func onLimit(b *app.Barn, s *state, event model.Event) (bool, error) {
 	tasks, err := b.Store.List([]model.Status{model.InProgress})
 	if err != nil {
 		return false, err
@@ -339,20 +323,69 @@ func onLimit(b *app.Barn, event model.Event) (bool, error) {
 		if task.State.On != event.Account {
 			continue
 		}
-		if _, err := switchTask(b, task.Name, spec.Value, false, nil); err != nil {
-			failed(b, event, task.Name, spec, err)
-			ok = false
+		done := key(event.Account, event)
+		done.Set("task", task.Name)
+		if s.has(done) {
+			continue
 		}
+		handlers, err := b.Hooks.Handlers("on_limit", task.Name)
+		if err != nil {
+			errs.Warn(fmt.Sprintf("on_limit: can't tell what %s runs: %s", task.Name, err))
+			ok = false
+			continue
+		}
+		if len(handlers) == 0 {
+			continue
+		}
+		if handler, err := runOnLimit(b, task, event, handlers); err != nil {
+			failed(b, event, task.Name, handler, err)
+			ok = false
+			continue
+		}
+		s.raised = append(s.raised, stamp(done, clock.Now()))
+	}
+	if ok {
+		k := key(event.Account, event)
+		s.drop(func(x *model.Dict) bool {
+			k.Set("task", x.Get("task"))
+			return x.Has("task") && same(x, k)
+		})
 	}
 	return ok, nil
 }
 
-func failed(b *app.Barn, event model.Event, task string, spec config.HandlerSpec, err error) {
-	where := hooks.StepWhere("on_limit", spec.Kind)
-	if task != "" {
-		fmt.Fprintf(errs.Stderr, "barn: warning: on_limit: switching %s to %s failed: %s\n", task, spec.Value, err.Error())
+// runOnLimit runs task's on_limit from the latest of handlers, going on to the one before while a shell handler prints
+// nothing. A switch or a prompt is always the last. With an error, it gives the handler that failed.
+func runOnLimit(b *app.Barn, task *model.Task, limit model.Event, handlers []hooks.Handler) (hooks.Handler, error) {
+	data := limit.Data.Copy()
+	data.Set("path", task.Path)
+	event := model.Event{Kind: "step.on_limit", Source: "barn", At: clock.Now(), Task: task.Name, Account: limit.Account, Data: data}
+	session := ""
+	if ref := task.State.Current(); ref != nil {
+		session = ref.ID
+	}
+	for i := len(handlers) - 1; i >= 0; i-- {
+		handler := handlers[i]
+		if handler.Spec.Kind == "switch_to" {
+			if handler.Spec.Value == limit.Account {
+				return handler, nil
+			}
+			_, err := switchTask(b, task.Name, handler.Spec.Value, false, nil)
+			return handler, err
+		}
+		answer, err := b.Hooks.RunLayer("on_limit", handler, event, session)
+		if err != nil || answer != "" || handler.Spec.Kind == "prompt" {
+			return handler, err
+		}
+	}
+	return hooks.Handler{}, nil
+}
+
+func failed(b *app.Barn, event model.Event, task string, handler hooks.Handler, err error) {
+	if handler.Spec.Kind == "switch_to" {
+		errs.Warn(fmt.Sprintf("on_limit: switching %s to %s failed: %s", task, handler.Spec.Value, err))
 	} else {
-		fmt.Fprintf(errs.Stderr, "barn: warning: %s failed: %s\n", where, hooks.FailureReason(err))
+		errs.Warn(fmt.Sprintf("%s failed: %s", handler.Where, hooks.FailureReason(err)))
 	}
 	b.Hooks.Emit(model.Event{
 		Kind:    failedKind,
@@ -360,7 +393,7 @@ func failed(b *app.Barn, event model.Event, task string, spec config.HandlerSpec
 		At:      clock.Now(),
 		Task:    task,
 		Account: event.Account,
-		Data:    hooks.FailureData(where, "step", "on_limit", err),
+		Data:    hooks.FailureData(handler.Where, "step", "on_limit", err),
 	})
 }
 
@@ -440,7 +473,7 @@ func Line(event model.Event) string {
 
 // Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
 // with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
-// Barn started in the background, when no task is in progress.
+// Barn started in the background, when no task with an on_limit is in progress.
 func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
 	pause := every
 	if every == 0 {
@@ -458,7 +491,7 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *L
 			return nil
 		}
 		if lock != nil && lock.background {
-			if busy, err := Busy(b); err != nil || !busy {
+			if set, err := HasOnLimit(b); err != nil || !set {
 				return err
 			}
 		}

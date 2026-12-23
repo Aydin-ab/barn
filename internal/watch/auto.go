@@ -20,24 +20,32 @@ const (
 	startPause = 10 * time.Millisecond
 )
 
-// HasOnLimit is whether a limit would run an on_limit handler: the config's, or that of a recipe in effect without
-// a task, since a limit belongs to an account. The running command's own recipes don't count.
+// HasOnLimit is whether a limit could run an on_limit handler: that of any task in progress, with the recipes the task
+// remembers or matches. The running command's own recipes don't count. A task whose recipes can't load is an error only
+// when no other task has one.
 func HasOnLimit(b *app.Barn) (bool, error) {
 	recipes, picks, drops := b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops
 	b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = nil, nil, nil
 	defer func() { b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = recipes, picks, drops }()
-	handlers, err := b.Hooks.Handlers("on_limit", "")
-	return len(handlers) > 0, err
-}
-
-// Busy is whether a task is in progress.
-func Busy(b *app.Barn) (bool, error) {
 	tasks, err := b.Store.List([]model.Status{model.InProgress})
-	return len(tasks) > 0, err
+	if err != nil {
+		return false, err
+	}
+	var failure error
+	for _, task := range tasks {
+		handlers, err := b.Hooks.Handlers("on_limit", task.Name)
+		if len(handlers) > 0 {
+			return true, nil
+		}
+		if failure == nil {
+			failure = err
+		}
+	}
+	return false, failure
 }
 
-// Ensure starts barn watch in the background when on_limit is set, [watch] auto isn't false and none runs. It
-// returns once the new watcher holds the lock, so that the next command finds it.
+// Ensure starts barn watch in the background when a task with an on_limit is in progress, [watch] auto isn't false and none
+// runs. It returns once the new watcher holds the lock, so that the next command finds it.
 func Ensure(b *app.Barn) error {
 	if !b.Config.WatchAuto {
 		return nil

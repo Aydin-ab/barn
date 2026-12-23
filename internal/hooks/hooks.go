@@ -188,6 +188,12 @@ func (h *Hooks) RunHandler(spec config.HandlerSpec, event model.Event, timeout t
 	return h.runHandler(spec, event, timeout, step, "")
 }
 
+// RunLayer runs one of step's Handlers with session as its session: its answer, trimmed.
+func (h *Hooks) RunLayer(step string, handler Handler, event model.Event, session string) (string, error) {
+	out, err := h.runHandler(handler.Spec, event, StepTimeout, step, session)
+	return pyStrip(out), err
+}
+
 func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout time.Duration, step, session string) (string, error) {
 	label := step
 	if label == "" {

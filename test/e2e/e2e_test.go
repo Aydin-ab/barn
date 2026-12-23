@@ -710,13 +710,24 @@ func TestALimitMovesEveryTaskOnlyWhenOnLimitIsSet(t *testing.T) {
 	}
 }
 
+// A shell on_limit runs once for each task on the account, and not at all when none is on it.
 func TestOnLimitHandler(t *testing.T) {
-	w := readyWorld(t)
-	marker := filepath.Join(w.root, "on-limit.txt")
-	w.writeConfig("[steps]\non_limit = { shell = 'echo \"$BARN_STEP $BARN_ACCOUNT\" > " + marker + "' }\n")
-	w.writeLimit("work")
-	equal(t, len(w.ok("watch", "--once")["events"].([]any)), 1)
-	equal(t, w.read(marker), "on_limit fake:work\n")
+	for _, on := range []string{"fake:work", "fake:second"} {
+		w := readyWorld(t)
+		marker := filepath.Join(w.root, "on-limit.txt")
+		w.writeConfig("[watch]\nauto = false\n[steps]\non_limit = { shell = 'echo \"$BARN_STEP $BARN_ACCOUNT $BARN_TASK\" >> " + marker + "' }\n")
+		for _, name := range []string{"a", "b"} {
+			w.ok("new", name)
+			w.ok("start", name, "--account", on, "--no-open")
+		}
+		w.writeLimit("work")
+		equal(t, len(w.ok("watch", "--once")["events"].([]any)), 1)
+		if on == "fake:second" {
+			equal(t, exists(marker), false)
+			continue
+		}
+		equal(t, w.read(marker), "on_limit fake:work a\non_limit fake:work b\n")
+	}
 }
 
 func TestOnLimitSwitchesToAnotherAccount(t *testing.T) {
