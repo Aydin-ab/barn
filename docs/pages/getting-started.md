@@ -44,7 +44,7 @@ Each line starts with `ok` or `fail`, and warnings start with `barn: warning:`. 
 
 Run `barn doctor` again until every line says `ok`.
 
-## 4. Capture a task
+## 4. Create a task
 
 ```sh
 barn new fix-login "Fix the login redirect loop" --priority high

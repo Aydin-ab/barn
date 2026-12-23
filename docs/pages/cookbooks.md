@@ -139,5 +139,3 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 ## Check it before you share
 
 Run `barn recipe show` on each recipe, then `barn doctor`, with a scratch config that sets only the inputs. Every line should say `ok`.
-
-`barn doctor` fails a listed recipe whose required input has no value, and a `[recipe."<name>"]` table that sets an input the recipe doesn't declare. It warns about a table for a recipe that doesn't exist, and about an input or default that holds a name such as `$BARN_TASK`, which isn't filled in.
