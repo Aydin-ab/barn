@@ -84,7 +84,6 @@ func TestMessageRefusals(t *testing.T) {
 		`{ text = 1 }`:                             "bad message",
 		`{ file = "" }`:                            "bad message",
 		`{ python = "m:f" }`:                       "bad message",
-		`{ shell = "echo {task}" }`:                `{task} was renamed: write $BARN_TASK`,
 	} {
 		for _, step := range messageSteps {
 			refused(t, "[steps]\n"+step+" = "+value+"\n", want)

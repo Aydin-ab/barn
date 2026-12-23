@@ -39,4 +39,4 @@ Elsewhere, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, once, with no s
 - Barn refuses a `$BARN_` name that isn't in the table, such as `$BARN_TSK`, when the config or recipe loads. It also refuses a recipe's own names outside a recipe.
 - `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 - A filled value is never expanded again, so a `$BARN_TASK` in a task's text, a `--var` or an input is sent as written. `barn doctor` warns about an input that holds one.
-- Braces are plain text, so JSON passes as written. Barn refuses only `{task}`, `{path}` and `{var.<key>}`, and names the value to write. Outside a shell command it also refuses `${var.<key>}` and `${input.<name>}`. To send one of these as text, put it in a message's `file`.
+- Braces are plain text, so JSON passes as written.

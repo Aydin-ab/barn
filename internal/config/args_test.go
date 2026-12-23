@@ -24,15 +24,10 @@ func TestHarnessArgsLoad(t *testing.T) {
 	}
 }
 
-// options under [harness.<h>] was renamed to args, and the options step is gone: both are E005 with what to
-// write, in the config and in a recipe. A bad args is E005 too.
-func TestOptionsRenameAndRemovalAreE005(t *testing.T) {
+// A bad args, or a harness key a recipe can't set, is E005, in the config and in a recipe.
+func TestBadHarnessSettingsAreE005(t *testing.T) {
 	testutil.Isolated(t)
 	for text, want := range map[string]string{
-		"[harness.fake]\noptions = [\"--x\"]\n":                 "harness.fake.options was renamed: write args",
-		"[harness.claude-code]\noptions = []\n":                 "harness.claude-code.options was renamed: write args",
-		"[steps]\noptions = \"opts\"\n":                         "steps.options was removed: put the arguments in args under [harness.<h>]",
-		"[steps]\noptions = false\n":                            "steps.options was removed: put the arguments in args under [harness.<h>]",
 		"[harness.fake]\nargs = \"--x\"\n":                      "harness.fake.args must be a list of strings",
 		"[harness.fake]\nargs = [\"--x\", 1]\n":                 "harness.fake.args must be a list of strings",
 		"[steps]\nintake = { shell = \"x\", args = [\"a\"] }\n": "bad handler",
@@ -48,8 +43,6 @@ func TestOptionsRenameAndRemovalAreE005(t *testing.T) {
 		}
 	}
 	for text, want := range map[string]string{
-		"[steps]\noptions = \"opts\"\n":            "recipe r: steps.options was removed: put the arguments in args under [harness.<h>]",
-		"[harness.fake]\noptions = [\"--x\"]\n":    "recipe r: harness.fake.options was renamed: write args",
 		"[harness.fake]\nusage = \"off\"\n":        "recipe r: harness.fake.usage: a recipe's [harness.fake] takes only args",
 		"[harness.fake]\nargs = []\ndir = \"x\"\n": "recipe r: harness.fake.dir: a recipe's [harness.fake] takes only args",
 		"[harness.nope]\nargs = []\n":              "recipe r: unknown harness \"nope\" in [harness.nope]",
@@ -132,4 +125,27 @@ func handlerValue(t *testing.T, text string) any {
 		t.Fatal(err)
 	}
 	return d.Get("h")
+}
+
+// options is a key and a step Barn doesn't know, in the config and in a recipe.
+func TestOptionsIsUnknown(t *testing.T) {
+	testutil.Isolated(t)
+	for text, want := range map[string]string{
+		"[harness.fake]\noptions = [\"--x\"]\n": `unknown key "options" in [harness.fake]`,
+		"[steps]\noptions = false\n":            `unknown step "options"`,
+	} {
+		if _, err := LoadConfig(write(t, t.TempDir(), text), nil); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", text, err)
+		}
+	}
+	for text, want := range map[string]string{
+		"[harness.fake]\noptions = [\"--x\"]\n": "recipe r: harness.fake.options: a recipe's [harness.fake] takes only args",
+		"[steps]\noptions = false\n":            `recipe r: unknown step "options"`,
+	} {
+		dir := t.TempDir()
+		recipe(t, dir, "r", text)
+		if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("r", "--recipe"); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("recipe %q: %v", text, err)
+		}
+	}
 }

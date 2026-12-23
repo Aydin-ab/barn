@@ -332,47 +332,8 @@ type problem string
 
 func (p problem) Error() string { return string(p) }
 
-// oldField is a placeholder from before the values had one name each; ${...} isn't one.
-var oldField = regexp.MustCompile(`(^|[^$])\{(task|path|on|session|text|link|attach|recipe|var\.[a-z0-9_]+|input\.[a-z0-9_]+)\}`)
-
-// oldDollarField is an old placeholder after a literal $, as in ${var.budget}. The dot tells it from a shell
-// variable, such as ${task}.
-var oldDollarField = regexp.MustCompile(`\$\{((?:var|input)\.[a-z0-9_]+)\}`)
-
-// renamed refuses s when it holds $BARN_ON or an old placeholder, naming the value to write instead.
-func renamed(s string, inRecipe bool) error {
-	for _, m := range oldAccount.FindAllString(s, -1) {
-		if m != "$$" {
-			return problem("$BARN_ON was renamed: write $BARN_ACCOUNT")
-		}
-	}
-	if m := oldField.FindStringSubmatch(s); m != nil {
-		return problem(fmt.Sprintf("{%s} was renamed: write %s", m[2], newName(m[2], inRecipe)))
-	}
-	return nil
-}
-
-// newName is the name to write for an old placeholder, saying so when it works only in a recipe and this isn't one.
-func newName(field string, inRecipe bool) string {
-	name := envName(field)
-	if run.IsRecipeValue(name) && !inRecipe {
-		return "$" + name + ", which works only in a recipe"
-	}
-	return "$" + name
-}
-
-// oldAccount is $BARN_ON as a prompt or a shell command writes it, ${BARN_ON%%:*} included; $$ comes first, so
-// that $$BARN_ON isn't one.
-var oldAccount = regexp.MustCompile(`\$\$|\$(?:\{[#!]?)?BARN_ON\b`)
-
-// valuesProblem refuses an old placeholder in s, and a $BARN_ name that isn't one of Barn's values.
+// valuesProblem refuses a $BARN_ name in s that isn't one of Barn's values.
 func valuesProblem(s string, inRecipe bool) error {
-	if err := renamed(s, inRecipe); err != nil {
-		return err
-	}
-	if m := oldDollarField.FindStringSubmatch(s); m != nil {
-		return problem(fmt.Sprintf("${%s} was renamed: write %s; put $$ before it for a literal $", m[1], newName(m[1], inRecipe)))
-	}
 	for _, name := range run.Names(s) {
 		if strings.HasPrefix(name, "BARN_") && !run.IsValue(name, inRecipe) {
 			return problem(fmt.Sprintf("unknown $%s; the names are %s", name, run.ValueList(inRecipe)))
@@ -396,9 +357,6 @@ func fieldsProblem(handler *model.Dict, inRecipe bool) error {
 				continue
 			}
 			if key == "shell" {
-				if err := renamed(s, inRecipe); err != nil {
-					return err
-				}
 				continue
 			}
 			if err := valuesProblem(s, inRecipe); err != nil {
@@ -419,23 +377,6 @@ func fieldsProblem(handler *model.Dict, inRecipe bool) error {
 		}
 	}
 	return nil
-}
-
-// envName is the name of an old placeholder's value.
-func envName(field string) string {
-	if field == "path" {
-		return "BARN_TASK_PATH"
-	}
-	if field == "on" {
-		return "BARN_ACCOUNT"
-	}
-	if key, isVar := strings.CutPrefix(field, "var."); isVar {
-		return "BARN_VAR_" + strings.ToUpper(key)
-	}
-	if key, isInput := strings.CutPrefix(field, "input."); isInput {
-		return "BARN_INPUT_" + strings.ToUpper(key)
-	}
-	return "BARN_" + strings.ToUpper(field)
 }
 
 func handler(value any) (HandlerSpec, error) {
@@ -469,9 +410,6 @@ func handler(value any) (HandlerSpec, error) {
 		}
 		if v.Has("python") {
 			return HandlerSpec{}, badHandler(value)
-		}
-		if v.Has("prompt") && v.Has("on") {
-			return HandlerSpec{}, problem("a prompt handler's on was renamed: write account")
 		}
 		prompt, ok := v.Get("prompt").(string)
 		extra := false
@@ -621,9 +559,6 @@ func table(raw *model.Dict, key string) (*model.Dict, error) {
 }
 
 func build(path string, raw *model.Dict, env map[string]string) (*Config, error) {
-	if raw.Has("default_on") {
-		return nil, problem("default_on was renamed: write default_account")
-	}
 	for _, k := range raw.Keys() {
 		if !contains(keys, fmt.Sprint(k)) {
 			return nil, problem(fmt.Sprintf("unknown key %s%s; the config has %s", Repr(fmt.Sprint(k)),
@@ -731,9 +666,6 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 				return nil, problem(fmt.Sprintf("harness.%s.usage_every: %s", tomlKey(name), err))
 			}
 		}
-		if settings.Has("options") {
-			return nil, problem(fmt.Sprintf("harness.%s.options was renamed: write args", tomlKey(name)))
-		}
 		if err := unknownSetting(settings, "harness."+tomlKey(name), registry.SettingKeys(name)); err != nil {
 			return nil, err
 		}
@@ -762,9 +694,6 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	steps := &model.Dict{}
 	for _, s := range stepsRaw.Items() {
 		name := fmt.Sprint(s.Key)
-		if err := stepName(name); err != nil {
-			return nil, err
-		}
 		if !isStep(name) {
 			return nil, unknownStep(name)
 		}
@@ -882,14 +811,6 @@ func isStep(name string) bool { return contains(Steps, name) }
 
 func unknownStep(name string) error {
 	return problem(fmt.Sprintf("unknown step %s%s; the steps are %s", Repr(name), errs.DidYouMean(name, Steps), strings.Join(Steps, ", ")))
-}
-
-// stepName refuses the removed options step, naming where its arguments go now.
-func stepName(name string) error {
-	if name == "options" {
-		return problem("steps.options was removed: put the arguments in args under [harness.<h>]")
-	}
-	return nil
 }
 
 // argsList is table's args, a list of strings; nil when it has none. what names the key in the problem.

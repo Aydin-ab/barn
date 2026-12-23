@@ -378,9 +378,6 @@ func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]strin
 	}
 	for _, s := range steps.Items() {
 		step := fmt.Sprint(s.Key)
-		if err := stepName(step); err != nil {
-			return nil, err
-		}
 		if !isStep(step) {
 			return nil, unknownStep(step)
 		}
@@ -425,8 +422,6 @@ func recipeArgs(raw *model.Dict, r *Recipe) (*model.Dict, error) {
 			key := fmt.Sprint(k)
 			switch {
 			case key == "args":
-			case key == "options":
-				return nil, problem(fmt.Sprintf("harness.%s.options was renamed: write args", tomlKey(name)))
 			default:
 				return nil, problem(fmt.Sprintf("harness.%s.%s%s: a recipe's [harness.%s] takes only args",
 					tomlKey(name), tomlKey(key), errs.DidYouMean(key, []string{"args"}), tomlKey(name)))

@@ -281,26 +281,12 @@ func ptr(n int) *int { return &n }
 
 const quoteText = `quote the text, as in barn new fix-login "Fix the login redirect"`
 
-// Each renamed or removed option, and a text in several words, is a usage error that says what to write.
-func TestOldFormsSayWhatToWrite(t *testing.T) {
-	const useAccount, useFolder, useTail = "--on was renamed: use --account", "--in was renamed: use --folder", "-n was renamed: use --tail"
-	const afterTask = "--to was removed: give the account after the task, as in barn switch fix-login codex:work"
+// A text in several words is a usage error that says to quote it.
+func TestATextInSeveralWordsSaysToQuoteIt(t *testing.T) {
 	for _, c := range []struct {
 		want string
 		argv []string
 	}{
-		{useAccount, []string{"start", "x", "--on", "h:a"}},
-		{useAccount, []string{"start", "--on=h:a", "x"}},
-		{useAccount, []string{"start", "x", "--on"}},
-		{useAccount, []string{"new", "x", "--start", "--on", "h:a"}},
-		{useAccount, []string{"new", "x", "--on", "h:a"}},
-		{useFolder, []string{"start", "x", "--in", "/w"}},
-		{useFolder, []string{"new", "x", "--start", "--in", "/w"}},
-		{afterTask, []string{"switch", "x", "--to", "h:a"}},
-		{afterTask, []string{"switch", "--to=h:a", "x"}},
-		{useTail, []string{"events", "-n", "5"}},
-		{useTail, []string{"events", "-n5"}},
-		{useTail, []string{"events", "-n=5", "--follow"}},
 		{quoteText, []string{"new", "x", "fix", "the", "login"}},
 		{quoteText, []string{"new", "x", "a", "--type", "coding", "b"}},
 		{quoteText, []string{"new", "fix the", "login"}},
@@ -310,21 +296,6 @@ func TestOldFormsSayWhatToWrite(t *testing.T) {
 		if code != 2 || out != "" || !strings.HasPrefix(errOut, "usage: barn "+c.argv[0]+" ") || !strings.HasSuffix(errOut, want) {
 			t.Errorf("%v: got %d %q %q", c.argv, code, out, errOut)
 		}
-	}
-}
-
-// The old options stay out of the usage line and the help, and no prefix reaches them.
-func TestOldOptionsAreHidden(t *testing.T) {
-	for command, old := range map[string][]string{"start": {"--on", "--in"}, "new": {"--on", "--in"}, "switch": {"--to"}, "events": {"-n"}} {
-		_, out, _ := call(command, "--help")
-		for _, name := range old {
-			if strings.Contains(out, name+" ") {
-				t.Errorf("%s shows %s:\n%s", command, name, out)
-			}
-		}
-	}
-	if code, _, errOut := call("start", "x", "--i", "/w"); code != 2 || !strings.Contains(errOut, "unrecognized arguments: --i") {
-		t.Errorf("--i: %d %q", code, errOut)
 	}
 }
 
@@ -433,5 +404,17 @@ func TestDoubleDashSplitsOffHarnessArgs(t *testing.T) {
 	code, _, errOut := call("--", "x")
 	if code != 2 || errOut != "usage: barn status [-h] [--json] [--config CONFIG]\nbarn status: error: takes no args after --\n" {
 		t.Errorf("got %d %q", code, errOut)
+	}
+}
+
+// --on, --in, --to and -n are options Barn doesn't have: each is an unrecognized argument.
+func TestOldFlagsAreUnrecognized(t *testing.T) {
+	for _, argv := range [][]string{
+		{"start", "x", "--on", "h:a"}, {"new", "x", "--start", "--in", "/w"}, {"switch", "x", "--to", "h:a"}, {"events", "-n", "5"},
+	} {
+		code, out, errOut := call(argv...)
+		if code != 2 || out != "" || !strings.Contains(errOut, "unrecognized arguments: "+argv[len(argv)-2]) {
+			t.Errorf("%v: got %d %q %q", argv, code, out, errOut)
+		}
 	}
 }

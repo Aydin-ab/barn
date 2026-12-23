@@ -56,7 +56,6 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
 | `watch.auto = <value>: write true or false` | Write `true` or `false`, with no quotes |
-| `<old> was renamed: write <new>`, or `steps.options was removed: …` | Write what the message shows. It's for a key or name from an earlier Barn, such as `default_on`, `options`, `$BARN_ON` or `{task}` |
 | `not a duration: <value> (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`, after `harness.<h>.usage_every: ` for that key | Write a [duration](config/index.md#durations) |
 | `harness.<h>.args must be a list of strings, such as ["--model", "opus"]` | Write each argument as its own string |
 | `bad handler <handler>: write a table with shell, prompt or switch_to` | Fix the handler. Only a prompt handler takes `account`, `args` and `session`, and `args` must be a list of strings |
@@ -126,6 +125,5 @@ A bad argument prints the command's usage, then `barn <command>: error:` and one
 - `argument --status: not allowed with argument task`, and the same for `--all`, on `barn validate`
 - `quote the text, as in barn new fix-login "Fix the login redirect"`, for a text in more than one argument, on `barn new`
 - `argument --account: not allowed without argument --start`, and the same for `--folder` and `--no-open`, on `barn new`
-- `<flag> was renamed: use <flag>`, or `--to was removed: …`, for a flag from an earlier Barn: `--on`, `--in`, `--to` or `-n`
 - `takes no args after --`, for a command that doesn't launch
 - `args after --: <flag> is set by Barn; remove it`, on `barn start`, `barn switch`, `barn reopen` and `barn new --start`. [Args](config/accounts.md#args) lists the flags
