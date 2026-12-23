@@ -1047,3 +1047,19 @@ func TestNewNamesAreAtMost64Characters(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestALongNameFromBeforeTheCapStillMovesAndDeletes(t *testing.T) {
+	s := newStore(t)
+	name := strings.Repeat("d", MaxName+30)
+	writeTask(t, s.Root, "todo", name, "type: coding\n")
+	task := must(s.Find(name))
+	for _, to := range []model.Status{model.InProgress, model.Done, model.InProgress, model.Todo} {
+		var err error
+		if task, err = s.Move(task, to); err != nil {
+			t.Fatal(to, err)
+		}
+	}
+	if err := s.Remove(task); err != nil {
+		t.Fatal(err)
+	}
+}
