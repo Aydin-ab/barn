@@ -10,8 +10,8 @@ import (
 
 // Harness is an adapter for one harness. Build one with a Constructor.
 //
-// Stop, Resume, Usage and Events are optional: an adapter has one when it implements Stopper, Resumer,
-// UsageReader or EventReader and its Probe's Capabilities name it.
+// Stop, Resume, Fork, Usage and Events are optional: an adapter has one when it implements Stopper, Resumer,
+// Forker, UsageReader or EventReader and its Probe's Capabilities name it.
 type Harness interface {
 	Name() string
 	// Probe finds out: installed, signed in, version, capabilities and the harness.* event kinds it raises.
@@ -31,9 +31,16 @@ type Stopper interface {
 	Stop(ref model.SessionRef) error
 }
 
-// Resumer is an adapter with the "resume" capability.
+// Resumer is an adapter with the "resume" capability. Resume sends the session spec's prompt: it continues the
+// session, or a copy of it under a new id when the harness can't.
 type Resumer interface {
 	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
+}
+
+// Forker is an adapter with the "fork" capability. Fork starts a copy of the session with spec's prompt, under a
+// new id, and leaves the session itself as it is.
+type Forker interface {
+	Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
 }
 
 // UsageReader is an adapter with the "usage" capability; nil when it has no reading.
@@ -58,6 +65,9 @@ func Can(h Harness, capability string, probe *model.Probe) bool {
 		return ok
 	case "resume":
 		_, ok := h.(Resumer)
+		return ok
+	case "fork":
+		_, ok := h.(Forker)
 		return ok
 	case "usage":
 		_, ok := h.(UsageReader)

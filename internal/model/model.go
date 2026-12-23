@@ -18,7 +18,7 @@ import (
 )
 
 // Capabilities are the optional parts of the Harness interface.
-var Capabilities = []string{"stop", "resume", "usage", "events"}
+var Capabilities = []string{"stop", "resume", "fork", "usage", "events"}
 
 // Status is a task's status, the name of its status folder.
 type Status string

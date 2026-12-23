@@ -21,8 +21,8 @@ Every error a user can see, with its code, message and fix.
 | `E006` | `no harness named <h>` | A harness Barn doesn't know | Fix the name |
 | `E007` | `no account <h>:<a> in config` | An account the config doesn't list | Add it under `[accounts.<h>]` |
 | `E008` | `<h>:<a>: <problem>` | The harness isn't installed, or the account isn't signed in | Install it, or sign in with that config folder |
-| `E009` | `step <step> failed: <reason>` | A step's handler exited non-zero or timed out, a message's `file` can't be read (`can't read <path>: …`), or the start folder doesn't exist. A `queue` handler's stderr is the reason | Fix the handler, then `barn doctor` |
-| `E010` | `<h> can't <capability>` | The harness lacks something the command needs outright, such as usage. `finish`, `reset`, `switch` and `reopen` print it as a warning and go on | Use another harness |
+| `E009` | `step <step> failed: <reason>` | A step's handler exited non-zero or timed out, a prompt handler needs a session its task doesn't have (`session = "task" needs a task with a session, and <name> has none`), a message's `file` can't be read (`can't read <path>: …`), or the start folder doesn't exist. A `queue` handler's stderr is the reason | Fix the handler, then `barn doctor` |
+| `E010` | `<h> can't <capability>` | The harness lacks something the command needs outright, such as usage, or that a prompt handler's `session` needs, as in `grok can't fork a task's session`. `finish`, `reset`, `switch` and `reopen` print it as a warning and go on | Use another harness |
 | `E011` | `<name>: TASK.md: <problem>` | A bad or missing `TASK.md`, a bad task name, or a sidecar Barn can't read | Fix the file, then `barn validate` |
 | `E012` | `other tasks depend on <name>; use -f` | `barn rm` on a task others depend on | Finish or remove those first, or `-f` |
 | `E013` | `<name> has no session` | `barn attach` on a task never started, or whose session id in `.barn.json` isn't one of the harness's (`<name> has no session: "<id>" in .barn.json isn't a <h> session id`) | `barn start`, or fix the id |
@@ -60,7 +60,10 @@ When a name Barn doesn't know is close to one it does, the message adds the clos
 | `harness.<h>.options was renamed: write args` | Rename the key `args`, in the config or a recipe |
 | `harness.<h>.args must be a list of strings, such as ["--model", "opus"]` | Write each argument as its own string |
 | `steps.options was removed: put the arguments in args under [harness.<h>]` | Move the arguments to `args` under `[harness.<h>]`, or to a prompt handler's `args` |
-| `bad handler <handler>: write a table with shell, prompt or switch_to` | Fix the handler. Only a prompt handler takes `account` and `args`, and `args` must be a list of strings |
+| `bad handler <handler>: write a table with shell, prompt or switch_to` | Fix the handler. Only a prompt handler takes `account`, `args` and `session`, and `args` must be a list of strings |
+| `a prompt handler's session is <value>: write "new", "task" or "fork"` | Write one of the three, or leave `session` out for a new session |
+| `a prompt handler with session = "task" takes no account: it runs on the task's account`, and the same for `"fork"` | Remove `account`, or write `session = "new"` |
+| `steps.intake can't take session = "task": there's no task session there; write session = "new"`, and the same for `"fork"`, and for `events."<kind>"` on `task.created`, `task.removed` and `harness.limit` | Leave `session` out, or move the handler to a step or an event whose task has a session |
 | `bad handler "<string>": write { shell = "<string>" }` | A handler is a table, not a string: write the one shown |
 | `bad handler <handler>: skill, text and file work only on the prompt and handoff steps` | Use `shell` or `prompt` there |
 | `skill must start with /, such as "/work-on-task"` | Write the skill with its `/` |

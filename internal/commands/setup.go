@@ -152,15 +152,18 @@ func handlerValue(spec config.HandlerSpec) *model.Dict {
 	if spec.Kind != "shell" && spec.Env != nil {
 		value = run.Preview(value, spec.Env)
 	}
-	if spec.Kind == "prompt" && spec.On != "" {
-		return model.NewDict("prompt", value, "account", spec.On)
-	}
 	out := model.NewDict()
 	if spec.Skill != "" {
 		out.Set("skill", run.Preview(spec.Skill, spec.Env))
 	}
 	if spec.Kind != "skill" {
 		out.Set(spec.Kind, value)
+	}
+	if spec.On != "" {
+		out.Set("account", spec.On)
+	}
+	if spec.Session != "" {
+		out.Set("session", spec.Session)
 	}
 	return out
 }

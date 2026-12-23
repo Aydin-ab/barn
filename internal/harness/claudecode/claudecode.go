@@ -35,7 +35,7 @@ var SettingKeys = []string{"usage", "usage_every", "args"}
 // make it another kind of run or open another session.
 var ReservedArgs = []string{
 	"--bg", "-n", "--name", "-p", "--print", "--output-format", "--input-format",
-	"-r", "--resume", "-c", "--continue", "--session-id",
+	"-r", "--resume", "-c", "--continue", "--session-id", "--fork-session",
 }
 
 var windows = []struct {
@@ -247,7 +247,7 @@ func (c *ClaudeCode) EnvFor(account model.Account) map[string]*string {
 
 func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
 	env := c.EnvFor(account)
-	caps := map[string]bool{"stop": true, "resume": true}
+	caps := map[string]bool{"stop": true, "resume": true, "fork": true}
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
@@ -406,17 +406,34 @@ func pidOf(v any) int {
 }
 
 func (c *ClaudeCode) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
-	sessionID := ref.Extra.Get("session_id")
-	if !truthy(sessionID) {
-		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
-	}
-	if !validSessionID(sessionID) {
-		errs.Warn(unusable("session_id"))
-		return model.SessionRef{}, errs.New("E010", c.Name(), "resume this session")
+	sessionID, err := c.savedID(ref, "resume this session")
+	if err != nil {
+		return model.SessionRef{}, err
 	}
 	// Each session keeps its saved args, and any flag on --resume starts a copy.
-	argv := []string{"claude", "--bg", "--resume", sessionID.(string)}
-	return c.background(argv, spec, &ref)
+	return c.background([]string{"claude", "--bg", "--resume", sessionID}, spec, &ref)
+}
+
+// Fork gives the copy its own name and args, as Launch does.
+func (c *ClaudeCode) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	sessionID, err := c.savedID(ref, "fork this session")
+	if err != nil {
+		return model.SessionRef{}, err
+	}
+	argv := append([]string{"claude", "--bg", "--resume", sessionID, "--fork-session", "-n", spec.Name}, spec.Args...)
+	return c.background(argv, spec, nil)
+}
+
+// savedID is the ref's full session id, which --resume takes, or E010 for action when it has no usable one.
+func (c *ClaudeCode) savedID(ref model.SessionRef, action string) (string, error) {
+	sessionID := ref.Extra.Get("session_id")
+	if truthy(sessionID) && validSessionID(sessionID) {
+		return sessionID.(string), nil
+	}
+	if truthy(sessionID) {
+		errs.Warn(unusable("session_id"))
+	}
+	return "", errs.New("E010", c.Name(), action)
 }
 
 func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model.SessionRef) (model.SessionRef, error) {

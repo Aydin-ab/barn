@@ -200,15 +200,27 @@ func (h *FakeHarness) Resume(ref model.SessionRef, spec model.LaunchSpec) (model
 	if err != nil {
 		return model.SessionRef{}, err
 	}
+	if session != nil && session.Get("state") == "stopped" {
+		return h.start(ref.ID, spec, promptsWith(session, spec.Prompt))
+	}
+	return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
+}
+
+func (h *FakeHarness) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	session, err := h.readSession(ref.ID)
+	if err != nil {
+		return model.SessionRef{}, err
+	}
+	return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
+}
+
+// promptsWith is the session's prompts, then prompt.
+func promptsWith(session *model.Dict, prompt string) []any {
 	var prompts []any
 	if old, ok := session.Get("prompts").([]any); ok {
 		prompts = append(prompts, old...)
 	}
-	prompts = append(prompts, spec.Prompt)
-	if session != nil && session.Get("state") == "stopped" {
-		return h.start(ref.ID, spec, prompts)
-	}
-	return h.start(h.nextID(), spec, prompts)
+	return append(prompts, prompt)
 }
 
 func (h *FakeHarness) Usage(account model.Account) (*model.Usage, error) {

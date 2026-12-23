@@ -523,7 +523,7 @@ func TestJSONFrom(t *testing.T) {
 func TestGrokIsAHarnessWithStopAndResume(t *testing.T) {
 	var h harness.Harness = New(nil, &run.ScriptedRunner{}, t.TempDir())
 	p := &model.Probe{Capabilities: map[string]bool{"stop": true, "resume": true}}
-	if h.Name() != "grok" || !harness.Can(h, "stop", p) || !harness.Can(h, "resume", p) || harness.Can(h, "usage", nil) || harness.Can(h, "events", nil) {
+	if h.Name() != "grok" || !harness.Can(h, "stop", p) || !harness.Can(h, "resume", p) || harness.Can(h, "fork", nil) || harness.Can(h, "usage", nil) || harness.Can(h, "events", nil) {
 		t.Fatal("capabilities")
 	}
 }

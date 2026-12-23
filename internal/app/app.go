@@ -37,6 +37,7 @@ func NewBarn(cfg *config.Config, st *store.TaskStore, log *events.EventLog, runn
 	b := &Barn{Config: cfg, Store: st, Log: log, Runner: runner, harnesses: map[string]harness.Harness{}}
 	b.Hooks = hooks.NewHooks(cfg, runner, log, b.Harness)
 	b.Hooks.Resolve = b.resolve
+	b.Hooks.Task = b.task
 	return b
 }
 
@@ -118,14 +119,20 @@ func nilIfEmpty(names []string) []string {
 	return names
 }
 
-func (b *Barn) resolve(name string) ([]*config.Recipe, error) {
-	var task *model.Task
-	if name != "" {
-		if found, err := b.Store.FindExact(name); err == nil {
-			task = found
-		}
+// task is the task named name as it is on disk now, or nil.
+func (b *Barn) task(name string) *model.Task {
+	if name == "" {
+		return nil
 	}
-	applied, err := b.TaskRecipes(task)
+	task, err := b.Store.FindExact(name)
+	if err != nil {
+		return nil
+	}
+	return task
+}
+
+func (b *Barn) resolve(name string) ([]*config.Recipe, error) {
+	applied, err := b.TaskRecipes(b.task(name))
 	if err != nil {
 		return nil, err
 	}
