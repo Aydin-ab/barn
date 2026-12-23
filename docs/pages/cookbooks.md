@@ -12,7 +12,20 @@ Clone it into [your cookbooks folder](reference/files.md):
 git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
 ```
 
-Barn never fetches or updates a cookbook after that. Its recipes are now named `community/<recipe>`. Use those names anywhere a recipe name goes: in `recipes`, `--recipe`, `--no-recipe`, `includes` and `[recipe."<name>"]`.
+Barn never fetches or updates a cookbook after that. Its recipes are now named `community/<recipe>`. Use those names anywhere a recipe name goes, such as in your config:
+
+```toml
+recipes = ["community/tmux-window"]
+
+[recipe."community/auto-switch"]
+to = "claude-code:personal"
+```
+
+Or for one task:
+
+```sh
+barn start fix-login --recipe community/auto-switch
+```
 
 ## Try someone's setup
 
@@ -131,8 +144,20 @@ Barn reads the folders that hold a `recipe.toml`, and the other files are for pe
 
 1. Give a default only for a value that's right for everyone. Make account names, paths and profiles required [inputs](recipes.md#ask-each-user-for-a-value).
 2. List everything a recipe needs in the README, with install steps: command-line tools, and anything the harness needs, such as plugins or MCP servers. `recipe.toml` has no `requires` key.
-3. Check a dependency in the recipe's `queue` step, such as `queue = { shell = '"$BARN_RECIPE/check.sh"' }`, with a clear message on stderr. The task is then refused before anything changes.
-4. Put a prompt in a file such as `prompt.md`, with `prompt = { file = "$BARN_RECIPE/prompt.md" }`, so it doesn't rely on a skill only you have.
+3. Check a dependency in the recipe's `queue` step, with a clear message on stderr. The task is then refused before anything changes:
+
+    ```toml
+    [steps]
+    queue = { shell = '"$BARN_RECIPE/check.sh"' }
+    ```
+
+4. Put a prompt in a file such as `prompt.md`, so it doesn't rely on a skill only you have:
+
+    ```toml
+    [steps]
+    prompt = { file = "$BARN_RECIPE/prompt.md" }
+    ```
+
 5. Refer to your scripts as `"$BARN_RECIPE/setup.sh"`, never by an absolute path.
 6. If you add an `install.sh`, say what it does. Your users read it, then run it themselves.
 7. For [editor checks](install.md#check-your-config-as-you-type), keep a copy of the schema at the top:

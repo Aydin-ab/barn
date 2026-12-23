@@ -63,7 +63,13 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 ## Change folder with `barn cd`
 
-`barn cd fix-login` prints the task's folder, but most users would rather move there. You can add this function to your shell to wrap it and change its behavior.
+`barn cd` prints a task's folder:
+
+```sh
+barn cd fix-login
+```
+
+Most users would rather move there. You can add this function to your shell to wrap it and change its behavior.
 
 ### fish
 
