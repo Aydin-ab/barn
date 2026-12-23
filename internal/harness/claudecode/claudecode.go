@@ -295,14 +295,21 @@ func (c *ClaudeCode) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
 // ValidID tells whether id has the form of a session id AttachArgv takes; barn attach refuses any other.
 func (c *ClaudeCode) ValidID(id string) bool { return validShortID(id) }
 
-// AttachArgv leaves out an id that isn't Claude Code's, so the command opens no session.
+// AttachArgv opens the session in this terminal: `claude attach` while it runs, else `claude --resume` with its
+// full id, which carries the conversation on here. It leaves out an id that isn't Claude Code's, so the command
+// opens no session.
 func (c *ClaudeCode) AttachArgv(ref model.SessionRef) []string {
-	argv := append(envArgv(ref.Extra.Get("config_dir")), "claude", "attach")
+	argv := append(envArgv(ref.Extra.Get("config_dir")), "claude")
 	if !validShortID(ref.ID) {
 		errs.Warn(unusable("session id"))
-		return argv
+		return append(argv, "attach")
 	}
-	return append(argv, ref.ID)
+	if running, err := c.Running(ref); err == nil && !running {
+		if sessionID := ref.Extra.Get("session_id"); truthy(sessionID) && validSessionID(sessionID) {
+			return append(argv, "--resume", sessionID.(string))
+		}
+	}
+	return append(argv, "attach", ref.ID)
 }
 
 func (c *ClaudeCode) Stop(ref model.SessionRef) error {

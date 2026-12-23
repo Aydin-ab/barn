@@ -27,7 +27,7 @@ Each error has a code:
 | `E010` | `<h> can't <capability>` | The harness can't do what the command needs, such as fork a session. `finish`, `reset`, `switch` and `reopen` show it as a warning and go on | Use another harness |
 | `E011` | `<name>: <problem>` | A bad or missing `TASK.md`, a bad task name, or a sidecar Barn can't read | Fix the file, then `barn validate` |
 | `E012` | `other tasks depend on <name>; use -f` | `barn rm` on a task others depend on | Finish or remove those first, or `-f` |
-| `E013` | `<name> has no session` | `barn attach` on a task never started, or whose recorded session id isn't valid for its harness | `barn start`, or fix the id |
+| `E013` | `<name> has no session` | `barn attach` on a task never started, a recorded session id that isn't valid for its harness, or a `--session` that matches none or several of the task's sessions | `barn start`, fix the id, or give more of it |
 | `E014` | `launch on <h>:<a> failed: <reason>` | The harness refused or crashed. When Claude Code doesn't trust the folder, the reason says so | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | `event log: <problem>` | `events.jsonl` can't be written | Check the state folder's space and permissions |
 | `E016` | `barn watch is already running (process <pid>, log <path>)` | `barn watch` while another one runs | Read its log, or stop that process first |

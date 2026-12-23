@@ -387,3 +387,18 @@ func TestCompletionPrintsAScript(t *testing.T) {
 		}
 	}
 }
+
+func TestCompleteSessionsOfTheTaskOnTheLine(t *testing.T) {
+	dir := completeWorld(t)
+	writeFile(t, filepath.Join(dir, "Tasks", "ship", ".barn.json"), `{"schema_version": 1, "status": "done", "sessions": [`+
+		`{"harness": "claude-code", "account": "work", "id": "46457969", "extra": {}, "started_at": "2026-12-20T09:00:00+00:00", "ended": "switched"},`+
+		`{"harness": "fake", "account": "demo", "id": "f0002", "extra": {}, "started_at": "2026-12-21T10:30:00+00:00", "ended": "stopped"}]}`)
+	got, more := tab(t, "attach", "ship", "--session", "")
+	want := []string{"46457969\t2026-12-20 09:00, claude-code:work, switched", "f0002\t2026-12-21 10:30, fake:demo, stopped"}
+	if !slices.Equal(got, want) || more != ":0" {
+		t.Fatalf("got %q %s", got, more)
+	}
+	if got, _ := tab(t, "attach", "--session", ""); len(got) != 0 {
+		t.Fatalf("without a task: %q", got)
+	}
+}

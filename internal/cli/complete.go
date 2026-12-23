@@ -296,6 +296,31 @@ func (l *line) tasks(statuses []model.Status, withFile bool) []candidate {
 	return out
 }
 
+// taskSessions are the sessions of the task named earlier on the line, as barn show lists them.
+func taskSessions(l *line) ([]candidate, directive) {
+	l.none = "No sessions."
+	cfg := l.config()
+	if len(l.args) == 0 || cfg == nil {
+		return nil, 0
+	}
+	task, err := store.NewTaskStore(cfg.TasksDir).Find(l.args[0])
+	if err != nil {
+		return nil, 0
+	}
+	var out []candidate
+	for _, ref := range task.State.Sessions {
+		var about []string
+		if !ref.StartedAt.IsZero() {
+			about = append(about, ref.StartedAt.Format("2006-01-02 15:04"))
+		}
+		if about = append(about, ref.On()); ref.Ended != "" {
+			about = append(about, ref.Ended)
+		}
+		out = append(out, candidate{ref.ID, strings.Join(about, ", ")})
+	}
+	return out, 0
+}
+
 func accountNames(l *line) ([]candidate, directive) {
 	l.none = "No accounts."
 	cfg := l.config()

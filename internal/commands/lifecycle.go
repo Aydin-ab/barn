@@ -97,13 +97,13 @@ func Attach(args *Args) (int, error) {
 	if args.JSON {
 		return attachJSON(args, barn)
 	}
-	return lifecycle.Attach(barn, args.Task)
+	return lifecycle.Attach(barn, args.Task, args.Session)
 }
 
-// attachJSON prints the task and the argv attach would run, and doesn't attach, as start --json skips
+// attachJSON prints the task, the argv attach would run and the folder it runs in, and doesn't attach, as start --json skips
 // the open step.
 func attachJSON(args *Args, b *app.Barn) (int, error) {
-	task, command, err := lifecycle.AttachArgv(b, args.Task)
+	task, command, folder, err := lifecycle.AttachArgv(b, args.Task, args.Session)
 	if err != nil {
 		return 1, err
 	}
@@ -111,7 +111,7 @@ func attachJSON(args *Args, b *app.Barn) (int, error) {
 	for _, a := range command {
 		argv = append(argv, a)
 	}
-	return Reply(args, model.NewDict("task", task.ToJSON(), "attach", argv), ""), nil
+	return Reply(args, model.NewDict("task", task.ToJSON(), "attach", argv, "folder", folder), ""), nil
 }
 
 func Finish(args *Args) (int, error) {

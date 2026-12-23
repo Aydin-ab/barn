@@ -334,35 +334,73 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 	return task, nil
 }
 
-func Attach(b *app.Barn, name string) (int, error) {
-	_, argv, err := AttachArgv(b, name)
+// Attach opens one of the task's sessions in this terminal, in the task's folder: the harness may look for a
+// stopped session where it ran.
+func Attach(b *app.Barn, name, session string) (int, error) {
+	_, argv, folder, err := AttachArgv(b, name, session)
 	if err != nil {
 		return 0, err
 	}
-	return b.Runner.Exec(argv, run.Options{}), nil
+	return b.Runner.Exec(argv, run.Options{Cwd: folder}), nil
 }
 
-// AttachArgv is the task and the command that opens its current session. E013 when it has none, or when the
-// sidecar's id isn't one the harness gives: without an id the harness would open its own session picker.
-func AttachArgv(b *app.Barn, name string) (*model.Task, []string, error) {
+// AttachArgv is the task, the command that opens one of its sessions, and the folder to run it in: the task's
+// folder. The session is the current one, or the one whose id is session or starts with it. E013 when there's
+// none, or when the sidecar's id isn't one the harness gives: without an id the harness would open its own
+// session picker.
+func AttachArgv(b *app.Barn, name, session string) (*model.Task, []string, string, error) {
 	task, err := b.Store.Find(name)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
-	ref := task.State.Current()
-	if ref == nil {
-		return nil, nil, errs.New("E013", task.Name)
+	ref, err := pickSession(task, session)
+	if err != nil {
+		return nil, nil, "", err
 	}
 	h, err := b.Harness(ref.Harness)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 	if ids, ok := h.(interface{ ValidID(id string) bool }); ok && !ids.ValidID(ref.ID) {
 		e := errs.New("E013", task.Name)
 		e.Message += fmt.Sprintf(": %q in .barn.json isn't a %s session id", ref.ID, ref.Harness)
-		return nil, nil, e
+		return nil, nil, "", e
 	}
-	return task, h.AttachArgv(*ref), nil
+	folder := task.State.Folder
+	if folder == "" || !isDir(folder) {
+		folder = task.Path
+	}
+	return task, h.AttachArgv(*ref), folder, nil
+}
+
+// pickSession is the task's current session, or with id, the one whose id is id or the only one that starts with it.
+func pickSession(task *model.Task, id string) (*model.SessionRef, error) {
+	if id == "" {
+		if ref := task.State.Current(); ref != nil {
+			return ref, nil
+		}
+		return nil, errs.New("E013", task.Name)
+	}
+	var found []*model.SessionRef
+	for i := range task.State.Sessions {
+		ref := &task.State.Sessions[i]
+		if ref.ID == id {
+			return ref, nil
+		}
+		if strings.HasPrefix(ref.ID, id) {
+			found = append(found, ref)
+		}
+	}
+	if len(found) == 1 {
+		return found[0], nil
+	}
+	e := errs.New("E013", task.Name)
+	if len(found) == 0 {
+		e.Message += fmt.Sprintf(": no id starts with %q", id)
+	} else {
+		e.Message += fmt.Sprintf(": several ids start with %q", id)
+	}
+	return nil, e
 }
 
 // Finish is step finish; stop the current session unless keepSession; → done; task.finished with data

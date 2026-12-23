@@ -858,3 +858,40 @@ func TestRunningCantTellWhenPsCant(t *testing.T) {
 		t.Fatalf("got %v and no error", got)
 	}
 }
+
+// A stopped background session can't be attached to, but Claude Code resumes it by its full id.
+func TestAttachArgvResumesASessionThatStopped(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok("[]")}, e)
+	ref := secondRef(e)
+	ref.Extra.Set("session_id", sessionID)
+	want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "--resume", sessionID}
+	if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestAttachArgvAttachesARunningSessionOrOneItCantCheck(t *testing.T) {
+	e := setup(t)
+	ref := secondRef(e)
+	ref.Extra.Set("session_id", sessionID)
+	want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach", "46457969"}
+	for _, script := range []map[string][]run.Completed{
+		{"claude agents --json": ok(fixture(t, "agents_json")), "ps -o lstart= -p": running(1)},
+		{"claude agents --json": fail("", "boom\n", 1)},
+	} {
+		cc, _ := adapter(script, e)
+		if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
+			t.Errorf("got %q", got)
+		}
+	}
+}
+
+func TestAttachArgvAttachesAStoppedSessionWithoutItsFullID(t *testing.T) {
+	e := setup(t)
+	cc, _ := adapter(map[string][]run.Completed{"claude agents --json": ok("[]")}, e)
+	want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach", "46457969"}
+	if got := cc.AttachArgv(secondRef(e)); !slices.Equal(got, want) {
+		t.Errorf("got %q", got)
+	}
+}

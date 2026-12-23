@@ -36,6 +36,7 @@ type Args struct {
 	All         bool
 	Status      string
 	Task        string
+	Session     string
 	Tasks       []string
 	Force       bool
 	Account     string // harness:account, for start, switch and new --start

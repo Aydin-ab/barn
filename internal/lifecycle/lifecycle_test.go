@@ -218,14 +218,14 @@ func TestAttach(t *testing.T) {
 	b := f.make("", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	b.Runner.(*run.ScriptedRunner).Script["python3"] = []run.Completed{{Returncode: 3}}
-	eq(t, must[int](t)(Attach(b, "fix")), 3)
+	eq(t, must[int](t)(Attach(b, "fix", "")), 3)
 	sameExecs(t, b, attachArgv("f0001"))
 }
 
 func TestAttachWithoutASession(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
-	_, err := Attach(b, "fix-auth")
+	_, err := Attach(b, "fix-auth", "")
 	code(t, err, "E013")
 }
 
