@@ -67,18 +67,16 @@ A prompt can also handle the `intake`, `open` and `on_limit` steps. The other st
 
 ## Send a prompt to the task's own session
 
-A prompt handler starts a new session by default. Set `session` to use the task's instead:
+A prompt handler starts a new session by default. You can send the prompt to a copy of the task's session instead, so the agent knows what it did:
 
 ```toml
 [events]
 "task.finished" = { prompt = "Write what you learned to $BARN_TASK_PATH/NOTES.md", session = "fork" }
 ```
 
-- `session = "task"` continues the task's current session, so the agent still knows what it did. It forks instead when the session can't continue in place, for example after `barn finish` has moved the task's folder.
-- `session = "fork"` continues a copy, and leaves the session itself untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
-- `session = "new"` is the default.
+The copy leaves the task's session untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
 
-For a `task.finished` handler, use `session = "fork"`. The task's folder has already moved by then.
+You can also continue the task's session itself, with `session = "task"`. Barn forks instead when it can't continue in place, such as after `barn finish` has moved the task's folder.
 
 [A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
 
@@ -92,7 +90,9 @@ prompt = { text = "Do the task in $BARN_TASK_PATH/TASK.md. When it's done, write
 finish = { shell = 'test -s "$BARN_TASK_PATH/SUMMARY.md" || { echo "no SUMMARY.md yet" >&2; exit 1; }' }
 ```
 
-`barn finish` then refuses a task with no summary, unless you pass `--force`. For a summary written after the task is done, use a `task.finished` prompt with `session = "fork"`, as above.
+`barn finish` then refuses a task with no summary. Add `--force` to finish it anyway.
+
+For a summary written after the task is done, use a `task.finished` prompt with `session = "fork"`, as above.
 
 ## Go back to a default
 
@@ -100,16 +100,20 @@ Write `false` for the step in a recipe, such as `open = false`, to ignore the ha
 
 ## Pass arguments to a harness
 
-List them as `args`, for every session Barn launches on that harness:
+You can pass arguments to every session Barn launches on a harness. List them as `args`:
 
 ```toml
 [harness.claude-code]
 args = ["--model", "opus"]
 ```
 
-For one launch, put them after `--`: `barn start fix-login -- --model haiku`. For one prompt handler, give the handler its own `args`. The later ones come last on the command line.
+You can pass them for one launch after `--`:
 
-[Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
+```sh
+barn start fix-login -- --model haiku
+```
+
+For one prompt handler, give the handler its own `args`. The later ones come last on the command line. [Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 
