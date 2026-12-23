@@ -112,7 +112,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-The new session starts in the same folder and is told to continue where the last one stopped. Barn stops the old one. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
+Barn stops the old session and starts a new one in the same folder. It tells the new session to continue where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
 
 You can switch across harnesses too:
 
