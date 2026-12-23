@@ -265,9 +265,7 @@ A value has the same name in a shell command and in every other field.
 
 ### In a shell command
 
-The values are environment variables, which the shell reads. Barn runs the command as written. Quote them, as in `tmux new-window "$BARN_ATTACH"`: the value then arrives as one word, and the shell never reads it as code.
-
-As in any script, don't hand one to `eval` or write it into another shell's code, such as `sh -c "…$BARN_TEXT…"`.
+The values are environment variables, and Barn runs the command as written, so the shell reads them.
 
 A var can carry a secret, so a handler gets only the vars its command names, and the programs it starts inherit them. A script can read every var from the JSON on stdin. No other process Barn starts, such as a session, gets these variables. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
 
@@ -314,8 +312,6 @@ Barn sets some flags itself, so `args` can't: one of these, alone or as `--flag=
 | `fake` | none |
 
 A prompt handler's `args` are checked for its `account`'s harness, else `default_account`'s. They're checked again when it runs, for the harness it runs on, and a flag Barn sets there fails the handler. With `session = "task"` or `"fork"`, that's the only check.
-
-Args show in the process list to every user on the machine, so don't put a secret in them, nor in an input they use.
 
 ## `recipe.toml`
 

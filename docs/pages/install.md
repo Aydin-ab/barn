@@ -20,8 +20,6 @@ You need Go 1.27 or later.
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-This puts `barn` in `$(go env GOPATH)/bin`, usually `~/go/bin`. Make sure that folder is on your `PATH`.
-
 ### From source
 
 You need Go 1.27 or later.
@@ -32,7 +30,7 @@ cd barn
 make install      # builds ~/.local/bin/barn
 ```
 
-Make sure `~/.local/bin` is on your `PATH`. `make build` builds `bin/barn` in the repo instead.
+`make build` builds `bin/barn` in the repo instead.
 
 ### Check it worked
 
@@ -57,38 +55,17 @@ mkdir -p ~/.config/fish/completions
 barn completion fish > ~/.config/fish/completions/barn.fish
 ```
 
-New shells have it. To try it in this one only: `barn completion fish | source`.
-
 ### zsh
 
-Put the script, named `_barn`, in a folder on your `$fpath`. With Homebrew's zsh folder:
+Put the script, named `_barn`, in a folder on your `$fpath`, such as Homebrew's:
 
 ```sh
 barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 ```
 
-Or in a folder of your own:
-
-```sh
-mkdir -p ~/.zfunc
-barn completion zsh > ~/.zfunc/_barn
-```
-
-Then make sure `~/.zshrc` adds the folder, unless it's on `$fpath` already, and runs `compinit` after it:
-
-```sh
-fpath=(~/.zfunc $fpath)
-autoload -Uz compinit
-compinit
-```
-
-Open a new shell. If Tab still doesn't complete `barn`, delete zsh's cache with `rm ~/.zcompdump*` and open another.
-
-To load it without a file, put `source <(barn completion zsh)` in `~/.zshrc`, after `compinit`.
-
 ## Change folder with `barn cd`
 
-`barn cd fix-login` prints the task's folder, since a program can't change its shell's folder. Add this function to your shell, and `barn cd fix-login` goes there. With fzf, `barn cd` alone lets you pick the task.
+`barn cd fix-login` prints the task's folder. Add this function to your shell, and `barn cd fix-login` goes there. With fzf, `barn cd` alone lets you pick the task.
 
 Every other command goes to Barn unchanged, and Tab still completes.
 
@@ -150,7 +127,7 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 
 Your editor can mark misspelled keys and wrong types in your config, complete keys and show what each one does.
 
-1. Install an extension that reads JSON Schemas for TOML. In VS Code, that's [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml), which needs no settings. In other editors, use the language server of [Taplo](https://taplo.tamasfe.dev), which it's built on.
+1. Install an editor extension that reads JSON Schemas for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml) in VS Code.
 2. Run `barn init`. It writes [the two schema files](reference/config.md#schemas) next to your config, and keeps a config you already have as it is.
 3. Make this the config's first line. A config that `barn init` wrote has it already:
 
@@ -158,7 +135,7 @@ Your editor can mark misspelled keys and wrong types in your config, complete ke
 #:schema ./config.schema.json
 ```
 
-A misspelled key is now marked in your editor. `taplo lint config.toml` checks the file in a terminal.
+A misspelled key is now marked in your editor.
 
 After an update, `barn doctor` warns when a schema file is out of date. Run `barn init` again to refresh both.
 
