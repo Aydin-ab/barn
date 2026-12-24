@@ -47,7 +47,7 @@ const noResetFor = 24 * time.Hour
 // Sleep pauses the loop between polls; tests replace it.
 var Sleep = time.Sleep
 
-var switchTask = lifecycle.Switch
+var switchTask = lifecycle.SwitchAtLimit
 
 type state struct {
 	last   *model.Dict

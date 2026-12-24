@@ -316,7 +316,7 @@ func TestConfigStepsTakeRecipeForms(t *testing.T) {
 	}
 	for text, want := range map[string]string{
 		"[steps]\nchoose = [{ shell = \"a\" }]\n": "steps.choose takes one handler, not a list: it answers",
-		"[steps]\nqueue = true\n":                 "steps.queue = true: write false for Barn's built-in, or a handler",
+		"[steps]\nlaunch = true\n":                "steps.launch = true: write false for Barn's built-in, or a handler",
 		"[steps]\nopen = [1]\n":                   "bad handler 1",
 	} {
 		_, err := LoadConfig(write(t, t.TempDir(), text), nil)

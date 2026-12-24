@@ -20,12 +20,12 @@ Barn runs each step at one point of a task's life:
 | Step | When | Default |
 |---|---|---|
 | `intake` | `barn new` | Writes `TASK.md` from the command's text and flags |
-| `queue` | `barn start`, before anything changes | Start now. A handler that exits non-zero refuses the start |
 | `choose` | `barn start` without `--account` | `default_account` |
-| `setup` | `barn start` and `reopen`, and `switch` when the session's folder is gone | `--folder`, else the task's `folder` key, else the task folder |
+| `launch` | Before every launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch`. It runs once the account is known, before anything changes | Launch. A handler that exits non-zero refuses the launch |
+| `setup` | `barn start`, and `switch`, `reopen` and `restore` when the session's folder is gone | `--folder`, else the task's `folder` key, else the task folder |
 | `prompt` | `barn start` | "Do the task in TASK.md at `<path>`." |
-| `open` | After a launch, unless `--no-open` or `--json` | Runs the harness's attach command in this terminal |
-| `handoff` | `switch`, `reopen` | The prompt, plus "Continue where the last session stopped." |
+| `open` | After `barn start`, `switch` or `reopen` launches, unless `--no-open` or `--json` | Runs the harness's attach command in this terminal |
+| `handoff` | `switch`, `reopen`, `restore` | The prompt, plus "Continue where the last session stopped." |
 | `on_limit` | When `barn watch` finds an account at a limit, once for each task *in progress* on it | Nothing |
 | `finish` | `barn finish` | Nothing. A handler that exits non-zero stops the finish unless `--force` |
 
@@ -35,7 +35,7 @@ Three steps take a list of handlers. The others take one:
 |---|---|
 | `intake`, `choose`, `setup`, `on_limit` | One handler |
 | `prompt`, `handoff` | One message |
-| `queue`, `open`, `finish` | A handler, or a list of them, run in order |
+| `launch`, `open`, `finish` | A handler, or a list of them, run in order |
 
 After `finish`, Barn stops the session unless `--keep-session`.
 

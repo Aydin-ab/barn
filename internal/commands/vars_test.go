@@ -179,7 +179,7 @@ func TestNewStartVarsReachIntakeAndStart(t *testing.T) {
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
 	acct := t.TempDir()
 	tasksBarn(t, runner, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+"\"\n"+
-		"[steps]\nqueue = { shell = 'queue \"$BARN_VAR_K\"' }\n[events]\n\"task.created\" = [{ shell = 'created \"$BARN_VAR_K\"' }]\n")
+		"[steps]\nlaunch = { shell = 'launch \"$BARN_VAR_K\"' }\n[events]\n\"task.created\" = [{ shell = 'created \"$BARN_VAR_K\"' }]\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
 	code, _, stderr := barn(t, "new", "fix-auth", "--start", "--no-open", "--var", "k=v 1")
 	if code != 0 {
@@ -189,7 +189,7 @@ func TestNewStartVarsReachIntakeAndStart(t *testing.T) {
 	for _, c := range runner.Calls {
 		got = append(got, c.Argv[len(c.Argv)-1]+" = "+*c.Env["BARN_VAR_K"])
 	}
-	if strings.Join(got, "|") != `created "$BARN_VAR_K" = v 1|queue "$BARN_VAR_K" = v 1` {
+	if strings.Join(got, "|") != `created "$BARN_VAR_K" = v 1|launch "$BARN_VAR_K" = v 1` {
 		t.Fatalf("%q", got)
 	}
 }

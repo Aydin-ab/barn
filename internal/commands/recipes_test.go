@@ -128,15 +128,15 @@ func TestDoctorChecksQuotingOfBarnRecipe(t *testing.T) {
 	dir := filepath.Join(filepath.Dir(path), "my recipes")
 	write(t, path, "recipes_dir = \""+dir+"\"\n")
 	for name, command := range map[string]string{"bare": "$BARN_RECIPE/check.sh", "quoted": `"$BARN_RECIPE/check.sh"`, "prefix": `"$BARN_RECIPE"/check.sh --x`} {
-		write(t, filepath.Join(dir, name, "recipe.toml"), "[steps]\nqueue = { shell = '"+command+"' }\n")
+		write(t, filepath.Join(dir, name, "recipe.toml"), "[steps]\nlaunch = { shell = '"+command+"' }\n")
 		script(t, filepath.Join(dir, name, "check.sh"))
 	}
 	_, checks, _ := checksOf(t, "doctor")
-	if c := checks["recipe bare step queue"]; ok(c) || c.Get("detail") != "$BARN_RECIPE/check.sh needs double quotes: $BARN_RECIPE holds a space" {
+	if c := checks["recipe bare step launch"]; ok(c) || c.Get("detail") != "$BARN_RECIPE/check.sh needs double quotes: $BARN_RECIPE holds a space" {
 		t.Error(model.Dumps(c))
 	}
 	for _, name := range []string{"quoted", "prefix"} {
-		if c := checks["recipe "+name+" step queue"]; !ok(c) || c.Get("detail") != filepath.Join(dir, name, "check.sh") {
+		if c := checks["recipe "+name+" step launch"]; !ok(c) || c.Get("detail") != filepath.Join(dir, name, "check.sh") {
 			t.Errorf("%s: %s", name, model.Dumps(c))
 		}
 	}
@@ -187,13 +187,13 @@ func TestNewStartTakesRecipes(t *testing.T) {
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\nrecipes = [\"extra\"]\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
 	write(t, filepath.Join(b.Config.RecipesDir, "pick", "recipe.toml"),
-		"[steps]\nqueue = { shell = \"pick-queue\" }\nfinish = { shell = \"pick-finish\" }\n[events]\n\"task.created\" = { shell = \"pick-created\" }\n")
-	write(t, filepath.Join(b.Config.RecipesDir, "extra", "recipe.toml"), "[steps]\nqueue = { shell = \"extra-queue\" }\n")
+		"[steps]\nlaunch = { shell = \"pick-launch\" }\nfinish = { shell = \"pick-finish\" }\n[events]\n\"task.created\" = { shell = \"pick-created\" }\n")
+	write(t, filepath.Join(b.Config.RecipesDir, "extra", "recipe.toml"), "[steps]\nlaunch = { shell = \"extra-launch\" }\n")
 	code, _, stderr := barn(t, "new", "fix-auth", "--start", "--no-open", "--recipe", "pick", "--no-recipe", "extra")
 	if code != 0 {
 		t.Fatal(stderr)
 	}
-	if got := ranLines(runner); got != "pick-created|pick-queue" {
+	if got := ranLines(runner); got != "pick-created|pick-launch" {
 		t.Fatalf("%q", got)
 	}
 	task, err := b.Store.Find("fix-auth")
@@ -222,13 +222,13 @@ func TestNewStartWithADerivedName(t *testing.T) {
 	acct := t.TempDir()
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
-	write(t, filepath.Join(b.Config.RecipesDir, "quick", "recipe.toml"), "[steps]\nqueue = { shell = \"quick-queue\" }\n")
+	write(t, filepath.Join(b.Config.RecipesDir, "quick", "recipe.toml"), "[steps]\nlaunch = { shell = \"quick-launch\" }\n")
 	barn(t, "new", "fix-the-typo-in-readme")
 	code, out, stderr := barn(t, "new", "fix the typo in README", "--recipe", "quick", "--start", "--no-open")
 	if code != 0 || !strings.HasPrefix(out, "Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).\n") {
 		t.Fatalf("%d %q %q", code, out, stderr)
 	}
-	if got := ranLines(runner); got != "quick-queue" {
+	if got := ranLines(runner); got != "quick-launch" {
 		t.Fatalf("%q", got)
 	}
 	task, err := b.Store.Find("fix-the-typo-in-readme-2")

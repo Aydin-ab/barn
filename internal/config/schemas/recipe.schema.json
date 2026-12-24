@@ -151,17 +151,17 @@
           "description": "barn new: writes TASK.md.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newSession"}]
         },
-        "queue": {
-          "description": "barn start, before anything changes: a command that exits non-zero refuses the start.",
+        "choose": {
+          "description": "barn start without --account: a command that prints harness:account.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
+        },
+        "launch": {
+          "description": "Before each session launch, by barn start, switch, reopen, restore or watch: a command that exits non-zero refuses it.",
           "anyOf": [
             {"$ref": "#/$defs/off"},
             {"$ref": "#/$defs/shell"},
             {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
           ]
-        },
-        "choose": {
-          "description": "barn start without --account: a command that prints harness:account.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
         },
         "setup": {
           "description": "barn start: a command that prints the folder the session starts in.",

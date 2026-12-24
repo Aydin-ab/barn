@@ -56,9 +56,9 @@ func TestStartWithOnInNoOpenAndArgs(t *testing.T) {
 	sameExecs(t, b)
 }
 
-func TestQueueRefusalChangesNothing(t *testing.T) {
+func TestLaunchRefusalChangesNothing(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nqueue = { shell = \"busy\" }\n", map[string][]run.Completed{sh("busy"): fails(1, "too many running\n")})
+	b := f.make("[steps]\nlaunch = { shell = \"busy\" }\n", map[string][]run.Completed{sh("busy"): fails(1, "too many running\n")})
 	_, err := Start(b, "fix-auth", "", "", nil, true)
 	e := code(t, err, "E009")
 	eq(t, strings.Contains(e.Message, "too many running"), true)

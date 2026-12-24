@@ -517,13 +517,10 @@ func TestStartOpensByDefault(t *testing.T) {
 	equal(t, execs[0][len(execs[0])-1], "print('attached f0001')")
 }
 
-// barn restore resumes a session that stopped, as a reboot leaves it, keeps the task in progress, and leaves a
-// running one alone.
-func TestRestore(t *testing.T) {
-	w := readyWorld(t)
-	w.ok("new", "fix-auth")
-	w.ok("start", "fix-auth", "--no-open")
-	path := filepath.Join(w.fake, "sessions", "f0001.json")
+// stopSession marks a fake session stopped, as a reboot would.
+func stopSession(t *testing.T, w *world, id string) {
+	t.Helper()
+	path := filepath.Join(w.fake, "sessions", id+".json")
 	session := loads(t, w.read(path))
 	session["state"] = "stopped"
 	data, err := json.Marshal(session)
@@ -531,6 +528,16 @@ func TestRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.write(path, string(data))
+}
+
+// barn restore resumes a session that stopped, as a reboot leaves it, keeps the task in progress, and leaves a
+// running one alone.
+func TestRestore(t *testing.T) {
+	w := readyWorld(t)
+	w.ok("new", "fix-auth")
+	w.ok("start", "fix-auth", "--no-open")
+	path := filepath.Join(w.fake, "sessions", "f0001.json")
+	stopSession(t, w, "f0001")
 	if _, out, _ := w.run("status"); !strings.Contains(out, "fix-auth (stopped)") {
 		t.Errorf("the dashboard doesn't mark the stopped session:\n%s", out)
 	}
@@ -591,7 +598,7 @@ func TestSteps(t *testing.T) {
 	w.ok("new", "fix-auth")
 	w.ok("new", "later")
 
-	w.writeConfig("[steps]\nqueue = { shell = 'echo too busy >&2; exit 3' }\n")
+	w.writeConfig("[steps]\nlaunch = { shell = 'echo too busy >&2; exit 3' }\n")
 	if errOut := w.fails("E009", "start", "fix-auth", "--no-open"); !strings.Contains(errOut, "too busy") {
 		t.Fatal(errOut)
 	}

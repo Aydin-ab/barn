@@ -197,7 +197,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("rm", "deletes a task from to do or done", []*option{
 		flag([]string{"-f", "--force"}, "", func(a *commands.Args) { a.Force = true }),
 	}, removed)
-	starts := cmd("start", "to do → in progress: steps queue, choose, setup, prompt; launches; then open", append([]*option{
+	starts := cmd("start", "to do → in progress: steps choose, launch, setup, prompt; launches; then open", append([]*option{
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--folder"}, "folder the session starts in", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
 		noOpen("don't open the session after launching it"),
@@ -215,7 +215,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		noOpen(""),
 		vars(),
 	}, recipe()...), taskArg())
-	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", nil,
+	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", []*option{vars()},
 		&positional{name: "task", nargs: "*", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Tasks = vs }})
 	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession(), vars()}, recipe()...), taskArg())
 	cmd("status", "the dashboard: In progress, To do, Done, Accounts", nil)

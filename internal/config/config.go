@@ -26,7 +26,7 @@ import (
 
 // Steps are the steps a [steps] handler can replace, in the order a task meets them.
 // hooks.Steps is this list; it lives here because config checks [steps] and hooks imports config.
-var Steps = []string{"intake", "queue", "choose", "setup", "prompt", "open", "handoff", "on_limit", "finish"}
+var Steps = []string{"intake", "choose", "launch", "setup", "prompt", "open", "handoff", "on_limit", "finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",

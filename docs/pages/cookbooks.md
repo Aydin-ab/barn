@@ -136,7 +136,7 @@ barn-cookbook/            # cloned as <name>/, in your cookbooks folder
   install.sh              # optional: the user reads it, then runs it
   recipes/                # one folder per recipe
     daily/                # recipe.toml with includes = [...]
-    worktree/             # recipe.toml, setup.sh, check.sh (a queue-step check)
+    worktree/             # recipe.toml, setup.sh, check.sh (a launch-step check)
     work-on-task/         # recipe.toml, prompt.md (the prompt text, kept in a file)
     auto-switch/          # recipe.toml with [inputs]
 ```
@@ -145,11 +145,11 @@ Barn reads the folders in `recipes/` that hold a `recipe.toml`. The other files 
 
 1. Give a default only for a value that's right for everyone. Make account names, paths and profiles required [inputs](recipes.md#ask-each-user-for-a-value).
 2. List everything a recipe needs in the README, with install steps: command-line tools, and anything the harness needs, such as plugins or MCP servers. `recipe.toml` has no `requires` key.
-3. Check a dependency in the recipe's `queue` step, with a clear message on stderr. The task is then refused before anything changes:
+3. Check a dependency in the recipe's `launch` step, with a clear message on stderr. Barn then refuses the launch before anything changes:
 
     ```toml
     [steps]
-    queue = { shell = '"$BARN_RECIPE/check.sh"' }
+    launch = { shell = '"$BARN_RECIPE/check.sh"' }
     ```
 
 4. Put a prompt in a file such as `prompt.md`, so it doesn't rely on a skill only you have:

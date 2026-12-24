@@ -30,7 +30,7 @@ func TestMainHelpListsTheCommands(t *testing.T) {
 	}
 	for _, want := range []string{
 		"  list (ls)              lists to do and in progress; --all adds done\n",
-		"  start                  to do → in progress: steps queue, choose, setup, prompt; launches; then open\n",
+		"  start                  to do → in progress: steps choose, launch, setup, prompt; launches; then open\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)

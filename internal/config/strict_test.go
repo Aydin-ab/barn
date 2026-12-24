@@ -114,13 +114,13 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 // recipe, saying which; intake, open and on_limit still take one.
 func TestAnswerStepRefusesPromptHandler(t *testing.T) {
 	testutil.Isolated(t)
-	for _, step := range []string{"choose", "setup", "prompt", "handoff", "queue", "finish"} {
+	for _, step := range []string{"choose", "setup", "prompt", "handoff", "launch", "finish"} {
 		value := `{ prompt = "/pick", account = "claude-code:work" }`
-		if step == "queue" || step == "finish" {
+		if step == "launch" || step == "finish" {
 			value = "[" + value + "]"
 		}
 		want := "steps." + step + " can't take a prompt handler: it answers with a handler's output"
-		if step == "queue" || step == "finish" {
+		if step == "launch" || step == "finish" {
 			want = "steps." + step + " can't take a prompt handler: it answers with a handler's exit status"
 		}
 		_, err := LoadConfig(write(t, t.TempDir(), "[steps]\n"+step+" = "+value+"\n"), nil)
@@ -185,7 +185,7 @@ func TestSwitchToOutsideOnLimitIsRefusedWhenLoading(t *testing.T) {
 	cases := map[string]string{
 		"[steps]\nchoose = " + switchTo + "\n":                                   "steps.choose can't take switch_to: it works only on on_limit",
 		"[steps]\nintake = " + switchTo + "\n":                                   "steps.intake can't take switch_to: it works only on on_limit",
-		"[steps]\nqueue = [{ shell = 'exit 0' }, " + switchTo + "]\n":            "steps.queue can't take switch_to: it works only on on_limit",
+		"[steps]\nlaunch = [{ shell = 'exit 0' }, " + switchTo + "]\n":           "steps.launch can't take switch_to: it works only on on_limit",
 		"[steps]\nopen = [" + switchTo + "]\n":                                   "steps.open can't take switch_to: it works only on on_limit",
 		"[steps]\nfinish = [" + switchTo + "]\n":                                 "steps.finish can't take switch_to: it works only on on_limit",
 		"[events]\n\"task.created\" = " + switchTo + "\n":                        `events."task.created" can't take switch_to: it works only on on_limit`,

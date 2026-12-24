@@ -455,18 +455,18 @@ func TestAttachJSONPrintsTheArgv(t *testing.T) {
 	}
 }
 
-// TestAQueueRefusalIsOneLine: an E009 from a queue handler keeps the last line of its stderr.
-func TestAQueueRefusalIsOneLine(t *testing.T) {
+// TestALaunchRefusalIsOneLine: an E009 from a launch handler keeps the last line of its stderr.
+func TestALaunchRefusalIsOneLine(t *testing.T) {
 	w := homeWorld(t)
 	w.ok("new", "fix-auth")
-	w.writeConfig("[steps]\nqueue = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n")
+	w.writeConfig("[steps]\nlaunch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n")
 	for _, withJSON := range []bool{false, true} {
 		argv := []string{"start", "fix-auth", "--no-open"}
 		if withJSON {
 			argv = append(argv, "--json")
 		}
 		r := w.runOpen(argv...)
-		if r.code != 1 || r.stderr != "barn: E009 step queue failed: retry later\n" {
+		if r.code != 1 || r.stderr != "barn: E009 step launch failed: retry later\n" {
 			t.Errorf("%s: exit %d, stderr %q", r, r.code, r.stderr)
 		}
 	}

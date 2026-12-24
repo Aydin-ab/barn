@@ -36,9 +36,9 @@ A recipe is a folder of handlers with a name, so you can turn a way of working o
 
 `intake`, `choose`, `setup`, `prompt`, `handoff` and `on_limit` answer a question, such as which folder to start in. There can be only one answer, so each takes one handler.
 
-`queue`, `open` and `finish` act. Several actions can follow each other, so each takes a list.
+`launch`, `open` and `finish` act. Several actions can follow each other, so each takes a list.
 
-A prompt starts a background session and returns no answer or exit status. That's why the steps that need one refuse a prompt: `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish`. To wrap up a task with a prompt, use the `task.finished` event.
+A prompt starts a background session and returns no answer or exit status. That's why the steps that need one refuse a prompt: `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish`. To wrap up a task with a prompt, use the `task.finished` event.
 
 ### Which recipes a task gets
 

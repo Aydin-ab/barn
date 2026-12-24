@@ -13,6 +13,7 @@ Barn passes each handler values such as the task's name. A value has the same na
 | `BARN_TYPE` | The `--type` given to `barn new` | The `intake` step |
 | `BARN_PRIORITY` | The `--priority` given to `barn new` | The `intake` step |
 | `BARN_DUE` | The `--due` given to `barn new`, as `YYYY-MM-DD` | The `intake` step |
+| `BARN_COMMAND` | The command that launches: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit | The `launch` step |
 | `BARN_ATTACH` | The command that attaches to the session | The `open` step |
 | `BARN_EVENT` | The event's kind, such as `task.finished`, or `step.<step>` for a step | Always |
 | `BARN_STEP` | The step's name | In a step. Empty in an event handler |

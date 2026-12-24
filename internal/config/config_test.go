@@ -398,7 +398,7 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 	testutil.Isolated(t)
 	cases := []struct{ text, problem string }{
 		{"tasks_dir = = 3", "bad TOML"},
-		{"[steps]\nlaunch = 'echo'\n", `unknown step "launch"`},
+		{"[steps]\nstart = 'echo'\n", `unknown step "start"`},
 		{"[steps]\nsetup = 3\n", "bad handler"},
 		{"[events]\n'*' = [3]\n", "bad handler"},
 		{"[watch]\nevery = 'soon'\n", "not a duration"},
