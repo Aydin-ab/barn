@@ -23,7 +23,7 @@ barn config
 barn config --edit
 ```
 
-Barn checks your config automatically and tells you what to fix. You can also check it yourself with `barn doctor`, and [What Barn checks](checks.md) lists every check.
+Barn [checks your config](checks.md) automatically and tells you what to fix. You can also check it yourself with `barn doctor`.
 
 ## Example
 
