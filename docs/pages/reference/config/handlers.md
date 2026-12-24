@@ -22,7 +22,7 @@ Some steps use what their handler gives back:
 
 ## Timeouts
 
-A step handler has 600 seconds and an event handler 60. A step handler that fails or times out is error `E009`, while an event handler that fails is logged as `barn.handler_failed` and the command still succeeds.
+A step handler has 600 seconds and an event handler 60. A step handler that fails or times out stops the command, while an event handler that fails is logged as `barn.handler_failed` and the command still succeeds.
 
 ## Prompt handlers
 
@@ -50,7 +50,7 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 - `"task"` and `"fork"` run in the session's folder, on the task's account, so they don't take `account`.
 - They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so they refuse `"task"` and `"fork"`. Elsewhere, a handler that finds no session fails.
 - Barn doesn't record the session they continue or start, so the task's own session stays the one `barn attach` opens and `barn finish` stops.
-- On a harness that can't fork, which [Supported harnesses](../harnesses.md) lists, `"fork"` fails with `E010`.
+- On a harness that can't fork, which [Supported harnesses](../harnesses.md) lists, `"fork"` fails.
 - With `"task"`, Claude Code keeps the session's first arguments, so `args` apply only when Barn forks instead.
 - When the harness refuses to continue the session, Barn forks it and warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. On a harness that can't fork, it fails with the first error.
 - When continuing times out or gives no session id, Barn doesn't fork, since the prompt may already have gone through, and the handler fails with that error.
@@ -69,7 +69,7 @@ handoff = { file = "~/prompts/handoff.md" }
 |---|---|
 | `skill` | A skill or slash command to start with, starting with `/`, such as `"/work-on-task"`. It's fixed text that takes only a recipe's own [values](values.md), so put a name such as `$BARN_TASK` in `text` |
 | `text` | Literal text, with its [values](values.md) filled in |
-| `file` | The file's contents, sent as written: names inside the file aren't filled in, but the path takes [values](values.md), other `$VAR`s and a leading `~/`. A relative path starts from the config's folder, or the recipe's. A file that's missing or unreadable fails the step (`E009`) |
+| `file` | The file's contents, sent as written: names inside the file aren't filled in, but the path takes [values](values.md), other `$VAR`s and a leading `~/`. A relative path starts from the config's folder, or the recipe's. A file that's missing or unreadable fails the step |
 | `shell` | The output of this command, trimmed. It runs as any shell handler does, with the same variables |
 
 Use at most one of `text`, `file` and `shell`. The message is the skill, a space, then the text, or the skill alone with no text. With no skill and an empty text, Barn falls back to its default prompt.

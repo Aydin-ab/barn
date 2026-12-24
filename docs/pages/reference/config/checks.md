@@ -4,7 +4,7 @@ Barn checks your config and recipes each time a command loads them, and `barn do
 
 ## When it loads
 
-Barn refuses a mistake that's certain to break, before the command changes anything, and shows `E005` with what to write. A recipe is checked when a command uses it, with its inputs filled in.
+Barn refuses a mistake that's certain to break before the command changes anything, and says what to write. A recipe is checked when a command uses it, with its inputs filled in.
 
 Besides wrong types, unknown keys and bad handlers, Barn refuses:
 
