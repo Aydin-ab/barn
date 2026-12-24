@@ -165,9 +165,18 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(data)
+	guide, err := os.ReadFile("../../../.github/CONTRIBUTING.md")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range HarnessNames() {
-		if !strings.Contains(page, "`"+name+"`") {
-			t.Errorf("the harnesses page doesn't name %s", name)
+		// fake runs no agent: it's for tests, so the contributor guide covers it instead of the user docs.
+		doc, where := page, "the harnesses page"
+		if name == "fake" {
+			doc, where = string(guide), "CONTRIBUTING.md"
+		}
+		if !strings.Contains(doc, "`"+name+"`") {
+			t.Errorf("%s doesn't name %s", where, name)
 		}
 	}
 	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(yes|no) *\\| *(yes|no) *\\| *(yes|no) *\\|$")

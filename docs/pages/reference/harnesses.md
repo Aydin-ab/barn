@@ -35,7 +35,3 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 - A session ends with each turn, so `barn restore` leaves its tasks alone, and `barn attach` opens one to continue it.
 - Grok Build doesn't report usage, so its accounts show `unknown`.
 - Barn sets these flags itself, so `args` can't: `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`.
-
-## fake
-
-The `fake` harness is a stand-in for trying Barn and for tests. It runs no agent.

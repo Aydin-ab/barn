@@ -47,7 +47,6 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `unknown step "<step>"; the steps are …` | Use one of the nine steps |
 | `unknown key "<key>"; the config has …` | Remove or rename the key |
 | `unknown key "<key>" in [harness.<h>]; it has …`, and the same for `[watch]` | Remove or rename the key |
-| `harness.fake.dir must be a folder path` | Write the folder as a string |
 | `default_account: no account "<h>:<a>" under [accounts]; the accounts are …`, and the same for `steps.<step>.account`, `steps.on_limit.switch_to` and `events."<kind>".account` | Use an account the message lists, or add it under `[accounts.<h>]`. In a recipe, `(input "<input>")` names the input the account comes from: set it under `[recipe."<name>"]` in your config |
 | `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config/accounts.md#args) lists the ones Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
