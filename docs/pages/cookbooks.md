@@ -6,13 +6,13 @@ Use recipes someone else wrote, or share your own as a git repo.
 
 The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: a git worktree per task, a tmux window per session, a switch at a usage limit and a summary when a task finishes.
 
-Clone it into [your cookbooks folder](reference/files.md):
+Clone it into [your cookbooks folder](reference/files.md), where Barn looks for cookbooks:
 
 ```sh
 git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
 ```
 
-Barn never fetches or updates a cookbook after that. Its recipes are now named `community/<recipe>`. Use those names anywhere a recipe name goes, such as in your config:
+The folder's name is the cookbook's name, so its recipes are now named `community/<recipe>`. Barn never fetches or updates a cookbook after that. Use those names anywhere a recipe name goes, such as in your config:
 
 ```toml
 recipes = ["community/tmux-window"]
