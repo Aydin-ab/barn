@@ -47,6 +47,8 @@ Write each argument as its own string:
 args = ["--model", "opus", "--add-dir", "$HOME/notes"]
 ```
 
-Barn fills in each `$NAME` and `${NAME}`, as [Values](values.md) says, and passes each string as one argument. There's no shell, so `~`, quotes, `*` and `$(…)` stay as written.
+Barn fills in each `$NAME` and `${NAME}`, and passes each string as one argument. There's no shell, so `~`, quotes, `*` and `$(…)` stay as written.
 
-Barn sets some flags itself, as [Supported harnesses](../harnesses.md) lists for each harness, so `args` can't set them. That holds for a prompt handler's `args` too, on the harness it runs on.
+See [Values](values.md) for the variables Barn sets.
+
+`args` can't include a flag that Barn sets itself, such as Claude Code's `--resume`, and neither can a prompt handler's. [Supported harnesses](../harnesses.md) lists these flags for each harness.
