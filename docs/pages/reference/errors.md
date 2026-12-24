@@ -10,8 +10,6 @@ What each error means and how to fix it.
 
 ## Codes
 
-Each error has a code:
-
 | Code | Message | Cause | Fix |
 |---|---|---|---|
 | `E000` | `unexpected error: <problem>` | A bug in Barn | Report it with the problem text |
@@ -54,7 +52,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config/accounts.md#args) lists the ones Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
 | `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use one of the names the message lists |
-| `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account. Its name becomes part of a file name |
+| `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account |
 | `harness.<h>.usage = <value>: write "probe" or "off"` | Write `"probe"` or `"off"` |
 | `watch.auto = <value>: write true or false` | Write `true` or `false`, with no quotes |
 | `not a duration: <value> (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`, after `harness.<h>.usage_every: ` for that key | Write a [duration](config/index.md#durations) |
@@ -71,15 +69,15 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `account takes no $BARN_<NAME>: only a recipe's $BARN_RECIPE and $BARN_INPUT_<NAME>`, and the same for `switch_to` | Write the account itself, or in a recipe, an input that holds it |
 | `bad message <message>: write a table with a skill, a text source (text, file or shell), or both` | Fix the `prompt` or `handoff` [message](config/handlers.md#messages): no other key, and one text source |
 | `unknown $BARN_<NAME>; the names are …` | Fix the name. `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` work only in a recipe. For a literal `$`, write `$$` |
-| `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere, use a shell handler. `choose` and `setup` use its output, and `launch` and `finish` its exit status. A wrap-up prompt goes on the `task.finished` event |
-| `steps.<step> can't take switch_to: it works only on on_limit`, `events."<kind>" can't take switch_to: it works only on on_limit` | On `prompt` and `handoff`, where the message ends with `; write { text = "…" }`, write a message. Elsewhere, move the `switch_to` handler to `on_limit`, the only place it runs |
+| `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere, use a shell handler, or put a wrap-up prompt on the `task.finished` event |
+| `steps.<step> can't take switch_to: it works only on on_limit`, `events."<kind>" can't take switch_to: it works only on on_limit` | On `prompt` and `handoff`, write a message. Elsewhere, move the handler to `on_limit` |
 | `recipes must be a list of recipe names, such as ["worktree"]` | Write a list of names |
 | `recipes: '<name>' isn't a recipe name (lowercase letters, digits and -)` | Rename the recipe folder and the entry |
 | `recipes_dir must be a folder path`, `cookbooks_dir must be a folder path` | Give a folder path |
 | `unknown recipe "<name>" in <from>: no folder <dir>` | Create the recipe, or fix the name. For an include, `<from>` names the chain |
 | `recipe <name> has no recipe.toml` | Add `recipe.toml` |
 | `recipe <name>: unknown key "<key>"; a recipe has description, when, includes, inputs, vars, harness, steps and events` | Remove or rename the key |
-| `recipe <name>: harness.<h>.<key>: a recipe's [harness.<h>] takes only args` | Move the setting to `[harness.<h>]` in your config. A recipe sets only `args` |
+| `recipe <name>: harness.<h>.<key>: a recipe's [harness.<h>] takes only args` | Move the setting to `[harness.<h>]` in your config |
 | `recipe <name>: when.<key> = <value>: write "*", a string or a list of strings` | Fix the `when` value |
 | `recipe <name>: steps.<step> = true: write false for Barn's built-in, or a handler` | Write `false` or a handler |
 | `recipe <name>: steps.<step> takes one handler, not a list: …` | Give one handler. Only `launch`, `open` and `finish` take lists |
@@ -96,7 +94,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipe.<name> must be a table of input = "value"` | Write each value as a string |
 | `[recipe."<name>"] sets "<input>", which <name> doesn't declare in [inputs]; its inputs are …` | Fix or remove the key in your config |
 
-A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails on either one in every listed recipe and its includes. It also prints these warnings, which don't change its exit code:
+`barn doctor` also prints these warnings, which don't change its exit code:
 
 - `cookbook <path> isn't a cookbook name (lowercase letters, digits and -), so it's skipped`
 - `[recipe."<name>"] in your config is for "<name>", which isn't a recipe`
@@ -106,7 +104,7 @@ A missing required input, or an account missing from `[accounts]`, is an error o
 - `<h>:<a> and <h>:<b> share the sign-in folder <path>, so they're one login; give each its own folder`
 - `steps.on_limit never runs: no account's harness reads usage, so nothing raises harness.limit`, and the same for `events."harness.limit"`
 - `events."<kind>" never runs: no harness raises "<kind>"`, for a kind outside `task.` and `barn.`
-- `harness.<h>.args gives <flag> a value: args show in the process list, so keep secrets out of them`, for a flag such as `--api-key`, `--token` or `--password`, and `harness.<h>.args[<n>] looks like a secret: …`, for a value such as `sk-…`, and the same for a prompt handler's `args`. Neither shows the value
+- `harness.<h>.args gives <flag> a value: args show in the process list, so keep secrets out of them`, for a flag such as `--api-key`, `--token` or `--password`, and `harness.<h>.args[<n>] looks like a secret: …`, for a value such as `sk-…`
 - `watch.every = <value> is under 10s, and each poll asks every account; write 10s or more`
 - `a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch`, and `a task in progress has a <kind> handler, but no barn watch is running, so it never fires; run barn watch`, for a handler on `harness.limit`, `harness.reset` or `task.stopped`
 - `steps.<step> starts with /<skill>, which <h>:<a> doesn't have; <h>:<b> does`
@@ -114,11 +112,11 @@ A missing required input, or an account missing from `[accounts]`, is an error o
 - `schema file <path> isn't the one this Barn writes, so an editor may check by old rules; run barn init`
 - `recipe <name> when.<key>: no TASK.md has "<key>" (did you mean "<known key>"?)`
 
-A warning about a recipe starts with `recipe <name>`. A handler's script that exists but can't run is a `fail` line, not a warning: `<path> isn't executable (chmod +x)`.
+A handler's script that exists but can't run is a `fail` line: `<path> isn't executable (chmod +x)`.
 
 ## Bad arguments (exit 2)
 
-A bad argument prints the command's usage, then `barn <command>: error:` and one of these:
+A bad argument ends with one of these:
 
 - `argument --var: invalid value: '…' (want KEY=VALUE, KEY of a-z, 0-9 and _)`
 - `argument --tail: must be 0 or more`, on `barn events`
