@@ -15,7 +15,7 @@ import (
 
 // ownKinds are every task.* and barn.* event kind Barn raises. Other kinds are open: a harness can add its own.
 var ownKinds = []string{"task.created", "task.started", "task.switched", "task.finished", "task.reopened",
-	"task.restored", "task.reset", "task.removed", "barn.handler_failed"}
+	"task.restored", "task.reset", "task.removed", "task.ready", "task.stopped", "barn.handler_failed"}
 
 // EventKinds are the kinds Barn and its adapters raise.
 func EventKinds() []string { return append(append([]string{}, ownKinds...), registry.EventKinds...) }
@@ -144,8 +144,8 @@ func handlerAccount(spec HandlerSpec) (field, on string) {
 }
 
 // sessionless are the event kinds whose handlers never have a task with a session: a new task has none yet, a
-// removed one took its record along, and a limit is an account's.
-var sessionless = []string{"task.created", "task.removed", "harness.limit"}
+// removed one took its record along, and a limit and its reset are an account's.
+var sessionless = []string{"task.created", "task.removed", "harness.limit", "harness.reset"}
 
 // sessionProblem refuses a prompt handler at where that continues or copies a session there never is.
 func sessionProblem(where string, spec HandlerSpec) error {

@@ -149,7 +149,7 @@ func TestTheWatcherStopsOnceNoTaskIsInProgress(t *testing.T) {
 	equal(t, w.running(), pid)
 	w.ok("reset", "b")
 	w.stopped()
-	equal(t, w.read(w.state("watch.log")), "No task in progress has an on_limit, so barn watch stopped.\n")
+	equal(t, w.read(w.state("watch.log")), "No task in progress needs barn watch, so it stopped.\n")
 }
 
 func TestNoWatcherWithoutOnLimitOrWithAutoOff(t *testing.T) {

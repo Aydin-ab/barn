@@ -266,6 +266,8 @@
               "task.restored",
               "task.reset",
               "task.removed",
+              "task.ready",
+              "task.stopped",
               "barn.handler_failed"
             ]
           },
@@ -275,7 +277,8 @@
       "properties": {
         "task.created": {"$ref": "#/$defs/sessionlessEvents"},
         "task.removed": {"$ref": "#/$defs/sessionlessEvents"},
-        "harness.limit": {"$ref": "#/$defs/sessionlessEvents"}
+        "harness.limit": {"$ref": "#/$defs/sessionlessEvents"},
+        "harness.reset": {"$ref": "#/$defs/sessionlessEvents"}
       },
       "additionalProperties": {
         "anyOf": [

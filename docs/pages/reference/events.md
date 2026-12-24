@@ -33,12 +33,15 @@ Barn raises these kinds:
 | `task.created` | `barn new`, once `TASK.md` exists. A prompt intake still running raises nothing | `session` (null) |
 | `task.started` | `barn start` | `folder`, `session` |
 | `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session` (the new one), `previous_session` (the one switched from, or null) |
-| `task.finished` | `barn finish` | `session` (the one stopped, or kept), `stopped`: true when Barn stopped the session, false with `--keep-session` or when the harness couldn't stop it |
+| `task.finished` | `barn finish` | `session` (the one stopped, or kept), `stopped`: true when Barn stopped the session, false with `--keep-session` or when the harness couldn't stop it, `folder`: where the session ran, or null |
+| `task.ready` | `barn finish`, for each task *to do* that was waiting on the finished task in its `depends_on` and now waits on nothing | `after`: the task that finished |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
-| `task.reset` | `barn reset` | `session` (the one stopped or kept), `stopped` as for `task.finished`, also false with no session |
-| `task.removed` | `barn rm` | `session` (the task's last, or null) |
+| `task.stopped` | `barn watch`, once it finds a task's session stopped on two checks in a row, so a session that `barn finish` stops never counts. Only on the harnesses that can tell whether a session runs, as [Supported harnesses](harnesses.md) lists | `session` (the one that stopped) |
+| `task.reset` | `barn reset` | `session` (the one stopped or kept), `stopped` and `folder` as for `task.finished`, `stopped` also false with no session |
+| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished` |
 | `harness.limit` | The harness, through `barn watch` | `window` (`5-hour`, `weekly` or another name the harness gives, as [Supported harnesses](harnesses.md) lists), `used_pct`, `resets_at`, `status` (what the harness reported: `allowed`, `allowed_warning` or `rejected`, or `unknown` when it gave none) |
+| `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's configured and its kind, such as `events."task.finished"[0] (shell)` or `steps.on_limit (switch_to)`, naming the recipe when it comes from one), `step` or `event`, `exit`. Never the handler's text or its output |
 
 A harness can add kinds of its own. A `"*"` handler gets every kind, those included.

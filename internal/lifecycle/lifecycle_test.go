@@ -254,7 +254,7 @@ func TestFinishStopsTheSession(t *testing.T) {
 	eq(t, f.session("f0001").Get("state"), any("stopped"))
 	eq(t, endeds(task), "f0001:stopped")
 	eq(t, endeds(find(t, b, "fix-auth")), "f0001:stopped")
-	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "fake:work", "path", task.Path, "stopped", true, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "fake:work", "path", task.Path, "stopped", true, "session", "f0001", "folder", task.Path))
 	eq(t, f.stderr.String(), "")
 }
 
@@ -266,7 +266,7 @@ func TestFinishKeepSession(t *testing.T) {
 	eq(t, task.Status, model.Done)
 	eq(t, f.session("f0001").Get("state"), any("running"))
 	eq(t, endeds(find(t, b, "fix-auth")), "f0001:None")
-	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001", "folder", task.Path))
 }
 
 func TestFinishAdapterWithoutStop(t *testing.T) {
@@ -278,7 +278,7 @@ func TestFinishAdapterWithoutStop(t *testing.T) {
 	eq(t, task.Status, model.Done)
 	eq(t, f.session("f0001").Get("state"), any("running"))
 	eq(t, endeds(task), "f0001:None")
-	eq(t, strings.HasSuffix(lastKind(t, b), `"stopped": false, "session": "f0001"}`), true)
+	eq(t, strings.Contains(lastKind(t, b), `"stopped": false, "session": "f0001", "folder": `), true)
 	eq(t, f.stderr.String(), "barn: warning: E010 fake can't stop this session\n")
 }
 
@@ -291,7 +291,7 @@ func TestFinishStopFailureWarnsAndFinishes(t *testing.T) {
 	eq(t, task.Status, model.Done)
 	eq(t, endeds(task), "f0001:None")
 	eq(t, f.stderr.String(), "barn: warning: session f0001 on fake:work is still running: fake:work: not signed in\n")
-	eq(t, strings.HasSuffix(lastKind(t, b), `"stopped": false, "session": "f0001"}`), true)
+	eq(t, strings.Contains(lastKind(t, b), `"stopped": false, "session": "f0001", "folder": `), true)
 }
 
 func TestFinishWithoutASession(t *testing.T) {
@@ -300,7 +300,7 @@ func TestFinishWithoutASession(t *testing.T) {
 	move(t, b, "fix-auth", model.InProgress)
 	task := must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	eq(t, task.Status, model.Done)
-	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "", "path", task.Path, "stopped", false, "session", nil))
+	eq(t, lastKind(t, b), event("task.finished", "fix-auth", "", "path", task.Path, "stopped", false, "session", nil, "folder", nil))
 }
 
 func TestFinishStopsAfterTheFinishStep(t *testing.T) {
@@ -472,7 +472,7 @@ func TestResetStopsTheSession(t *testing.T) {
 	eq(t, f.session("f0001").Get("state"), any("stopped"))
 	eq(t, endeds(task), "f0001:stopped")
 	eq(t, endeds(find(t, b, "fix-auth")), "f0001:stopped")
-	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", true, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", true, "session", "f0001", "folder", task.Path))
 	eq(t, f.stderr.String(), "")
 }
 
@@ -484,7 +484,7 @@ func TestResetKeepSession(t *testing.T) {
 	eq(t, task.Status, model.Todo)
 	eq(t, f.session("f0001").Get("state"), any("running"))
 	eq(t, endeds(find(t, b, "fix-auth")), "f0001:None")
-	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001", "folder", task.Path))
 }
 
 func TestResetAdapterWithoutStop(t *testing.T) {
@@ -496,7 +496,7 @@ func TestResetAdapterWithoutStop(t *testing.T) {
 	eq(t, task.Status, model.Todo)
 	eq(t, f.session("f0001").Get("state"), any("running"))
 	eq(t, endeds(task), "f0001:None")
-	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001", "folder", task.Path))
 	eq(t, f.stderr.String(), "barn: warning: E010 fake can't stop this session\n")
 }
 
@@ -509,7 +509,7 @@ func TestResetStopFailureWarnsAndResets(t *testing.T) {
 	eq(t, task.Status, model.Todo)
 	eq(t, endeds(task), "f0001:None")
 	eq(t, f.stderr.String(), "barn: warning: session f0001 on fake:work is still running: fake:work: not signed in\n")
-	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "fake:work", "path", task.Path, "stopped", false, "session", "f0001", "folder", task.Path))
 }
 
 func TestResetStopErrorKeepsTheTaskInProgress(t *testing.T) {
@@ -532,7 +532,7 @@ func TestResetWithoutASession(t *testing.T) {
 	move(t, b, "fix-auth", model.InProgress)
 	task := must[*model.Task](t)(Reset(b, "fix-auth", false))
 	eq(t, task.Status, model.Todo)
-	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "", "path", task.Path, "stopped", false, "session", nil))
+	eq(t, lastKind(t, b), event("task.reset", "fix-auth", "", "path", task.Path, "stopped", false, "session", nil, "folder", nil))
 }
 
 func TestResetThenStartAgain(t *testing.T) {
@@ -755,7 +755,7 @@ func TestRmRefusals(t *testing.T) {
 	_, err = Remove(b, "bas", true)
 	code(t, err, "E001")
 	task := must[*model.Task](t)(Remove(b, "base", true))
-	eqList(t, kinds(t, b), []string{event("task.removed", "base", "", "path", task.Path, "session", nil)})
+	eqList(t, kinds(t, b), []string{event("task.removed", "base", "", "path", task.Path, "session", nil, "folder", nil)})
 }
 
 // barn new's --type, --priority and --due reach an intake handler as values and in its event's data.

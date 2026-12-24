@@ -216,7 +216,7 @@ func TestProbe(t *testing.T) {
 	if p.Version != "2.1.352" || p.Detail != "Example Org" {
 		t.Errorf("version %q detail %q", p.Version, p.Detail)
 	}
-	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage", "status")) || !sameSet(p.EventKinds, set("harness.limit")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage", "status")) || !sameSet(p.EventKinds, set("harness.limit", "harness.reset")) {
 		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
 	}
 	env := dirEnv(e.second.ConfigDir)

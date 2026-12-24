@@ -39,6 +39,12 @@ import (
 // Limit is the kind of the event raised when an account reaches a usage limit.
 const Limit = "harness.limit"
 
+// Reset is the kind of the event raised once the reset time of a limit raised passes.
+const Reset = "harness.reset"
+
+// Stopped is the kind of the event raised when the session of a task in progress no longer runs.
+const Stopped = "task.stopped"
+
 const failedKind = "barn.handler_failed"
 
 // noResetFor is how long a limit with no resets_at stays raised.
@@ -224,9 +230,10 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 	for i, k := range s.raised {
 		s.raised[i] = stamp(k, now)
 	}
+	fresh := resets(s, now)
 	s.drop(func(k *model.Dict) bool { return resetPassed(k, now) })
 	called := false
-	fresh := []model.Event{}
+	probes := map[string]model.Probe{}
 	for _, account := range b.Config.AllAccounts() {
 		view, err := accounts.View(b, account, false, true)
 		if err != nil {
@@ -236,6 +243,7 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 		if !probe.Installed || (probe.SignedIn != nil && !*probe.SignedIn) {
 			continue
 		}
+		probes[account.On()] = probe
 		h, err := b.Harness(account.Harness)
 		if err != nil {
 			if isBarnError(err) {
@@ -288,6 +296,11 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 			fresh = append(fresh, event)
 		}
 	}
+	stops, err := stopped(b, s, probes)
+	if err != nil {
+		return nil, err
+	}
+	fresh = append(fresh, stops...)
 	for _, event := range fresh {
 		b.Hooks.Emit(event)
 		if event.Kind != Limit {
@@ -302,12 +315,98 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 			s.drop(func(x *model.Dict) bool { return same(x, k) })
 		}
 	}
-	if _, err := os.Stat(path); called || err == nil {
+	if _, err := os.Stat(path); called || len(s.raised) > 0 || err == nil {
 		if err := writeState(path, s); err != nil {
 			return nil, err
 		}
 	}
 	return fresh, nil
+}
+
+// resets is a harness.reset for each limit raised whose reset time has passed. A limit with no resets_at gets none, since
+// Barn can't tell when it reset.
+func resets(s *state, now time.Time) []model.Event {
+	events := []model.Event{}
+	for _, k := range s.raised {
+		if k.Has("task") || k.Get("resets_at") == nil || !resetPassed(k, now) {
+			continue
+		}
+		account := model.PyStr(k.Get("account"))
+		source, _, _ := strings.Cut(account, ":")
+		events = append(events, model.Event{Kind: Reset, Source: source, At: now, Account: account,
+			Data: model.NewDict("window", k.Get("window"), "resets_at", k.Get("resets_at"))})
+	}
+	return events
+}
+
+// stopped is a task.stopped for each task in progress whose session no longer runs, on the accounts whose harness can
+// tell. A session counts once it's found stopped on two polls in a row, since a command such as barn finish stops it
+// a moment before the task leaves in progress. s keeps the session's key, seen or raised, until the task moves on from
+// it or it runs again, so each stop is raised once.
+func stopped(b *app.Barn, s *state, probes map[string]model.Probe) ([]model.Event, error) {
+	tasks, err := b.Store.List([]model.Status{model.InProgress})
+	if err != nil {
+		return nil, err
+	}
+	var order []string
+	groups := map[string][]*model.Task{}
+	current := map[string]string{}
+	for _, task := range tasks {
+		ref := task.State.Current()
+		if ref == nil {
+			continue
+		}
+		current[task.Name] = ref.ID
+		if _, seen := groups[ref.On()]; !seen {
+			order = append(order, ref.On())
+		}
+		groups[ref.On()] = append(groups[ref.On()], task)
+	}
+	running := map[string]bool{}
+	events := []model.Event{}
+	for _, on := range order {
+		group := groups[on]
+		refs := make([]model.SessionRef, len(group))
+		for i, task := range group {
+			refs[i] = *task.State.Current()
+		}
+		probe, known := probes[on]
+		h, err := b.Harness(refs[0].Harness)
+		if !known || err != nil || !harness.Can(h, "status", &probe) {
+			continue
+		}
+		runs, err := h.(harness.StatusReader).Running(refs...)
+		if err != nil {
+			fmt.Fprintf(errs.Stderr, "barn: warning: %s: can't tell which sessions run: %s\n", on, err)
+			continue
+		}
+		for i, task := range group {
+			if runs[i] {
+				running[task.Name] = true
+				continue
+			}
+			seen := model.NewDict("kind", Stopped, "task", task.Name, "session", refs[i].ID, "raised", false)
+			raised := model.NewDict("kind", Stopped, "task", task.Name, "session", refs[i].ID, "raised", true)
+			switch {
+			case s.has(raised):
+			case s.has(seen):
+				s.drop(func(k *model.Dict) bool { return same(k, seen) })
+				s.raised = append(s.raised, raised)
+				events = append(events, model.Event{Kind: Stopped, Source: "barn", At: clock.Now(), Task: task.Name,
+					Account: on, Data: model.NewDict("path", task.Path, "session", refs[i].ID)})
+			default:
+				s.raised = append(s.raised, seen)
+			}
+		}
+	}
+	s.drop(func(k *model.Dict) bool {
+		if !model.Equal(k.Get("kind"), Stopped) {
+			return false
+		}
+		name := model.PyStr(k.Get("task"))
+		return current[name] != model.PyStr(k.Get("session")) || running[name]
+	})
+	return events, nil
 }
 
 // onLimit runs the on_limit step of each task in progress on the limited account, with the task's own recipes; false
@@ -473,7 +572,7 @@ func Line(event model.Event) string {
 
 // Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
 // with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
-// Barn started in the background, when no task with an on_limit is in progress.
+// Barn started in the background, when no task in progress needs it.
 func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
 	pause := every
 	if every == 0 {
@@ -491,7 +590,7 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *L
 			return nil
 		}
 		if lock != nil && lock.background {
-			if set, err := HasOnLimit(b); err != nil || !set {
+			if need, err := Needs(b); err != nil || need == "" {
 				return err
 			}
 		}

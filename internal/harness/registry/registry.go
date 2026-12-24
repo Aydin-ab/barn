@@ -49,7 +49,7 @@ var settings = map[string][]string{
 func SettingKeys(name string) []string { return settings[name] }
 
 // EventKinds are the kinds the adapters raise: every EventKinds of their probes.
-var EventKinds = []string{"harness.limit"}
+var EventKinds = []string{"harness.limit", "harness.reset"}
 
 // ReservedArg is the first flag in args, alone or as --flag=value, that the harness name reserves, or "". A --
 // ends the flags.

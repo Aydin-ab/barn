@@ -20,37 +20,51 @@ const (
 	startPause = 10 * time.Millisecond
 )
 
-// HasOnLimit is whether a limit could run an on_limit handler: that of any task in progress, with the recipes the task
-// remembers or matches. The running command's own recipes don't count. A task whose recipes can't load is an error only
-// when no other task has one.
-func HasOnLimit(b *app.Barn) (bool, error) {
+// watched are the kinds the watcher raises.
+var watched = []string{Limit, Reset, Stopped}
+
+// Needs is what needs the watcher: "on_limit", or the kind the watcher raises that has a handler, for the first task in
+// progress that has either, from the config or the recipes the task remembers or matches; "" when none does. The running
+// command's own recipes don't count, nor does a "*" handler. A task whose recipes can't load is an error only when no
+// other task needs the watcher.
+func Needs(b *app.Barn) (string, error) {
 	recipes, picks, drops := b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops
 	b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = nil, nil, nil
 	defer func() { b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = recipes, picks, drops }()
 	tasks, err := b.Store.List([]model.Status{model.InProgress})
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	var failure error
-	for _, task := range tasks {
-		handlers, err := b.Hooks.Handlers("on_limit", task.Name)
-		if len(handlers) > 0 {
-			return true, nil
-		}
+	note := func(err error) {
 		if failure == nil {
 			failure = err
 		}
 	}
-	return false, failure
+	for _, task := range tasks {
+		handlers, err := b.Hooks.Handlers("on_limit", task.Name)
+		if len(handlers) > 0 {
+			return "on_limit", nil
+		}
+		note(err)
+		for _, kind := range watched {
+			listens, err := b.Hooks.Listens(kind, task.Name)
+			if listens {
+				return kind, nil
+			}
+			note(err)
+		}
+	}
+	return "", failure
 }
 
-// Ensure starts barn watch in the background when a task with an on_limit is in progress, [watch] auto isn't false and none
-// runs. It returns once the new watcher holds the lock, so that the next command finds it.
+// Ensure starts barn watch in the background when a task in progress needs it, [watch] auto isn't false and none runs.
+// It returns once the new watcher holds the lock, so that the next command finds it.
 func Ensure(b *app.Barn) error {
 	if !b.Config.WatchAuto {
 		return nil
 	}
-	if set, err := HasOnLimit(b); err != nil || !set {
+	if need, err := Needs(b); err != nil || need == "" {
 		return err
 	}
 	lock, err := take(b)

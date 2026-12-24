@@ -152,6 +152,13 @@ barn restore fix-login
 
 [Supported harnesses](reference/harnesses.md) lists the harnesses it works on.
 
+Barn can tell you when a session stops, with a handler for `task.stopped`. Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it, which raises the event once it finds the session stopped on two checks in a row, a minute apart by default:
+
+```toml
+[events]
+"task.stopped" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_TASK stopped"' }
+```
+
 ## Switch a task to another account
 
 Switching a task moves it to a new session on another account:
@@ -188,6 +195,23 @@ If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task
 
 ```sh
 barn finish fix-login --force
+```
+
+## Start a task once the ones it waits on are done
+
+A task can wait on others with `depends_on` in its `TASK.md`:
+
+```yaml
+---
+depends_on: [fix-login, add-tests]
+---
+```
+
+When `barn finish` finishes the last of them, Barn raises `task.ready` for the waiting task. This handler starts it then, without opening it, since a handler has no terminal:
+
+```toml
+[events]
+"task.ready" = { shell = 'barn start "$BARN_TASK" --no-open' }
 ```
 
 ## Reopen a finished task

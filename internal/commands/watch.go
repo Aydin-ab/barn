@@ -71,10 +71,10 @@ func Watch(args *Args) (int, error) {
 		// that does so from here on finds it free.
 		lock.Release()
 		if background {
-			if set, err := watch.HasOnLimit(barn); err != nil {
+			if need, err := watch.Needs(barn); err != nil {
 				return 1, err
-			} else if !set {
-				fmt.Fprintln(args.Stdout, "No task in progress has an on_limit, so barn watch stopped.")
+			} else if need == "" {
+				fmt.Fprintln(args.Stdout, "No task in progress needs barn watch, so it stopped.")
 				return 0, nil
 			}
 		}

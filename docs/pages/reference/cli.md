@@ -214,6 +214,8 @@ It runs the `finish` step, stops the current session where the harness can, then
 
 It prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. A harness that can't stop sessions gives a `barn: warning: E010 …`, and the finish goes on.
 
+Events: `task.finished`, then `task.ready` for each task *to do* that was waiting on it and now waits on nothing.
+
 ### `barn reopen`
 
 Takes a *done* task back to *in progress*.
@@ -345,13 +347,13 @@ Watches accounts for usage limits.
 barn watch [--once] [--every DURATION]
 ```
 
-It reads each account's usage once per `usage_every`, or every 2 minutes near a limit. It logs the events it finds, such as `harness.limit`, and runs their handlers. Then it runs `on_limit` for each task *in progress* on an account at its limit. It runs until you stop it.
+It reads each account's usage once per `usage_every`, or every 2 minutes near a limit. It logs the events it finds, such as `harness.limit`, and runs their handlers. Then it runs `on_limit` for each task *in progress* on an account at its limit. It also raises `harness.reset` once a limit's reset time passes, and `task.stopped` when a task's session stops. It runs until you stop it.
 
 - `--once` checks once and stops.
 - `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
 - `--every` sets how often it checks whether a read is due, as a [duration](config/index.md#durations). The default is `[watch] every`, 60 seconds unless you set it.
 
-Only one runs at a time. Another, even with `--once`, is `E016`, which names the running one and its log. Barn also [starts one on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* with an `on_limit`.
+Only one runs at a time. Another, even with `--once`, is `E016`, which names the running one and its log. Barn also [starts one on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* that needs it.
 
 ## Setup
 

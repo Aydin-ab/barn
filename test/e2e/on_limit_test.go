@@ -69,7 +69,7 @@ func TestTheWatcherRunsWhileATaskHasAnOnLimit(t *testing.T) {
 	w.ok("finish", "a")
 	w.stopped()
 	equal(t, w.taskOf("b")["status"], "in-progress")
-	equal(t, w.read(w.state("watch.log")), "No task in progress has an on_limit, so barn watch stopped.\n")
+	equal(t, w.read(w.state("watch.log")), "No task in progress needs barn watch, so it stopped.\n")
 }
 
 func TestDoctorWarnsForATasksOwnOnLimit(t *testing.T) {

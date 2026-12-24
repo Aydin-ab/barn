@@ -34,7 +34,7 @@ func TestRemovedCarriesTheLastSession(t *testing.T) {
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	task := must[*model.Task](t)(Remove(b, "fix-auth", false))
-	eq(t, lastKind(t, b), event("task.removed", "fix-auth", "", "path", task.Path, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.removed", "fix-auth", "", "path", task.Path, "session", "f0001", "folder", task.Path))
 }
 
 // Each step's BARN_SESSION: none before start launches, the new one for open, the current one for finish, and

@@ -67,7 +67,16 @@ You can run a command of your own once per limit, however many tasks are on the 
 "harness.limit" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT"' }
 ```
 
-It only fires while the watcher runs. Barn starts the watcher on its own only for tasks with an `on_limit`, so otherwise [run it yourself](#run-the-watcher-yourself).
+Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it while a task is *in progress*, so it fires while you're away.
+
+## Get notified when a limit resets
+
+You can also run a command once a limit's reset time passes, with a handler for `harness.reset`:
+
+```toml
+[events]
+"harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
+```
 
 ## Run the watcher yourself
 
@@ -107,7 +116,7 @@ You can turn off the watcher Barn starts on its own:
 auto = false
 ```
 
-Barn then sees limits only while you run `barn watch` yourself.
+Barn then raises `harness.limit`, `harness.reset` and `task.stopped` only while you run `barn watch` yourself.
 
 ## Read usage more or less often
 

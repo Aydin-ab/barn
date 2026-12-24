@@ -393,6 +393,21 @@ func (h *Hooks) Emit(event model.Event) {
 	}
 }
 
+// Listens reports whether an [events] handler for kind is in effect for task: the config's, or one of its recipes'.
+// A "*" handler doesn't count.
+func (h *Hooks) Listens(kind, task string) (bool, error) {
+	if len(h.handlers(kind)) > 0 {
+		return true, nil
+	}
+	recipes, err := h.recipes(task)
+	for _, r := range recipes {
+		if list, _ := r.Events.Get(kind).([]config.HandlerSpec); len(list) > 0 {
+			return true, nil
+		}
+	}
+	return false, err
+}
+
 func (h *Hooks) handlers(kind string) []config.HandlerSpec {
 	specs, _ := h.Config.Events.Get(kind).([]config.HandlerSpec)
 	return specs
