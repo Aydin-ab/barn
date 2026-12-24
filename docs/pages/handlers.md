@@ -1,25 +1,25 @@
 # Replace steps with handlers
 
-Change what Barn does at a step of a task's life, or act on an event, with a shell command or a prompt of your own.
+Change what Barn does at a step of a task's life, or act on an event, with your own shell command or prompt.
 
 Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them. [Steps](reference/config/steps.md#steps) lists each step and its default, and [Handlers](reference/config/handlers.md) every way to write one.
 
 ## Replace a step
 
-You can replace a step under `[steps]`. For example, to open every session in a new tmux window:
+Replace a step under `[steps]`. This one opens every session in a new tmux window:
 
 ```toml
 [steps]
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-The next `barn start` opens a tmux window instead of using your terminal.
+The next `barn start` opens a tmux window instead of your terminal.
 
 Barn passes [values](reference/config/values.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables.
 
 ## Choose the account or the folder
 
-You can have a command pick each task's account with `choose`, or its folder with `setup`. Barn takes what the command prints. Here they run scripts of yours, from a `scripts` folder next to your config:
+A command can pick each task's account with `choose`, or its folder with `setup`. Barn takes what it prints. Here they run scripts of yours, in a `scripts` folder next to your config:
 
 ```toml
 [steps]
@@ -27,11 +27,11 @@ choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
 setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default. [Write a recipe](recipes.md#write-the-recipe) has a `setup` that makes a worktree per task.
+Print only the answer on stdout and anything else on stderr, or nothing to keep Barn's default. [Write a recipe](recipes.md#write-the-recipe) has a `setup` that makes a worktree per task.
 
 ## Refuse a launch or a finish
 
-The `launch` step runs before every launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch`. The `finish` step runs before `barn finish`. Give either one a command that exits non-zero, with the reason on stderr:
+The `launch` step runs before every launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch`. The `finish` step runs before `barn finish`. A command that exits non-zero refuses it, with the reason on stderr:
 
 ```toml
 [steps]
@@ -39,13 +39,13 @@ launch = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncom
 finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unchecked boxes" >&2; exit 1; }' }
 ```
 
-Each command runs in the task's folder, next to its `TASK.md`. Barn shows the reason and changes nothing. A failed `finish` keeps the task *in progress*. Add `--force` to finish it anyway:
+Each command runs in the task's folder, next to its `TASK.md`. Barn shows the reason and changes nothing, so a failed `finish` keeps the task *in progress*. Add `--force` to finish anyway:
 
 ```sh
 barn finish fix-login --force
 ```
 
-`$BARN_COMMAND` names the command that launches: `start`, `switch`, `reopen`, `restore` or `watch`. This script checks only `barn start`, so switches, reopens and restores go through:
+`$BARN_COMMAND` names the launching command: `start`, `switch`, `reopen`, `restore` or `watch`. This script checks only `barn start`, so switches, reopens and restores go through:
 
 ```sh
 #!/bin/sh
@@ -53,11 +53,11 @@ barn finish fix-login --force
 git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }
 ```
 
-Save it as `~/.config/barn/scripts/check-api.sh`, then point the step at it with `launch = { shell = '~/.config/barn/scripts/check-api.sh' }`.
+Save it as `~/.config/barn/scripts/check-api.sh` and set `launch = { shell = '~/.config/barn/scripts/check-api.sh' }`.
 
 ## Set your own prompt
 
-You can set what a new session is told with `prompt`, and what it's told after a switch or a reopen with `handoff`:
+Set what a new session is told with `prompt`, and what it's told after a switch, a reopen or a restore with `handoff`:
 
 ```toml
 [steps]
@@ -65,7 +65,7 @@ prompt = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
 handoff = { file = "~/prompts/handoff.md" }
 ```
 
-`barn start` now sends `/work-on-task`, a space, then the task's folder. A switch sends the file's contents.
+`barn start` now sends `/work-on-task <task folder>`, and a switch sends the file's contents.
 
 A message can also take its text from a command:
 
@@ -78,7 +78,7 @@ Use a `skill`, a text source (`text`, `file` or `shell`), or both. [Messages](re
 
 ## Run a command on an event
 
-You can run a command after a change, with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind. These add each finished task to a log, and post every event to a webhook:
+Run a command after a change with a handler under `[events]`. Key it by the event's kind, or `"*"` for every kind. These add each finished task to a log and post every event to a webhook:
 
 ```toml
 [events]
@@ -90,14 +90,14 @@ It gets the event as JSON on stdin. If it fails, Barn warns and the command stil
 
 ## Run a prompt on an event
 
-You can send a prompt to a new background session instead:
+Or send a prompt to a new background session:
 
 ```toml
 [events]
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
-Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and its other values.
+Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and the other values.
 
 A prompt can also handle the `intake`, `open` and `on_limit` steps:
 
@@ -115,7 +115,7 @@ The other steps need an answer or an exit status, which a prompt can't give.
 
 ## Send a prompt to the task's own session
 
-A prompt handler starts a new session by default. You can send the prompt to a copy of the task's session instead, so the agent knows what it did:
+A prompt handler starts a new session by default. `session = "fork"` sends it to a copy of the task's session instead, so the agent knows what it did:
 
 ```toml
 [events]
@@ -124,20 +124,20 @@ A prompt handler starts a new session by default. You can send the prompt to a c
 
 The copy leaves the task's session untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
 
-You can also continue the task's session itself:
+`session = "task"` continues the task's session itself:
 
 ```toml
 [events]
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-Barn forks instead when it can't continue in place, such as while the session is still running.
+Barn forks instead when it can't continue in place, such as while the session runs.
 
 [A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
 
 ## Go back to a default
 
-You can put a step back to Barn's default in a recipe, whatever handlers came before it. Write `false` for it:
+In a recipe, `false` puts a step back to Barn's default, whatever handlers came before it:
 
 ```toml
 [steps]
@@ -148,20 +148,20 @@ The [fast-track recipe](recipes.md#skip-your-usual-steps-for-a-small-fix) does t
 
 ## Pass arguments to a harness
 
-You can pass arguments to every session Barn launches on a harness. List them as `args`:
+Pass arguments to every session Barn launches on a harness with `args`:
 
 ```toml
 [harness.claude-code]
 args = ["--model", "opus"]
 ```
 
-You can pass them for one launch after `--`:
+Or for one launch, after `--`:
 
 ```sh
 barn start fix-login -- --model haiku
 ```
 
-For one prompt handler, give the handler its own `args`:
+Or for one prompt handler, with its own `args`:
 
 ```toml
 [events]
@@ -172,13 +172,13 @@ The later ones come last on the command line. [Args](reference/config/accounts.m
 
 ## Look through the event log
 
-You can read what Barn logged, whether or not a handler ran:
+Read what Barn logged, whether or not a handler ran:
 
 ```sh
 barn events
 ```
 
-It shows the last 20 changes, newest last. Add `--tail` to show more:
+It shows the last 20 changes, newest last. Add `--tail` for more:
 
 ```sh
 barn events --tail 50
@@ -196,4 +196,4 @@ Add `--since`, `--kind` or `--task` to narrow it down:
 barn events --since 2h --kind task.finished --task fix-login
 ```
 
-A handler that failed shows as `barn.handler_failed`, with the step or event it was for.
+A failed handler shows as `barn.handler_failed`, with its step or event.
