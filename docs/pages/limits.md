@@ -131,7 +131,7 @@ A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limi
 
 !!! note
 
-    Each Claude Code read is a small request on the account, since Claude Code has no request-free way to read usage yet. Barn can lower the minimum once Anthropic offers one.
+    Claude Code has to send a request to read usage, so Barn sets a 5-minute minimum to keep requests light. This can change once Anthropic offers a better way.
 
 You can stop a harness's usage reads:
 
