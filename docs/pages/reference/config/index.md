@@ -2,7 +2,7 @@
 
 Barn's settings live in one TOML file, [your config](../files.md#your-config). Every key is optional.
 
-You can print the config Barn uses, defaults included:
+Print the config Barn uses, defaults included:
 
 ```sh
 barn config
@@ -12,7 +12,7 @@ Add `--edit` to open the file instead. `barn doctor` checks it.
 
 A path that starts with `~/` starts in your home folder. A `$VAR` or `${VAR}` in a path is filled in from your environment, or stays as written if it isn't set.
 
-Barn refuses a mistake in the config before a command changes anything. It shows error `E005` with what to write. [What Barn checks](checks.md) lists every check.
+Barn refuses a mistake in the config before a command changes anything, with error `E005` and what to write. [What Barn checks](checks.md) lists every check.
 
 Each part of the config has its own page:
 
@@ -69,7 +69,7 @@ Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor th
 | `config.schema.json` | `barn init`, next to the config | `barn config --schema` |
 | `recipe.schema.json` | `barn init`, next to the config | `barn recipe schema` |
 
-- An editor finds the schema from a `#:schema` line at the top of the file. Its path is relative to that file. Barn reads the line as a comment. `barn init` starts a new config with `#:schema ./config.schema.json`.
+- An editor finds the schema from a `#:schema` line at the top of the file, with a path relative to that file. Barn reads the line as a comment. `barn init` starts a new config with `#:schema ./config.schema.json`.
 - `barn init` replaces both schema files, so an edit to them is lost. `barn doctor` warns when one doesn't match your Barn.
 - The schemas refuse the same keys and types as Barn. An editor can't catch the rest, so run `barn doctor` to find an unknown `$BARN_` name, an account missing from `[accounts]`, an input the recipe doesn't declare or a flag in `args` that Barn sets itself.
 
@@ -80,7 +80,7 @@ Barn has a JSON Schema for `config.toml` and one for `recipe.toml`. An editor th
 | `tasks_dir` | `"~/barn-tasks"` | Your tasks folder, with one folder per task |
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [The state folder](../files.md#the-state-folder), with the event log and `barn watch`'s files |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [The cache folder](../files.md#the-cache-folder), with each account's last usage read |
-| `default_account` | none, but `barn init` sets it | The account `barn start` uses when you don't pass `--account`, written `harness:account`. A [prompt handler](handlers.md#prompt-handlers) with no account to go by uses it too |
+| `default_account` | none, but `barn init` sets it | The account `barn start` uses without `--account`, written `harness:account`. A [prompt handler](handlers.md#prompt-handlers) with no account to go by uses it too |
 | `recent_done` | `5` | How many *done* tasks the dashboard shows |
 | `recipes` | `[]` | The recipes every task can get, in order, such as `["repo-folder"]`. Each one applies when it has no `when` or its `when` matches the task. A recipe you don't list applies only when you pick it |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |

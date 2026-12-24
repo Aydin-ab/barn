@@ -81,7 +81,7 @@ Creates a task.
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name is lowercase letters, digits and dashes, and starts with a letter or digit. It's at most 64 characters, and isn't `todo`, `in-progress` or `done`. Put the text in quotes, as one argument. More words are a bad argument.
+It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, is at most 64 characters, and isn't `todo`, `in-progress` or `done`. Put the text in quotes, as one argument. More words are a bad argument.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
@@ -125,7 +125,7 @@ Prints a task's folder.
 barn cd <task>
 ```
 
-Use it as `cd "$(barn cd fix-login)"`, or add [a small shell function](../install.md#change-folder-with-barn-cd) so that `barn cd` changes the folder itself. On a terminal, control characters in the path show as `?`.
+Use it as `cd "$(barn cd fix-login)"`, or add [a small shell function](../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself. On a terminal, control characters in the path show as `?`.
 
 ### `barn validate`
 
@@ -367,7 +367,7 @@ barn init [--force]
 
 It writes a starter config that begins with a `#:schema` line. When `claude` is on your `PATH`, the config has a `claude-code:default` account at `~/.claude`. It also writes the schemas `config.schema.json` and `recipe.schema.json` next to the config, and makes your tasks folder.
 
-When a config exists, it keeps it. It refreshes the two schema files, makes the tasks folder if it's missing, and says so. `--force` replaces the config.
+When a config exists, it keeps it, refreshes the two schema files, makes the tasks folder if it's missing, and says so. `--force` replaces the config.
 
 `--json` gives `config`, `tasks_dir` and `wrote`, the paths of the files it wrote.
 

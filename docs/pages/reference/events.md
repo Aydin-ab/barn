@@ -50,7 +50,7 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the command's `--var` values, `{}` when there are none. Barn never writes vars to the event log or any file.
 
-It also gets the run's values as `BARN_` variables. [Values](config/values.md) lists them.
+It also gets the run's values as `BARN_` variables, which [Values](config/values.md) lists.
 
 A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` also has `folder` once `setup` has answered, `text`, `link`, `type`, `priority` and `due` for `intake`, `command` for `launch`, `attach` for `open`, and the `harness.limit` data for `on_limit`.
 
@@ -67,7 +67,7 @@ jq -r '"\(.at) \(.task) on \(.account)"' >> ~/barn-done.log
 `barn events` prints the log, as [its reference](cli.md#barn-events) says. The log itself follows a few rules:
 
 - Lines are in the order they were appended. Two Barn runs at once can interleave lines but never split one.
-- Barn never rotates or trims the log. At about 200 bytes a line it grows slowly. You can move it away at any time.
+- Barn never rotates or trims the log, which grows slowly at about 200 bytes a line. You can move it away at any time.
 - `barn events` skips a line it can't parse, with a warning.
 - Readers keep unknown fields and kinds, so a newer Barn's log reads in an older one.
 

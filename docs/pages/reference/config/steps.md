@@ -48,4 +48,4 @@ Each line runs a handler, or a list of them, after every event of one kind:
 "task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
 ```
 
-`"*"` matches every kind. [Events](../events.md) lists them. Barn refuses a `task.` or `barn.` kind it doesn't raise, such as `task.finsihed`. Other kinds are open, and `barn doctor` warns when no harness raises one.
+`"*"` matches every kind, and [Events](../events.md) lists them. Barn refuses a `task.` or `barn.` kind it doesn't raise, such as `task.finsihed`. Other kinds are open, and `barn doctor` warns when no harness raises one.

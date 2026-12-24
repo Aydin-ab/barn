@@ -104,7 +104,7 @@ A missing required input, or an account missing from `[accounts]`, is an error o
 - `events."<kind>" never runs: no harness raises "<kind>"`, for a kind outside `task.` and `barn.`
 - `harness.<h>.args gives <flag> a value: args show in the process list, so keep secrets out of them`, for a flag such as `--api-key`, `--token` or `--password`, and `harness.<h>.args[<n>] looks like a secret: …`, for a value such as `sk-…`, and the same for a prompt handler's `args`. Neither shows the value
 - `watch.every = <value> is under 10s, and each poll asks every account; write 10s or more`
-- `a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch`
+- `a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch`, and `a task in progress has a <kind> handler, but no barn watch is running, so it never fires; run barn watch`, for a handler on `harness.limit`, `harness.reset` or `task.stopped`
 - `steps.<step> starts with /<skill>, which <h>:<a> doesn't have; <h>:<b> does`
 - `recipe <name>: steps.<step>.account: no account "<h>:<a>" under [accounts]; …`, and the same for `switch_to` and an event, for an installed recipe that isn't listed
 - `schema file <path> isn't the one this Barn writes, so an editor may check by old rules; run barn init`

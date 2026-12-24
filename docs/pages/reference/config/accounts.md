@@ -35,7 +35,7 @@ Barn refuses a table for a harness it doesn't support, and any other key.
 
 Barn reads each account's usage from its harness, then reuses the read for a while:
 
-- The dashboard, `barn accounts` and `barn watch` share each account's read. They reuse it for `usage_every`, even when it gave nothing. `barn watch` picks up a newer read at its next check.
+- The dashboard, `barn accounts` and `barn watch` share each account's read and reuse it for `usage_every`, even when it gave nothing. `barn watch` picks up a newer read at its next check.
 - Near a limit, a read is reused for only 2 minutes. A window is near its limit when it would reach it within 30 minutes at its pace.
 - The pace is the faster of two: the rise since the previous read, and the average since the window started. A window with no earlier read and no length or reset time has no pace, so it counts as near from 90% used.
 - An account found not installed or not signed in is checked again each time.
@@ -57,6 +57,6 @@ args = ["--model", "opus", "--add-dir", "$HOME/notes"]
 
 Barn fills in each `$NAME` and `${NAME}`, as [Values](values.md) says, and passes each string as one argument. There's no shell, so `~`, quotes, `*` and `$(…)` stay as written. Arguments after `--` on the command line pass as your shell gave them.
 
-Barn sets some flags itself, so `args` can't. [Supported harnesses](../harnesses.md) lists them for each harness. Barn refuses one in your config or a recipe, alone or as `--flag=value`. After `--` on the command line, it's a bad argument (exit 2). Nothing after an argument `--` is checked.
+Barn sets some flags itself, so `args` can't, as [Supported harnesses](../harnesses.md) lists for each harness. Barn refuses one in your config or a recipe, alone or as `--flag=value`. After `--` on the command line, it's a bad argument (exit 2). Nothing after an argument `--` is checked.
 
 A prompt handler's `args` are checked for its `account`'s harness, or `default_account`'s. They're checked again when it runs, for the harness it runs on, and a flag Barn sets fails the handler then. With `session = "task"` or `"fork"`, that's the only check.
