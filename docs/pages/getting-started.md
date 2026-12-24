@@ -10,6 +10,10 @@ barn init
 
 Barn prints where it put [your config and your tasks folder](reference/files.md).
 
+!!! tip
+
+    It also writes JSON Schemas next to your config, so your editor can check it as you type. See [Schemas](reference/config/index.md#schemas).
+
 ## 2. Name your accounts
 
 Open your config:

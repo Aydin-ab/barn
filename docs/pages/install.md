@@ -125,14 +125,6 @@ CLAUDE_CONFIG_DIR=~/.claude-personal claude
 
 If sessions start in other folders, with `--folder` or a `setup` step, trust those too, or a parent of them.
 
-## Check your config as you type
-
-Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. `barn init` writes them next to your config:
-
-```sh
-barn init
-```
-
 ## Uninstall Barn
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
