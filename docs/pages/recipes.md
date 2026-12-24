@@ -139,7 +139,7 @@ If a required input has no value, Barn refuses the command and says what to add.
 
 ## Pass a value for one command
 
-Pass a value to one command's handlers with `--var`: `--var confirm=staging` gives them `$BARN_VAR_CONFIRM`:
+Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), which each user sets once in their config, a var lasts for that command only. `--var confirm=staging` gives the handlers `$BARN_VAR_CONFIRM`:
 
 ```sh
 barn start fix-login --recipe guard --var confirm=staging
