@@ -30,7 +30,9 @@ Each table sets how Barn runs one harness:
 
 ### Usage reads
 
-The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_every`, or for only 2 minutes when a window would reach its limit within 30 minutes. An account that isn't installed or signed in is checked every time.
+The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_every`, or for only 2 minutes when a window would reach its limit within 30 minutes.
+
+An account that isn't installed or signed in is checked every time.
 
 ## Args
 
