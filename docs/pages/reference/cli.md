@@ -65,7 +65,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 
 | Option | Does |
 |---|---|
-| `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. An unknown name is `E005` |
+| `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. Barn refuses an unknown name |
 | `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, whether it comes from your list, an include or an earlier pick. Remembered the same way. A drop on a later command removes an earlier pick. In one command, `--recipe x --no-recipe x` keeps the pick |
 | `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars), as `$BARN_VAR_KEY` and in a `vars` object in its JSON. `KEY` is lowercase letters, digits and `_`, and the last value wins for a repeated key. Barn warns about a key that nothing declares, and never logs a var or keeps it on disk ([Values](config/values.md#in-a-shell-command)) |
 
@@ -91,7 +91,7 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 
 An `intake` handler writes `TASK.md` instead. It gets the text and flags as [values](config/values.md): `$BARN_TEXT`, `$BARN_LINK`, `$BARN_TYPE`, `$BARN_PRIORITY` and `$BARN_DUE`, each empty when not given.
 
-When the first argument is two or more words rather than a name, as in `barn new "fix the typo in README"`, Barn's own intake names the task from its text. It takes up to six words, lowercase and joined by `-`, with accents removed, in at most 40 characters. It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).` A single word that isn't a valid name is `E011`.
+When the first argument is two or more words rather than a name, as in `barn new "fix the typo in README"`, Barn's own intake names the task from its text. It takes up to six words, lowercase and joined by `-`, with accents removed, in at most 40 characters. It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).` Barn refuses a single word that isn't a valid name.
 
 Event: `task.created`.
 
@@ -152,7 +152,7 @@ Deletes a task.
 barn rm <task> [-f]
 ```
 
-It takes the exact name of a task *to do* or *done*, and refuses one *in progress* (`E004`). It also refuses one whose `.barn.json` it can't read (`E011`), and one that others depend on (`E012`) unless `-f`.
+It takes the exact name of a task *to do* or *done*. It refuses a task *in progress* or one whose `.barn.json` it can't read, and one that other tasks depend on unless you add `-f`.
 
 Event: `task.removed`.
 
@@ -190,7 +190,7 @@ barn attach <task> [--session ID]
 
 It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by its id or a unique start of it, as `barn show` lists them. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
 
-With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. A task never started is `E013`, and so is a recorded session id that isn't valid for its harness, or a `--session` that matches none or several.
+With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. It refuses a task that was never started, a recorded session id that isn't valid for its harness, and a `--session` that matches none or several.
 
 ### `barn switch`
 
@@ -212,7 +212,7 @@ barn finish <task> [--force] [--keep-session]
 
 It runs the `finish` step, stops the current session where the harness can, then marks the task *done*. A `finish` handler that exits non-zero stops the finish, unless `--force`. `--keep-session` leaves the session running.
 
-It prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. A harness that can't stop sessions gives a `barn: warning: E010 …`, and the finish goes on.
+It prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
 
 Events: `task.finished`, then `task.ready` for each task *to do* that was waiting on it and now waits on nothing.
 
@@ -353,7 +353,7 @@ It reads each account's usage once per `usage_every`, or every 2 minutes near a 
 - `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
 - `--every` sets how often it checks whether a read is due, as a [duration](config/index.md#durations). The default is `[watch] every`, 60 seconds unless you set it.
 
-Only one runs at a time. Another, even with `--once`, is `E016`, which names the running one and its log. Barn also [starts one on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* that needs it.
+Only one runs at a time. Barn refuses another, even with `--once`, and names the running one and its log. Barn also [starts one on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* that needs it.
 
 ## Setup
 
@@ -412,7 +412,7 @@ Shows what a recipe would run.
 barn recipe show <name>
 ```
 
-It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. An unknown name or a bad recipe is `E005`. It prints:
+It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. Barn refuses an unknown name or a recipe with a mistake. It prints:
 
 - its description and folder, and its `when` (`always` if none).
 - its includes, as a tree in the order they apply.
