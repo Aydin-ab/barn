@@ -4,15 +4,19 @@ Use recipes someone else wrote, or share your own as a git repo.
 
 ## Use the community cookbook
 
-The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: an agent that writes each new task's `TASK.md`, a git worktree per task, a tmux window per session, a switch at a usage limit, a summary when a task finishes and a fast track for small fixes.
+The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has starter recipes such as:
 
-Clone it into [your cookbooks folder](reference/files.md), where Barn looks for cookbooks:
+- `tmux-window`: a tmux window for each session
+- `auto-switch`: a switch to another account at a usage limit
+- `worktree`: a git worktree for each task
+
+Barn looks for cookbooks in [`~/.config/barn/cookbooks/`](reference/files.md). Clone the repo there:
 
 ```sh
 git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
 ```
 
-The folder's name is the cookbook's name, so its recipes are now named `community/<recipe>`. Barn never fetches or updates a cookbook after that. Use those names anywhere a recipe name goes, such as in your config:
+Its recipes are now named `community/<recipe>` after the folder. Use those names anywhere a recipe name goes, such as in your config:
 
 ```toml
 recipes = ["community/tmux-window"]
@@ -26,6 +30,8 @@ Or for one task:
 ```sh
 barn start fix-login --recipe community/auto-switch
 ```
+
+Barn never updates a cookbook. Run `git pull` in its folder to get new recipes.
 
 ## Try someone's setup
 
