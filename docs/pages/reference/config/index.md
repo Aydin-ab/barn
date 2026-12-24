@@ -89,13 +89,9 @@ Every setting and flag that takes a length of time reads it the same way: `usage
 
 `barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, if you want your editor to check them as you type.
 
-## Fixed values
+## Fixed timeouts
 
-These can't be changed:
+Barn sets fixed timeouts for [handlers](handlers.md):
 
-| Value | Setting |
-|---|---|
-| Step handler timeout | 600 s |
-| Event handler timeout | 60 s |
-| `--json` version | `api_version` 1 |
-| Event and sidecar files | `schema_version` 1 |
+- Step handlers: 600 seconds
+- Event handlers: 60 seconds
