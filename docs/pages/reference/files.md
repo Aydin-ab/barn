@@ -4,7 +4,7 @@ Where Barn keeps your settings, your tasks and its own files.
 
 ## What goes where
 
-Everything you write for Barn sits in your config's folder, so you can back it up or keep it in your dotfiles as one. Your tasks sit in your home folder, since you open them every day:
+Everything you write for Barn sits in your config's folder, and your tasks in your home folder:
 
 ```text
 ~/.config/barn/
@@ -29,8 +29,6 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 
 ## Locations
 
-Barn uses six locations:
-
 | Location | Default path | With the XDG variable | What moves it |
 |---|---|---|---|
 | Your config | `~/.config/barn/config.toml` | `$XDG_CONFIG_HOME/barn/config.toml` | `--config`, else `BARN_CONFIG` |
@@ -40,7 +38,7 @@ Barn uses six locations:
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
-An XDG variable, when set, replaces the start of the default path. The last column wins over the default path and the XDG variable. Its keys go at the [top level](config/index.md#top-level-keys) of your config.
+An XDG variable, when set, replaces the start of the default path. The last column wins over both, and its keys go at the [top level](config/index.md#top-level-keys) of your config.
 
 ## Your config
 
@@ -52,8 +50,7 @@ An XDG variable, when set, replaces the start of the default path. The last colu
 | `config.schema.json` | The [JSON Schema](config/index.md#schemas) of `config.toml` |
 | `recipe.schema.json` | The JSON Schema of `recipe.toml` |
 
-- With no file at the default path, Barn uses the defaults. A file you name with `--config` or `BARN_CONFIG` must exist.
-- `barn doctor` fails when other users can write the config, since its handlers run as you.
+With no file at the default path, Barn uses the defaults. A file you name with `--config` or `BARN_CONFIG` must exist.
 
 ## Your recipes folder
 
@@ -72,7 +69,7 @@ It holds one folder per cookbook, named with lowercase letters, digits and `-`:
 |---|---|
 | `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
 
-Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as its `README.md`. `barn doctor` warns about a cookbook with no `recipes/` folder. A cookbook with any other name is skipped, with a warning too.
+Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as its `README.md`.
 
 ## Your tasks folder
 
@@ -87,18 +84,18 @@ Each task's folder holds:
 | Path | Holds |
 |---|---|
 | `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
-| `.barn.json` | Barn's own record of the task: its status, account, folder, sessions, start and finish times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
+| `.barn.json` | Barn's record of the task: status, account, folder, sessions, times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
 
 Anything else in the folder is yours, and Barn never reads it.
 
 ## `TASK.md`
 
-Every key in the header is optional. An empty `type:` or `created:` counts as not given. `barn new` writes `type`, `created`, `priority` and `source`:
+`barn new` writes `type`, `created`, `priority` and `source`:
 
 | Key | Holds |
 |---|---|
-| `type` | Any text, such as `coding`. A number or a list is an error (`type <value> isn't text`) |
-| `created` | The day the task was made, `YYYY-MM-DD`. A task without it sorts after the dated ones, and `--json` gives `null` |
+| `type` | Any text, such as `coding` |
+| `created` | The day the task was made, `YYYY-MM-DD` |
 | `priority` | `low`, `medium` (the default) or `high` |
 | `source` | Where the task came from: text or a list |
 | `due` | `YYYY-MM-DD` |
@@ -119,8 +116,6 @@ Barn keeps its own records here:
 | `watch.lock` | The lock of the `barn watch` that runs, with its process id and its log |
 | `watch.log` | The output of the `barn watch` that Barn started. Each new one starts it afresh |
 
-`barn doctor` warns when others can read this folder.
-
 ## The cache folder
 
 Barn keeps its working files here:
@@ -129,5 +124,3 @@ Barn keeps its working files here:
 |---|---|
 | `accounts/<harness>-<account>.json` | The account's last usage read |
 | `harness/<harness>/` | The harness's working files, such as the prompt and logs of a Codex or Grok Build launch |
-
-`barn doctor` warns when others can read this folder.

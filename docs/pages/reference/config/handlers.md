@@ -1,11 +1,11 @@
 # Handlers
 
-A handler is a table in one of three forms. A plain string such as `"cmd"` isn't one: write `{ shell = "cmd" }`.
+A handler is a table in one of three forms:
 
 | Form | Runs |
 |---|---|
 | `{ shell = "cmd" }` | A shell command, run with `sh -c` in the task's folder, with the event as JSON on stdin |
-| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | The prompt, in a background session, with its [values](values.md) filled in. Only `prompt` is required. See [Prompt handlers](#prompt-handlers) |
+| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session, as [Prompt handlers](#prompt-handlers) says |
 | `{ switch_to = "H:A" }` | For `on_limit` only: switches the task to the account `H:A` |
 
 A handler gets the run's [values](values.md), such as the task's name.
@@ -20,26 +20,22 @@ Some steps use what their handler gives back:
 - An `intake` handler writes `TASK.md` itself.
 - `launch` and `finish` use the exit status: non-zero refuses.
 
-## Timeouts
+## Failures
 
-A step handler has 600 seconds and an event handler 60. A step handler that fails or times out stops the command, while an event handler that fails is logged as `barn.handler_failed` and the command still succeeds.
+A step handler that fails or times out stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds. [Fixed timeouts](index.md#fixed-timeouts) gives the time limits.
 
 ## Prompt handlers
-
-A prompt handler takes these keys:
 
 | Key | Meaning |
 |---|---|
 | `prompt` | The prompt. Required |
 | `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"` |
-| `account` | The account a new session runs on: by default the task's, or `default_account` for `on_limit` and when there's no task account |
-| `args` | Arguments for that session only, as a list of strings, after the harness's `args`. Only a prompt handler takes `args` |
+| `account` | The account a new session runs on: the task's, or `default_account` for `on_limit` or a task without one |
+| `args` | Arguments for that session only, as a list of strings, after the harness's `args` |
 
-A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` refuse it, while events and the other steps take it.
+Steps that need an answer or an exit status refuse a prompt handler: `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish`.
 
 ## A prompt handler's session
-
-`session` sets where the prompt goes:
 
 | `session` | Where the prompt goes |
 |---|---|
@@ -48,12 +44,11 @@ A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`,
 | `"fork"` | A copy of the task's current session, which stays untouched |
 
 - `"task"` and `"fork"` run in the session's folder, on the task's account, so they don't take `account`.
-- They need a task with a session. `intake`, `task.created`, `task.removed` and `harness.limit` never have one, so they refuse `"task"` and `"fork"`. Elsewhere, a handler that finds no session fails.
+- They need a task with a session, so `intake`, `task.created`, `task.removed` and `harness.limit` refuse them. Elsewhere, a handler that finds no session fails.
 - Barn doesn't record the session they continue or start, so the task's own session stays the one `barn attach` opens and `barn finish` stops.
 - On a harness that can't fork, which [Supported harnesses](../harnesses.md) lists, `"fork"` fails.
 - With `"task"`, Claude Code keeps the session's first arguments, so `args` apply only when Barn forks instead.
-- When the harness refuses to continue the session, Barn forks it and warns `<task>: couldn't continue its session in place, so Barn forked it`. If the fork fails too, the handler fails with the fork's error. On a harness that can't fork, it fails with the first error.
-- When continuing times out or gives no session id, Barn doesn't fork, since the prompt may already have gone through, and the handler fails with that error.
+- When the harness can't continue the session, Barn forks it and warns. It doesn't fork after a timeout, since the prompt may already have gone through.
 
 ## Messages
 
@@ -67,11 +62,9 @@ handoff = { file = "~/prompts/handoff.md" }
 
 | Key | What it adds |
 |---|---|
-| `skill` | A skill or slash command to start with, starting with `/`, such as `"/work-on-task"`. It's fixed text that takes only a recipe's own [values](values.md), so put a name such as `$BARN_TASK` in `text` |
+| `skill` | A skill or slash command, such as `"/work-on-task"`. It takes only a recipe's own [values](values.md), so put `$BARN_TASK` and the like in `text` |
 | `text` | Literal text, with its [values](values.md) filled in |
-| `file` | The file's contents, sent as written: names inside the file aren't filled in, but the path takes [values](values.md), other `$VAR`s and a leading `~/`. A relative path starts from the config's folder, or the recipe's. A file that's missing or unreadable fails the step |
-| `shell` | The output of this command, trimmed. It runs as any shell handler does, with the same variables |
+| `file` | The file's contents, sent as written with no values filled in. A relative path starts from the config's folder, or the recipe's |
+| `shell` | The output of this command, trimmed, run as any shell handler is |
 
-Use at most one of `text`, `file` and `shell`. The message is the skill, a space, then the text, or the skill alone with no text. With no skill and an empty text, Barn falls back to its default prompt.
-
-Barn refuses any other key, two text sources, a prompt handler or `switch_to` in a message, and `skill`, `text` or `file` on other steps and on events. `barn doctor` checks that a `file` exists, unless its path holds a value known only when a task runs.
+Use at most one of `text`, `file` and `shell`. The message is the skill, then a space and the text. With no skill and an empty text, Barn falls back to its default prompt.

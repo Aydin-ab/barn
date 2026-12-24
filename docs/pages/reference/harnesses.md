@@ -10,7 +10,9 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 
 - The name is the harness part of an account, as in `claude-code:work`, and of the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
-- A prompt handler with `session = "fork"` needs Fork. Without usage, Barn can't see an account hit a limit. [`barn restore`](cli.md#barn-restore) and the dashboard's `(stopped)` need Restore.
+- Fork: a prompt handler with `session = "fork"` needs it.
+- Usage and limits: without it, Barn can't see an account hit a limit.
+- Restore: [`barn restore`](cli.md#barn-restore) and the dashboard's `(stopped)` need it.
 
 ## Claude Code
 
@@ -31,8 +33,7 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 
 - `barn start` runs `grok` headless in the background, and `barn attach` runs `grok -r`.
 - A session ends with each turn, so `barn restore` leaves its tasks alone, and `barn attach` opens one to continue it.
-- Grok Build doesn't report usage, so its accounts show `unknown` and Barn never sees one hit a limit.
-- It can't fork a session, so a prompt handler with `session = "fork"` fails.
+- Grok Build doesn't report usage, so its accounts show `unknown`.
 - Barn sets these flags itself, so `args` can't: `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`.
 
 ## fake
