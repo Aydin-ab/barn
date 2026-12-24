@@ -43,7 +43,7 @@ func TestDoctorChecksMessageFiles(t *testing.T) {
 		"{nope}/m.md":             {false, filepath.Join(dir, "{nope}/m.md") + " doesn't exist"},
 		"a$$b.md":                 {false, filepath.Join(dir, "a$b.md") + " doesn't exist"},
 	} {
-		write(t, path, "[steps]\nprompt = { file = \""+file+"\" }\n")
+		write(t, path, "[vars]\nk = { description = \"k\" }\n[steps]\nprompt = { file = \""+file+"\" }\n")
 		_, checks, _ = checksOf(t, "doctor")
 		if c := checks["step prompt"]; c == nil || !strings.Contains(c.Get("detail").(string), want.detail) || ok(c) != want.ok {
 			t.Errorf("%s: %s", file, model.Dumps(c))

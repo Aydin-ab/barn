@@ -67,7 +67,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 |---|---|
 | `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. An unknown name is `E005` |
 | `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, whether it comes from your list, an include or an earlier pick. Remembered the same way. A drop on a later command removes an earlier pick. In one command, `--recipe x --no-recipe x` keeps the pick |
-| `--var KEY=VALUE` (repeatable) | Gives the command's handlers the value, as `$BARN_VAR_KEY` ([Values](config/values.md)) and in a `vars` object in their JSON. `KEY` is lowercase letters, digits and `_`. The last value wins for a repeated key. Never remembered or written to a file |
+| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars), as `$BARN_VAR_KEY` and in a `vars` object in its JSON. `KEY` is lowercase letters, digits and `_`, and the last value wins for a repeated key. Barn warns about a key that nothing declares, and never remembers a var or writes it to a file |
 
 ## Tasks
 
@@ -417,6 +417,7 @@ It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. An un
 - its description and folder, and its `when` (`always` if none).
 - its includes, as a tree in the order they apply.
 - each input with its value and source: `yours`, `default` or `missing`.
+- each var with its description.
 - its `[harness.<h>] args` as written, one line per harness. With `--json`, they're under `args`, `{}` when there are none.
 - every step and event handler. Prompts, messages, `account` and `switch_to` show with `$BARN_RECIPE` and the inputs filled in, and a `$` in a filled value shows as `$$`. Shell commands show as written. A run's values, such as `$BARN_TASK`, stay as they are.
 
@@ -444,7 +445,7 @@ Tab completes:
 
 - commands and their options, each with its help line. Options show once the word starts with `-`, and one you gave isn't offered again unless it's repeatable.
 - a `<task>`: the tasks in the statuses the command takes. `barn start` offers *to do*, `barn finish` *in progress* and `barn reopen` *done*. `barn attach` offers the ones *in progress*.
-- accounts, installed recipes, event kinds, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
+- accounts, installed recipes, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
 - the sessions of the task before it, for `--session`.
 - folders for `--folder`, and files for `--config` and after `--` on `start`, `switch`, `reopen` and `new --start`.
 

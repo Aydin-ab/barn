@@ -35,6 +35,17 @@
         }
       }
     },
+    "vars": {
+      "type": "object",
+      "description": "The --var keys this file's handlers take, used as $BARN_VAR_<KEY>. A handler gets only these vars.",
+      "propertyNames": {"pattern": "^[a-z0-9_]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description"],
+        "additionalProperties": false,
+        "properties": {"description": {"type": "string", "description": "What the var is for."}}
+      }
+    },
     "harness": {
       "type": "object",
       "description": "Arguments by harness.",

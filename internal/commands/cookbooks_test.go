@@ -62,7 +62,7 @@ Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"
 		`"includes": [{"name": "alice/fmt", "includes": []}], "inputs": [` +
 		`{"name": "to", "description": "the account to switch to", "value": "fake:work", "source": "yours"}, ` +
 		`{"name": "msg", "description": "what to say", "value": "all done; bye", "source": "default"}, ` +
-		`{"name": "key", "description": "a key", "value": null, "source": "missing"}], "args": {}, ` +
+		`{"name": "key", "description": "a key", "value": null, "source": "missing"}], "vars": [], "args": {}, ` +
 		`"steps": {"on_limit": {"switch_to": "fake:work"}}, ` +
 		`"events": {"task.created": [{"shell": "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\""}, {"prompt": "Say all done; bye to $BARN_TASK.", "account": "fake:work"}]}}`
 	if got := model.Dumps(data); code != 0 || got != wantJSON {
@@ -97,7 +97,7 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 	for _, k := range data.Keys() {
 		keys = append(keys, k.(string))
 	}
-	if got := strings.Join(keys, " "); got != "api_version name description folder when includes inputs args steps events" {
+	if got := strings.Join(keys, " "); got != "api_version name description folder when includes inputs vars args steps events" {
 		t.Fatal(got)
 	}
 	if len(runner.Calls) != 0 {
@@ -258,5 +258,20 @@ func TestConfigListsCookbookRecipesAndInputs(t *testing.T) {
 	}
 	if got := dig(data, "recipes", 1, "name"); got != "alice/daily" {
 		t.Error(got)
+	}
+}
+
+// recipe show lists the vars a recipe declares, and --json gives them under vars.
+func TestRecipeShowListsItsVars(t *testing.T) {
+	b := tasksBarn(t, nil, "")
+	write(t, filepath.Join(b.Config.RecipesDir, "guard", "recipe.toml"), "[vars]\nconfirm = { description = \"the profile to allow\" }\nticket = { description = \"the ticket\" }\n")
+	code, out, errOut := barn(t, "recipe", "show", "guard")
+	if code != 0 || !strings.Contains(out, "\nVars      confirm: the profile to allow\n          ticket: the ticket\n") {
+		t.Fatalf("%d %s\n%s", code, errOut, out)
+	}
+	code, data := runJSON(t, "recipe", "show", "guard")
+	want := `[{"name": "confirm", "description": "the profile to allow"}, {"name": "ticket", "description": "the ticket"}]`
+	if got := model.Dumps(data.Get("vars")); code != 0 || got != want {
+		t.Fatalf("%d %s", code, got)
 	}
 }

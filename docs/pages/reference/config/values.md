@@ -17,15 +17,29 @@ Barn passes each handler values such as the task's name, under the same name in 
 | `BARN_ATTACH` | The command that attaches to the session | The `open` step |
 | `BARN_EVENT` | The event's kind, such as `task.finished`, or `step.<step>` for a step | Always |
 | `BARN_STEP` | The step's name | In a step, and empty in an event handler |
-| `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it |
+| `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it and the handler's file declares it under [`[vars]`](#vars) |
 | `BARN_RECIPE` | The recipe's folder | In a recipe |
 | `BARN_INPUT_<NAME>` | One of the recipe's `[inputs]` | In a recipe that declares it |
+
+## `[vars]`
+
+Your config and each recipe declare under `[vars]` the `--var` keys their handlers take, one line each:
+
+```toml
+[vars]
+ticket = { description = "the ticket the task is for" }
+```
+
+- A name is lowercase letters, digits and `_`, and `description` is required. A var has no default, so one the command didn't get is empty.
+- A handler gets only the vars its own file declares: your config's handlers get the config's, and a recipe's handlers get the recipe's.
+- Barn refuses a `$BARN_VAR_<KEY>` that its file doesn't declare, except in `args`, which keep it as written.
+- Barn warns about a `--var` that nothing declares, since no handler gets it.
 
 ## In a shell command
 
 In a shell command, the values are environment variables: Barn runs the command as written, and your shell fills them in.
 
-A var can carry a secret, so a command gets only the vars it names. The programs it starts inherit those, and a script can read every var from the JSON on stdin. Sessions and the other programs Barn starts never get them. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
+A var can carry a secret, so a handler gets only the vars its file declares, in its environment and in the JSON on its stdin. The programs it starts inherit them, but sessions and the other programs Barn starts never get them. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
 
 ## In every other field
 

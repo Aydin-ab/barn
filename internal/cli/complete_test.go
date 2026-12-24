@@ -401,3 +401,28 @@ func TestCompleteSessionsOfTheTaskOnTheLine(t *testing.T) {
 		t.Fatalf("without a task: %q", got)
 	}
 }
+
+// --var offers the keys that the config and the recipes declare, the config's first, each with = after it and
+// its description.
+func TestVarOffersTheDeclaredKeys(t *testing.T) {
+	dir := completeWorld(t)
+	config := filepath.Join(dir, "config.toml")
+	text, err := os.ReadFile(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, config, string(text)+"[vars]\nticket = { description = \"the ticket\" }\n")
+	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"),
+		"description = \"Small fixes: fast\"\n[vars]\nconfirm = { description = \"the profile to allow\" }\nticket = { description = \"a ticket\" }\n")
+	for _, c := range []struct {
+		words []string
+		want  []string
+	}{
+		{[]string{"start", "--var", ""}, []string{"ticket=\tthe ticket", "confirm=\tthe profile to allow"}},
+		{[]string{"start", "--var="}, []string{"--var=ticket=\tthe ticket", "--var=confirm=\tthe profile to allow"}},
+	} {
+		if found, more := tab(t, c.words...); !slices.Equal(found, c.want) || more != ":0" {
+			t.Errorf("%q: %q %s", c.words, found, more)
+		}
+	}
+}

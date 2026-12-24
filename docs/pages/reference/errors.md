@@ -6,7 +6,7 @@ What each error means and how to fix it.
 
 - An error prints `barn: E### <message>` on stderr and exits 1. With `--json`, stdout also gets `{"api_version": 1, "error": {"code": "E###", "message": "…"}}`.
 - Bad arguments print the command's usage and `barn <command>: error: …` on stderr, and exit 2.
-- A warning prints `barn: warning: …` on stderr, and the command still succeeds. Barn warns, for example, when a handler fails after the change, a usage read fails, or a harness can't stop a session during `finish`.
+- A warning prints `barn: warning: …` on stderr, and the command still succeeds. Barn warns, for example, when a handler fails after the change, a usage read fails, a harness can't stop a session during `finish`, or a `--var` reaches no handler.
 
 ## Codes
 
@@ -77,7 +77,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipes_dir must be a folder path`, `cookbooks_dir must be a folder path` | Give a folder path |
 | `unknown recipe "<name>" in <from>: no folder <dir>` | Create the recipe, or fix the name. For an include, `<from>` names the chain |
 | `recipe <name> has no recipe.toml` | Add `recipe.toml` |
-| `recipe <name>: unknown key "<key>"; a recipe has description, when, includes, inputs, harness, steps and events` | Remove or rename the key |
+| `recipe <name>: unknown key "<key>"; a recipe has description, when, includes, inputs, vars, harness, steps and events` | Remove or rename the key |
 | `recipe <name>: harness.<h>.<key>: a recipe's [harness.<h>] takes only args` | Move the setting to `[harness.<h>]` in your config. A recipe sets only `args` |
 | `recipe <name>: when.<key> = <value>: write "*", a string or a list of strings` | Fix the `when` value |
 | `recipe <name>: steps.<step> = true: write false for Barn's built-in, or a handler` | Write `false` or a handler |
@@ -88,6 +88,9 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `inputs: "<name>" isn't an input name (lowercase letters, digits and _)` | Rename the input |
 | `inputs.<name> must be { description = "…" }, with an optional default` | Give a description |
 | `recipe <name> uses $BARN_INPUT_<X>, which it doesn't declare under [inputs]` | Declare it, or fix the name |
+| `vars: "<name>" isn't a var name (lowercase letters, digits and _)` | Rename the var |
+| `vars.<name> must be { description = "…" }` | Give it a description and nothing else |
+| `recipe <name> uses $BARN_VAR_<KEY>, which it doesn't declare under [vars]`, and `the config uses $BARN_VAR_<KEY>, which it doesn't declare under [vars]` | Declare it under `[vars]`, or fix the name |
 | `<name> needs input "<input>" (<description>): add  <input> = "…"  under [recipe."<name>"] in your config` | Set the value in your config |
 | `recipe.<name> must be a table of input = "value"` | Write each value as a string |
 | `[recipe."<name>"] sets "<input>", which <name> doesn't declare in [inputs]; its inputs are …` | Fix or remove the key in your config |

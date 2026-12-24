@@ -30,7 +30,7 @@ var Steps = []string{"intake", "choose", "launch", "setup", "prompt", "open", "h
 
 // keys are the config's top-level keys, in the Configuration reference's order.
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",
-	"recipes", "recipes_dir", "cookbooks_dir", "recipe", "watch"}
+	"vars", "recipes", "recipes_dir", "cookbooks_dir", "recipe", "watch"}
 
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
 // command, the prompt or "harness:account"; On is the harness:account a prompt handler launches on ("" for
@@ -52,6 +52,8 @@ type HandlerSpec struct {
 	// them as variables, a prompt, a text and a file path fill them in with the run's, args with the launch's, and
 	// a skill takes only them.
 	Env map[string]string
+	// Vars are the --var keys its file declares under [vars], the only vars it gets.
+	Vars []string
 }
 
 // Config is the config file as read. DefaultOn is default_account, "" when it isn't set.
@@ -76,6 +78,7 @@ type Config struct {
 	RecipesDir   string
 	Recipes      []string
 	CookbooksDir string
+	Vars         []Var
 	Raw          *model.Dict
 	loaded       map[string]*Recipe
 	inputs       *model.Dict
@@ -721,6 +724,14 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		}
 		eventSpecs.Set(e.Key, specs)
 	}
+	declared, err := vars(raw)
+	if err != nil {
+		return nil, err
+	}
+	if ref := undeclaredVars(raw, declared); ref != "" {
+		return nil, problem(fmt.Sprintf("the config uses $%s, which it doesn't declare under [vars]%s", ref, errs.DidYouMean("$"+ref, varRefs(declared))))
+	}
+	withVars(steps, eventSpecs, declared)
 
 	watch, err := table(raw, "watch")
 	if err != nil {
@@ -783,6 +794,7 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		RecipesDir:   dir,
 		Recipes:      recipes,
 		CookbooksDir: books,
+		Vars:         declared,
 		Raw:          raw,
 		inputs:       tables,
 		env:          env,

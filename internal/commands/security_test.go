@@ -17,7 +17,7 @@ func TestDoctorWarnsAboutUnknownNamesInShellCommands(t *testing.T) {
 	t.Setenv("BARN_COMMANDS_TEST", "x")
 	write(t, filepath.Join(filepath.Dir(path), "recipes", "r", "recipe.toml"),
 		"[steps]\nopen = { shell = 'echo \"$BARN_RECIPE $BARN_TSK\"' }\n[events]\n\"*\" = { shell = 'echo \"$BARN_EVNT\"' }\n")
-	write(t, path, "[steps]\nopen = { shell = 'echo \"${BARN_ATTCH}\" \"$BARN_ATTCH\"' }\n"+
+	write(t, path, "[vars]\nx = { description = \"x\" }\n[steps]\nopen = { shell = 'echo \"${BARN_ATTCH}\" \"$BARN_ATTCH\"' }\n"+
 		"launch = [{ shell = 'echo \"$BARN_TASK $BARN_VAR_X $BARN_CONFIG $BARN_COMMANDS_TEST $HOME\"' }, { shell = 'BARN_MINE=1; echo \"$BARN_MINE\"' }]\n")
 	_, _, errOut := barn(t, "doctor")
 	names := "$BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_LINK, $BARN_TYPE, $BARN_PRIORITY, $BARN_DUE, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP, $BARN_VAR_<KEY>"

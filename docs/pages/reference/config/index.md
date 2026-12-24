@@ -7,7 +7,7 @@ Barn's settings live in one TOML file, [your config](../files.md#your-config), a
 | [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and args |
 | [Steps and events](steps.md) | `[steps]` and `[events]` |
 | [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
-| [Values](values.md) | The `$BARN_` names that handlers get |
+| [Values](values.md) | The `$BARN_` names that handlers get, and `[vars]` |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
 | [Watch](watch.md) | `[watch]` |
 | [What Barn checks](checks.md) | Errors when the config loads, and `barn doctor` |
