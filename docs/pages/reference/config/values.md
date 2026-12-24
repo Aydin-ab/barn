@@ -1,6 +1,6 @@
 # Values
 
-Barn passes each handler values such as the task's name, under the same name in a shell command and in every other field:
+Barn passes these values to each handler:
 
 | Name | Value | When it's set |
 |---|---|---|
@@ -32,14 +32,15 @@ ticket = { description = "the ticket the task is for" }
 
 - A name is lowercase letters, digits and `_`, and `description` is required. A var has no default, so one the command didn't get is empty.
 - A handler gets only the vars its own file declares: your config's handlers get the config's, and a recipe's handlers get the recipe's. Two files that declare the same name both get its value.
-- Barn refuses a `$BARN_VAR_<KEY>` that its file doesn't declare, except in `args`, which keep it as written.
 - Barn warns about a `--var` that nothing declares, since no handler gets it.
 
 ## In a shell command
 
 In a shell command, the values are environment variables: Barn runs the command as written, and your shell fills them in.
 
-A var can carry a secret, so a shell handler gets the vars its file declares in the JSON on its stdin, and as environment variables only the ones its command names. The programs it starts inherit those, but sessions and the other programs Barn starts never get them. The JSON reaches the handler through a private temporary file that Barn deletes as the handler starts. `barn doctor` warns about a `$BARN_` name in a command that nothing sets.
+A var can carry a secret, so a shell handler gets its file's vars in the JSON on its stdin, and as environment variables only the ones its command names. The programs it starts inherit those, but sessions and the other programs Barn starts never get them.
+
+The JSON reaches the handler through a private temporary file that Barn deletes as the handler starts.
 
 ## In every other field
 
@@ -49,13 +50,12 @@ Elsewhere, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, once, with no s
 |---|---|---|
 | A prompt handler's `prompt`, a message's `text` | All, when it runs | Stays as written, so a prompt can show shell code |
 | A message's `file` path | All, when it runs | Filled from Barn's environment, or as written if unset |
-| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH` and `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. The others stay as written, `BARN_VAR_<KEY>` included, since [args](accounts.md#args) show in the process list | Filled from Barn's environment, or as written if unset |
-| A message's `skill` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads. Barn refuses any other | Refused |
-| `account`, `switch_to` | `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads. Barn refuses any other | Stays as written |
+| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. Others stay as written, since [args](accounts.md#args) show in the process list | Filled from Barn's environment, or as written if unset |
+| A message's `skill` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Refused |
+| `account`, `switch_to` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Stays as written |
 
 - A name with no value, such as `$BARN_TEXT` outside `intake` or a `--var` that wasn't given, is empty, as in a shell.
-- When the config or a recipe loads, Barn refuses a `$BARN_` name that isn't in the table, such as `$BARN_TSK`, and a recipe's own names outside a recipe.
 - `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 - A var filled into a prompt or a message becomes part of that session, which the harness keeps on disk, so keep a secret out of prompts and messages.
-- A filled value is never expanded again, so a `$BARN_TASK` in a task's text, a `--var` or an input is sent as written. `barn doctor` warns about an input that holds one.
+- A filled value is never expanded again, so a `$BARN_TASK` in a task's text, a `--var` or an input is sent as written.
 - Braces are plain text, so JSON passes as written.
