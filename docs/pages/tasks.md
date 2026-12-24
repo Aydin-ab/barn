@@ -150,9 +150,9 @@ Add a task's name to restore only that one:
 barn restore fix-login
 ```
 
-[Supported harnesses](reference/harnesses.md) lists the harnesses it works on.
+It works on the harnesses that [support it](reference/harnesses.md).
 
-A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it, which raises the event once it finds the session stopped on two checks in a row, a minute apart by default:
+A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation.md#the-background-watcher) in the background to catch it:
 
 ```toml
 [events]
