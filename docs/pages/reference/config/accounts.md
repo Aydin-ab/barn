@@ -14,7 +14,7 @@ work = "~/.codex"
 work = "~/.grok"
 ```
 
-The harness is one of the [supported harnesses](../harnesses.md), which lists each one's sign-in folder.
+See the list of [supported harnesses](../harnesses.md).
 
 Barn runs the harness with the account's folder, so each account keeps its own sign-in. An account whose folder is empty shows as signed out.
 
