@@ -1,6 +1,6 @@
 # What Barn checks
 
-Barn checks your config and recipes each time a command loads them. `barn doctor` checks more.
+Barn checks your config and recipes each time a command loads them, and `barn doctor` checks more.
 
 ## When it loads
 
@@ -37,7 +37,7 @@ It warns about a likely mistake, in your config and every installed recipe unles
 - `[watch] every` under 10 seconds.
 - a task *in progress* with an `on_limit`, or a handler for `harness.limit`, `harness.reset` or `task.stopped`, from the config or its recipes, and no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
-- a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
+- a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes, which `barn init` refreshes.
 - a cookbook folder with a bad name, which is skipped.
 - a cookbook with no `recipes/` folder, which gives no recipes.
 - an input value or default that holds a `$BARN_` name, which isn't filled in.

@@ -14,7 +14,7 @@ work = "~/.codex"
 work = "~/.grok"
 ```
 
-The harness is one of the [supported harnesses](../harnesses.md), which lists each one's sign-in folder. Barn runs the harness with the account's folder, so each account keeps its own sign-in. An account whose folder is empty shows as signed out.
+The harness is one of the [supported harnesses](../harnesses.md), which lists each one's sign-in folder. Barn runs the harness with the account's folder, so each account keeps its own sign-in, and an account whose folder is empty shows as signed out.
 
 A name can't be empty, `.` or `..`, and can't hold a `/`, a `\` or a NUL character, since it becomes part of a file name. Quote a name with a `.` in it, as in `"team.a" = "~/.claude-team"`.
 
@@ -24,10 +24,10 @@ Each table sets how Barn runs one harness:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `usage` | `"probe"` | `"probe"` reads each account's usage and limits. `"off"` stops the reads, so Barn sees no limit on this harness. A harness that doesn't report usage shows `unknown` either way, as [Supported harnesses](../harnesses.md) lists |
-| `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, and so how often `barn watch` reads each account. A [duration](index.md#durations) of 5 minutes or more, since each read runs the harness, unless `usage` is `"off"` |
-| `args` | `[]` | Arguments for every session Barn launches on this harness, a task's or a prompt handler's, as a list of strings. They come first. See [Args](#args) |
-| `dir` | `<cache>/harness/fake` | For the `fake` harness only: the folder for its sessions. `BARN_FAKE_DIR` overrides it |
+| `usage` | `"probe"` | `"probe"` reads each account's usage and limits, and `"off"` stops the reads, so Barn sees no limit on this harness. A harness that doesn't report usage shows `unknown` either way, as [Supported harnesses](../harnesses.md) lists |
+| `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, and so how often `barn watch` reads each account. A [duration](index.md#durations) of 5 minutes or more, unless `usage` is `"off"`, since each read runs the harness |
+| `args` | `[]` | Arguments for every session Barn launches on this harness, a task's or a prompt handler's, as a list of strings. They come first, as [Args](#args) says |
+| `dir` | `<cache>/harness/fake` | For the `fake` harness only: the folder for its sessions, which `BARN_FAKE_DIR` overrides |
 
 Barn refuses a table for a harness it doesn't support, and any other key.
 
@@ -36,7 +36,7 @@ Barn refuses a table for a harness it doesn't support, and any other key.
 Barn reads each account's usage from its harness, then reuses the read for a while:
 
 - The dashboard, `barn accounts` and `barn watch` share each account's read and reuse it for `usage_every`, even when it gave nothing. `barn watch` picks up a newer read at its next check.
-- Near a limit, a read is reused for only 2 minutes. A window is near its limit when it would reach it within 30 minutes at its pace.
+- A read is reused for only 2 minutes near a limit, when a window would reach it within 30 minutes at its pace.
 - The pace is the faster of two: the rise since the previous read, and the average since the window started. A window with no earlier read and no length or reset time has no pace, so it counts as near from 90% used.
 - An account found not installed or not signed in is checked again each time.
 
@@ -57,6 +57,6 @@ args = ["--model", "opus", "--add-dir", "$HOME/notes"]
 
 Barn fills in each `$NAME` and `${NAME}`, as [Values](values.md) says, and passes each string as one argument. There's no shell, so `~`, quotes, `*` and `$(…)` stay as written. Arguments after `--` on the command line pass as your shell gave them.
 
-Barn sets some flags itself, so `args` can't, as [Supported harnesses](../harnesses.md) lists for each harness. Barn refuses one in your config or a recipe, alone or as `--flag=value`. After `--` on the command line, it's a bad argument (exit 2). Nothing after an argument `--` is checked.
+Barn sets some flags itself, so `args` can't, as [Supported harnesses](../harnesses.md) lists for each harness. Barn refuses one in your config or a recipe, alone or as `--flag=value`, and after `--` on the command line it's a bad argument (exit 2). Nothing after an argument `--` is checked.
 
 A prompt handler's `args` are checked for its `account`'s harness, or `default_account`'s. They're checked again when it runs, for the harness it runs on, and a flag Barn sets fails the handler then. With `session = "task"` or `"fork"`, that's the only check.

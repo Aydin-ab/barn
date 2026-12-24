@@ -182,7 +182,7 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 
 !!! tip
 
-    For [editor checks](install.md#check-your-config-as-you-type), save the schema at the top with `barn recipe schema > recipe.schema.json`, then start each recipe with `#:schema ../../recipe.schema.json`.
+    For [editor checks](reference/config/index.md#schemas), save the schema at the top with `barn recipe schema > recipe.schema.json`, then start each recipe with `#:schema ../../recipe.schema.json`.
 
 ### 4. Check what it needs
 
