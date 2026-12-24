@@ -12,7 +12,6 @@ Set `BARN_CONFIG` to use another path.
 | [Values](values.md) | The `$BARN_` names that handlers get, and `[vars]` |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
 | [Watch](watch.md) | `[watch]` |
-| [What Barn checks](checks.md) | Errors when the config loads, and `barn doctor` |
 
 ## See and check your config
 
@@ -23,7 +22,7 @@ barn config
 barn config --edit
 ```
 
-Barn [checks your config](checks.md) automatically and tells you what to fix. You can also check it yourself with `barn doctor`.
+Barn [checks your config](../errors.md#config-and-recipe-problems-e005) automatically and tells you what to fix before a command changes anything. You can also check it yourself with `barn doctor`.
 
 ## Example
 
