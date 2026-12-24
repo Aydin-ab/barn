@@ -4,7 +4,7 @@ Barn checks your config and recipes each time a command loads them. `barn doctor
 
 ## When it loads
 
-Barn refuses a mistake that's certain to break, before the command changes anything. It shows `E005` with what to write. A recipe is checked when a command uses it, with its inputs filled in.
+Barn refuses a mistake that's certain to break, before the command changes anything, and shows `E005` with what to write. A recipe is checked when a command uses it, with its inputs filled in.
 
 Besides wrong types, unknown keys and bad handlers, Barn refuses:
 
@@ -35,7 +35,7 @@ It warns about a likely mistake, in your config and every installed recipe unles
 - an account missing from `[accounts]`, in an installed recipe that isn't listed.
 - a `[recipe."<name>"]` table for a recipe that isn't installed.
 - `[watch] every` under 10 seconds.
-- a task *in progress* with an `on_limit`, from the config or its recipes, and no `barn watch` running.
+- a task *in progress* with an `on_limit`, or a handler for `harness.limit`, `harness.reset` or `task.stopped`, from the config or its recipes, and no `barn watch` running.
 - an event kind outside `task.` and `barn.` that no harness raises.
 - a `config.schema.json` or `recipe.schema.json` next to the config that isn't the one this Barn writes. `barn init` refreshes it.
 - a cookbook folder with a bad name, which is skipped.

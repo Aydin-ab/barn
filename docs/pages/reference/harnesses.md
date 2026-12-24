@@ -15,7 +15,7 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 ## Claude Code
 
 - `barn start` runs `claude --bg`, and `barn attach` runs `claude attach`, or `claude --resume` once the session has stopped.
-- Claude Code must trust the folder a session starts in. See [Trust your tasks folder in Claude Code](../install.md#trust-your-tasks-folder-in-claude-code).
+- Claude Code must [trust the folder a session starts in](../install.md#trust-your-tasks-folder-in-claude-code).
 - A background session runs until it's stopped. `barn restore` and the dashboard find the ones that stopped in `claude agents`.
 - Each usage read asks Haiku to reply "ok", which costs a little of the account's own usage. [How usage is read](../explanation.md#how-usage-is-read) says why.
 - Barn sets these flags itself, so `args` can't: `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session`.
@@ -30,8 +30,8 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 ## Grok Build
 
 - `barn start` runs `grok` headless in the background, and `barn attach` runs `grok -r`.
-- A session ends with each turn, so `barn restore` leaves its tasks alone. `barn attach` opens one to continue it.
-- Grok Build doesn't report usage. Its accounts show `unknown`, and Barn never sees one hit a limit.
+- A session ends with each turn, so `barn restore` leaves its tasks alone, and `barn attach` opens one to continue it.
+- Grok Build doesn't report usage, so its accounts show `unknown` and Barn never sees one hit a limit.
 - It can't fork a session, so a prompt handler with `session = "fork"` fails with `E010`.
 - Barn sets these flags itself, so `args` can't: `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`.
 

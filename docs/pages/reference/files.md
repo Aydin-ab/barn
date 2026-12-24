@@ -4,7 +4,7 @@ Where Barn keeps your settings, your tasks and its own files.
 
 ## What goes where
 
-Everything you write for Barn sits in one folder next to your config, so you can back it up or keep it in your dotfiles as one. Your tasks sit in your home folder, since you open them every day:
+Everything you write for Barn sits in your config's folder, so you can back it up or keep it in your dotfiles as one. Your tasks sit in your home folder, since you open them every day:
 
 ```text
 ~/.config/barn/
@@ -72,7 +72,7 @@ It holds one folder per cookbook, named with lowercase letters, digits and `-`:
 |---|---|
 | `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
 
-Barn reads the folders in a cookbook's `recipes/`, and ignores everything else in it, such as its `README.md`. `barn doctor` warns about a cookbook with no `recipes/` folder. A cookbook with any other name is skipped, with a warning too.
+Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as its `README.md`. `barn doctor` warns about a cookbook with no `recipes/` folder. A cookbook with any other name is skipped, with a warning too.
 
 ## Your tasks folder
 
