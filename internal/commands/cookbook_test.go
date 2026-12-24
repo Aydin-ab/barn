@@ -326,3 +326,88 @@ func TestCookbookUpdateNeverMergesOrRebases(t *testing.T) {
 		t.Errorf("%d %q", code, errOut)
 	}
 }
+
+// rm finds committed work that no branch holds, and untracked files that a repo's settings hide.
+func TestCookbookRmFindsWorkOffTheBranches(t *testing.T) {
+	b := bookBarn(t, "")
+	books := b.Config.CookbooksDir
+	for _, name := range []string{"detached", "tagged", "hidden"} {
+		barnOK(t, "cookbook", "add", upstream(t, name, "one"))
+		write(t, filepath.Join(books, name, "recipes", "two", "recipe.toml"), "")
+	}
+	gitIn(t, filepath.Join(books, "detached"), "checkout", "-q", "--detach")
+	commitAll(t, filepath.Join(books, "detached"), "on a detached HEAD")
+	tagged := filepath.Join(books, "tagged")
+	gitIn(t, tagged, "checkout", "-q", "--detach")
+	commitAll(t, tagged, "under a tag only")
+	gitIn(t, tagged, "tag", "-a", "-m", "mine", "mine")
+	gitIn(t, tagged, "checkout", "-q", "main")
+	gitIn(t, filepath.Join(books, "hidden"), "config", "status.showUntrackedFiles", "no")
+	for name, why := range map[string]string{
+		"detached": "has commits that aren't pushed", "tagged": "has commits that aren't pushed", "hidden": "has changes that aren't committed",
+	} {
+		code, _, errOut := barn(t, "cookbook", "rm", name)
+		if code != 1 || !strings.Contains(errOut, "cookbook "+name+": "+why) || !isDir(filepath.Join(books, name)) {
+			t.Errorf("%s: %d %q", name, code, errOut)
+		}
+	}
+}
+
+// git works on the cookbook's own repo: never the one GIT_DIR names, as yadm, vcsh and git's hooks set, nor one that
+// holds the cookbooks folder when a cookbook's .git is broken.
+func TestCookbookCommandsKeepGitOnTheCookbooksOwnRepo(t *testing.T) {
+	gitWorld(t)
+	// The user's own repo, which ignores the cookbooks folder inside it and is a commit behind its upstream, so git
+	// pointed at it finds nothing to keep and would pull it.
+	theirs := upstream(t, "dotfiles", "x")
+	write(t, filepath.Join(theirs, ".gitignore"), "cookbooks/\n")
+	commitAll(t, theirs, "ignore cookbooks")
+	dots := filepath.Join(t.TempDir(), "dots")
+	gitIn(t, "", "clone", "-q", theirs, dots)
+	write(t, filepath.Join(theirs, "new.txt"), "")
+	commitAll(t, theirs, "new")
+	head := gitIn(t, dots, "rev-parse", "HEAD")
+	b := tasksBarn(t, nil, `cookbooks_dir = "`+filepath.Join(dots, "cookbooks")+`"`+"\n")
+	books := b.Config.CookbooksDir
+	barnOK(t, "cookbook", "add", upstream(t, "a", "one"))
+	write(t, filepath.Join(books, "a", "recipes", "two", "recipe.toml"), "")
+	commitAll(t, filepath.Join(books, "a"), "mine")
+	write(t, filepath.Join(books, "broken", "recipes", "x", "recipe.toml"), "")
+	if err := os.Mkdir(filepath.Join(books, "broken", ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_DIR", filepath.Join(dots, ".git"))
+	t.Setenv("GIT_WORK_TREE", dots)
+	upA, outA, _ := barn(t, "cookbook", "update", "a")
+	rmA, _, errA := barn(t, "cookbook", "rm", "a")
+	os.Unsetenv("GIT_DIR")
+	os.Unsetenv("GIT_WORK_TREE")
+	upBroken, _, errUpBroken := barn(t, "cookbook", "update", "broken")
+	rmBroken, _, errRmBroken := barn(t, "cookbook", "rm", "broken")
+	if upA != 0 || outA != "a: up to date\n" {
+		t.Errorf("update a: %d %q", upA, outA)
+	}
+	if rmA != 1 || !strings.Contains(errA, "cookbook a: has commits that aren't pushed") {
+		t.Errorf("rm a: %d %q", rmA, errA)
+	}
+	if upBroken != 1 || !strings.Contains(errUpBroken, "cookbook broken: git rev-parse failed: ") {
+		t.Errorf("update broken: %d %q", upBroken, errUpBroken)
+	}
+	if rmBroken != 1 || !strings.Contains(errRmBroken, "cookbook broken: git can't read it: ") {
+		t.Errorf("rm broken: %d %q", rmBroken, errRmBroken)
+	}
+	if gitIn(t, dots, "rev-parse", "HEAD") != head {
+		t.Error("git pulled the user's own repo")
+	}
+	if !isDir(filepath.Join(books, "a")) || !isDir(filepath.Join(books, "broken")) {
+		t.Error("a cookbook was deleted")
+	}
+}
+
+func TestCookbookAddNamesARepoGivenByItsGitFolder(t *testing.T) {
+	bookBarn(t, "")
+	code, data := runJSON(t, "cookbook", "add", filepath.Join(upstream(t, "fromgit", "x"), ".git"))
+	if code != 0 || data.Get("name") != "fromgit" {
+		t.Errorf("%d %v", code, data)
+	}
+}

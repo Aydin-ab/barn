@@ -74,7 +74,7 @@ func addCookbook(args *Args, b *app.Barn) (int, error) {
 
 // repoName is the name a cookbook gets after its repo: the repo's last path part, without .git.
 func repoName(repo string) string {
-	name := strings.TrimRight(repo, "/")
+	name := strings.TrimSuffix(strings.TrimRight(repo, "/"), "/.git")
 	if i := strings.LastIndexAny(name, "/:"); i >= 0 {
 		name = name[i+1:]
 	}
@@ -275,9 +275,11 @@ func unsavedWork(b *app.Barn, dir string) string {
 		args []string
 		has  string
 	}{
-		{[]string{"status", "--porcelain"}, "changes that aren't committed"},
+		{[]string{"status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"}, "changes that aren't committed"},
 		{[]string{"stash", "list"}, "stashed changes"},
-		{[]string{"log", "--branches", "--not", "--remotes", "--oneline"}, "commits that aren't pushed"},
+		// Every ref and HEAD, so a commit on a detached HEAD or only under a tag counts. A tag fetched with the
+		// repo that no branch holds counts too, which only means -f.
+		{[]string{"log", "--all", "--not", "--remotes", "--oneline"}, "commits that aren't pushed"},
 	} {
 		c := git(b, dir, false, check.args...)
 		if c.Returncode != 0 {
@@ -309,7 +311,23 @@ func isLink(path string) bool {
 
 // git runs git in dir and captures its output. terminal keeps Barn's terminal, so git can ask for a password there.
 func git(b *app.Barn, dir string, terminal bool, args ...string) run.Completed {
-	return b.Runner.Run(append([]string{"git"}, args...), run.Options{Cwd: dir, Terminal: terminal})
+	return b.Runner.Run(append([]string{"git"}, args...), run.Options{Cwd: dir, Terminal: terminal, Env: gitEnv(b.Config.CookbooksDir)})
+}
+
+// gitLocation are git's variables that point it at a repo other than the one in its folder, which yadm, vcsh and
+// git's own hooks set: git rev-parse --local-env-vars, but for the ones that only carry settings.
+var gitLocation = []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+	"GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_PREFIX", "GIT_INTERNAL_SUPER_PREFIX", "GIT_SHALLOW_FILE",
+	"GIT_GRAFT_FILE", "GIT_NO_REPLACE_OBJECTS", "GIT_REPLACE_REF_BASE"}
+
+// gitEnv keeps git on the cookbook's own repo: without gitLocation, and never looking above the cookbooks folder,
+// so a cookbook with a broken .git fails instead of reaching a repo that holds the folder.
+func gitEnv(books string) map[string]*string {
+	env := map[string]*string{"GIT_CEILING_DIRECTORIES": &books}
+	for _, name := range gitLocation {
+		env[name] = nil
+	}
+	return env
 }
 
 // gitReason is why git failed: its first fatal: or error: line, else its first line that isn't a hint, without a

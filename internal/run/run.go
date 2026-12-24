@@ -106,7 +106,8 @@ func MergedEnv(env map[string]*string) []string {
 
 // SubprocessRunner runs real programs. Run puts the child in its own process group, writes its output to
 // temp files (so a background grandchild can't hold a pipe open) and kills the whole group on a timeout
-// or an interrupt.
+// or an interrupt. A Terminal run stays in Barn's group instead: a Ctrl-C reaches the child too, which then gets
+// terminalGrace to clean up and exit before Barn kills it.
 type SubprocessRunner struct{}
 
 func (SubprocessRunner) Run(argv []string, opts Options) Completed {
@@ -179,12 +180,26 @@ func (SubprocessRunner) Run(argv []string, opts Options) Completed {
 		<-done
 		return Completed{argv, 124, readAll(out), "timed out after " + seconds(opts.Timeout) + "s"}
 	case <-interrupt:
-		killGroup(cmd)
-		<-done
+		ended := false
+		if opts.Terminal {
+			select {
+			case <-done:
+				ended = true
+			case <-time.After(terminalGrace):
+			}
+		}
+		if !ended {
+			killGroup(cmd)
+			<-done
+		}
 		reraise(interrupt, os.Interrupt)
 		return Completed{argv, 130, readAll(out), readAll(errf)}
 	}
 }
+
+// terminalGrace is how long a Terminal run's program has, after a Ctrl-C, to clean up, as git removes a clone it
+// didn't finish.
+const terminalGrace = 5 * time.Second
 
 func (SubprocessRunner) Exec(argv []string, opts Options) int {
 	cmd := command(argv, opts)
