@@ -85,8 +85,6 @@ Every setting and flag that takes a length of time reads it the same way: `usage
 | Several units with the last one left out: it's the next smaller one | `3h40` is `3h40m`, `2h40m50` is `2h40m50s`, `1d6` is `1d6h` |
 | A bare number, which is seconds | `90` |
 
-A duration is more than 0, and a day is 24 hours. It holds only digits, a decimal point and units, so Barn refuses a space, `_`, a sign or an exponent, as in `"30 m"`, `"1_000"`, `"+5s"` or `"1e3"`. On the command line, a bad duration is a bad argument (exit 2).
-
 ## Schemas
 
 `barn init` writes `config.schema.json` and `recipe.schema.json` next to your config, so an editor can check each file and complete its keys. A file points to its schema with a `#:schema` line at the top, which Barn reads as a comment:
