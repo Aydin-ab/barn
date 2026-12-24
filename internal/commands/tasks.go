@@ -332,11 +332,16 @@ func statusList(statuses []model.Status) string {
 	for i, s := range statuses {
 		labels[i] = s.Label()
 	}
-	last := len(labels) - 1
-	if last == 0 {
-		return labels[0]
+	return andList(labels)
+}
+
+// andList is items as text: a, b and c.
+func andList(items []string) string {
+	last := len(items) - 1
+	if last <= 0 {
+		return strings.Join(items, "")
 	}
-	return strings.Join(labels[:last], ", ") + " and " + labels[last]
+	return strings.Join(items[:last], ", ") + " and " + items[last]
 }
 
 func Validate(args *Args) (int, error) {

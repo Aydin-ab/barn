@@ -36,12 +36,14 @@ func (c Completed) TimedOut() bool {
 }
 
 // Options are a run's optional parts. Env adds variables; a nil value removes one.
-// A nil Stdin inherits Barn's stdin; a zero Timeout waits for ever.
+// A nil Stdin inherits Barn's stdin; a zero Timeout waits for ever. Terminal keeps the run on Barn's terminal and in
+// its process group, so the program can ask there, as git does for a password; Run only.
 type Options struct {
-	Cwd     string
-	Env     map[string]*string
-	Stdin   *string
-	Timeout time.Duration
+	Cwd      string
+	Env      map[string]*string
+	Stdin    *string
+	Timeout  time.Duration
+	Terminal bool
 }
 
 // Runner runs every subprocess Barn starts.
@@ -141,7 +143,7 @@ func (SubprocessRunner) Run(argv []string, opts Options) Completed {
 	} else {
 		cmd.Stdin = os.Stdin
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: !opts.Terminal}
 
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
@@ -163,6 +165,14 @@ func (SubprocessRunner) Run(argv []string, opts Options) Completed {
 	}
 	select {
 	case err := <-done:
+		if opts.Terminal {
+			// A Ctrl-C on the terminal reached the program too, which may end first: it still stops Barn.
+			select {
+			case <-interrupt:
+				reraise(interrupt, os.Interrupt)
+			default:
+			}
+		}
 		return Completed{argv, exitCode(cmd, err), readAll(out), readAll(errf)}
 	case <-timer:
 		killGroup(cmd)

@@ -58,7 +58,9 @@ type Args struct {
 	Schema      bool // config --schema
 	Start       bool
 	Vars        *model.Dict // --var key=value, for this command's handlers only; never written anywhere
-	Action      string      // barn recipe's subcommand: show or schema
+	Action      string      // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or rm
+	Repo        string      // barn cookbook add's repo
+	Cookbooks   []string    // barn cookbook's cookbook names
 	Shell       string      // barn completion's shell: fish or zsh
 	Recipes     []string    // --recipe, in the order given
 	NoRecipes   []string    // --no-recipe

@@ -134,6 +134,8 @@ func candidates(words []string) (found []candidate, more directive) {
 		return found, 0
 	case len(l.args) < len(p.pos):
 		return p.pos[len(l.args)].values(l)
+	case len(p.pos) > 0 && p.pos[len(p.pos)-1].nargs == "*":
+		return p.pos[len(p.pos)-1].values(l)
 	}
 	return nil, 0
 }
@@ -374,6 +376,25 @@ func shownRecipe(l *line) ([]candidate, directive) {
 		return nil, 0
 	}
 	return recipeNames(l)
+}
+
+// cookbookArg offers the cookbooks for barn cookbook update, each once, and for rm's one name.
+func cookbookArg(l *line) ([]candidate, directive) {
+	if len(l.args) == 0 || l.args[0] != "update" && (l.args[0] != "rm" || len(l.args) > 1) {
+		return nil, 0
+	}
+	l.none = "No cookbooks."
+	cfg := l.config()
+	if cfg == nil {
+		return nil, 0
+	}
+	var out []candidate
+	for _, name := range cfg.Cookbooks() {
+		if !slices.Contains(l.args[1:], name) {
+			out = append(out, candidate{value: name})
+		}
+	}
+	return out, 0
 }
 
 func eventKinds(*line) ([]candidate, directive) {
