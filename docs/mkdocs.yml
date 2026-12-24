@@ -71,7 +71,6 @@ nav:
       - Values: reference/config/values.md
       - Recipes: reference/config/recipes.md
       - Watch: reference/config/watch.md
-      - What Barn checks: reference/config/checks.md
   - Reference:
       - CLI: reference/cli.md
       - Events: reference/events.md

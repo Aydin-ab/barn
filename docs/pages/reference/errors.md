@@ -94,9 +94,16 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipe.<name> must be a table of input = "value"` | Write each value as a string |
 | `[recipe."<name>"] sets "<input>", which <name> doesn't declare in [inputs]; its inputs are …` | Fix or remove the key in your config |
 
-`barn doctor` also prints these warnings, which don't change its exit code:
+A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails on either one in every listed recipe and its includes, and these are `fail` lines too:
+
+- `<path> isn't executable (chmod +x)`, for a handler's script
+- `<path> doesn't exist` or `<path> is a folder`, for a message's `file`
+- `<path> is mode <mode>; its handlers run as you (chmod go-w)`, for a config that other users can write
+
+It also prints these warnings, which don't change its exit code:
 
 - `cookbook <path> isn't a cookbook name (lowercase letters, digits and -), so it's skipped`
+- `cookbook <path> has no recipes folder, so Barn finds no recipes in it`
 - `[recipe."<name>"] in your config is for "<name>", which isn't a recipe`
 - `[recipe."<name>"] in your config sets <input> = "<value>": $BARN_<NAME> isn't filled in, since an input is fixed text`
 - `<name>'s default for <input> holds $BARN_<NAME>, which isn't filled in, since an input is fixed text`
@@ -111,8 +118,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 - `recipe <name>: steps.<step>.account: no account "<h>:<a>" under [accounts]; …`, and the same for `switch_to` and an event, for an installed recipe that isn't listed
 - `schema file <path> isn't the one this Barn writes, so an editor may check by old rules; run barn init`
 - `recipe <name> when.<key>: no TASK.md has "<key>" (did you mean "<known key>"?)`
-
-A handler's script that exists but can't run is a `fail` line: `<path> isn't executable (chmod +x)`.
+- `<state or cache> folder <path> is mode <mode>, readable by others (chmod 700)`
 
 ## Bad arguments (exit 2)
 

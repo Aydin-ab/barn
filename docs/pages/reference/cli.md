@@ -374,7 +374,7 @@ Checks your setup.
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. [What Barn checks](config/checks.md) lists the failures and warnings.
+Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. [Errors](errors.md#config-and-recipe-problems-e005) lists its failures and warnings.
 
 It checks:
 
