@@ -21,7 +21,7 @@ Each agent works in its harness's own session, and how it solves a task is still
 
 Barn's only opinion is that each task is a folder, which you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
 
-Some harnesses don't report usage, so Barn can't see their limits. [Supported harnesses](reference/harnesses.md) lists what Barn can do in each.
+[Some harnesses](reference/harnesses.md) don't report usage, so Barn can't see their limits.
 
 ## A quick look
 

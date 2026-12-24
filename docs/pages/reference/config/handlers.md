@@ -5,7 +5,7 @@ A handler is a table in one of three forms:
 | Form | Runs |
 |---|---|
 | `{ shell = "cmd" }` | A shell command, run with `sh -c` in the task's folder, with the event as JSON on stdin |
-| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session, as [Prompt handlers](#prompt-handlers) says |
+| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
 | `{ switch_to = "H:A" }` | For `on_limit` only: switches the task to the account `H:A` |
 
 A handler gets the run's [values](values.md), such as the task's name.
@@ -46,7 +46,7 @@ Steps that need an answer or an exit status refuse a prompt handler: `choose`, `
 - `"task"` and `"fork"` run in the session's folder, on the task's account, so they don't take `account`.
 - They need a task with a session, so `intake`, `task.created`, `task.removed` and `harness.limit` refuse them. Elsewhere, a handler that finds no session fails.
 - Barn doesn't record the session they continue or start, so the task's own session stays the one `barn attach` opens and `barn finish` stops.
-- On a harness that can't fork, which [Supported harnesses](../harnesses.md) lists, `"fork"` fails.
+- On a harness that [can't fork](../harnesses.md), `"fork"` fails.
 - With `"task"`, Claude Code keeps the session's first arguments, so `args` apply only when Barn forks instead.
 - When the harness can't continue the session, Barn forks it and warns. It doesn't fork after a timeout, since the prompt may already have gone through.
 

@@ -1,6 +1,6 @@
 # Install Barn
 
-[Supported harnesses](reference/harnesses.md) lists the harnesses Barn works with.
+Barn works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
 
 ## Install the binary
 
@@ -28,15 +28,13 @@ cd barn
 make install      # builds ~/.local/bin/barn
 ```
 
-`make build` builds `bin/barn` in the repo instead.
-
 ### Check it worked
 
 ```sh
 barn --version
 ```
 
-Next, [run your first task](getting-started.md), which sets up your config and accounts.
+Next, [run your first task](getting-started.md) to set up your config and accounts.
 
 ## Set up tab completion
 
@@ -129,6 +127,6 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
-3. Optionally, remove your config with the two schema files next to it, your recipes and cookbooks folders, the state folder and the cache folder. [Files and folders](reference/files.md) says where they are.
+3. Optionally, remove your config, its two schema files, your recipes and cookbooks folders, and the state and cache folders. See [Files and folders](reference/files.md) for where they are.
 
 Your task folders stay. The `.barn.json` in each, where Barn kept its sessions, can stay too.

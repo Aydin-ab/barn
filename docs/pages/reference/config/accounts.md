@@ -26,7 +26,7 @@ Each table sets how Barn runs one harness:
 |---|---|---|
 | `usage` | `"probe"` | `"probe"` reads each account's usage and limits, and `"off"` stops the reads, so Barn sees no limits |
 | `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, as a [duration](index.md#durations) of at least 5 minutes |
-| `args` | `[]` | Arguments for every session on this harness, as a list of strings, as [Args](#args) says |
+| `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Args](#args) |
 
 ### Usage reads
 

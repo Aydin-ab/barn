@@ -46,7 +46,7 @@ A command that launches a session then opens it, with the `open` step. `--no-ope
 
 ### Harness args
 
-`start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`. These come after your config's and recipes' `args`, as [Args](config/accounts.md#args) says.
+`start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`. These come after your config's and recipes' [`args`](config/accounts.md#args).
 
 Barn refuses a flag it sets itself, such as Claude Code's `--resume`.
 

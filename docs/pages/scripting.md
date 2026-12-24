@@ -4,7 +4,7 @@ Drive Barn from a script, a scheduled job or another agent.
 
 ## Read a command's output
 
-Add `--json`, before or after the command's name, to get any command's output as JSON:
+Add `--json` to get any command's output as JSON:
 
 ```sh
 barn status --json | jq '.in_progress[].name'
@@ -20,7 +20,7 @@ Check the exit code: 0 is success, 1 an error and 2 bad arguments. On an error, 
 {"api_version": 1, "error": {"code": "E001", "message": "…"}}
 ```
 
-Match on `code`. [Errors](reference/errors.md) lists them all.
+Match on `code`. See [Errors](reference/errors.md) for every code.
 
 ## Create and start a task
 
@@ -30,7 +30,9 @@ Create a task and start it in one call:
 barn new "triage the flaky test" --start --no-open --json
 ```
 
-With `--json`, Barn never opens a session, so nothing takes over the terminal, and never asks you to pick a missing argument: that's a bad argument, exit 2.
+With `--json`, Barn never opens a session, so nothing takes over the terminal.
+
+It also never asks you to pick a missing argument. That's a bad argument, exit 2.
 
 ## Open a session from your own tool
 
@@ -50,4 +52,4 @@ Follow events as Barn logs them, one JSON object per line, until you stop it:
 barn events --follow --json
 ```
 
-[The record](reference/events.md#the-record) has each field.
+Each line is an [event record](reference/events.md#the-record).

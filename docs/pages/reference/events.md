@@ -50,7 +50,7 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log or keeps them on disk.
 
-It also gets the run's values as `BARN_` variables, which [Values](config/values.md) lists.
+It also gets the run's values as [`BARN_` variables](config/values.md).
 
 A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`, and its `data` adds:
 
