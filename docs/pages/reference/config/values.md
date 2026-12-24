@@ -38,7 +38,9 @@ ticket = { description = "the ticket the task is for" }
 
 In a shell command, the values are environment variables: Barn runs the command as written, and your shell fills them in.
 
-A var can carry a secret, so a shell handler gets its file's vars in the JSON on its stdin, and as environment variables only the ones its command names. The programs it starts inherit those, but sessions and the other programs Barn starts never get them.
+A var can carry a secret, so a shell handler gets its file's vars in the JSON on its stdin, and as environment variables only the ones its command names.
+
+The programs it starts inherit those, but sessions and the other programs Barn starts never get them.
 
 The JSON reaches the handler through a private temporary file that Barn deletes as the handler starts.
 

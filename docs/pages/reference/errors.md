@@ -48,7 +48,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `unknown key "<key>"; the config has …` | Remove or rename the key |
 | `unknown key "<key>" in [harness.<h>]; it has …`, and the same for `[watch]` | Remove or rename the key |
 | `default_account: no account "<h>:<a>" under [accounts]; the accounts are …`, and the same for `steps.<step>.account`, `steps.on_limit.switch_to` and `events."<kind>".account` | Use an account the message lists, or add it under `[accounts.<h>]`. In a recipe, `(input "<input>")` names the input the account comes from: set it under `[recipe."<name>"]` in your config |
-| `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. [Args](config/accounts.md#args) lists the ones Barn sets |
+| `harness.<h>.args: <flag> is set by Barn; remove it`, and the same for a prompt handler's `args`, such as `steps.open.args` | Remove the flag. See [Supported harnesses](harnesses.md) for the flags Barn sets |
 | `unknown event kind "<kind>" in [events]; Barn's kinds are …` | Use a kind the message lists. Only `task.` and `barn.` kinds are checked here |
 | `unknown harness "<h>" in [harness.<h>]; the harnesses are …`, `unknown harness "<h>" in [accounts.<h>]; the harnesses are …` | Use one of the names the message lists |
 | `accounts.<h>: "<name>" isn't an account name (not empty, . or .., and no /, \ or NUL)` | Rename the account |
@@ -133,4 +133,4 @@ A bad argument ends with one of these:
 - `quote the text, as in barn new fix-login "Fix the login redirect"`, for a text in more than one argument, on `barn new`
 - `argument --account: not allowed without argument --start`, and the same for `--folder` and `--no-open`, on `barn new`
 - `takes no args after --`, for a command that doesn't launch
-- `args after --: <flag> is set by Barn; remove it`, on `barn start`, `barn switch`, `barn reopen` and `barn new --start`. [Args](config/accounts.md#args) lists the flags
+- `args after --: <flag> is set by Barn; remove it`, on `barn start`, `barn switch`, `barn reopen` and `barn new --start`. See [Supported harnesses](harnesses.md) for the flags

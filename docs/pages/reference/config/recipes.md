@@ -24,12 +24,12 @@ A recipe is a folder with a `recipe.toml` and any scripts: `<recipes_dir>/<name>
 | `when` | `TASK.md` keys the task must match. See [`when`](#when) |
 | `includes` | Recipes to apply first, such as `["worktree"]`: a bare name is one next to this recipe, and `alice/worktree` is that cookbook's |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
-| `[vars]` | One line per var its handlers take: `name = { description = "…" }`, as [`[vars]`](values.md#vars) says |
-| `[harness.<h>]` | Only `args`: arguments for the task's sessions on that harness, after your config's |
+| `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](values.md#vars) |
+| `[harness.<h>]` | Takes only `args`, for the task's sessions on that harness, after your config's |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
-[How Barn works](../../explanation.md#which-recipes-a-task-gets) covers which recipes a task gets and how they combine.
+See [How Barn works](../../explanation.md#which-recipes-a-task-gets) for which recipes a task gets and how they combine.
 
 ### `when`
 

@@ -70,8 +70,6 @@ jq -r '"\(.at) \(.task) on \(.account)"' >> ~/barn-done.log
 
 ## Reading the log
 
-The log follows a few rules:
-
 - Lines are in the order they were appended. Two Barn runs at once can interleave lines but never split one.
 - Barn never rotates or trims the log, which grows slowly at about 200 bytes a line. You can move it away at any time.
 - `barn events` skips a line it can't parse, with a warning.
