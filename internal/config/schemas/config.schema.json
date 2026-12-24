@@ -66,6 +66,17 @@
     },
     "steps": {"$ref": "#/$defs/steps"},
     "events": {"$ref": "#/$defs/events"},
+    "vars": {
+      "type": "object",
+      "description": "The --var keys this file's handlers take, used as $BARN_VAR_<KEY>. A handler gets only these vars.",
+      "propertyNames": {"pattern": "^[a-z0-9_]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description"],
+        "additionalProperties": false,
+        "properties": {"description": {"type": "string", "description": "What the var is for."}}
+      }
+    },
     "recipe": {
       "type": "object",
       "description": "Recipes' inputs, one table per recipe, such as [recipe.\"alice/auto-switch\"].",

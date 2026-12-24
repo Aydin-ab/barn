@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,9 +37,9 @@ var (
 const handlerFailed = "barn.handler_failed"
 
 // Hooks runs the configured handlers. HarnessFor gives the adapter a prompt handler launches on;
-// Stderr gets the warnings (os.Stderr when nil). Vars are the command's --var values: every handler gets
-// them in its payload, a shell handler as the BARN_VAR_ variables its command names, and a prompt or
-// message fills $BARN_VAR_<KEY> in; they are never logged or written to a file.
+// Stderr gets the warnings (os.Stderr when nil). Vars are the command's --var values: a handler gets those
+// its file declares under [vars]: in its payload, as the BARN_VAR_ variables its command names, and filled into
+// a prompt or message. They are never logged or kept on disk.
 type Hooks struct {
 	Config     *config.Config
 	Runner     run.Runner
@@ -203,7 +204,7 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	if label == "" {
 		label = event.Kind
 	}
-	values := h.values(event, session, step)
+	values := scoped(h.values(event, session, step), spec.Vars)
 	switch {
 	case spec.Kind == "shell":
 		out, err := h.shell(spec, event, values, timeout, step, label)
@@ -265,12 +266,32 @@ func dataText(event model.Event, key string) string {
 	return ""
 }
 
-// payload is the JSON a shell handler reads on stdin: the event, plus the command's vars.
-func (h *Hooks) payload(event model.Event) string {
+// scoped is values with only the vars a handler's file declares: each one given, or empty.
+func scoped(values map[string]string, declared []string) map[string]string {
+	out := make(map[string]string, len(values))
+	for name, value := range values {
+		if !strings.HasPrefix(name, varPrefix) {
+			out[name] = value
+		}
+	}
+	for _, key := range declared {
+		name := varPrefix + strings.ToUpper(key)
+		out[name] = values[name]
+	}
+	return out
+}
+
+// payload is the JSON a shell handler reads on stdin: the event, plus the vars its file declares that the
+// command was given.
+func (h *Hooks) payload(event model.Event, declared []string) string {
 	d := event.ToDict()
 	vars := model.NewDict()
 	if h.Vars != nil {
-		vars = h.Vars.Copy()
+		for _, item := range h.Vars.Items() {
+			if slices.Contains(declared, model.PyStr(item.Key)) {
+				vars.Set(item.Key, item.Value)
+			}
+		}
 	}
 	d.Set("vars", vars)
 	return model.Dumps(d)
@@ -438,9 +459,9 @@ const varPrefix = "BARN_VAR_"
 // varRef is a reference to a var's variable in a shell command.
 var varRef = regexp.MustCompile(varPrefix + `[A-Z0-9_]+`)
 
-// handlerEnv is a shell handler's environment: the run's values as BARN_ variables. A var goes in only when
-// the command names it, empty when it isn't given: a var may carry a secret, which every program the handler
-// starts would inherit. A script reads them all from the JSON on stdin.
+// handlerEnv is a shell handler's environment: the run's values as BARN_ variables, and each var its file declares
+// that its command names, empty when not given. Every program the handler starts inherits these and a var may
+// carry a secret, so a script reads the other declared vars from the JSON on stdin.
 func handlerEnv(values map[string]string, command string) map[string]*string {
 	env := map[string]*string{}
 	for name, value := range values {
@@ -449,13 +470,15 @@ func handlerEnv(values map[string]string, command string) map[string]*string {
 		}
 	}
 	for _, name := range varRef.FindAllString(command, -1) {
-		env[name] = ptr(values[name])
+		if value, ok := values[name]; ok {
+			env[name] = ptr(value)
+		}
 	}
 	return env
 }
 
 func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
-	stdin := h.payload(event)
+	stdin := h.payload(event, spec.Vars)
 	env := handlerEnv(values, spec.Value)
 	for name, value := range spec.Env {
 		env[name] = ptr(value)

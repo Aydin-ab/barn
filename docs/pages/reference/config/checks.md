@@ -11,6 +11,7 @@ Besides wrong types, unknown keys and bad handlers, Barn refuses:
 - an account missing from `[accounts]`, in `default_account`, a prompt handler's `account` or `switch_to`. In a recipe, only when the recipe applies to the command, so one whose `when` doesn't match blocks nothing.
 - a flag in `args` that Barn sets itself (see [Args](accounts.md#args)).
 - a key under `[recipe."<name>"]` that the recipe doesn't declare.
+- a `$BARN_VAR_<KEY>` that the config or recipe doesn't declare under `[vars]`.
 - a `task.` or `barn.` event kind that Barn doesn't raise.
 - `usage_every` under 5 minutes, unless `usage = "off"`.
 

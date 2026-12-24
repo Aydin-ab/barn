@@ -126,7 +126,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--no-open"}, help, func(a *commands.Args) { a.NoOpen = true })
 	}
 	vars := func() *option {
-		o := &option{flags: []string{"--var"}, value: true, metavar: "KEY=VALUE", repeat: true, complete: nothing, help: "a value for this command's handlers: $BARN_VAR_KEY, or vars on stdin (repeatable)",
+		o := &option{flags: []string{"--var"}, value: true, metavar: "KEY=VALUE", repeat: true, complete: varKeys, help: "a value for this command's handlers: $BARN_VAR_KEY, or vars on stdin (repeatable)",
 			set: func(a *commands.Args, v string) error {
 				key, val, ok := strings.Cut(v, "=")
 				if !ok || !hooks.ValidVarKey(key) {

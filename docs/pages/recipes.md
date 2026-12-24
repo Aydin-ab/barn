@@ -139,22 +139,25 @@ If a required input has no value, Barn refuses the command and says what to add.
 
 ## Pass a value for one command
 
-Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), which each user sets once in their config, a var lasts for that command only. `--var confirm=staging` gives the handlers `$BARN_VAR_CONFIRM`:
+Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), which each user sets once in their config, a var lasts for that command only. `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler that declares `confirm`:
 
 ```sh
 barn start fix-login --recipe guard --var confirm=staging
 ```
 
-Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`, so `barn switch`, `reopen` and `restore` need the var too:
+A recipe declares the vars it reads under `[vars]`. Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`, so `barn switch`, `reopen` and `restore` need the var too:
 
 ```toml
 description = "Check the environment before each launch"
+
+[vars]
+confirm = { description = "the environment to allow" }
 
 [steps]
 launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
-A var isn't remembered or written to a file, so it may carry a secret.
+Only the handlers of a file that declares a var get it, and Barn never logs a var or keeps it on disk, so a var may carry a secret, as long as no prompt or message fills it in. Your config declares its own vars under `[vars]` the same way.
 
 `barn new --start` is one command, so a var given to it also reaches the start's handlers, such as the guard's check:
 

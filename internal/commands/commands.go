@@ -8,6 +8,7 @@ package commands
 import (
 	"fmt"
 	"io"
+	"slices"
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
@@ -97,13 +98,25 @@ func loadStarts(args *Args) (*app.Barn, error) {
 	return b, nil
 }
 
-// loadVars is load, with the command's vars given to its handlers.
+// loadVars is load, with the command's vars given to its handlers. It warns about a var that no recipe or
+// config declares, since no handler gets it.
 func loadVars(args *Args) (*app.Barn, error) {
 	b, err := load(args)
 	if err != nil {
 		return nil, err
 	}
 	b.Hooks.Vars = args.Vars
+	if args.Vars != nil {
+		var declared []string
+		for _, v := range b.Config.DeclaredVars() {
+			declared = append(declared, v.Name)
+		}
+		for _, item := range args.Vars.Items() {
+			if key := model.PyStr(item.Key); !slices.Contains(declared, key) {
+				errs.Warn(fmt.Sprintf("--var %s reaches no handler: nothing declares it under [vars]%s", key, errs.DidYouMean(key, declared)))
+			}
+		}
+	}
 	return b, nil
 }
 

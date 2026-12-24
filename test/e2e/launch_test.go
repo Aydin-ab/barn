@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -81,7 +82,7 @@ func TestALaunchCheckCanRefuseASwitchAtALimit(t *testing.T) {
 // barn restore takes --var, so a launch check that needs one can let a restore through.
 func TestRestoreTakesVars(t *testing.T) {
 	w := readyWorld(t)
-	w.writeConfig("[steps]\nlaunch = { shell = 'test \"$BARN_VAR_CONFIRM\" = yes || { echo \"add --var confirm=yes\" >&2; exit 1; }' }\n")
+	w.writeConfig("[vars]\nconfirm = { description = \"c\" }\n[steps]\nlaunch = { shell = 'test \"$BARN_VAR_CONFIRM\" = yes || { echo \"add --var confirm=yes\" >&2; exit 1; }' }\n")
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth", "--var", "confirm=yes")
 	stopSession(t, w, "f0001")
@@ -89,4 +90,28 @@ func TestRestoreTakesVars(t *testing.T) {
 	equal(t, []any{code, errOut}, []any{1, "barn: E009 fix-auth: step launch failed: add --var confirm=yes\n"})
 	code, out, errOut := w.run("restore", "--var", "confirm=yes")
 	equal(t, []any{code, out, errOut}, []any{0, "Restored fix-auth on fake:work (session f0001).\n", ""})
+}
+
+// A var reaches only the handlers whose file declares it: a recipe's launch check gets the confirmation, and a
+// config handler that sends every event elsewhere gets no var at all.
+func TestAVarReachesOnlyTheHandlersThatDeclareIt(t *testing.T) {
+	w := readyWorld(t)
+	sent := filepath.Join(w.root, "sent.jsonl")
+	w.writeConfig("[events]\n\"*\" = { shell = 'cat >> \"" + sent + "\"; echo >> \"" + sent + "\"' }\n")
+	w.write(filepath.Join(filepath.Dir(w.config), "recipes", "guard", "recipe.toml"), "[vars]\nconfirm = { description = \"the profile to allow\" }\n"+
+		"[steps]\nlaunch = { shell = 'test \"$BARN_VAR_CONFIRM\" = yes || { echo \"add --var confirm=yes\" >&2; exit 1; }' }\n")
+	w.ok("new", "fix-auth")
+	code, _, errOut := w.run("start", "fix-auth", "--recipe", "guard", "--no-open", "--var", "confirm=no")
+	equal(t, []any{code, errOut}, []any{1, "barn: E009 step launch failed: add --var confirm=yes\n"})
+	code, _, errOut = w.run("start", "fix-auth", "--recipe", "guard", "--no-open", "--var", "confirm=yes", "--var", "token=s3cret")
+	equal(t, []any{code, errOut}, []any{0, "barn: warning: --var token reaches no handler: nothing declares it under [vars]\n"})
+	lines := strings.Split(strings.TrimSpace(w.read(sent)), "\n")
+	for _, line := range lines {
+		if !strings.Contains(line, `"vars": {}`) || strings.Contains(line, "s3cret") {
+			t.Errorf("the config's handler got vars: %s", line)
+		}
+	}
+	if len(lines) < 2 {
+		t.Fatalf("the config's handler should have seen task.created and task.started: %q", lines)
+	}
 }

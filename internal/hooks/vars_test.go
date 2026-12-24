@@ -22,7 +22,8 @@ func TestShellHandlerGetsEachValueAsAVariable(t *testing.T) {
 	h := f.make("", nil)
 	h.Vars = model.NewDict("ticket", "AB 12; touch PWNED $(touch PWNED2)", "empty", "")
 	event := f.taskEvent("task.switched", "session", "s-2")
-	spec := config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TASK" "$BARN_TASK_PATH" "$BARN_ACCOUNT" "$BARN_SESSION" "$BARN_VAR_TICKET" "$BARN_VAR_EMPTY" "$BARN_VAR_UNSET"; ` + printArgs}
+	spec := config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TASK" "$BARN_TASK_PATH" "$BARN_ACCOUNT" "$BARN_SESSION" "$BARN_VAR_TICKET" "$BARN_VAR_EMPTY" "$BARN_VAR_UNSET"; ` + printArgs,
+		Vars: []string{"ticket", "empty", "unset"}}
 	got, err := h.RunHandler(spec, event, 5*time.Second, "")
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +60,7 @@ func TestAValueNeverRunsAsCode(t *testing.T) {
 			"cat <<'EOF' | sh\nprintf '%s\\n' \"$BARN_VAR_V\"\nEOF": "",
 			`sh -c 'printf "%s\n" "$BARN_VAR_V"'`:                   "",
 		} {
-			got, _ := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: template}, event, 5*time.Second, "")
+			got, _ := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: template, Vars: []string{"v"}}, event, 5*time.Second, "")
 			if _, err := os.Stat(pwned); err == nil {
 				t.Fatalf("%q ran the value as code", template)
 			}
@@ -99,15 +100,29 @@ func TestHandlersGetNoValuesLeftOverFromAnotherRun(t *testing.T) {
 	}
 }
 
-// A var may carry a secret, so a handler gets only the vars its command names, empty when not given.
-func TestOnlyVarsTheCommandNamesReachIt(t *testing.T) {
+// A var may carry a secret, and every program a handler starts inherits its environment, so the environment holds
+// only the vars its file declares and its command names: each one given, or empty.
+func TestAHandlerGetsOnlyTheVarsItsFileDeclares(t *testing.T) {
+	f := setup(t)
+	h := f.make("", nil)
+	h.Vars = model.NewDict("token", "S3CRET", "title", "T", "other", "O")
+	spec := config.HandlerSpec{Kind: "shell", Value: `: "$BARN_VAR_TITLE $BARN_VAR_MISSING $BARN_VAR_TOKEN"; env | grep '^BARN_VA[R]_' | sort`,
+		Vars: []string{"title", "missing", "other"}}
+	got, _ := h.RunHandler(spec, f.taskEvent("task.started"), 5*time.Second, "")
+	if got != "BARN_VAR_MISSING=\nBARN_VAR_TITLE=T\n" {
+		t.Fatalf("%q", got)
+	}
+}
+
+// A message fills in only the vars its file declares, so no other var reaches a session.
+func TestAMessageFillsInOnlyTheDeclaredVars(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
 	h.Vars = model.NewDict("token", "S3CRET", "title", "T")
-	spec := config.HandlerSpec{Kind: "shell", Value: `printf '%s|%s|' "$BARN_VAR_TITLE" "${BARN_VAR_MISSING-unset}"; env | grep -c '^BARN_VA[R]_TOKEN='; true`}
-	got, _ := h.RunHandler(spec, f.taskEvent("task.started"), 5*time.Second, "")
-	if got != "T||0\n" {
-		t.Fatalf("%q", got)
+	spec := config.HandlerSpec{Kind: "text", Value: "[$BARN_VAR_TITLE][$BARN_VAR_TOKEN]", Vars: []string{"title"}}
+	got, err := h.RunHandler(spec, f.taskEvent("step.prompt"), 5*time.Second, "prompt")
+	if err != nil || !strings.HasPrefix(got, "[T][") || strings.Contains(got, "S3CRET") {
+		t.Fatalf("%q %v", got, err)
 	}
 }
 
@@ -142,7 +157,7 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 
 func TestPromptHandlerGetsEveryValue(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nintake = { prompt = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_VAR_TICKET [$BARN_VAR_UNSET] $BARN_LINK $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
+	h := f.make("[vars]\nticket = { description = \"t\" }\nunset = { description = \"u\" }\n[steps]\nintake = { prompt = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_VAR_TICKET [$BARN_VAR_UNSET] $BARN_LINK $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
 	h.Vars = model.NewDict("ticket", "AB-12")
 	event := f.taskEvent("step.intake", "text", "the text", "link", "L")
 	if _, err := h.RunStepFor("intake", event, "s-1", none); err != nil {
@@ -153,20 +168,25 @@ func TestPromptHandlerGetsEveryValue(t *testing.T) {
 	}
 }
 
-func TestThePayloadCarriesVars(t *testing.T) {
+// The payload carries the vars the handler's file declares that the command was given, and no other.
+func TestThePayloadCarriesTheDeclaredVars(t *testing.T) {
+	given := model.NewDict("ticket", "AB-12", "env", "prod")
 	for _, tc := range []struct {
-		vars *model.Dict
-		want string
+		vars     *model.Dict
+		declared []string
+		want     string
 	}{
-		{nil, `{}`},
-		{model.NewDict("ticket", "AB-12", "env", "prod"), `{"ticket": "AB-12", "env": "prod"}`},
+		{nil, []string{"ticket"}, `{}`},
+		{given, nil, `{}`},
+		{given, []string{"ticket", "env"}, `{"ticket": "AB-12", "env": "prod"}`},
+		{given, []string{"ticket", "missing"}, `{"ticket": "AB-12"}`},
 	} {
 		f := setup(t)
 		runner := scripted(run.Completed{})
 		h := f.make("", runner)
 		h.Vars = tc.vars
 		event := f.taskEvent("task.started")
-		if _, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: "cat"}, event, 5*time.Second, ""); err != nil {
+		if _, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: "cat", Vars: tc.declared}, event, 5*time.Second, ""); err != nil {
 			t.Fatal(err)
 		}
 		got, err := model.LoadsDict(*runner.Calls[0].Stdin)
@@ -186,7 +206,7 @@ func TestThePayloadCarriesVars(t *testing.T) {
 func TestEmitNeverLogsVars(t *testing.T) {
 	f := setup(t)
 	out := filepath.Join(f.dir, "handler.out")
-	h := f.make("[events]\n\"task.started\" = [{ shell = 'cat > "+out+"; echo \"$BARN_VAR_TOKEN\" >> "+out+"' }]\n", nil)
+	h := f.make("[vars]\ntoken = { description = \"t\" }\n[events]\n\"task.started\" = [{ shell = 'cat > "+out+"; echo \"$BARN_VAR_TOKEN\" >> "+out+"' }]\n", nil)
 	h.Vars = model.NewDict("token", "s3cret-value")
 	h.Emit(f.taskEvent("task.started", "session", "s-1"))
 	if got := lines(t, out); strings.Count(got, "s3cret-value") != 2 {

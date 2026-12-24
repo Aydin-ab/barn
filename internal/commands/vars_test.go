@@ -24,7 +24,7 @@ func varsBarn(t *testing.T, out string) *app.Barn {
 
 func varsConfig(acct, out string) string {
 	return "default_account = \"fake:work\"\n[accounts.fake]\nwork = \"" + acct + "\"\nother = \"" + acct + "\"\n" +
-		"[events]\n\"*\" = [{ shell = 'echo \"$BARN_EVENT\" \"$BARN_VAR_TOKEN\" >> " + out + "' }]\n"
+		"[vars]\ntoken = { description = \"t\" }\n[events]\n\"*\" = [{ shell = 'echo \"$BARN_EVENT\" \"$BARN_VAR_TOKEN\" >> " + out + "' }]\n"
 }
 
 // Every lifecycle command takes --var and gives it to its handlers, and no file Barn writes holds it.
@@ -80,7 +80,7 @@ func TestVarsReachHandlersAndNoFile(t *testing.T) {
 
 func TestVarRepeatsAndTheLastOneWins(t *testing.T) {
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
-	tasksBarn(t, runner, "[steps]\nintake = { shell = 'make-task \"$BARN_VAR_A\"' }\n")
+	tasksBarn(t, runner, "[vars]\na = { description = \"a\" }\nb = { description = \"b\" }\nc = { description = \"c\" }\n[steps]\nintake = { shell = 'make-task \"$BARN_VAR_A\"' }\n")
 	code, _, stderr := barn(t, "new", "later", "--var", "a=1", "--var", "b=x=y; z", "--var", "a=2", "--var", "c=")
 	if code != 0 {
 		t.Fatal(code, stderr)
@@ -179,7 +179,7 @@ func TestNewStartVarsReachIntakeAndStart(t *testing.T) {
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
 	acct := t.TempDir()
 	tasksBarn(t, runner, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+"\"\n"+
-		"[steps]\nlaunch = { shell = 'launch \"$BARN_VAR_K\"' }\n[events]\n\"task.created\" = [{ shell = 'created \"$BARN_VAR_K\"' }]\n")
+		"[vars]\nk = { description = \"k\" }\n[steps]\nlaunch = { shell = 'launch \"$BARN_VAR_K\"' }\n[events]\n\"task.created\" = [{ shell = 'created \"$BARN_VAR_K\"' }]\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
 	code, _, stderr := barn(t, "new", "fix-auth", "--start", "--no-open", "--var", "k=v 1")
 	if code != 0 {
@@ -202,5 +202,30 @@ func TestNewStartWithARunningIntakeWarns(t *testing.T) {
 	if code != 0 || strings.TrimSpace(stdout) != `{"api_version": 1, "task": null, "intake": "running"}` ||
 		!strings.Contains(stderr, "later isn't started: its intake is still running") {
 		t.Fatalf("%d %q %q", code, stdout, stderr)
+	}
+}
+
+// A --var that no recipe or config declares reaches no handler, so Barn warns and names a close declared key.
+func TestAVarNothingDeclaresWarns(t *testing.T) {
+	b := varsBarn(t, filepath.Join(t.TempDir(), "out"))
+	write(t, filepath.Join(b.Config.RecipesDir, "guard", "recipe.toml"), "[vars]\nconfirm = { description = \"the profile to allow\" }\n")
+	code, _, stderr := barn(t, "new", "fix-auth", "--var", "token=t", "--var", "confirm=c", "--var", "confrim=1", "--var", "zzz=2")
+	want := "barn: warning: --var confrim reaches no handler: nothing declares it under [vars] (did you mean \"confirm\"?)\n" +
+		"barn: warning: --var zzz reaches no handler: nothing declares it under [vars]\n"
+	if code != 0 || stderr != want {
+		t.Fatalf("%d %q", code, stderr)
+	}
+}
+
+// barn config prints the config's [vars], and --json gives them under vars.
+func TestConfigShowsItsVars(t *testing.T) {
+	tasksBarn(t, nil, "[vars]\nticket = { description = \"the ticket\" }\n")
+	code, out, _ := barn(t, "config")
+	if code != 0 || !strings.Contains(out, "\nvars.ticket.description = \"the ticket\"\n") {
+		t.Fatalf("%d %s", code, out)
+	}
+	code, data := runJSON(t, "config")
+	if got := model.Dumps(dig(data, "config", "vars")); code != 0 || got != `{"ticket": {"description": "the ticket"}}` {
+		t.Fatalf("%d %s", code, got)
 	}
 }

@@ -45,7 +45,7 @@ func TestMessages(t *testing.T) {
 		`{ skill = "/work", shell = "quiet" }`:         "/work",
 	} {
 		for _, step := range []string{"prompt", "handoff"} {
-			h := f.make("[steps]\n"+step+" = "+value+"\n", script("say", "\n Do $BARN_TASK. \n", "quiet", " \n"))
+			h := f.make("[vars]\nunset = { description = \"u\" }\n[steps]\n"+step+" = "+value+"\n", script("say", "\n Do $BARN_TASK. \n", "quiet", " \n"))
 			got, err := h.RunStep(step, f.taskEvent("step."+step), answer("unused"))
 			if err != nil || got != want {
 				t.Errorf("%s = %s: %q, %v; want %q", step, value, got, err, want)
@@ -65,7 +65,7 @@ func TestMessagesGetTheRunsValues(t *testing.T) {
 		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION $BARN_VAR_TICKET [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 AB-12 [] step.handoff handoff {{x}}",
 		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION/$BARN_VAR_TICKET.md" }`:                                                                        "from the file",
 	} {
-		h := f.make("[steps]\nhandoff = "+value+"\n", nil)
+		h := f.make("[vars]\nticket = { description = \"t\" }\n[steps]\nhandoff = "+value+"\n", nil)
 		h.Vars = model.NewDict("ticket", "AB-12")
 		got, err := h.RunStepFor("handoff", event, "s1", none)
 		if err != nil || got != want {
@@ -144,7 +144,7 @@ func TestAFilledValueIsNeverExpanded(t *testing.T) {
 	}
 	t.Setenv("HOOKS_TEST_REF", "$BARN_ACCOUNT")
 	f.file("recipes/r/$BARN_ACCOUNT/~/$HOME.md", "from the file")
-	inputs := "[inputs]\nref = { description = \"r\", default = \"$HOME\" }\nname = { description = \"n\", default = \"BARN_TASK\" }\n[steps]\n"
+	inputs := "[inputs]\nref = { description = \"r\", default = \"$HOME\" }\nname = { description = \"n\", default = \"BARN_TASK\" }\n[vars]\nv = { description = \"v\" }\ntilde = { description = \"t\" }\n[steps]\n"
 	for value, want := range map[string]string{
 		`{ text = "$BARN_VAR_V $BARN_INPUT_REF" }`:                        "$BARN_TASK $$ $HOME",
 		`{ text = "$BARN_RECIPE" }`:                                       filepath.Join(f.dir, "recipes", "r"),
