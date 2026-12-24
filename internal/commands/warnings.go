@@ -46,16 +46,20 @@ func limitWarnings(cfg *config.Config) []string {
 	return out
 }
 
-// watchWarnings is the warning that no barn watch runs, so the on_limit of a task in progress can't.
+// watchWarnings is the warning that no barn watch runs, so what a task in progress needs from it can't happen.
 func watchWarnings(b *app.Barn) ([]string, error) {
 	// A recipe that can't load is a failure of its own, so it isn't one here.
-	if set, err := watch.HasOnLimit(b); err != nil || !set {
+	need, err := watch.Needs(b)
+	if err != nil || need == "" {
 		return nil, nil
 	}
 	if running, err := watch.Running(b); err != nil || running {
 		return nil, err
 	}
-	return []string{"a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch"}, nil
+	if need == "on_limit" {
+		return []string{"a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch"}, nil
+	}
+	return []string{"a task in progress has a " + need + " handler, but no barn watch is running, so it never fires; run barn watch"}, nil
 }
 
 // accountProblems are the recipes that name an account the config doesn't define: a failure for a listed recipe or

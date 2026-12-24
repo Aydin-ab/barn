@@ -31,6 +31,21 @@ echo "$dir"
 
 Refer to a script as `"$BARN_RECIPE/make-folder.sh"`. `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
 
+A recipe can also clean up after itself. `barn rm` deletes the task's folder, and its `task.removed` event gives the folder the session ran in. This handler removes the worktree then:
+
+```toml
+[events]
+"task.removed" = { shell = '"$BARN_RECIPE/remove-folder.sh"' }
+```
+
+```sh
+#!/bin/sh
+# repo-folder/remove-folder.sh, in your recipes folder
+folder=$(jq -r '.data.folder // empty')
+[ -n "$folder" ] && [ -d "$folder" ] || exit 0
+git -C "$folder" worktree remove "$folder"
+```
+
 ## Check what it runs
 
 You can print a recipe's steps and events, with its inputs filled in, without running anything:

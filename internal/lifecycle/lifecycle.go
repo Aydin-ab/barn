@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -252,7 +253,7 @@ func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
 		return nil, err
 	}
 	b.Hooks.Emit(model.Event{Kind: "task.removed", Source: "barn", At: clock.Now(), Task: task.Name,
-		Data: withSession(where(task), task)})
+		Data: withFolder(withSession(where(task), task), task.State.Folder)})
 	return task, nil
 }
 
@@ -452,10 +453,35 @@ func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, err
 	if err := b.Store.SaveState(task); err != nil {
 		return nil, err
 	}
-	data := withSession(model.NewDict("path", task.Path, "stopped", stopped), task)
+	data := withFolder(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), task.State.Folder)
 	b.Hooks.Emit(model.Event{Kind: "task.finished", Source: "barn", At: clock.Now(), Task: task.Name,
 		Account: task.State.On, Data: data})
+	ready(b, task.Name)
 	return task, nil
+}
+
+// ready raises task.ready for each task to do that waited on name and now waits on nothing. Each event runs the
+// handlers of its own task's recipes, not those of the task that finished or of the command.
+func ready(b *app.Barn, name string) {
+	dependents, err := b.Store.Dependents(name)
+	if err != nil {
+		warn("can't tell which tasks wait on %s: %v", name, err)
+		return
+	}
+	recipes, picks, drops := b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops
+	b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = nil, nil, nil
+	defer func() { b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = recipes, picks, drops }()
+	for _, dependent := range dependents {
+		task, err := b.Store.FindExact(dependent)
+		if err != nil || task.Status != model.Todo || !slices.Contains(task.DependsOn(), name) {
+			continue
+		}
+		if waiting, err := b.Store.WaitingOn(task); err != nil || len(waiting) > 0 {
+			continue
+		}
+		b.Hooks.Emit(model.Event{Kind: "task.ready", Source: "barn", At: clock.Now(), Task: task.Name,
+			Data: withSession(model.NewDict("path", task.Path, "after", name), task)})
+	}
 }
 
 func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.Task, error) {
@@ -563,7 +589,7 @@ func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
 			return nil, err
 		}
 	}
-	on := task.State.On
+	on, folder := task.State.On, task.State.Folder
 	if task, err = b.Store.SetStatus(task, model.Todo); err != nil {
 		return nil, err
 	}
@@ -575,7 +601,7 @@ func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
 		return nil, err
 	}
 	b.Hooks.Emit(model.Event{Kind: "task.reset", Source: "barn", At: clock.Now(), Task: task.Name, Account: on,
-		Data: withSession(model.NewDict("path", task.Path, "stopped", stopped), task)})
+		Data: withFolder(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), folder)})
 	return task, nil
 }
 
@@ -765,6 +791,16 @@ func none() (string, error) { return "", nil }
 // BARN_TASK_PATH.
 func where(task *model.Task) *model.Dict {
 	return model.NewDict("path", task.Path)
+}
+
+// withFolder adds folder to the data of an event that ends a task's run: where its session ran, or null.
+func withFolder(data *model.Dict, folder string) *model.Dict {
+	var at any
+	if folder != "" {
+		at = folder
+	}
+	data.Set("folder", at)
+	return data
 }
 
 // withSession adds session to a task.* event's data: the task's current session, or null.

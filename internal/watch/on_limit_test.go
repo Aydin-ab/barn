@@ -118,12 +118,12 @@ func TestATaskWhoseRecipeIsGoneDoesntHoldTheOthers(t *testing.T) {
 	errOut := captureStderr(t)
 	inProgress(t, b, "a", "fake:work")
 	remembers(t, b, "a", "gone")
-	if _, err := HasOnLimit(b); err == nil || !strings.Contains(err.Error(), "unknown recipe \"gone\"") {
+	if _, err := Needs(b); err == nil || !strings.Contains(err.Error(), "unknown recipe \"gone\"") {
 		t.Fatalf("got %v", err)
 	}
 	inProgress(t, b, "b", "fake:work")
-	if set, err := HasOnLimit(b); !set || err != nil {
-		t.Fatalf("got %v %v", set, err)
+	if need, err := Needs(b); need != "on_limit" || err != nil {
+		t.Fatalf("got %q %v", need, err)
 	}
 	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
 	poll(t, b)
@@ -136,7 +136,7 @@ func TestATaskWhoseRecipeIsGoneDoesntHoldTheOthers(t *testing.T) {
 }
 
 // The command's own picks and drops, and the recipes it has in effect, don't say what a limit runs.
-func TestHasOnLimitLeavesOutTheCommandsOwnRecipes(t *testing.T) {
+func TestNeedsLeavesOutTheCommandsOwnRecipes(t *testing.T) {
 	b := makeBarn(t, "")
 	writeRecipe(t, b, "auto", "[steps]\non_limit = { switch_to = \"fake:second\" }\n")
 	auto, err := b.Config.LoadRecipe("auto", "recipes")
@@ -145,8 +145,8 @@ func TestHasOnLimitLeavesOutTheCommandsOwnRecipes(t *testing.T) {
 	}
 	check := func(want bool) {
 		t.Helper()
-		if got, err := HasOnLimit(b); err != nil || got != want {
-			t.Fatalf("got %v %v, want %v", got, err, want)
+		if need, err := Needs(b); err != nil || (need == "on_limit") != want {
+			t.Fatalf("got %q %v, want %v", need, err, want)
 		}
 	}
 	inProgress(t, b, "a", "fake:work")
@@ -215,5 +215,19 @@ func TestAnOnLimitPromptRunsOnDefaultAccount(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"account": "second"`) {
 		t.Errorf("session %s", data)
+	}
+}
+
+// A handler in a task's recipe for a kind the watcher raises needs the watcher, as an on_limit does.
+func TestARecipesHandlerForAWatcherEventNeedsTheWatcher(t *testing.T) {
+	b := makeBarn(t, "")
+	writeRecipe(t, b, "notify", "[events]\n\"task.stopped\" = { shell = \"notify\" }\n")
+	inProgress(t, b, "a", "fake:work")
+	if need, err := Needs(b); need != "" || err != nil {
+		t.Fatalf("got %q %v", need, err)
+	}
+	remembers(t, b, "a", "notify")
+	if need, err := Needs(b); need != "task.stopped" || err != nil {
+		t.Fatalf("got %q %v", need, err)
 	}
 }

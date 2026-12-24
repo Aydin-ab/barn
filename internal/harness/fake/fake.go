@@ -154,7 +154,7 @@ func (h *FakeHarness) Probe(account model.Account) (model.Probe, error) {
 		SignedIn:     &signedIn,
 		Version:      "fake",
 		Capabilities: capabilities,
-		EventKinds:   map[string]bool{"harness.limit": true},
+		EventKinds:   map[string]bool{"harness.limit": true, "harness.reset": true},
 	}, nil
 }
 

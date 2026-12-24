@@ -40,7 +40,7 @@ func TestProbeSignedIn(t *testing.T) {
 			t.Errorf("no %s", c)
 		}
 	}
-	if !p.EventKinds["harness.limit"] || len(p.EventKinds) != 1 {
+	if !p.EventKinds["harness.limit"] || !p.EventKinds["harness.reset"] || len(p.EventKinds) != 2 {
 		t.Errorf("kinds %v", p.EventKinds)
 	}
 	dir := filepath.Join(e.home, ".codex")

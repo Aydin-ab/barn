@@ -112,7 +112,7 @@ func TestProbe(t *testing.T) {
 	if !reflect.DeepEqual(p.Capabilities, want) {
 		t.Fatalf("capabilities %v", p.Capabilities)
 	}
-	if !reflect.DeepEqual(p.EventKinds, map[string]bool{"harness.limit": true}) {
+	if !reflect.DeepEqual(p.EventKinds, map[string]bool{"harness.limit": true, "harness.reset": true}) {
 		t.Fatalf("event kinds %v", p.EventKinds)
 	}
 	p = must(newFake(map[string]any{"installed": false, "signed_out": []any{"work"}}, tmp).Probe(account))(t)

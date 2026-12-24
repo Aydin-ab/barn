@@ -252,7 +252,7 @@ func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
-	kinds := map[string]bool{"harness.limit": true}
+	kinds := map[string]bool{"harness.limit": true, "harness.reset": true}
 	version := c.Runner.Run([]string{"claude", "--version"}, run.Options{Env: env, Timeout: quickTimeout})
 	if version.Returncode != 0 {
 		detail := firstLine(version.Stderr)
