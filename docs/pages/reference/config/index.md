@@ -87,13 +87,7 @@ Every setting and flag that takes a length of time reads it the same way: `usage
 
 ## Schemas
 
-`barn init` writes `config.schema.json` and `recipe.schema.json` next to your config, so an editor can check each file and complete its keys. A file points to its schema with a `#:schema` line at the top, which Barn reads as a comment:
-
-```toml
-#:schema ./config.schema.json
-```
-
-A new config from `barn init` starts with this line, and a recipe takes `#:schema ../../recipe.schema.json`. The schemas check keys and types only, so `barn doctor` still checks the rest.
+`barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, if you want your editor to check them as you type.
 
 ## Fixed values
 
