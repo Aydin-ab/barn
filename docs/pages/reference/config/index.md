@@ -1,6 +1,8 @@
 # Configuration
 
-Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config). Set `BARN_CONFIG` to use another path.
+Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config).
+
+Set `BARN_CONFIG` to use another path.
 
 | Page | Covers |
 |---|---|
