@@ -209,13 +209,13 @@ func containsString(list []string, s string) bool {
 	return false
 }
 
-// cookbookRecipes is the folder in a cookbook that holds its recipes, as recipes_dir does in the config's folder.
-const cookbookRecipes = "recipes"
+// RecipesFolder is the folder in a cookbook that holds its recipes, as recipes_dir does in the config's folder.
+const RecipesFolder = "recipes"
 
 // recipeDir is the folder of the recipe name: <recipes_dir>/<name>, or <cookbooks_dir>/<cookbook>/recipes/<recipe>.
 func (c *Config) recipeDir(name string) string {
 	if book, r, ok := strings.Cut(name, "/"); ok {
-		return filepath.Join(c.CookbooksDir, book, cookbookRecipes, r)
+		return filepath.Join(c.CookbooksDir, book, RecipesFolder, r)
 	}
 	return filepath.Join(c.RecipesDir, name)
 }
@@ -845,15 +845,49 @@ func eventHandlers(kind string, value any, parse func(any) (HandlerSpec, error))
 // recipe.toml; anything else in a cookbook is ignored, and so is a cookbook with a bad name.
 func (c *Config) FoundRecipes() []string {
 	out := folders(c.RecipesDir)
-	for _, book := range folders(c.CookbooksDir) {
-		recipes := filepath.Join(c.CookbooksDir, book, cookbookRecipes)
-		for _, r := range folders(recipes) {
-			if isFile(filepath.Join(recipes, r, RecipeFile)) {
-				out = append(out, book+"/"+r)
-			}
+	for _, book := range c.Cookbooks() {
+		for _, r := range c.CookbookRecipes(book) {
+			out = append(out, book+"/"+r)
 		}
 	}
 	return out
+}
+
+// Cookbooks are the folders in cookbooks_dir with cookbook names, linked or not, sorted.
+func (c *Config) Cookbooks() []string {
+	return folders(c.CookbooksDir)
+}
+
+// CookbookRecipes are the recipes of the cookbook book, without its name: the folders in its recipes/ that hold a
+// recipe.toml, sorted.
+func (c *Config) CookbookRecipes(book string) []string {
+	recipes := filepath.Join(c.CookbooksDir, book, RecipesFolder)
+	var out []string
+	for _, r := range folders(recipes) {
+		if isFile(filepath.Join(recipes, r, RecipeFile)) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// IsCookbookName reports whether name can name a cookbook: lowercase letters, digits and -, as a recipe's can.
+func IsCookbookName(name string) bool {
+	return recipeName.MatchString(name)
+}
+
+// CookbookWarning is what barn doctor warns about the folder name in cookbooks_dir, or "": a bad name, which Barn
+// skips, or no recipes folder.
+func (c *Config) CookbookWarning(name string) string {
+	book := filepath.Join(c.CookbooksDir, name)
+	switch {
+	case !isDir(book):
+	case !IsCookbookName(name):
+		return fmt.Sprintf("cookbook %s isn't a cookbook name (lowercase letters, digits and -), so it's skipped", book)
+	case !isDir(filepath.Join(book, RecipesFolder)):
+		return fmt.Sprintf("cookbook %s has no recipes folder, so Barn finds no recipes in it", book)
+	}
+	return ""
 }
 
 // folders are the folders in dir with recipe names, sorted.
@@ -884,13 +918,8 @@ func (c *Config) RecipeWarnings() []string {
 	var out []string
 	entries, _ := os.ReadDir(c.CookbooksDir)
 	for _, e := range entries {
-		book := filepath.Join(c.CookbooksDir, e.Name())
-		switch {
-		case !isDir(book):
-		case !recipeName.MatchString(e.Name()):
-			out = append(out, fmt.Sprintf("cookbook %s isn't a cookbook name (lowercase letters, digits and -), so it's skipped", book))
-		case !isDir(filepath.Join(book, cookbookRecipes)):
-			out = append(out, fmt.Sprintf("cookbook %s has no recipes folder, so Barn finds no recipes in it", book))
+		if warning := c.CookbookWarning(e.Name()); warning != "" {
+			out = append(out, warning)
 		}
 	}
 	for _, it := range c.inputs.Items() {

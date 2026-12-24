@@ -4,17 +4,15 @@ A cookbook is a git repo of recipes. Install one to use someone else's recipes, 
 
 ## Install a cookbook
 
-Barn looks for cookbooks in [`~/.config/barn/cookbooks/`](reference/files.md). Clone the repo there:
+Add it by its repo, with the name you'll call it by:
 
 ```sh
-git clone <repo> ~/.config/barn/cookbooks/<name>
+barn cookbook add <repo> <name>
 ```
 
-The folder's name is the cookbook's name, so its recipes are named `<name>/<recipe>`. A name takes lowercase letters, digits and `-`.
+Barn clones it into [`~/.config/barn/cookbooks/`](reference/files.md), and its recipes are then named `<name>/<recipe>`. A name takes lowercase letters, digits and `-`. Without one, the cookbook takes the repo's name.
 
 Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
-
-Barn never updates a cookbook. Run `git pull` in its folder to get new recipes.
 
 ## Use the community cookbook
 
@@ -27,7 +25,7 @@ The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has starter 
 [Install it](#install-a-cookbook) as `community`:
 
 ```sh
-git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
+barn cookbook add https://github.com/Aydin-ab/barn-cookbook community
 ```
 
 Then use its recipes anywhere a recipe name goes, such as in your config:
@@ -50,7 +48,7 @@ barn start fix-login --recipe community/auto-switch
 Say a teammate, Alice, shares her setup as a cookbook. [Install it](#install-a-cookbook) as `alice`:
 
 ```sh
-git clone <her repo> ~/.config/barn/cookbooks/alice
+barn cookbook add <her repo> alice
 ```
 
 ### 1. See what a recipe would run
@@ -119,6 +117,38 @@ barn start fix-login --no-recipe alice/daily
 ```
 
 To stop using it, take it out of `recipes` in your config.
+
+## Update your cookbooks
+
+Pull the new recipes of every cookbook:
+
+```sh
+barn cookbook update
+```
+
+Or of the ones you name:
+
+```sh
+barn cookbook update community
+```
+
+Barn lists the recipes that changed, since their new version runs on your next command. It leaves out a cookbook you [linked in](#2-link-it-while-you-work-on-it), and nothing updates on its own.
+
+## Remove a cookbook
+
+Remove a cookbook you no longer use:
+
+```sh
+barn cookbook rm alice
+```
+
+Barn refuses while your config, a recipe or a task still uses one of its recipes, and while the cookbook holds work you haven't pushed. Add `-f` to remove it anyway:
+
+```sh
+barn cookbook rm -f alice
+```
+
+For a cookbook you linked in, Barn removes only the link.
 
 ## Put several recipes under one name
 
@@ -218,7 +248,7 @@ For example:
 Recipes for [Barn](https://github.com/Aydin-ab/barn). Install it as the cookbook `mine`:
 
 ```sh
-git clone https://github.com/you/my-cookbook ~/.config/barn/cookbooks/mine
+barn cookbook add https://github.com/you/my-cookbook mine
 ```
 
 ## `work-on-task`

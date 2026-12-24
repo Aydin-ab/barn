@@ -47,6 +47,7 @@ var Commands = map[string]commands.Func{
 	"doctor":   commands.Doctor,
 	"config":   commands.Config,
 	"recipe":   commands.Recipe,
+	"cookbook": commands.Cookbook,
 
 	"completion": commands.Completion,
 }
@@ -280,6 +281,28 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 			}
 		}},
 	)
+	var books *parser
+	books = cmd("cookbook", "cookbook add <repo> [<name>]: clones a cookbook; cookbook update [<name>...]: pulls cookbooks; cookbook rm <name>: deletes one", []*option{
+		flag([]string{"-f", "--force"}, "for rm: even when it's in use or holds work that isn't pushed", func(a *commands.Args) { a.Force = true }),
+	},
+		&positional{name: "action", help: "add, update or rm", choices: []allowed{
+			{"add", "clones a cookbook into your cookbooks folder"},
+			{"update", "pulls each cookbook, or the ones named"},
+			{"rm", "deletes a cookbook"},
+		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
+		&positional{name: "arg", nargs: "*", help: "add: <repo> [<name>]; update: [<name>...]; rm: <name>", complete: cookbookArg,
+			set: func(a *commands.Args, vs []string) {
+				if most := map[string]int{"add": 2, "rm": 1}[a.Action]; most > 0 && len(vs) > most {
+					books.fail("unrecognized arguments: %s", strings.Join(vs[most:], " "))
+				}
+				if a.Action == "add" && len(vs) > 0 {
+					a.Repo, vs = vs[0], vs[1:]
+				}
+				if len(vs) > 0 {
+					a.Cookbooks = vs
+				}
+			}},
+	)
 	cmd("completion", "prints the tab completion script for a shell: fish or zsh", nil,
 		&positional{name: "shell", help: "fish or zsh", choices: []allowed{{"fish", "for fish"}, {"zsh", "for zsh"}},
 			set: func(a *commands.Args, vs []string) { a.Shell = vs[0] }})
@@ -386,6 +409,16 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 					if given.set {
 						sub.fail("argument %s: not allowed without argument --start", given.flag)
 					}
+				}
+			}
+			if a.Command == "cookbook" {
+				switch {
+				case a.Force && a.Action != "rm":
+					sub.fail("argument -f/--force: not allowed with action %s", a.Action)
+				case a.Action == "add" && a.Repo == "":
+					sub.fail("the following arguments are required: repo")
+				case a.Action == "rm" && len(a.Cookbooks) == 0:
+					sub.fail("the following arguments are required: name")
 				}
 			}
 			if a.Command == "validate" && a.Task != "" {

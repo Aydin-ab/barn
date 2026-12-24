@@ -431,6 +431,40 @@ barn recipe schema
 
 It prints the JSON Schema of `recipe.toml`, as `barn config --schema` does for the config.
 
+### `barn cookbook add`
+
+Installs a cookbook.
+
+```text
+barn cookbook add <repo> [<name>]
+```
+
+It clones the repo into [`cookbooks_dir`](config/index.md#top-level-keys) with your own `git`, which can ask for a password as usual. The name defaults to the repo's, without `.git`. Barn refuses a name that's taken or isn't lowercase letters, digits and `-`.
+
+It prints the cookbook's recipes and warns when it has no `recipes/` folder. It installs nothing the recipes need and turns none on. With `--json`, it prints `name`, `path` and `recipes`.
+
+### `barn cookbook update`
+
+Updates cookbooks.
+
+```text
+barn cookbook update [<name>...]
+```
+
+It runs `git pull --ff-only` in every cookbook, or in the ones named, and prints a line for each: `updated`, with the recipes that changed, `up to date` or `skipped`. It skips a link, since that's your own repo, and a folder that isn't a git repo.
+
+A cookbook that git can't update is an error with git's reason, and the others still update. With `--json`, `cookbooks` lists each one's `name` and `status`: `updated` with its `recipes`, `unchanged`, `skipped` with a `reason`, or `failed` with an `error`.
+
+### `barn cookbook rm`
+
+Deletes a cookbook.
+
+```text
+barn cookbook rm [-f] <name>
+```
+
+Without `-f`, it refuses a cookbook while something uses one of its recipes: your config's `recipes`, another recipe's `includes`, or a task *to do* or *in progress* that picked it with `--recipe`. It also refuses one with changes, stashes or commits that no remote has, and a folder that isn't a git repo. For a link, it deletes only the link. With `--json`, it prints `removed` and `path`, and `link` for a link.
+
 ### `barn completion`
 
 Prints a tab-completion script.
@@ -445,7 +479,7 @@ Tab completes:
 
 - commands and their options, each with its help line. Options show once the word starts with `-`, and one you gave isn't offered again unless it's repeatable.
 - a `<task>`: the tasks in the statuses the command takes. `barn start` offers *to do*, `barn finish` *in progress* and `barn reopen` *done*. `barn attach` offers the ones *in progress*.
-- accounts, installed recipes, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
+- accounts, installed recipes and cookbooks, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
 - the sessions of the task before it, for `--session`.
 - folders for `--folder`, and files for `--config` and after `--` on `start`, `switch`, `reopen` and `new --start`.
 
