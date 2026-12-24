@@ -1,6 +1,6 @@
 # CLI
 
-Every command, with its options and what it prints. `barn --help` lists the commands, and `barn <command> --help` prints a command's options.
+Every command, with its options and what it prints.
 
 `barn` with no command is `barn status`.
 
@@ -8,22 +8,18 @@ Every command, with its options and what it prints. `barn --help` lists the comm
 
 ### Global options
 
-These work on every command:
-
 | Option | Does |
 |---|---|
 | `--json` | Prints one JSON object with `"api_version": 1` |
 | `--config <file>` | Reads that file as [your config](files.md), instead of `BARN_CONFIG` or the default path |
 
-Both go before or after the command. A command's options can also come before or after its arguments. `barn events --follow --json` and `barn watch --json` print one JSON event per line instead of one object.
+Both go before or after the command. `barn events --follow --json` and `barn watch --json` print one JSON event per line instead of one object.
 
 ### `account` in `--json`
 
 On a task and an event, `account` is `harness:account`, such as `claude-code:work`, as `--account` and `barn switch` take it. A session in `barn show --json` has the two apart: `"harness": "claude-code"` and `"account": "work"`.
 
 ### Exit codes
-
-Barn exits with one of four codes:
 
 | Code | Meaning |
 |---|---|
@@ -41,9 +37,8 @@ A `<task>` is a task's name or a unique start of one. `barn rm` takes only the e
 When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it with [fzf](https://github.com/junegunn/fzf). The list holds what [Tab](#barn-completion) would offer there.
 
 - `barn switch` alone asks for the task, then the account. Each task shows its `barn show` beside the list.
-- It needs `fzf` on your `PATH` and a terminal, and never opens with `--json`. Without them, a missing argument is a bad argument (exit 2). It still works when the output is captured, as in `cd "$(barn cd)"`.
-- Barn asks even when there's one value. Escape or Ctrl-C prints nothing and exits 130.
-- With nothing to pick, Barn says so on stderr, as in `No tasks in progress.`, and exits 1.
+- It needs `fzf` on your `PATH` and a terminal, and never opens with `--json`. It still works when the output is captured, as in `cd "$(barn cd)"`.
+- With nothing to pick, Barn says so, as in `No tasks in progress.`
 
 ### Opening
 
@@ -53,7 +48,7 @@ A command that launches a session then opens it, with the `open` step. `--no-ope
 
 `start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`. These come after your config's and recipes' `args`, as [Args](config/accounts.md#args) says.
 
-Other commands refuse args after `--`. A flag Barn sets itself, such as Claude Code's `--resume`, is a bad argument.
+Barn refuses a flag it sets itself, such as Claude Code's `--resume`.
 
 ### Bold and dim
 
@@ -65,9 +60,9 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 
 | Option | Does |
 |---|---|
-| `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. Barn refuses an unknown name |
-| `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, whether it comes from your list, an include or an earlier pick. Remembered the same way. A drop on a later command removes an earlier pick. In one command, `--recipe x --no-recipe x` keeps the pick |
-| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars), as `$BARN_VAR_KEY` and in a `vars` object in its JSON. `KEY` is lowercase letters, digits and `_`, and the last value wins for a repeated key. Barn warns about a key that nothing declares, and never logs a var or keeps it on disk ([Values](config/values.md#in-a-shell-command)) |
+| `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only |
+| `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, wherever it comes from. Remembered the same way, and a later drop removes an earlier pick |
+| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars). The last value wins for a repeated key |
 
 ## Tasks
 
@@ -81,7 +76,7 @@ Creates a task.
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open]]
 ```
 
-It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name is lowercase letters, digits and dashes, starts with a letter or digit, is at most 64 characters, and isn't `todo`, `in-progress` or `done`. Put the text in quotes, as one argument. More words are a bad argument.
+It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name takes lowercase letters, digits and `-`. Put the text in quotes, as one argument.
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
@@ -89,9 +84,9 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 - `--due` is a date, `YYYY-MM-DD`.
 - `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder` and `--no-open`.
 
-An `intake` handler writes `TASK.md` instead. It gets the text and flags as [values](config/values.md): `$BARN_TEXT`, `$BARN_LINK`, `$BARN_TYPE`, `$BARN_PRIORITY` and `$BARN_DUE`, each empty when not given.
+An `intake` handler writes `TASK.md` instead, with the text and flags as [values](config/values.md), such as `$BARN_TEXT`.
 
-When the first argument is two or more words rather than a name, as in `barn new "fix the typo in README"`, Barn's own intake names the task from its text. It takes up to six words, lowercase and joined by `-`, with accents removed, in at most 40 characters. It adds `-2`, `-3` when the name is taken, and says so: `Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).` Barn refuses a single word that isn't a valid name.
+When the first argument is several words, as in `barn new "fix the typo in README"`, Barn names the task from its first words, here `fix-the-typo-in-readme`, and adds `-2` when that name is taken.
 
 Event: `task.created`.
 
@@ -103,9 +98,9 @@ Lists tasks.
 barn list [--all] [--status todo|in-progress|done]
 ```
 
-It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, priority, due date, then creation day. A task without `created` comes after the dated ones.
+It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, priority, due date, then creation day.
 
-A task whose `depends_on` isn't done shows what it's waiting on. A name no task has shows as `<name> (missing)`. With `--json`, each task's `missing` lists those names, empty when there are none. `barn status --json` gives each `todo` entry the same `missing`.
+A task whose `depends_on` isn't done shows what it's waiting on, and a name no task has shows as `<name> (missing)`. With `--json`, `missing` lists those names.
 
 ### `barn show`
 
@@ -125,7 +120,7 @@ Prints a task's folder.
 barn cd <task>
 ```
 
-Use it as `cd "$(barn cd fix-login)"`, or add [a small shell function](../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself. On a terminal, control characters in the path show as `?`.
+Use it as `cd "$(barn cd fix-login)"`, or add [a small shell function](../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself.
 
 ### `barn validate`
 
@@ -135,9 +130,9 @@ Checks tasks' `TASK.md` files.
 barn validate [<task> | --all | --status todo|in-progress|done]
 ```
 
-With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status, and `--all` every task. A task name checks that task, whatever its status, and doesn't go with either option. `barn doctor` checks every `TASK.md`.
+With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status, `--all` every task, and a task name that task.
 
-It exits 1 on any error. With no problems, it says what it checked: `All tasks in to do and in progress are valid.` or `<task> is valid.`
+It exits 1 on any error.
 
 These are warnings:
 
@@ -152,13 +147,11 @@ Deletes a task.
 barn rm <task> [-f]
 ```
 
-It takes the exact name of a task *to do* or *done*. It refuses a task *in progress* or one whose `.barn.json` it can't read, and one that other tasks depend on unless you add `-f`.
+It takes the exact name of a task *to do* or *done*, and refuses one that other tasks depend on unless you add `-f`.
 
 Event: `task.removed`.
 
 ## Sessions
-
-These commands move a task between statuses:
 
 | Command | Status change | Event |
 |---|---|---|
@@ -190,7 +183,7 @@ barn attach <task> [--session ID]
 
 It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by its id or a unique start of it, as `barn show` lists them. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
 
-With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. It refuses a task that was never started, a recorded session id that isn't valid for its harness, and a `--session` that matches none or several.
+With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. It refuses a task that was never started.
 
 ### `barn switch`
 
@@ -214,7 +207,7 @@ It runs the `finish` step, stops the current session where the harness can, then
 
 It prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
 
-Events: `task.finished`, then `task.ready` for each task *to do* that was waiting on it and now waits on nothing.
+Events: `task.finished`, and `task.ready` for each task *to do* that now waits on nothing.
 
 ### `barn reopen`
 
@@ -234,11 +227,13 @@ Brings back sessions that stopped.
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-For each task *in progress* whose session no longer runs, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume a session, it starts a new one. It runs `setup` first if the session's folder is gone. Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
+For each task *in progress* whose session no longer runs, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume a session, it starts a new one, and it runs `setup` first if the session's folder is gone.
 
-It prints `Restored <task> on <H:A> (session <id>).` for each, or `Nothing to restore.` A task you name whose session runs prints `<task>: its session is still running.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
+Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
 
-It works on the harnesses that can tell whether a session runs, as [Supported harnesses](harnesses.md) lists. Without names, it leaves out the tasks on the others.
+It prints a line for each task, or `Nothing to restore.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
+
+It works on the harnesses with Restore in [Supported harnesses](harnesses.md). Without names, it leaves out the tasks on the others.
 
 With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
 
@@ -254,7 +249,7 @@ barn reset <task> [--keep-session]
 
 It stops the current session as `finish` does, unless `--keep-session`.
 
-It prints `Reset <task>; session <id> stopped.`, `Reset <task>. Session <id> on <H:A> is still running.`, or `Reset <task>.` with no session.
+It prints what happened to the session, as `finish` does.
 
 ## Overview and accounts
 
@@ -266,8 +261,6 @@ Prints the dashboard.
 barn status
 ```
 
-Each section is a title, then its table or a line such as `Nothing in progress.`:
-
 | Section | Shows |
 |---|---|
 | *In progress* | Each task, its account, its folder and how long it has run, longest first, with `(stopped)` after a task whose session stopped |
@@ -277,7 +270,7 @@ Each section is a title, then its table or a line such as `Nothing in progress.`
 
 With `--json`, each task in progress has `running`: whether its session still runs, or `null` when its harness can't tell.
 
-On a terminal, each table fits the terminal's width. A table that's too wide is cut with `…`, first in the Folder column, from the start of the path (`…/barn/feature1`), then in Waiting on, from the end (`fix-the-login-…`). The other columns are never cut, and a table that still doesn't fit wraps. Piped output and `--json` are never cut.
+On a terminal, a table that's too wide is cut with `…` in its Folder and Waiting on columns. Piped output and `--json` are never cut.
 
 ### `barn accounts`
 
@@ -303,7 +296,7 @@ The dashboard's Accounts table and `barn accounts` have one column per usage win
 
 When no account reports a window, there's a single `Usage` column of `unknown`.
 
-Percentages in text round down, so 99.6% reads `99%`, and only a window at its limit reads `100%`. `--json` keeps the exact number.
+Percentages round down, so only a window at its limit reads `100%`. `--json` keeps the exact number.
 
 ### `barn events`
 
@@ -316,20 +309,20 @@ barn events [--tail N] [--since WHEN] [--until WHEN] [--kind K] [--task T] [--fo
 It prints [the event log](events.md), newest last.
 
 - `--tail N` prints the last N events, 20 by default.
-- `--since WHEN` prints the events from then on, and `--until WHEN` the ones before then. With either, there's no limit of 20 unless you give `--tail`. `--until` stops just before its moment, so `--since 2026-12-20 --until 2026-12-21` is all of December 20.
+- `--since WHEN` prints the events from then on, and `--until WHEN` the ones before then. With either, there's no limit of 20 unless you give `--tail`.
 - `--kind K` prints the events of one kind.
-- `--task T` prints one task's events. `T` is a task's exact name, a removed task's name, or a unique start of a task's name. A name that matches nothing prints nothing, or waits with `--follow`.
-- `--follow` prints those events, then new ones as they come, one JSON object per line with `--json`. `--tail 0 --follow` prints only new ones. `--until` doesn't go with `--follow`.
+- `--task T` prints one task's events, a removed task's included.
+- `--follow` prints those events, then new ones as they come, one JSON object per line with `--json`. `--tail 0 --follow` prints only new ones.
 
 `WHEN` is a [duration](config/index.md#durations), meaning that long ago (`30m`, `3d`, `2h40m`), or a time:
 
 | Form | Means |
 |---|---|
 | `2026-12-20` | That day's midnight |
-| `2026-12-20T14:30` or `2026-12-20T14:30:15` | That time. A space works instead of the `T` if you quote it |
+| `2026-12-20T14:30` or `2026-12-20T14:30:15` | That time |
 | `2026-12-21T16:14:30.807341+01:00`, or with `Z` for UTC | A full timestamp, as `--json` prints in `at` |
 
-With no zone, a time is local. A date starts with the year. A bare number is that many seconds ago.
+With no zone, a time is local.
 
 For example:
 
@@ -347,13 +340,15 @@ Watches accounts for usage limits.
 barn watch [--once] [--every DURATION]
 ```
 
-It reads each account's usage once per `usage_every`, or every 2 minutes near a limit. It logs the events it finds, such as `harness.limit`, and runs their handlers. Then it runs `on_limit` for each task *in progress* on an account at its limit. It also raises `harness.reset` once a limit's reset time passes, and `task.stopped` when a task's session stops. It runs until you stop it.
+It reads each account's usage once per `usage_every`, or every 2 minutes near a limit, until you stop it. It logs the events it finds, such as `harness.limit`, and runs their handlers.
+
+Then it runs `on_limit` for each task *in progress* on an account at its limit. It also raises `harness.reset` once a limit's reset time passes, and `task.stopped` when a task's session stops.
 
 - `--once` checks once and stops.
 - `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
 - `--every` sets how often it checks whether a read is due, as a [duration](config/index.md#durations). The default is `[watch] every`, 60 seconds unless you set it.
 
-Only one runs at a time. Barn refuses another, even with `--once`, and names the running one and its log. Barn also [starts one on its own](config/watch.md#watch), and that one stops after a pass that finds no task *in progress* that needs it.
+Only one runs at a time: Barn refuses another, even with `--once`, and names the running one and its log. Barn also [starts one on its own](config/watch.md#watch) when a task needs it.
 
 ## Setup
 
@@ -365,7 +360,7 @@ Sets Barn up.
 barn init [--force]
 ```
 
-It writes a starter config that begins with a `#:schema` line. When `claude` is on your `PATH`, the config has a `claude-code:default` account at `~/.claude`. It also writes the schemas `config.schema.json` and `recipe.schema.json` next to the config, and makes your tasks folder.
+It writes a starter config. When `claude` is on your `PATH`, the config has a `claude-code:default` account at `~/.claude`. It also writes the schemas `config.schema.json` and `recipe.schema.json` next to the config, and makes your tasks folder.
 
 When a config exists, it keeps it, refreshes the two schema files, makes the tasks folder if it's missing, and says so. `--force` replaces the config.
 
@@ -385,7 +380,6 @@ It checks:
 
 - your config, your tasks folder and each account, installed and signed in.
 - the handlers: each script must exist and be executable, and each bare command must be on your `PATH`.
-- that a message's `file` exists, unless its path holds a value known only when a task runs.
 - each recipe: its folder, `recipe.toml`, its scripts, its `when`, and no list on a step that answers.
 - each listed recipe's inputs and accounts, with its includes.
 - every `TASK.md`.
@@ -412,14 +406,14 @@ Shows what a recipe would run.
 barn recipe show <name>
 ```
 
-It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. Barn refuses an unknown name or a recipe with a mistake. It prints:
+It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. It prints:
 
 - its description and folder, and its `when` (`always` if none).
 - its includes, as a tree in the order they apply.
 - each input with its value and source: `yours`, `default` or `missing`.
 - each var with its description.
-- its `[harness.<h>] args` as written, one line per harness. With `--json`, they're under `args`, `{}` when there are none.
-- every step and event handler. Prompts, messages, `account` and `switch_to` show with `$BARN_RECIPE` and the inputs filled in, and a `$` in a filled value shows as `$$`. Shell commands show as written. A run's values, such as `$BARN_TASK`, stay as they are.
+- its `[harness.<h>] args` as written, one line per harness.
+- every step and event handler, with `$BARN_RECIPE` and the inputs filled in where Barn fills them. Shell commands show as written.
 
 ### `barn recipe schema`
 
@@ -439,7 +433,7 @@ Installs a cookbook.
 barn cookbook add <repo> [<name>]
 ```
 
-It clones the repo into [`cookbooks_dir`](config/index.md#top-level-keys) with your own `git`, which can ask for a password as usual. The name defaults to the repo's, without `.git`. Barn refuses a name that's taken or isn't lowercase letters, digits and `-`.
+It clones the repo into [`cookbooks_dir`](config/index.md#top-level-keys) with your own `git`, which can ask for a password as usual. The name defaults to the repo's, without `.git`, and Barn refuses one that's taken.
 
 It prints the cookbook's recipes and warns when it has no `recipes/` folder. It installs nothing the recipes need and turns none on. With `--json`, it prints `name`, `path` and `recipes`.
 
@@ -477,10 +471,10 @@ Put it [where your shell looks](../install.md#set-up-tab-completion). The script
 
 Tab completes:
 
-- commands and their options, each with its help line. Options show once the word starts with `-`, and one you gave isn't offered again unless it's repeatable.
-- a `<task>`: the tasks in the statuses the command takes. `barn start` offers *to do*, `barn finish` *in progress* and `barn reopen` *done*. `barn attach` offers the ones *in progress*.
-- accounts, installed recipes and cookbooks, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`, also after `=`, as in `--status=`.
+- commands and their options, each with its help line.
+- a `<task>`: the tasks in the statuses the command takes, such as *to do* for `barn start`.
+- accounts, installed recipes and cookbooks, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`.
 - the sessions of the task before it, for `--session`.
 - folders for `--folder`, and files for `--config` and after `--` on `start`, `switch`, `reopen` and `new --start`.
 
-It reads the same config the command would. When that config is broken, commands and options still complete. Tab only reads files: it runs no harness or handler, and changes nothing.
+Tab only reads files: it runs no harness or handler, and changes nothing.
