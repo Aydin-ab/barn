@@ -1,6 +1,20 @@
-# Share a cookbook
+# Install or share a cookbook
 
-Use recipes someone else wrote, or share your own as a git repo.
+A cookbook is a git repo of recipes. Install one to use someone else's recipes, or share your own.
+
+## Install a cookbook
+
+Barn looks for cookbooks in [`~/.config/barn/cookbooks/`](reference/files.md). Clone the repo there:
+
+```sh
+git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
+```
+
+Its recipes are now named `community/<recipe>` after the folder. A folder name takes lowercase letters, digits and `-`.
+
+Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
+
+Barn never updates a cookbook. Run `git pull` in its folder to get new recipes.
 
 ## Use the community cookbook
 
@@ -10,13 +24,7 @@ The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has starter 
 - `auto-switch`: a switch to another account at a usage limit
 - `worktree`: a git worktree for each task
 
-Barn looks for cookbooks in [`~/.config/barn/cookbooks/`](reference/files.md). Clone the repo there:
-
-```sh
-git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
-```
-
-Its recipes are now named `community/<recipe>` after the folder. Use those names anywhere a recipe name goes, such as in your config:
+[Install it](#install-a-cookbook) as `community`. Then use its recipes anywhere a recipe name goes, such as in your config:
 
 ```toml
 recipes = ["community/tmux-window"]
@@ -31,25 +39,15 @@ Or for one task:
 barn start fix-login --recipe community/auto-switch
 ```
 
-Barn never updates a cookbook. Run `git pull` in its folder to get new recipes.
-
 ## Try someone's setup
 
-Say a teammate, Alice, shares her setup as a cookbook.
-
-### 1. Clone it
-
-Use a name of lowercase letters, digits and `-`:
+Say a teammate, Alice, shares her setup as a cookbook. [Install it](#install-a-cookbook) as `alice`:
 
 ```sh
 git clone <her repo> ~/.config/barn/cookbooks/alice
 ```
 
-### 2. Install what it needs
-
-Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
-
-### 3. See what a recipe would run
+### 1. See what a recipe would run
 
 Print what a recipe would run, without running it:
 
@@ -81,7 +79,7 @@ Inputs    to (missing): the account to move tasks to at a limit
 Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-### 4. Try it on one task
+### 2. Try it on one task
 
 Pick the recipe for one task:
 
@@ -95,7 +93,7 @@ If a recipe needs an input you haven't set, Barn refuses and says how to fix it:
 barn: E005 config: alice/auto-switch needs input "to" (the account to move tasks to at a limit): add  to = "…"  under [recipe."alice/auto-switch"] in your config (in ~/.config/barn/config.toml)
 ```
 
-### 5. Keep it
+### 3. Keep it
 
 List it in your config and set its inputs, so your next task gets it:
 

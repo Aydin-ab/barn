@@ -61,7 +61,7 @@ nav:
       - Handle usage limits: limits.md
       - Replace steps with handlers: handlers.md
       - Write a recipe: recipes.md
-      - Share a cookbook: cookbooks.md
+      - Install or share a cookbook: cookbooks.md
       - Script Barn with --json: scripting.md
   - Configuration:
       - Overview: reference/config/index.md
