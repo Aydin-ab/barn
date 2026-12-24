@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/config"
@@ -157,6 +158,11 @@ func updateCookbook(b *app.Barn, name string) pulled {
 	failed := func(c run.Completed) pulled {
 		return pulled{name: name, status: "failed", err: errs.New("E018", name, fmt.Sprintf("git %s failed: %s", c.Argv[1], gitReason(c)))}
 	}
+	if c, own := repoTop(b, dir); c.Returncode != 0 {
+		return failed(c)
+	} else if !own {
+		return pulled{name: name, status: "skipped", reason: "it isn't a git repo"}
+	}
 	before := git(b, dir, false, "rev-parse", "HEAD")
 	if before.Returncode != 0 {
 		return failed(before)
@@ -268,8 +274,25 @@ func cookbookUsers(b *app.Barn, name string) ([]string, error) {
 // unsavedWork is why deleting the cookbook folder dir would lose work, or "": it isn't a repo, so it may be the
 // only copy, or it has changes, a stash or commits that no remote has.
 func unsavedWork(b *app.Barn, dir string) string {
+	const notRepo = "isn't a git repo, so it may be your only copy; -f deletes it anyway"
 	if _, err := os.Lstat(filepath.Join(dir, ".git")); err != nil {
-		return "isn't a git repo, so it may be your only copy; -f deletes it anyway"
+		return notRepo
+	}
+	if c, own := repoTop(b, dir); c.Returncode != 0 {
+		return "git can't read it: " + gitReason(c) + "; -f deletes it anyway"
+	} else if !own {
+		return notRepo
+	}
+	// ls-files -v marks a file flagged assume-unchanged in lowercase and one flagged skip-worktree with S: git
+	// status shows neither one's changes.
+	files := git(b, dir, false, "ls-files", "-v")
+	if files.Returncode != 0 {
+		return "git can't read it: " + gitReason(files) + "; -f deletes it anyway"
+	}
+	for _, line := range strings.Split(files.Stdout, "\n") {
+		if line != "" && (unicode.IsLower(rune(line[0])) || line[0] == 'S') {
+			return "has files that git status hides; -f deletes them anyway"
+		}
 	}
 	for _, check := range []struct {
 		args []string
@@ -290,6 +313,18 @@ func unsavedWork(b *app.Barn, dir string) string {
 		}
 	}
 	return ""
+}
+
+// repoTop runs git rev-parse --show-toplevel in dir: c is that run, and own tells whether dir is the top of the repo
+// git found, rather than a folder inside a repo around it.
+func repoTop(b *app.Barn, dir string) (c run.Completed, own bool) {
+	c = git(b, dir, false, "rev-parse", "--show-toplevel")
+	if c.Returncode != 0 {
+		return c, false
+	}
+	top, err := os.Stat(strings.TrimSpace(c.Stdout))
+	here, err2 := os.Stat(dir)
+	return c, err == nil && err2 == nil && os.SameFile(top, here)
 }
 
 // knownCookbook is nil for the name of a folder or a link in the cookbooks folder, else E018 saying why not.
@@ -323,6 +358,9 @@ var gitLocation = []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE",
 // gitEnv keeps git on the cookbook's own repo: without gitLocation, and never looking above the cookbooks folder,
 // so a cookbook with a broken .git fails instead of reaching a repo that holds the folder.
 func gitEnv(books string) map[string]*string {
+	if abs, err := filepath.Abs(books); err == nil {
+		books = abs
+	}
 	env := map[string]*string{"GIT_CEILING_DIRECTORIES": &books}
 	for _, name := range gitLocation {
 		env[name] = nil

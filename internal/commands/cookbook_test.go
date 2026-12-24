@@ -10,7 +10,10 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/commands"
+	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
 )
 
 // gitWorld makes git ignore the user's and the system's settings and commit as a fixed author, until the test ends.
@@ -331,7 +334,7 @@ func TestCookbookUpdateNeverMergesOrRebases(t *testing.T) {
 func TestCookbookRmFindsWorkOffTheBranches(t *testing.T) {
 	b := bookBarn(t, "")
 	books := b.Config.CookbooksDir
-	for _, name := range []string{"detached", "tagged", "hidden"} {
+	for _, name := range []string{"detached", "tagged", "hidden", "flagged"} {
 		barnOK(t, "cookbook", "add", upstream(t, name, "one"))
 		write(t, filepath.Join(books, name, "recipes", "two", "recipe.toml"), "")
 	}
@@ -343,8 +346,15 @@ func TestCookbookRmFindsWorkOffTheBranches(t *testing.T) {
 	gitIn(t, tagged, "tag", "-a", "-m", "mine", "mine")
 	gitIn(t, tagged, "checkout", "-q", "main")
 	gitIn(t, filepath.Join(books, "hidden"), "config", "status.showUntrackedFiles", "no")
+	flagged := filepath.Join(books, "flagged")
+	if err := os.RemoveAll(filepath.Join(flagged, "recipes", "two")); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(flagged, "recipes", "one", "recipe.toml"), "description = \"my own\"\n")
+	gitIn(t, flagged, "update-index", "--skip-worktree", "recipes/one/recipe.toml")
 	for name, why := range map[string]string{
 		"detached": "has commits that aren't pushed", "tagged": "has commits that aren't pushed", "hidden": "has changes that aren't committed",
+		"flagged": "has files that git status hides",
 	} {
 		code, _, errOut := barn(t, "cookbook", "rm", name)
 		if code != 1 || !strings.Contains(errOut, "cookbook "+name+": "+why) || !isDir(filepath.Join(books, name)) {
@@ -409,5 +419,57 @@ func TestCookbookAddNamesARepoGivenByItsGitFolder(t *testing.T) {
 	code, data := runJSON(t, "cookbook", "add", filepath.Join(upstream(t, "fromgit", "x"), ".git"))
 	if code != 0 || data.Get("name") != "fromgit" {
 		t.Errorf("%d %v", code, data)
+	}
+}
+
+// A cookbooks folder whose path git's ceiling can't hold, because it's relative or has a colon in it, still keeps git
+// off the repo around it: Barn checks that the repo git finds is the cookbook's own.
+func TestCookbookCommandsKeepGitOffARepoAroundAnyCookbooksPath(t *testing.T) {
+	for _, c := range []struct {
+		name, folder string
+		relative     bool
+		want         string
+	}{
+		{"relative", "dots", true, "barn: E018 cookbook broken: git rev-parse failed: "},
+		{"with a colon", "dots:repo", false, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			gitWorld(t)
+			theirs := upstream(t, "dotfiles", "x")
+			write(t, filepath.Join(theirs, ".gitignore"), "cookbooks/\nbarn.toml\n")
+			commitAll(t, theirs, "ignore cookbooks")
+			dots := filepath.Join(t.TempDir(), c.folder)
+			gitIn(t, "", "clone", "-q", theirs, dots)
+			write(t, filepath.Join(theirs, "new.txt"), "")
+			commitAll(t, theirs, "new")
+			head := gitIn(t, dots, "rev-parse", "HEAD")
+			write(t, filepath.Join(dots, "cookbooks", "broken", "recipes", "x", "recipe.toml"), "")
+			if err := os.Mkdir(filepath.Join(dots, "cookbooks", "broken", ".git"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			b := tasksBarn(t, nil, "")
+			if c.relative {
+				t.Chdir(dots)
+				write(t, "barn.toml", `tasks_dir = "`+b.Config.TasksDir+`"`+"\n")
+				cfg, err := config.LoadConfig("barn.toml", nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				commands.SetLoad(t, app.FromConfig(cfg, run.SubprocessRunner{}))
+			} else {
+				b.Config.CookbooksDir = filepath.Join(dots, "cookbooks")
+			}
+			code, out, errOut := barn(t, "cookbook", "update", "broken")
+			if c.want == "" && (code != 0 || out != "broken: skipped, it isn't a git repo\n") ||
+				c.want != "" && (code != 1 || !strings.HasPrefix(errOut, c.want)) {
+				t.Errorf("update: %d %q %q", code, out, errOut)
+			}
+			if code, _, errOut := barn(t, "cookbook", "rm", "broken"); code != 1 || !strings.Contains(errOut, "cookbook broken: ") {
+				t.Errorf("rm: %d %q", code, errOut)
+			}
+			if gitIn(t, dots, "rev-parse", "HEAD") != head || !isDir(filepath.Join(dots, "cookbooks", "broken")) {
+				t.Error("git pulled the repo around the cookbooks, or rm deleted the cookbook")
+			}
+		})
 	}
 }
