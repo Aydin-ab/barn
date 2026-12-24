@@ -184,6 +184,8 @@ barn new "fix the typo in README" --recipe quick --start
 
 `--start` creates and starts the task in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
 
+The [community cookbook](cookbooks.md#use-the-community-cookbook) has this recipe as `community/quick`.
+
 ## Put a whole setup together
 
 Combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):

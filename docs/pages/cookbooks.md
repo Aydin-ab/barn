@@ -4,7 +4,7 @@ Use recipes someone else wrote, or share your own as a git repo.
 
 ## Use the community cookbook
 
-The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: an agent that writes each new task's `TASK.md`, a git worktree per task, a tmux window per session, a switch at a usage limit and a summary when a task finishes.
+The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: an agent that writes each new task's `TASK.md`, a git worktree per task, a tmux window per session, a switch at a usage limit, a summary when a task finishes and a fast track for small fixes.
 
 Clone it into [your cookbooks folder](reference/files.md), where Barn looks for cookbooks:
 
