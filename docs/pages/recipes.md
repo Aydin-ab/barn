@@ -76,6 +76,12 @@ A `when` can ask for several keys, and each can take a list. This one matches a 
 when = { type = ["coding", "research"], repo = "*" }
 ```
 
+Your own `TASK.md` keys work too, since Barn keeps every key. This one matches each task with a `customer:` key:
+
+```toml
+when = { customer = "*" }
+```
+
 You can also pick or drop a recipe for one task:
 
 ```sh
