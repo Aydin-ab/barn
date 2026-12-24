@@ -1,6 +1,6 @@
 # Configuration
 
-Barn's settings live in one TOML file, [your config](../files.md#your-config), and every key is optional. Each part of it has its own page:
+Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config). Set `BARN_CONFIG` to use another path.
 
 | Page | Covers |
 |---|---|
