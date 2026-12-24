@@ -128,7 +128,7 @@ A bare name means a recipe in the same cookbook, or your own recipes for one of 
 
 ## Write a cookbook
 
-Make a git repo with one folder per recipe, at the top level:
+Make a git repo with a `recipes/` folder that holds one folder per recipe:
 
 ```text
 barn-cookbook/            # cloned as <name>/, in your cookbooks folder
@@ -139,6 +139,12 @@ barn-cookbook/            # cloned as <name>/, in your cookbooks folder
     worktree/             # recipe.toml, setup.sh, check.sh (a launch-step check)
     work-on-task/         # recipe.toml, prompt.md (the prompt text, kept in a file)
     auto-switch/          # recipe.toml with [inputs]
+```
+
+Keep the repo with your other code, and link it into your cookbooks folder to use it while you work on it:
+
+```sh
+ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/mine
 ```
 
 Barn reads the folders in `recipes/` that hold a `recipe.toml`. The other files are for people. Then prepare it for other users:

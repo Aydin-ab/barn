@@ -2,6 +2,26 @@
 
 Where Barn keeps your settings, your tasks and its own files.
 
+## What goes where
+
+Everything you write for Barn sits in one folder next to your config, so you can back it up or keep it in your dotfiles as one. Your tasks sit in your home folder, since you open them every day:
+
+```text
+~/.config/barn/
+  config.toml           # your settings
+  recipes/              # your own recipes, one folder each
+    auto-switch/
+      recipe.toml
+  scripts/              # scripts your config's handlers run. Barn doesn't read this folder
+  cookbooks/            # other people's recipes, one folder per cookbook
+    community/          # a git clone
+~/barn-tasks/           # your tasks, one folder each
+  fix-login/
+    TASK.md
+```
+
+A script that only one recipe runs goes in that recipe's folder instead, so it travels with the recipe.
+
 ## Locations
 
 Barn uses six locations:
