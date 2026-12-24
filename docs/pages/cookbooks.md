@@ -10,7 +10,7 @@ Add it by its repo, with the name you'll call it by:
 barn cookbook add <repo> <name>
 ```
 
-Barn clones it into [`~/.config/barn/cookbooks/`](reference/files.md), and its recipes are then named `<name>/<recipe>`. A name takes lowercase letters, digits and `-`. Without one, the cookbook takes the repo's name.
+Barn clones it into [`~/.config/barn/cookbooks/`](reference/files.md), and its recipes are then named `<name>/<recipe>`. Without a name, the cookbook takes the repo's name.
 
 Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
 
@@ -132,7 +132,9 @@ Or of the ones you name:
 barn cookbook update community
 ```
 
-Barn lists the recipes that changed, since their new version runs on your next command. It leaves out a cookbook you [linked in](#2-link-it-while-you-work-on-it), and nothing updates on its own.
+Barn lists the recipes that changed. Their new versions run from your next command.
+
+It skips a cookbook you [linked in](#2-link-it-while-you-work-on-it). Cookbooks never update on their own.
 
 ## Remove a cookbook
 
@@ -160,17 +162,15 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-They apply first, in order, then the recipe itself, so it can override them. [How includes apply](explanation.md#how-includes-apply) has the details.
+They apply first, in order, then the recipe itself, so it can override them. See [How includes apply](explanation.md#how-includes-apply) for the details.
 
 A bare name such as `worktree` means a recipe next to this one, in the same cookbook or in your recipes folder. A full name such as `alice/worktree` means that cookbook's recipe.
 
 ## Write a cookbook
 
-A cookbook is a git repo of recipes, which others clone into their cookbooks folder.
-
 ### 1. Make the repo
 
-Give each recipe a folder in `recipes/`, with its scripts and prompt files. Barn reads only the folders there that hold a `recipe.toml`, and everything else is for people:
+Give each recipe a folder in `recipes/`, with its scripts and prompt files. Barn reads only the folders there that hold a `recipe.toml`. Everything else is for people:
 
 ```text
 my-cookbook/
@@ -210,10 +210,6 @@ to = { description = "the account to move tasks to at a limit" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-!!! tip
-
-    For [editor checks](reference/config/index.md#schemas), save the schema at the top with `barn recipe schema > recipe.schema.json`, then start each recipe with `#:schema ../../recipe.schema.json`.
-
 ### 4. Check what it needs
 
 Check each dependency in the `launch` step, and say what's missing on stderr. Barn then refuses the launch before anything changes:
@@ -238,7 +234,7 @@ prompt = { file = "$BARN_RECIPE/prompt.md" }
 
 For each recipe, say what it does and what it needs.
 
-List the install steps for each command-line tool, plugin and MCP server a recipe uses. `recipe.toml` has no `requires` key, so the README is where users find them.
+List the install steps for each command-line tool, plugin and MCP server a recipe uses.
 
 For example:
 
