@@ -56,6 +56,11 @@ func TestAnUndeclaredVarIsRefused(t *testing.T) {
 			t.Errorf("%q: %s %s", text, e.Code, e.Message)
 		}
 	}
+	_, err = LoadConfig(write(t, t.TempDir(), "[events]\nargs = [{ shell = 'echo \"$BARN_VAR_TICKET\"' }]\n"), nil)
+	if e := code(t, err); !strings.Contains(e.Message, "the config uses $BARN_VAR_TICKET") {
+		t.Errorf("an event named args: %s", e.Message)
+	}
+	mustLoad(t, write(t, t.TempDir(), "[steps]\nlaunch = { shell = 'echo \"$MY_BARN_VAR_X\" \"$$BARN_VAR_X\" # BARN_VAR_X' }\n"))
 	mustLoad(t, write(t, t.TempDir(), "[accounts.fake]\nwork = \"~/w\"\n[harness.fake]\nargs = [\"$BARN_VAR_K\"]\n"+
 		"[events]\n\"task.started\" = [{ prompt = \"p\", account = \"fake:work\", args = [\"$BARN_VAR_K\"] }]\n"))
 }

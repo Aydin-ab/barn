@@ -579,21 +579,41 @@ func withVars(steps, events *model.Dict, declared []Var) {
 	}
 }
 
-// varRef names a var in a shell command.
-var varRef = regexp.MustCompile(`BARN_VAR_([A-Z0-9_]+)`)
+// varShellRef is $BARN_VAR_<KEY> or ${BARN_VAR_<KEY> in a shell command.
+var varShellRef = regexp.MustCompile(`\$\{?BARN_VAR_([A-Z0-9_]+)`)
 
-// undeclaredVars is the first BARN_VAR_<KEY> in the steps and events of a file's raw table that names no var in
+// shellVarRefs are the vars a shell command refers to, as BARN_VAR_<KEY>. $$BARN_VAR_<KEY> is the shell's process
+// id and then plain text, so it's left out.
+func shellVarRefs(command string) []string {
+	var out []string
+	for _, m := range varShellRef.FindAllStringSubmatchIndex(command, -1) {
+		if m[0] > 0 && command[m[0]-1] == '$' {
+			continue
+		}
+		out = append(out, "BARN_VAR_"+command[m[2]:m[3]])
+	}
+	return out
+}
+
+// undeclaredVars is the first BARN_VAR_<KEY> in the handlers of a file's steps and events that names no var in
 // declared, or "".
 func undeclaredVars(raw *model.Dict, declared []Var) string {
 	for _, key := range []string{"steps", "events"} {
-		if name := undeclaredVar(raw.Get(key), declared); name != "" {
-			return name
+		table, ok := raw.Get(key).(*model.Dict)
+		if !ok {
+			continue
+		}
+		for _, it := range table.Items() {
+			if name := undeclaredVar(it.Value, declared); name != "" {
+				return name
+			}
 		}
 	}
 	return ""
 }
 
-// undeclaredVar is undeclaredVars for one value. args keep a var's name as written, so they're left out.
+// undeclaredVar is undeclaredVars for one step's or event's value: a handler, a message or a list of them. args keep
+// a var's name as written, so they're left out.
 func undeclaredVar(value any, declared []Var) string {
 	switch v := value.(type) {
 	case string:
@@ -614,9 +634,9 @@ func undeclaredVar(value any, declared []Var) string {
 				continue
 			}
 			if command, ok := it.Value.(string); ok && it.Key == "shell" {
-				for _, m := range varRef.FindAllStringSubmatch(command, -1) {
-					if !declaresVar(declared, strings.ToLower(m[1])) {
-						return m[0]
+				for _, name := range shellVarRefs(command) {
+					if !declaresVar(declared, strings.ToLower(strings.TrimPrefix(name, "BARN_VAR_"))) {
+						return name
 					}
 				}
 				continue

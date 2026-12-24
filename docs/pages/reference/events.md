@@ -48,7 +48,7 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log or any file.
+A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log or keeps them on disk.
 
 It also gets the run's values as `BARN_` variables, which [Values](config/values.md) lists.
 

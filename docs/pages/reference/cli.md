@@ -67,7 +67,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 |---|---|
 | `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only. An unknown name is `E005` |
 | `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, whether it comes from your list, an include or an earlier pick. Remembered the same way. A drop on a later command removes an earlier pick. In one command, `--recipe x --no-recipe x` keeps the pick |
-| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars), as `$BARN_VAR_KEY` and in a `vars` object in its JSON. `KEY` is lowercase letters, digits and `_`, and the last value wins for a repeated key. Barn warns about a key that nothing declares, and never remembers a var or writes it to a file |
+| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars), as `$BARN_VAR_KEY` and in a `vars` object in its JSON. `KEY` is lowercase letters, digits and `_`, and the last value wins for a repeated key. Barn warns about a key that nothing declares, and never logs a var or keeps it on disk ([Values](config/values.md#in-a-shell-command)) |
 
 ## Tasks
 

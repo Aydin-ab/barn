@@ -157,7 +157,7 @@ confirm = { description = "the environment to allow" }
 launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
-Only the handlers of a file that declares a var get it, and Barn never remembers a var or writes it to a file, so it may carry a secret. Your config declares its own vars under `[vars]` the same way.
+Only the handlers of a file that declares a var get it, and Barn never logs a var or keeps it on disk, so a var may carry a secret, as long as no prompt or message fills it in. Your config declares its own vars under `[vars]` the same way.
 
 `barn new --start` is one command, so a var given to it also reaches the start's handlers, such as the guard's check:
 

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -37,8 +38,8 @@ const handlerFailed = "barn.handler_failed"
 
 // Hooks runs the configured handlers. HarnessFor gives the adapter a prompt handler launches on;
 // Stderr gets the warnings (os.Stderr when nil). Vars are the command's --var values: a handler gets those
-// its file declares under [vars], in its payload and as BARN_VAR_ variables, and a prompt or message fills
-// them in; they are never logged or written to a file.
+// its file declares under [vars]: in its payload, as the BARN_VAR_ variables its command names, and filled into
+// a prompt or message. They are never logged or kept on disk.
 type Hooks struct {
 	Config     *config.Config
 	Runner     run.Runner
@@ -455,19 +456,30 @@ func (h *Hooks) folder(event model.Event) string {
 
 const varPrefix = "BARN_VAR_"
 
-// handlerEnv is a shell handler's environment: the run's values as BARN_ variables, with only the vars its file
-// declares, since every program the handler starts inherits them and a var may carry a secret.
-func handlerEnv(values map[string]string) map[string]*string {
+// varRef is a reference to a var's variable in a shell command.
+var varRef = regexp.MustCompile(varPrefix + `[A-Z0-9_]+`)
+
+// handlerEnv is a shell handler's environment: the run's values as BARN_ variables, and each var its file declares
+// that its command names, empty when not given. Every program the handler starts inherits these and a var may
+// carry a secret, so a script reads the other declared vars from the JSON on stdin.
+func handlerEnv(values map[string]string, command string) map[string]*string {
 	env := map[string]*string{}
 	for name, value := range values {
-		env[name] = ptr(value)
+		if !strings.HasPrefix(name, varPrefix) {
+			env[name] = ptr(value)
+		}
+	}
+	for _, name := range varRef.FindAllString(command, -1) {
+		if value, ok := values[name]; ok {
+			env[name] = ptr(value)
+		}
 	}
 	return env
 }
 
 func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
 	stdin := h.payload(event, spec.Vars)
-	env := handlerEnv(values)
+	env := handlerEnv(values, spec.Value)
 	for name, value := range spec.Env {
 		env[name] = ptr(value)
 	}

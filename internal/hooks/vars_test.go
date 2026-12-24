@@ -100,13 +100,14 @@ func TestHandlersGetNoValuesLeftOverFromAnotherRun(t *testing.T) {
 	}
 }
 
-// A var may carry a secret, so a handler gets only the vars its file declares: each one given, and the others
-// empty. Its command needn't name one to get it.
+// A var may carry a secret, and every program a handler starts inherits its environment, so the environment holds
+// only the vars its file declares and its command names: each one given, or empty.
 func TestAHandlerGetsOnlyTheVarsItsFileDeclares(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
-	h.Vars = model.NewDict("token", "S3CRET", "title", "T")
-	spec := config.HandlerSpec{Kind: "shell", Value: `env | grep '^BARN_VA[R]_' | sort`, Vars: []string{"title", "missing"}}
+	h.Vars = model.NewDict("token", "S3CRET", "title", "T", "other", "O")
+	spec := config.HandlerSpec{Kind: "shell", Value: `: "$BARN_VAR_TITLE $BARN_VAR_MISSING $BARN_VAR_TOKEN"; env | grep '^BARN_VA[R]_' | sort`,
+		Vars: []string{"title", "missing", "other"}}
 	got, _ := h.RunHandler(spec, f.taskEvent("task.started"), 5*time.Second, "")
 	if got != "BARN_VAR_MISSING=\nBARN_VAR_TITLE=T\n" {
 		t.Fatalf("%q", got)

@@ -86,7 +86,7 @@ func TestVarRepeatsAndTheLastOneWins(t *testing.T) {
 		t.Fatal(code, stderr)
 	}
 	call := runner.Calls[0]
-	if call.Argv[2] != `make-task "$BARN_VAR_A"` || *call.Env["BARN_VAR_A"] != "2" || *call.Env["BARN_VAR_B"] != "x=y; z" || *call.Env["BARN_VAR_C"] != "" {
+	if call.Argv[2] != `make-task "$BARN_VAR_A"` || *call.Env["BARN_VAR_A"] != "2" || call.Env["BARN_VAR_B"] != nil || call.Env["BARN_VAR_C"] != nil {
 		t.Errorf("argv %q, env %v", call.Argv, call.Env)
 	}
 	event, err := model.LoadsDict(*call.Stdin)
