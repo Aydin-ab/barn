@@ -24,7 +24,7 @@ On a task and an event, `account` is `harness:account`, such as `claude-code:wor
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | An error, as `barn: E### <message>` on stderr. [Errors](errors.md) explains each |
+| 1 | An error, as `barn: E### <message>` on stderr. See [Errors](errors.md) |
 | 2 | Bad arguments |
 | 130 | Escape or Ctrl-C in the [picker](#picking) |
 
@@ -66,7 +66,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 
 ## Tasks
 
-[`TASK.md`](files.md#taskmd) lists the keys of a task's file.
+See [`TASK.md`](files.md#taskmd) for the keys of a task's file.
 
 ### `barn new`
 
@@ -181,7 +181,7 @@ Opens a task's session in this terminal.
 barn attach <task> [--session ID]
 ```
 
-It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by its id or a unique start of it, as `barn show` lists them. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
+It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by the id `barn show` gives, or a unique start of it. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
 
 With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. It refuses a task that was never started.
 
@@ -374,7 +374,7 @@ Checks your setup.
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. [Errors](errors.md#config-and-recipe-problems-e005) lists its failures and warnings.
+Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. See [Errors](errors.md#config-and-recipe-problems-e005) for its failures and warnings.
 
 It checks:
 
@@ -445,7 +445,9 @@ Updates cookbooks.
 barn cookbook update [<name>...]
 ```
 
-It runs `git pull --ff-only` in every cookbook, or in the ones named, and prints a line for each: `updated`, with the recipes that changed, `up to date` or `skipped`. It skips a link, since that's your own repo, and a folder that isn't a git repo.
+It runs `git pull --ff-only` in every cookbook, or in the ones named, and prints a line for each: `updated`, with the recipes that changed, `up to date` or `skipped`.
+
+It skips a link, since that's your own repo, and a folder that isn't a git repo.
 
 A cookbook that git can't update is an error with git's reason, and the others still update. With `--json`, `cookbooks` lists each one's `name` and `status`: `updated` with its `recipes`, `unchanged`, `skipped` with a `reason`, or `failed` with an `error`.
 
@@ -457,7 +459,9 @@ Deletes a cookbook.
 barn cookbook rm [-f] <name>
 ```
 
-Without `-f`, it refuses a cookbook while something uses one of its recipes: your config's `recipes`, another recipe's `includes`, or a task *to do* or *in progress* that picked it with `--recipe`. It deletes the folder with any edits in it, or only the link for a link. With `--json`, it prints `removed` and `path`, and `link` for a link.
+Without `-f`, it refuses a cookbook while something uses one of its recipes: your config's `recipes`, another recipe's `includes`, or a task *to do* or *in progress* that picked it with `--recipe`.
+
+It deletes the folder with any edits in it, or only the link for a link. With `--json`, it prints `removed` and `path`, and `link` for a link.
 
 ### `barn completion`
 

@@ -6,7 +6,7 @@ A handler is a table in one of three forms:
 |---|---|
 | `{ shell = "cmd" }` | A shell command, run with `sh -c` in the task's folder, with the event as JSON on stdin |
 | `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
-| `{ switch_to = "H:A" }` | For `on_limit` only: switches the task to the account `H:A` |
+| `{ switch_to = "H:A" }` | Switches the task to the account `H:A`, on `on_limit` only |
 
 A handler gets the run's [values](values.md), such as the task's name.
 
@@ -22,7 +22,7 @@ Some steps use what their handler gives back:
 
 ## Failures
 
-A step handler that fails or times out stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds. [Fixed timeouts](index.md#fixed-timeouts) gives the time limits.
+A step handler that fails or [times out](index.md#fixed-timeouts) stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
 
 ## Prompt handlers
 
@@ -30,7 +30,7 @@ A step handler that fails or times out stops the command. An event handler that 
 |---|---|
 | `prompt` | The prompt. Required |
 | `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"` |
-| `account` | The account a new session runs on: the task's, or `default_account` for `on_limit` or a task without one |
+| `account` | The account a new session runs on. Defaults to the task's, or to `default_account` on `on_limit` or for a task without one |
 | `args` | Arguments for that session only, as a list of strings, after the harness's `args` |
 
 Steps that need an answer or an exit status refuse a prompt handler: `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish`.

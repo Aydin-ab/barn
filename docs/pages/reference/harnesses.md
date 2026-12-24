@@ -19,7 +19,7 @@ A harness is the program a coding agent runs in. Barn can start, stop and resume
 - `barn start` runs `claude --bg`, and `barn attach` runs `claude attach`, or `claude --resume` once the session has stopped.
 - Claude Code must [trust the folder a session starts in](../install.md#trust-your-tasks-folder-in-claude-code).
 - A background session runs until it's stopped. `barn restore` and the dashboard find the ones that stopped in `claude agents`.
-- Each usage read asks Haiku to reply "ok", which costs a little of the account's own usage. [How usage is read](../explanation.md#how-usage-is-read) says why.
+- Each usage read asks Haiku to reply "ok", which costs a little of the account's own usage. See [How usage is read](../explanation.md#how-usage-is-read) for why.
 - Barn sets these flags itself, so `args` can't: `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session`.
 
 ## Codex

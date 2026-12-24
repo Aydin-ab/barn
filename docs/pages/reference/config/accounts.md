@@ -53,4 +53,4 @@ Barn fills in each `$NAME` and `${NAME}`, and passes each string as one argument
 
 See [Values](values.md) for the variables Barn sets.
 
-`args` can't include a flag that Barn sets itself, such as Claude Code's `--resume`, and neither can a prompt handler's. [Supported harnesses](../harnesses.md) lists these flags for each harness.
+`args` can't include a flag that Barn sets itself, such as Claude Code's `--resume`, and neither can a prompt handler's. See [Supported harnesses](../harnesses.md) for each harness's flags.

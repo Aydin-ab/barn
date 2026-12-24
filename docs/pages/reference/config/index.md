@@ -77,12 +77,12 @@ A `$VAR` or `${VAR}` in a path is filled in from your environment, or stays as w
 
 ## Durations
 
-Every setting and flag that takes a length of time reads it the same way: `usage_every`, `[watch] every`, `barn watch --every`, and `barn events --since` and `--until`.
+These take a duration: `usage_every`, `[watch] every`, `barn watch --every`, and `barn events --since` and `--until`.
 
 | Form | Examples |
 |---|---|
 | One unit, `d`, `h`, `m` or `s`, with a decimal if you like | `20s`, `30m`, `1.5h`, `3d` |
-| Several units, largest first, each at most once, in whole numbers | `2h40m50s`, `1d6h` |
+| Several units, largest first, in whole numbers | `2h40m50s`, `1d6h` |
 | Several units with the last one left out: it's the next smaller one | `3h40` is `3h40m`, `2h40m50` is `2h40m50s`, `1d6` is `1d6h` |
 | A bare number, which is seconds | `90` |
 

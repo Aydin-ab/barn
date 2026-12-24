@@ -11,7 +11,9 @@ Each line replaces a step's default with a [handler](handlers.md):
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-`prompt` and `handoff` take a [message](handlers.md#messages) instead, and `false` puts a step back to Barn's own default.
+`prompt` and `handoff` take a [message](handlers.md#messages) instead.
+
+`false` puts a step back to Barn's own default.
 
 ### The nine steps
 
@@ -48,4 +50,4 @@ Each line runs a handler, or a list of them, after every event of one kind:
 "task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
 ```
 
-`"*"` matches every kind, and [Events](../events.md) lists them.
+`"*"` matches every [kind](../events.md#kinds).

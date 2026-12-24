@@ -112,7 +112,7 @@ Barn keeps its own records here:
 | File | Holds |
 |---|---|
 | `events.jsonl` | The event log, [one JSON event per line](events.md) |
-| `watch.json` | For `barn watch`: when each account was last polled, and the events it already raised |
+| `watch.json` | When `barn watch` last polled each account, and the events it already raised |
 | `watch.lock` | The lock of the `barn watch` that runs, with its process id and its log |
 | `watch.log` | The output of the `barn watch` that Barn started. Each new one starts it afresh |
 
