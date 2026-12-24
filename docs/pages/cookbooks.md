@@ -142,13 +142,13 @@ Remove a cookbook you no longer use:
 barn cookbook rm alice
 ```
 
-Barn refuses while your config, a recipe or a task still uses one of its recipes, and while the cookbook holds work you haven't pushed. Add `-f` to remove it anyway:
+Barn refuses while your config, a recipe or a task still uses one of its recipes. Add `-f` to remove it anyway:
 
 ```sh
 barn cookbook rm -f alice
 ```
 
-For a cookbook you linked in, Barn removes only the link.
+Barn deletes the folder with any edits you made in it. For a cookbook you linked in, it removes only the link.
 
 ## Put several recipes under one name
 

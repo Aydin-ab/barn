@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/config"
@@ -193,15 +192,13 @@ func updateCookbook(b *app.Barn, name string) pulled {
 	return pulled{name: name, status: "updated", recipes: recipes}
 }
 
-// removeCookbook deletes the cookbook args names: only the link when it's one. Without -f, it refuses one whose
-// recipes something still uses, and one holding work that exists nowhere else.
+// removeCookbook deletes the cookbook args names as it is, edits in it included, or only the link when it's one.
+// Without -f, it refuses one whose recipes something still uses.
 func removeCookbook(args *Args, b *app.Barn) (int, error) {
 	name := args.Cookbooks[0]
 	if err := knownCookbook(b.Config, name); err != nil {
 		return 1, err
 	}
-	dir := filepath.Join(b.Config.CookbooksDir, name)
-	link := isLink(dir)
 	if !args.Force {
 		users, err := cookbookUsers(b, name)
 		if err != nil {
@@ -210,13 +207,9 @@ func removeCookbook(args *Args, b *app.Barn) (int, error) {
 		if len(users) > 0 {
 			return 1, errs.New("E018", name, "in use: "+andList(users)+"; -f removes it anyway")
 		}
-		if !link {
-			if unsaved := unsavedWork(b, dir); unsaved != "" {
-				return 1, errs.New("E018", name, unsaved)
-			}
-		}
 	}
-	if link {
+	dir := filepath.Join(b.Config.CookbooksDir, name)
+	if isLink(dir) {
 		target, _ := os.Readlink(dir)
 		if !filepath.IsAbs(target) {
 			target = filepath.Join(b.Config.CookbooksDir, target)
@@ -269,50 +262,6 @@ func cookbookUsers(b *app.Barn, name string) ([]string, error) {
 		}
 	}
 	return out, nil
-}
-
-// unsavedWork is why deleting the cookbook folder dir would lose work, or "": it isn't a repo, so it may be the
-// only copy, or it has changes, a stash or commits that no remote has.
-func unsavedWork(b *app.Barn, dir string) string {
-	const notRepo = "isn't a git repo, so it may be your only copy; -f deletes it anyway"
-	if _, err := os.Lstat(filepath.Join(dir, ".git")); err != nil {
-		return notRepo
-	}
-	if c, own := repoTop(b, dir); c.Returncode != 0 {
-		return "git can't read it: " + gitReason(c) + "; -f deletes it anyway"
-	} else if !own {
-		return notRepo
-	}
-	// ls-files -v marks a file flagged assume-unchanged in lowercase and one flagged skip-worktree with S: git
-	// status shows neither one's changes.
-	files := git(b, dir, false, "ls-files", "-v")
-	if files.Returncode != 0 {
-		return "git can't read it: " + gitReason(files) + "; -f deletes it anyway"
-	}
-	for _, line := range strings.Split(files.Stdout, "\n") {
-		if line != "" && (unicode.IsLower(rune(line[0])) || line[0] == 'S') {
-			return "has files that git status hides; -f deletes them anyway"
-		}
-	}
-	for _, check := range []struct {
-		args []string
-		has  string
-	}{
-		{[]string{"status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"}, "changes that aren't committed"},
-		{[]string{"stash", "list"}, "stashed changes"},
-		// Every ref and HEAD, so a commit on a detached HEAD or only under a tag counts. A tag fetched with the
-		// repo that no branch holds counts too, which only means -f.
-		{[]string{"log", "--all", "--not", "--remotes", "--oneline"}, "commits that aren't pushed"},
-	} {
-		c := git(b, dir, false, check.args...)
-		if c.Returncode != 0 {
-			return "git can't read it: " + gitReason(c) + "; -f deletes it anyway"
-		}
-		if strings.TrimSpace(c.Stdout) != "" {
-			return "has " + check.has + "; -f deletes them anyway"
-		}
-	}
-	return ""
 }
 
 // repoTop runs git rev-parse --show-toplevel in dir: c is that run, and own tells whether dir is the top of the repo

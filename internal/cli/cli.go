@@ -283,7 +283,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	)
 	var books *parser
 	books = cmd("cookbook", "cookbook add <repo> [<name>]: clones a cookbook; cookbook update [<name>...]: pulls cookbooks; cookbook rm <name>: deletes one", []*option{
-		flag([]string{"-f", "--force"}, "for rm: even when it's in use or holds work that isn't pushed", func(a *commands.Args) { a.Force = true }),
+		flag([]string{"-f", "--force"}, "for rm: even when its recipes are in use", func(a *commands.Args) { a.Force = true }),
 	},
 		&positional{name: "action", help: "add, update or rm", choices: []allowed{
 			{"add", "clones a cookbook into your cookbooks folder"},

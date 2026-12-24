@@ -457,7 +457,7 @@ Deletes a cookbook.
 barn cookbook rm [-f] <name>
 ```
 
-Without `-f`, it refuses a cookbook while something uses one of its recipes: your config's `recipes`, another recipe's `includes`, or a task *to do* or *in progress* that picked it with `--recipe`. It also refuses one with changes, stashes or commits that no remote has, and a folder that isn't a git repo. For a link, it deletes only the link. With `--json`, it prints `removed` and `path`, and `link` for a link.
+Without `-f`, it refuses a cookbook while something uses one of its recipes: your config's `recipes`, another recipe's `includes`, or a task *to do* or *in progress* that picked it with `--recipe`. It deletes the folder with any edits in it, or only the link for a link. With `--json`, it prints `removed` and `path`, and `link` for a link.
 
 ### `barn completion`
 
