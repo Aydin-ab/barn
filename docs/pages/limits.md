@@ -127,7 +127,11 @@ You can set how long a harness's usage read is reused:
 usage_every = "10m"
 ```
 
-A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limit. The shortest you can set is 5 minutes, since each Claude Code read is a small request on the account.
+A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limit. The shortest you can set is 5 minutes.
+
+!!! note
+
+    Each Claude Code read is a small request on the account, since Claude Code has no request-free way to read usage yet. Barn can lower the minimum once Anthropic offers one.
 
 You can stop a harness's usage reads:
 
