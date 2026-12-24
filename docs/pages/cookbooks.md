@@ -208,7 +208,7 @@ prompt = { file = "$BARN_RECIPE/prompt.md" }
 
 For each recipe, say what it does and what it needs.
 
-List install steps for command-line tools, plugins and MCP servers, since `recipe.toml` has no `requires` key. One script that installs it all makes setup easy.
+List the install steps for each command-line tool, plugin and MCP server a recipe uses. `recipe.toml` has no `requires` key, so the README is where users find them.
 
 For example:
 
@@ -246,6 +246,10 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
 
 …
 ````
+
+!!! tip
+
+    Ship one setup script that installs everything your recipes need. Users can then set up the whole cookbook with one command.
 
 ## Check it before you share
 
