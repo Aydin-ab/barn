@@ -91,7 +91,7 @@ barn: E005 config: alice/auto-switch needs input "to" (the account to move tasks
 
 ### 5. Keep it
 
-List it in your config and set its inputs:
+List it in your config and set its inputs, so your next task gets it:
 
 ```toml
 recipes = ["alice/daily"]
@@ -99,8 +99,6 @@ recipes = ["alice/daily"]
 [recipe."alice/auto-switch"]
 to = "claude-code:personal"
 ```
-
-Your next task gets it.
 
 ## Drop a cookbook's recipes
 
@@ -122,60 +120,40 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-They apply first, in order, then the recipe itself, so it can override them.
+They apply first, in order, then the recipe itself, so it can override them. [How includes apply](explanation.md#how-includes-apply) has the details.
 
-A bare name means a recipe in the same cookbook, or your own recipes for one of yours. `alice/worktree` names that cookbook's. [How includes apply](explanation.md#how-includes-apply) has the rest.
+A bare name such as `worktree` means a recipe next to this one, in the same cookbook or in your recipes folder. A full name such as `alice/worktree` means that cookbook's recipe.
 
 ## Write a cookbook
 
-Make a git repo with a `recipes/` folder that holds one folder per recipe:
+A cookbook is a git repo of recipes, which others clone into their cookbooks folder.
+
+### 1. Make the repo
+
+Give each recipe a folder in `recipes/`. Barn reads only the folders there that hold a `recipe.toml`, and everything else is for people:
 
 ```text
-barn-cookbook/            # cloned as <name>/, in your cookbooks folder
-  README.md               # what each recipe does and needs, with install steps
-  install.sh              # optional: the user reads it, then runs it
-  recipes/                # one folder per recipe
-    daily/                # recipe.toml with includes = [...]
-    worktree/             # recipe.toml, setup.sh, check.sh (a launch-step check)
-    work-on-task/         # recipe.toml, prompt.md (the prompt text, kept in a file)
-    auto-switch/          # recipe.toml with [inputs]
+my-cookbook/
+  README.md
+  recipes/
+    auto-switch/
+      recipe.toml
+    worktree/
+      recipe.toml
+      setup.sh
 ```
 
-Keep the repo with your other code, and link it into your cookbooks folder to use it while you work on it:
+### 2. Link it while you work on it
+
+Link the repo into your cookbooks folder. Its recipes are then named `mine/<recipe>`:
 
 ```sh
 ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/mine
 ```
 
-Barn reads the folders in `recipes/` that hold a `recipe.toml`. The other files are for people. Then prepare it for other users:
+### 3. Write each recipe
 
-1. Give a default only for a value that's right for everyone. Make account names, paths and profiles required [inputs](recipes.md#ask-each-user-for-a-value).
-2. List everything a recipe needs in the README, with install steps: command-line tools, and anything the harness needs, such as plugins or MCP servers. `recipe.toml` has no `requires` key.
-3. Check a dependency in the recipe's `launch` step, with a clear message on stderr. Barn then refuses the launch before anything changes:
-
-    ```toml
-    [steps]
-    launch = { shell = '"$BARN_RECIPE/check.sh"' }
-    ```
-
-4. Put a prompt in a file such as `prompt.md`, so it doesn't rely on a skill only you have:
-
-    ```toml
-    [steps]
-    prompt = { file = "$BARN_RECIPE/prompt.md" }
-    ```
-
-5. Refer to your scripts as `"$BARN_RECIPE/setup.sh"`, never by an absolute path.
-6. If you add an `install.sh`, say what it does. Your users read it, then run it themselves.
-7. For [editor checks](install.md#check-your-config-as-you-type), keep a copy of the schema at the top:
-
-    ```sh
-    barn recipe schema > recipe.schema.json
-    ```
-
-    Start each recipe with `#:schema ../../recipe.schema.json`, which works wherever the cookbook is cloned.
-
-A complete small recipe:
+Ask for what differs between users, such as an account, a path or a profile, with a required [input](recipes.md#ask-each-user-for-a-value). Give a default only when it's right for everyone:
 
 ```toml
 # recipes/auto-switch/recipe.toml
@@ -187,6 +165,34 @@ to = { description = "the account to move tasks to at a limit" }
 [steps]
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
+
+!!! tip
+
+    For [editor checks](install.md#check-your-config-as-you-type), save the schema at the top with `barn recipe schema > recipe.schema.json`, then start each recipe with `#:schema ../../recipe.schema.json`.
+
+### 4. Check what it needs
+
+Check each dependency in the `launch` step, and say what's missing on stderr. Barn then refuses the launch before anything changes:
+
+```toml
+[steps]
+launch = { shell = '"$BARN_RECIPE/check.sh"' }
+```
+
+Refer to scripts as `"$BARN_RECIPE/<script>"`, never by a full path, so they work wherever the cookbook is cloned.
+
+### 5. Keep prompts in files
+
+A prompt file travels with the recipe, while a skill may exist only on your machine:
+
+```toml
+[steps]
+prompt = { file = "$BARN_RECIPE/prompt.md" }
+```
+
+### 6. Write the README
+
+For each recipe, say what it does and what it needs, with install steps for command-line tools, plugins or MCP servers, since `recipe.toml` has no `requires` key. If you ship an `install.sh`, say what it does: users read it, then run it themselves.
 
 ## Check it before you share
 
