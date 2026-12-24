@@ -10,11 +10,16 @@ Everything you write for Barn sits in one folder next to your config, so you can
 ~/.config/barn/
   config.toml           # your settings
   recipes/              # your own recipes, one folder each
-    auto-switch/
+    auto-switch/        # the recipe auto-switch
       recipe.toml
   scripts/              # scripts your config's handlers run. Barn doesn't read this folder
   cookbooks/            # other people's recipes, one folder per cookbook
-    community/          # a git clone
+    community/          # the cookbook community, a git clone
+      README.md
+      recipes/
+        worktree/       # the recipe community/worktree
+          recipe.toml
+          setup.sh
 ~/barn-tasks/           # your tasks, one folder each
   fix-login/
     TASK.md
