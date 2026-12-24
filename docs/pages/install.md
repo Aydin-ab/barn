@@ -1,6 +1,6 @@
 # Install Barn
 
-See [Supported harnesses](reference/harnesses.md) for the list of harnesses Barn works with.
+[Supported harnesses](reference/harnesses.md) lists the harnesses Barn works with.
 
 ## Install the binary
 
@@ -69,7 +69,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 barn cd fix-login
 ```
 
-Most users would rather move there. You can add this function to your shell to wrap it and change its behavior.
+To move there instead, add this function to your shell.
 
 ### fish
 
@@ -113,7 +113,7 @@ barn() {
 
 ## Trust your tasks folder in Claude Code
 
-Claude Code must trust [your tasks folder](reference/files.md), once for each Claude Code account. Without it, Claude Code refuses to launch there.
+Claude Code must trust [your tasks folder](reference/files.md), once for each Claude Code account, or it refuses to launch there.
 
 In that folder, run `claude` with each account's config folder, as listed under `[accounts.claude-code]` in your config, and accept its prompt:
 
@@ -123,11 +123,11 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-If sessions start in other folders, with `--folder` or a `setup` step, trust those too, or a parent folder of them.
+If sessions start in other folders, with `--folder` or a `setup` step, trust those too, or a parent of them.
 
 ## Check your config as you type
 
-Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. You'll find them next to your config after initializing Barn:
+Barn ships [JSON Schemas](reference/config/index.md#schemas) for your config and recipes, so your editor can check types and complete keys. `barn init` writes them next to your config:
 
 ```sh
 barn init
@@ -139,4 +139,4 @@ barn init
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
 3. Optionally, remove your config with the two schema files next to it, your recipes and cookbooks folders, the state folder and the cache folder. [Files and folders](reference/files.md) says where they are.
 
-Your task folders stay. Each has a `.barn.json` file, where Barn remembers its sessions, and it can stay too.
+Your task folders stay. The `.barn.json` in each, where Barn kept its sessions, can stay too.

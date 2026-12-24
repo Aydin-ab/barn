@@ -30,7 +30,7 @@ personal = "~/.claude-personal"
 
 For a harness other than Claude Code, use its name and folder from [Supported harnesses](reference/harnesses.md).
 
-Save it and run `barn config`. It prints the accounts you listed.
+Save it and run `barn config`, which prints the accounts you listed.
 
 ## 3. Check everything
 
@@ -78,7 +78,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/barn-tasks/fix-login (session 46457969).
 ```
 
-The agent's session opens in your terminal. When you detach from it, it keeps running.
+The agent's session opens in your terminal, and keeps running when you detach.
 
 ## 6. Watch it
 
@@ -102,7 +102,7 @@ barn finish fix-login
 Finished fix-login; session 46457969 stopped.
 ```
 
-Run `barn` once more. The task is under *Done*.
+Run `barn` once more: the task is under *Done*.
 
 ## Next
 

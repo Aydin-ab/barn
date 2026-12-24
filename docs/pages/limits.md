@@ -4,7 +4,7 @@ See how close each account is to its limits, and move tasks off one that reaches
 
 ## Check each account's usage
 
-You can see each account's usage per window, when each window resets, and whether it's `at limit`:
+See each account's usage per window, when each window resets and whether it's `at limit`:
 
 ```sh
 barn accounts
@@ -20,7 +20,7 @@ A harness that doesn't report usage shows as `unknown`. [Supported harnesses](re
 
 ## Move one task by hand
 
-When an account is close to its limit, you can switch a task yourself:
+When an account nears its limit, switch a task yourself:
 
 ```sh
 barn switch fix-login claude-code:personal
@@ -30,7 +30,7 @@ It continues in [a new session](tasks.md#switch-a-task-to-another-account) on th
 
 ## Move tasks to another account at a limit
 
-You can have Barn move tasks off an account that hits a limit. Set the `on_limit` step in [your config](reference/files.md):
+To have Barn move tasks off an account that hits a limit, set the `on_limit` step in [your config](reference/files.md):
 
 ```toml
 [steps]
@@ -41,7 +41,7 @@ Each task *in progress* on that account then switches to `claude-code:personal`,
 
 ## Move only some tasks
 
-You can move only the tasks you pick. Put `on_limit` in a [recipe](recipes.md) instead of your config, such as `~/.config/barn/recipes/auto-switch/recipe.toml`:
+To move only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config, such as `~/.config/barn/recipes/auto-switch/recipe.toml`:
 
 ```toml
 description = "Move tasks to another account at a usage limit"
@@ -60,7 +60,7 @@ A task with no `on_limit` stays where it is.
 
 ## Get notified at a limit
 
-You can run a command of your own once per limit, however many tasks are on the account. Add a handler for the `harness.limit` event. Here it runs a script of yours:
+A handler for the `harness.limit` event runs once per limit, however many tasks are on the account. Here it runs a script of yours:
 
 ```toml
 [events]
@@ -71,7 +71,7 @@ Barn runs the [watcher](explanation.md#the-background-watcher) in the background
 
 ## Get notified when a limit resets
 
-You can also run a command once a limit's reset time passes, with a handler for `harness.reset`:
+A handler for `harness.reset` runs once a limit's reset time passes:
 
 ```toml
 [events]
@@ -80,7 +80,7 @@ You can also run a command once a limit's reset time passes, with a handler for 
 
 ## Run the watcher yourself
 
-You can run the watcher in a terminal. It prints each limit as it finds one, until you stop it:
+Run the watcher in a terminal to see each limit as it finds one, until you stop it:
 
 ```sh
 barn watch
@@ -105,11 +105,11 @@ Or set it in your config:
 every = "5m"
 ```
 
-Only one watcher runs at a time. It keeps the config it started with, so restart yours after you change the config. The one Barn starts picks up the change the next time it starts.
+Only one watcher runs at a time. It keeps the config it started with, so restart yours after a config change. The one Barn starts picks up the change the next time it starts.
 
 ## Stop Barn from starting the watcher
 
-You can turn off the watcher Barn starts on its own:
+Turn off the watcher Barn starts on its own:
 
 ```toml
 [watch]
@@ -120,7 +120,7 @@ Barn then raises `harness.limit`, `harness.reset` and `task.stopped` only while 
 
 ## Read usage more or less often
 
-You can set how long a harness's usage read is reused:
+Set how long a harness's usage read is reused:
 
 ```toml
 [harness.claude-code]
@@ -133,7 +133,7 @@ A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limi
 
     Claude Code has to send a request to read usage, so Barn sets a 5-minute minimum to keep requests light. This can change once Anthropic offers a better way.
 
-You can stop a harness's usage reads:
+Stop a harness's usage reads:
 
 ```toml
 [harness.claude-code]

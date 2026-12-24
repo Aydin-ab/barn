@@ -4,7 +4,7 @@ Use recipes someone else wrote, or share your own as a git repo.
 
 ## Use the community cookbook
 
-The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: a git worktree per task, a tmux window per session, a switch at a usage limit and a summary when a task finishes.
+The community cookbook, [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), has starter recipes: an agent that writes each new task's `TASK.md`, a git worktree per task, a tmux window per session, a switch at a usage limit and a summary when a task finishes.
 
 Clone it into [your cookbooks folder](reference/files.md), where Barn looks for cookbooks:
 
@@ -45,7 +45,7 @@ Read its README and install what it lists. Barn installs nothing for you. A harn
 
 ### 3. See what a recipe would run
 
-You can print what a recipe would run, without running it:
+Print what a recipe would run, without running it:
 
 ```sh
 barn recipe show alice/daily
@@ -104,7 +104,7 @@ Your next task gets it.
 
 ## Drop a cookbook's recipes
 
-You can drop a recipe for one task, with everything it includes:
+Drop a recipe for one task, with everything it includes:
 
 ```sh
 barn start fix-login --no-recipe alice/daily
@@ -114,7 +114,7 @@ To stop using it, take it out of `recipes` in your config.
 
 ## Put several recipes under one name
 
-You can bundle recipes under one name with `includes` in a `recipe.toml`:
+Bundle recipes under one name with `includes` in a `recipe.toml`:
 
 ```toml
 # daily/recipe.toml
@@ -173,12 +173,12 @@ Barn reads the folders in `recipes/` that hold a `recipe.toml`. The other files 
     barn recipe schema > recipe.schema.json
     ```
 
-    Start each recipe with `#:schema ../recipe.schema.json`, which works wherever the cookbook is cloned.
+    Start each recipe with `#:schema ../../recipe.schema.json`, which works wherever the cookbook is cloned.
 
 A complete small recipe:
 
 ```toml
-# auto-switch/recipe.toml
+# recipes/auto-switch/recipe.toml
 description = "Move tasks to another account at a limit"
 
 [inputs]
@@ -190,7 +190,7 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 
 ## Check it before you share
 
-You can check each recipe as a new user would, with a scratch config that sets only its inputs:
+Check each recipe as a new user would, with a scratch config that sets only its inputs:
 
 ```sh
 barn recipe show <name>/daily --config scratch.toml
