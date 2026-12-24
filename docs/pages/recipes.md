@@ -1,10 +1,10 @@
 # Write a recipe
 
-Bundle [handlers](handlers.md) into a folder you can reuse, share, and turn on or off per task.
+Bundle [handlers](handlers.md) into a folder you can reuse, share and turn on or off per task.
 
 ## Write the recipe
 
-You can write a recipe as a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
+A recipe is a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
 
 ```toml
 # repo-folder/recipe.toml, in your recipes folder
@@ -48,23 +48,23 @@ git -C "$folder" worktree remove "$folder"
 
 ## Check what it runs
 
-You can print a recipe's steps and events, with its inputs filled in, without running anything:
+Print a recipe's steps and events, with its inputs filled in, without running anything:
 
 ```sh
 barn recipe show repo-folder
 ```
 
-You can also check all your recipes, with the rest of your setup:
+Check all your recipes, with the rest of your setup:
 
 ```sh
 barn doctor
 ```
 
-It checks that each recipe parses, that its `when` is well formed, and that its scripts exist and are executable.
+It checks that each recipe parses, its `when` is well formed and its scripts exist and are executable.
 
 ## Choose which tasks get it
 
-You can give a recipe to every task that matches its `when` by listing it in your config. Without a `when`, it applies to every task:
+List a recipe in your config to give it to every task its `when` matches. Without a `when`, it applies to every task:
 
 ```toml
 recipes = ["repo-folder", "notify"]
@@ -82,14 +82,14 @@ Your own `TASK.md` keys work too, since Barn keeps every key. This one matches e
 when = { customer = "*" }
 ```
 
-You can also pick or drop a recipe for one task:
+Pick or drop a recipe for one task:
 
 ```sh
 barn start fix-login --recipe repo-folder
 barn start fix-login --no-recipe notify
 ```
 
-You can see the recipes a task gets, each with its reason:
+See the recipes a task gets, each with its reason:
 
 ```sh
 barn show fix-login
@@ -99,7 +99,7 @@ barn show fix-login
 
 ## Ship a prompt with it
 
-You can keep a prompt in a file in the recipe's folder, and point the step at it:
+Keep a prompt in a file in the recipe's folder, and point the step at it:
 
 ```toml
 [steps]
@@ -114,7 +114,7 @@ The file's contents are sent as written. `text`, the `file` path and a `shell` c
 
 ## Ask each user for a value
 
-You can ask each user for anything that differs between them, such as an account or a folder, with an input:
+Ask each user for anything that differs between them, such as an account or a folder, with an input:
 
 ```toml
 [inputs]
@@ -139,7 +139,7 @@ If a required input has no value, Barn refuses the command and says what to add.
 
 ## Pass a value for one command
 
-You can pass a value to one command's handlers with `--var`. `--var confirm=staging` gives them `$BARN_VAR_CONFIRM`:
+Pass a value to one command's handlers with `--var`: `--var confirm=staging` gives them `$BARN_VAR_CONFIRM`:
 
 ```sh
 barn start fix-login --recipe guard --var confirm=staging
@@ -164,7 +164,7 @@ barn new fix-login --recipe guard --start --var confirm=staging
 
 ## Skip your usual steps for a small fix
 
-You can write a recipe that puts steps back to Barn's defaults with `false`:
+A recipe can put steps back to Barn's defaults with `false`:
 
 ```toml
 # quick/recipe.toml, in your recipes folder
@@ -176,17 +176,17 @@ prompt = false
 open = false
 ```
 
-Leave it out of `recipes`, and pick it when you want it:
+Leave it out of `recipes` and pick it when you want it:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-`--start` creates the task and starts it in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
+`--start` creates and starts the task in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
 
 ## Put a whole setup together
 
-You can combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe), and four recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
+Combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
 
 ```toml
 recipes = ["community/write-task", "repo-folder", "community/tmux-window", "community/auto-switch", "community/finish-summary"]

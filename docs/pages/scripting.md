@@ -4,7 +4,7 @@ Drive Barn from a script, a scheduled job or another agent.
 
 ## Read a command's output
 
-You can get any command's output as JSON. Add `--json`, before or after the command's name:
+Add `--json`, before or after the command's name, to get any command's output as JSON:
 
 ```sh
 barn status --json | jq '.in_progress[].name'
@@ -24,17 +24,17 @@ Match on `code`. [Errors](reference/errors.md) lists them all.
 
 ## Create and start a task
 
-You can create a task and start it in one call:
+Create a task and start it in one call:
 
 ```sh
 barn new "triage the flaky test" --start --no-open --json
 ```
 
-With `--json`, Barn never opens a session, so nothing takes over the terminal. It also never asks you to pick a missing argument: that's a bad argument, exit 2.
+With `--json`, Barn never opens a session, so nothing takes over the terminal, and never asks you to pick a missing argument: that's a bad argument, exit 2.
 
 ## Open a session from your own tool
 
-You can get the command that opens a task's session, to run it yourself:
+Get the command that opens a task's session, to run it yourself:
 
 ```sh
 barn attach fix-login --json
@@ -44,7 +44,7 @@ barn attach fix-login --json
 
 ## Follow events as they happen
 
-You can follow events as Barn logs them, one JSON object per line, until you stop it:
+Follow events as Barn logs them, one JSON object per line, until you stop it:
 
 ```sh
 barn events --follow --json

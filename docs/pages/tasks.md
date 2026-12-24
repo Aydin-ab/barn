@@ -10,19 +10,19 @@ A new task gets its own folder and `TASK.md` in [your tasks folder](reference/fi
 barn new fix-login "Fix the login redirect loop"
 ```
 
-You can set its priority, type and due date:
+Set its priority, type and due date:
 
 ```sh
 barn new fix-login "Fix the login redirect loop" --priority high --type coding --due 2027-01-15
 ```
 
-You can leave out the name, and Barn names the task from its text:
+Leave out the name and Barn names the task from its text:
 
 ```sh
 barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
-You can keep a link to where the task came from, such as a Jira ticket or a Slack message:
+Keep a link to where the task came from, such as a Jira ticket or a Slack message:
 
 ```sh
 barn new fix-login --from https://jira.example.com/browse/WEB-42
@@ -30,7 +30,7 @@ barn new fix-login --from https://jira.example.com/browse/WEB-42
 
 ## Find and check tasks
 
-You can list the tasks *to do* and *in progress*:
+List the tasks *to do* and *in progress*:
 
 ```sh
 barn list
@@ -42,21 +42,21 @@ Add `--all` to include the *done* ones:
 barn list --all
 ```
 
-You can show a task's `TASK.md`, with its status, account and sessions:
+Show a task's `TASK.md`, with its status, account and sessions:
 
 ```sh
 barn show fix-login
 ```
 
-You can print a task's folder:
+Print a task's folder:
 
 ```sh
 barn cd fix-login
 ```
 
-Most users would rather move there. You can [add a function to your shell](install.md#change-folder-with-barn-cd) to wrap it and change its behavior.
+To move there instead, [add a function to your shell](install.md#change-folder-with-barn-cd).
 
-You can check that a task's `TASK.md` is valid:
+Check that a task's `TASK.md` is valid:
 
 ```sh
 barn validate fix-login
@@ -76,27 +76,27 @@ Starting a task moves it to *in progress* and starts its session on the account 
 barn start fix-login --account claude-code:work
 ```
 
-Barn opens the session in this terminal. When you detach, it keeps running in the background.
+Barn opens the session in this terminal, and it keeps running in the background when you detach.
 
-An account is written `harness:name`, such as `claude-code:work`. See the list of [Supported harnesses](reference/harnesses.md). Without `--account`, Barn uses the default account from your config:
+An account is written `harness:name`, such as `claude-code:work`, for one of the [supported harnesses](reference/harnesses.md). Without `--account`, Barn uses the default account from your config:
 
 ```toml
 default_account = "claude-code:work"
 ```
 
-You can start the session in another folder, such as the repo the task is about:
+Start the session in another folder, such as the repo the task is about:
 
 ```sh
 barn start fix-login --folder ~/src/api
 ```
 
-You can start it without opening it:
+Start it without opening it:
 
 ```sh
 barn start fix-login --no-open
 ```
 
-You can pass arguments to the harness after `--`:
+Pass arguments to the harness after `--`:
 
 ```sh
 barn start fix-login -- --model opus
@@ -110,7 +110,7 @@ The dashboard shows your tasks by status, and each account's usage:
 barn
 ```
 
-`barn status` is the same. You can also see [the accounts alone](limits.md#check-each-accounts-usage):
+`barn status` is the same. To see [the accounts alone](limits.md#check-each-accounts-usage):
 
 ```sh
 barn accounts
@@ -118,13 +118,13 @@ barn accounts
 
 ## Open a task's session
 
-You can open a task's current session in this terminal:
+Open a task's current session in this terminal:
 
 ```sh
 barn attach fix-login
 ```
 
-You can open an earlier session too, even on a task that's *done*:
+Or an earlier one, even on a task that's *done*:
 
 ```sh
 barn attach fix-login --session 4a3f21
@@ -138,7 +138,7 @@ barn show fix-login
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session, but its task stays *in progress*. The dashboard shows `(stopped)` after the task's name. You can resume each one where it stopped:
+A reboot or a crash stops every session, but its task stays *in progress*, marked `(stopped)` on the dashboard. Resume each one where it stopped:
 
 ```sh
 barn restore
@@ -152,7 +152,7 @@ barn restore fix-login
 
 [Supported harnesses](reference/harnesses.md) lists the harnesses it works on.
 
-Barn can tell you when a session stops, with a handler for `task.stopped`. Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it, which raises the event once it finds the session stopped on two checks in a row, a minute apart by default:
+A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it, which raises the event once it finds the session stopped on two checks in a row, a minute apart by default:
 
 ```toml
 [events]
@@ -167,9 +167,9 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts a new one in the same folder. It tells the new session to continue where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
+Barn stops the old session and starts a new one in the same folder, which continues where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
 
-You can switch across harnesses too:
+It works across harnesses too:
 
 ```sh
 barn switch fix-login codex:work
@@ -191,7 +191,7 @@ Add `--keep-session` to leave the session running:
 barn finish fix-login --keep-session
 ```
 
-If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish it anyway:
+If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish anyway:
 
 ```sh
 barn finish fix-login --force
@@ -207,7 +207,7 @@ depends_on: [fix-login, add-tests]
 ---
 ```
 
-When `barn finish` finishes the last of them, Barn raises `task.ready` for the waiting task. This handler starts it then, without opening it, since a handler has no terminal:
+Finishing the last of them raises `task.ready` for the waiting task. This handler then starts it without opening it, since a handler has no terminal:
 
 ```toml
 [events]
