@@ -7,10 +7,10 @@ A cookbook is a git repo of recipes. Install one to use someone else's recipes, 
 Barn looks for cookbooks in [`~/.config/barn/cookbooks/`](reference/files.md). Clone the repo there:
 
 ```sh
-git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
+git clone <repo> ~/.config/barn/cookbooks/<name>
 ```
 
-Its recipes are now named `community/<recipe>` after the folder. A folder name takes lowercase letters, digits and `-`.
+The folder's name is the cookbook's name, so its recipes are named `<name>/<recipe>`. A name takes lowercase letters, digits and `-`.
 
 Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
 
@@ -24,7 +24,13 @@ The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has starter 
 - `auto-switch`: a switch to another account at a usage limit
 - `worktree`: a git worktree for each task
 
-[Install it](#install-a-cookbook) as `community`. Then use its recipes anywhere a recipe name goes, such as in your config:
+[Install it](#install-a-cookbook) as `community`:
+
+```sh
+git clone https://github.com/Aydin-ab/barn-cookbook ~/.config/barn/cookbooks/community
+```
+
+Then use its recipes anywhere a recipe name goes, such as in your config:
 
 ```toml
 recipes = ["community/tmux-window"]
@@ -134,17 +140,21 @@ A cookbook is a git repo of recipes, which others clone into their cookbooks fol
 
 ### 1. Make the repo
 
-Give each recipe a folder in `recipes/`. Barn reads only the folders there that hold a `recipe.toml`, and everything else is for people:
+Give each recipe a folder in `recipes/`, with its scripts and prompt files. Barn reads only the folders there that hold a `recipe.toml`, and everything else is for people:
 
 ```text
 my-cookbook/
-  README.md
+  README.md            # what each recipe does and needs
   recipes/
     auto-switch/
       recipe.toml
     worktree/
       recipe.toml
-      setup.sh
+      check.sh         # checks that git is installed
+      setup.sh         # makes the task's worktree
+    work-on-task/
+      recipe.toml
+      prompt.md        # the prompt each session starts with
 ```
 
 ### 2. Link it while you work on it
@@ -196,7 +206,42 @@ prompt = { file = "$BARN_RECIPE/prompt.md" }
 
 ### 6. Write the README
 
-For each recipe, say what it does and what it needs, with install steps for command-line tools, plugins or MCP servers, since `recipe.toml` has no `requires` key. If you ship an `install.sh`, say what it does: users read it, then run it themselves.
+For each recipe, say what it does and what it needs, with install steps for command-line tools, plugins or MCP servers, since `recipe.toml` has no `requires` key. If you ship an `install.sh`, say what it does: users read it, then run it themselves. For example:
+
+````markdown
+# My cookbook
+
+Recipes for [Barn](https://github.com/Aydin-ab/barn). Install it as the cookbook `mine`:
+
+```sh
+git clone https://github.com/you/my-cookbook ~/.config/barn/cookbooks/mine
+```
+
+## `work-on-task`
+
+Starts each session with the steps in `prompt.md`: plan, build, then open a pull request.
+
+**Needs**
+
+- The GitHub CLI, signed in:
+
+  ```sh
+  brew install gh
+  gh auth login
+  ```
+
+- Claude Code's `commit-commands` plugin, on every account a task may run on:
+
+  ```sh
+  claude plugin install commit-commands@claude-plugins-official
+  ```
+
+**Inputs** None.
+
+## `worktree`
+
+…
+````
 
 ## Check it before you share
 
