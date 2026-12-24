@@ -124,13 +124,13 @@ You can pass a value to one command's handlers with `--var`. `--var confirm=stag
 barn start fix-login --recipe guard --var confirm=staging
 ```
 
-Here a `guard` recipe's `queue` step refuses the start unless `$BARN_VAR_CONFIRM` is `staging`:
+Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`, so `barn switch`, `reopen` and `restore` need the var too:
 
 ```toml
-description = "Check the environment before a start"
+description = "Check the environment before each launch"
 
 [steps]
-queue = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
+launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
 A var isn't remembered or written to a file, so it may carry a secret.

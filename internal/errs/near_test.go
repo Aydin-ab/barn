@@ -3,10 +3,10 @@ package errs
 import "testing"
 
 func TestDidYouMeanSuggestsOnlyACloseName(t *testing.T) {
-	known := []string{"open", "queue", "on_limit", "task.started", "task.finished", "Work"}
+	known := []string{"open", "launch", "on_limit", "task.started", "task.finished", "Work"}
 	for name, want := range map[string]string{
 		"opne": "open", "on_limits": "on_limit", "onlimit": "on_limit", "task.finsihed": "task.finished",
-		"task.start": "task.started", "work": "Work", "QUEUE": "queue",
+		"task.start": "task.started", "work": "Work", "LAUNCH": "launch",
 		"open": "", "launch": "", "op": "", "x": "", "": "", "task.done": "",
 	} {
 		if want != "" {

@@ -61,7 +61,7 @@ On a terminal, the dashboard's titles are bold, and table headers are dim. Outpu
 
 ## Recipes and vars
 
-These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`:
+These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. `--var` also works on `restore`:
 
 | Option | Does |
 |---|---|
@@ -178,7 +178,7 @@ Starts a task.
 barn start <task> [--account H:A] [--folder DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `queue`, `choose`, `setup` and `prompt`, launches the session, then runs `open`. `choose` runs only without `--account`. `--folder` sets the session's folder, over `setup`.
+It runs the steps `choose`, `launch`, `setup` and `prompt`, launches the session, then runs `open`. `choose` runs only without `--account`. `--folder` sets the session's folder, over `setup`.
 
 ### `barn attach`
 
@@ -200,7 +200,7 @@ Moves a task to another account.
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-It runs `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`. The new session starts in the same folder. When that folder is gone, it runs `setup` first, as `reopen` does.
+It runs `launch` and `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`. The new session starts in the same folder. When that folder is gone, it runs `setup` first, as `reopen` does.
 
 ### `barn finish`
 
@@ -222,17 +222,17 @@ Takes a *done* task back to *in progress*.
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It resumes the last session with the `handoff` prompt where the harness can. Otherwise, or with `--fresh`, it starts a new session. It runs `setup` again if the session's folder is gone.
+It runs `launch`, then resumes the last session with the `handoff` prompt where the harness can. Otherwise, or with `--fresh`, it starts a new session. It runs `setup` again if the session's folder is gone.
 
 ### `barn restore`
 
 Brings back sessions that stopped.
 
 ```text
-barn restore [<task> ...]
+barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-It resumes each task *in progress* whose session no longer runs, such as after a reboot, with the `handoff` prompt. Where the harness can't resume a session, it starts a new one. It runs `setup` first if the session's folder is gone. Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
+For each task *in progress* whose session no longer runs, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume a session, it starts a new one. It runs `setup` first if the session's folder is gone. Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
 
 It prints `Restored <task> on <H:A> (session <id>).` for each, or `Nothing to restore.` A task you name whose session runs prints `<task>: its session is still running.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
 

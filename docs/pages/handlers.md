@@ -29,13 +29,13 @@ setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 
 Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default. [Write a recipe](recipes.md#write-the-recipe) has a `setup` that makes a worktree per task.
 
-## Refuse a start or a finish
+## Refuse a launch or a finish
 
-You can refuse a start with the `queue` step, or a finish with the `finish` step. Give it a command that exits non-zero, with the reason on stderr:
+The `launch` step runs before every launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch`. The `finish` step runs before `barn finish`. Give either one a command that exits non-zero, with the reason on stderr:
 
 ```toml
 [steps]
-queue = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }' }
+launch = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }' }
 finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unchecked boxes" >&2; exit 1; }' }
 ```
 
@@ -44,6 +44,16 @@ Each command runs in the task's folder, next to its `TASK.md`. Barn shows the re
 ```sh
 barn finish fix-login --force
 ```
+
+`$BARN_COMMAND` names the command that launches: `start`, `switch`, `reopen`, `restore` or `watch`. This script checks only `barn start`, so switches, reopens and restores go through:
+
+```sh
+#!/bin/sh
+[ "$BARN_COMMAND" = start ] || exit 0
+git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }
+```
+
+Save it as `~/.config/barn/scripts/check-api.sh`, then point the step at it with `launch = { shell = '~/.config/barn/scripts/check-api.sh' }`.
 
 ## Set your own prompt
 

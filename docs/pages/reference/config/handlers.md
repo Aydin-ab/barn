@@ -18,7 +18,7 @@ Some steps use what their handler gives back:
 - `prompt` and `handoff` answer with their [message](#messages).
 - An empty answer falls back to the default, or to [the layer before](../../explanation.md#how-layers-combine).
 - An `intake` handler writes `TASK.md` itself.
-- `queue` and `finish` use the exit status: non-zero refuses.
+- `launch` and `finish` use the exit status: non-zero refuses.
 
 ## Timeouts
 
@@ -35,7 +35,7 @@ A prompt handler takes these keys:
 | `account` | The account a new session runs on. The default is the task's account. For `on_limit`, or when there's no task account, it's `default_account` |
 | `args` | Arguments for that session only, as a list of strings. They come after the harness's `args`. Only a prompt handler takes `args` |
 
-A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `queue` and `finish` refuse it. Events and the other steps take it.
+A prompt handler gives no answer or exit status, so `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` refuse it. Events and the other steps take it.
 
 ## A prompt handler's session
 

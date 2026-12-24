@@ -23,7 +23,7 @@ Each error has a code:
 | `E006` | `no harness named <h>` | A harness Barn doesn't know | Fix the name |
 | `E007` | `no account <h>:<a> in config` | An account the config doesn't list | Add it under `[accounts.<h>]` |
 | `E008` | `<h>:<a>: <problem>` | The harness isn't installed, or the account isn't signed in | Install it, or sign in with that config folder |
-| `E009` | `step <step> failed: <reason>` | A step's handler failed or timed out, a prompt handler needs a session its task doesn't have, a message's `file` can't be read, or the start folder doesn't exist. A `queue` handler's stderr is the reason | Fix the handler, then `barn doctor` |
+| `E009` | `step <step> failed: <reason>` | A step's handler failed or timed out, a prompt handler needs a session its task doesn't have, a message's `file` can't be read, or the start folder doesn't exist. A `launch` handler's stderr is the reason | Fix the handler, then `barn doctor` |
 | `E010` | `<h> can't <capability>` | The harness can't do what the command needs, such as fork a session. `finish`, `reset`, `switch` and `reopen` show it as a warning and go on | Use another harness |
 | `E011` | `<name>: <problem>` | A bad or missing `TASK.md`, a bad task name, or a sidecar Barn can't read | Fix the file, then `barn validate` |
 | `E012` | `other tasks depend on <name>; use -f` | `barn rm` on a task others depend on | Finish or remove those first, or `-f` |
@@ -70,7 +70,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `account takes no $BARN_<NAME>: only a recipe's $BARN_RECIPE and $BARN_INPUT_<NAME>`, and the same for `switch_to` | Write the account itself, or in a recipe, an input that holds it |
 | `bad message <message>: write a table with a skill, a text source (text, file or shell), or both` | Fix the `prompt` or `handoff` [message](config/handlers.md#messages): no other key, and one text source |
 | `unknown $BARN_<NAME>; the names are …` | Fix the name. `$BARN_RECIPE` and `$BARN_INPUT_<NAME>` work only in a recipe. For a literal `$`, write `$$` |
-| `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere, use a shell handler. `choose` and `setup` use its output, and `queue` and `finish` its exit status. A wrap-up prompt goes on the `task.finished` event |
+| `steps.<step> can't take a prompt handler: …` | On `prompt` and `handoff`, write the prompt as `{ text = "…" }`. Elsewhere, use a shell handler. `choose` and `setup` use its output, and `launch` and `finish` its exit status. A wrap-up prompt goes on the `task.finished` event |
 | `steps.<step> can't take switch_to: it works only on on_limit`, `events."<kind>" can't take switch_to: it works only on on_limit` | On `prompt` and `handoff`, where the message ends with `; write { text = "…" }`, write a message. Elsewhere, move the `switch_to` handler to `on_limit`, the only place it runs |
 | `recipes must be a list of recipe names, such as ["worktree"]` | Write a list of names |
 | `recipes: '<name>' isn't a recipe name (lowercase letters, digits and -)` | Rename the recipe folder and the entry |
@@ -81,7 +81,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipe <name>: harness.<h>.<key>: a recipe's [harness.<h>] takes only args` | Move the setting to `[harness.<h>]` in your config. A recipe sets only `args` |
 | `recipe <name>: when.<key> = <value>: write "*", a string or a list of strings` | Fix the `when` value |
 | `recipe <name>: steps.<step> = true: write false for Barn's built-in, or a handler` | Write `false` or a handler |
-| `recipe <name>: steps.<step> takes one handler, not a list: …` | Give one handler. Only `queue`, `open` and `finish` take lists |
+| `recipe <name>: steps.<step> takes one handler, not a list: …` | Give one handler. Only `launch`, `open` and `finish` take lists |
 | `includes must be a list of recipe names, such as ["worktree"]` | Write a list of names |
 | `includes: "<name>" isn't a recipe name (lowercase letters, digits and -)` | Fix the name |
 | `recipe includes make a cycle: a includes b includes a` | Remove one include in the chain |

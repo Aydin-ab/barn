@@ -268,17 +268,17 @@ func TestAStepPastItsTimeoutIsE009(t *testing.T) {
 	}
 }
 
-func TestQueueRefusalCarriesStderr(t *testing.T) {
+func TestLaunchRefusalCarriesStderr(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("[steps]\nqueue = { shell = 'echo too many tasks running >&2; exit 1' }\n", nil).RunStep("queue", f.taskEvent("task.started"), none)
-	if e := barnErr(t, err, "E009"); e.Message != "step queue failed: too many tasks running" {
+	_, err := f.make("[steps]\nlaunch = { shell = 'echo too many tasks running >&2; exit 1' }\n", nil).RunStep("launch", f.taskEvent("task.started"), none)
+	if e := barnErr(t, err, "E009"); e.Message != "step launch failed: too many tasks running" {
 		t.Fatal(e.Message)
 	}
-	_, err = f.make("[steps]\nqueue = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n", nil).RunStep("queue", f.taskEvent("task.started"), none)
-	if e := barnErr(t, err, "E009"); e.Message != "step queue failed: retry later" {
+	_, err = f.make("[steps]\nlaunch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n", nil).RunStep("launch", f.taskEvent("task.started"), none)
+	if e := barnErr(t, err, "E009"); e.Message != "step launch failed: retry later" {
 		t.Fatalf("%q", e.Message)
 	}
-	got, err := f.make("[steps]\nqueue = { shell = 'exit 0' }\n", nil).RunStep("queue", f.taskEvent("task.started"), answer("no"))
+	got, err := f.make("[steps]\nlaunch = { shell = 'exit 0' }\n", nil).RunStep("launch", f.taskEvent("task.started"), answer("no"))
 	if err != nil || got != "" {
 		t.Fatal(got, err)
 	}

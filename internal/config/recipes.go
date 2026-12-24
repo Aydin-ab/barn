@@ -29,7 +29,7 @@ var AnswerSteps = []string{"intake", "choose", "setup", "prompt", "handoff", "on
 // can't give, so they refuse one.
 var (
 	stdoutSteps = []string{"choose", "setup", "prompt", "handoff"}
-	exitSteps   = []string{"queue", "finish"}
+	exitSteps   = []string{"launch", "finish"}
 )
 
 var (

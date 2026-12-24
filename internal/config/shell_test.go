@@ -50,7 +50,7 @@ func TestBracesPassAsWritten(t *testing.T) {
 // own are known only in a recipe. A shell command's names are the shell's.
 func TestUnknownNamesAreRefused(t *testing.T) {
 	testutil.Isolated(t)
-	known := "; the names are $BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_LINK, $BARN_TYPE, $BARN_PRIORITY, $BARN_DUE, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP, $BARN_VAR_<KEY>"
+	known := "; the names are $BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_LINK, $BARN_TYPE, $BARN_PRIORITY, $BARN_DUE, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP, $BARN_VAR_<KEY>"
 	for form, toml := range fieldForms {
 		for _, name := range []string{"BARN_TSK", "BARN_TASKS", "BARN_VAR_", "BARN_VAR_x"} {
 			text := strings.ReplaceAll(toml, "%s", "a ${"+name+"}")

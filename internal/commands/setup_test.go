@@ -324,7 +324,7 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	}
 	hook := filepath.Join(dir, "hook.sh")
 	script(t, hook)
-	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nqueue = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nlaunch = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
 		"finish = { shell = \"sh -c true\" }\nopen = { prompt = \"p\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) {
@@ -333,8 +333,8 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	if !ok(checks["step setup"]) || !ok(checks["step finish"]) {
 		t.Errorf("setup %v, finish %v", checks["step setup"], checks["step finish"])
 	}
-	if ok(checks["step queue"]) || !strings.Contains(checks["step queue"].Get("detail").(string), "no-such-cmd-xyz") {
-		t.Errorf("queue: %v", model.Dumps(checks["step queue"]))
+	if ok(checks["step launch"]) || !strings.Contains(checks["step launch"].Get("detail").(string), "no-such-cmd-xyz") {
+		t.Errorf("launch: %v", model.Dumps(checks["step launch"]))
 	}
 	if _, found := checks["step open"]; found || len(checks) != 7 {
 		t.Errorf("%d checks", len(checks))
@@ -358,9 +358,9 @@ func TestDoctorListsEachEventHandler(t *testing.T) {
 
 func TestDoctorOnABadConfig(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "[steps]\nlaunch = 'x'\n")
+	write(t, path, "[steps]\nstart = 'x'\n")
 	code, out, _ := barn(t, "doctor")
-	if code != 1 || !strings.HasPrefix(out, `fail config: config: unknown step "launch"`) {
+	if code != 1 || !strings.HasPrefix(out, `fail config: config: unknown step "start"`) {
 		t.Errorf("got %d %q", code, out)
 	}
 }

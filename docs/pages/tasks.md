@@ -184,7 +184,7 @@ Add `--keep-session` to leave the session running:
 barn finish fix-login --keep-session
 ```
 
-If your [`finish` step](handlers.md#refuse-a-start-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish it anyway:
+If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish it anyway:
 
 ```sh
 barn finish fix-login --force

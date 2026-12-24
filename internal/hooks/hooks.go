@@ -106,7 +106,7 @@ func (h *Hooks) Handlers(step, task string) ([]Handler, error) {
 	return out, nil
 }
 
-// RunActs runs every handler in effect for an acting step (queue, open, finish), in layer order, with session
+// RunActs runs every handler in effect for an acting step (launch, open, finish), in layer order, with session
 // as their session ("" takes the event's data session). The first failure stops them unless keepGoing;
 // the failures come back in order.
 func (h *Hooks) RunActs(step string, event model.Event, session string, keepGoing bool) []error {
@@ -148,7 +148,7 @@ func (h *Hooks) HasHandler(step string) bool {
 // earlier layer's handler while the answer is empty; def() when no layer has a handler. "" is no answer.
 // A prompt handler answers by launching its session, so Barn doesn't fall back past it.
 //
-// A handler that fails (non-zero exit, timeout) is E009, except for queue, whose non-zero exit is the
+// A handler that fails (non-zero exit, timeout) is E009, except for launch, whose non-zero exit is the
 // refusal: E009 with the handler's stderr as the reason.
 func (h *Hooks) RunStep(step string, event model.Event, def func() (string, error)) (string, error) {
 	return h.RunStepFor(step, event, "", def)
@@ -226,8 +226,8 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 }
 
 // values are the run's values by name, as every field gets them: BARN_TEXT, BARN_LINK and barn new's
-// BARN_TYPE, BARN_PRIORITY and BARN_DUE only for intake, BARN_ATTACH only for open, and BARN_VAR_<KEY> for
-// each --var given.
+// BARN_TYPE, BARN_PRIORITY and BARN_DUE only for intake, BARN_COMMAND only for launch, BARN_ATTACH only for open,
+// and BARN_VAR_<KEY> for each --var given.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
 		session = dataText(event, "session")
@@ -245,6 +245,8 @@ func (h *Hooks) values(event model.Event, session, step string) map[string]strin
 		values["BARN_TEXT"], values["BARN_LINK"] = dataText(event, "text"), dataText(event, "link")
 		values["BARN_TYPE"], values["BARN_PRIORITY"] = dataText(event, "type"), dataText(event, "priority")
 		values["BARN_DUE"] = dataText(event, "due")
+	case "step.launch":
+		values["BARN_COMMAND"] = dataText(event, "command")
 	case "step.open":
 		values["BARN_ATTACH"] = dataText(event, "attach")
 	}
@@ -455,7 +457,7 @@ func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[str
 	if lines := splitLines(stderr); len(lines) > 0 {
 		last = lines[len(lines)-1]
 	}
-	if step == "queue" {
+	if step == "launch" {
 		reason := last
 		if reason == "" {
 			reason = fmt.Sprintf("refused (exit %d)", exit)

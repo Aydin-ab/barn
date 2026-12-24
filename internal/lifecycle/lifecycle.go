@@ -256,7 +256,7 @@ func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
 	return task, nil
 }
 
-// Start is todo → in progress: steps queue, choose, setup, prompt; launch; task.started; step open.
+// Start is todo → in progress: steps choose, launch, setup, prompt; launch; task.started; step open.
 // An empty on lets the choose step pick; an empty folder lets the setup step pick.
 func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*model.Task, error) {
 	task, err := b.Store.Find(name)
@@ -274,9 +274,6 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 		return nil, err
 	}
 	defer restore()
-	if failures := b.Hooks.RunActs("queue", stepEvent("queue", task, on), "", false); len(failures) > 0 {
-		return nil, failures[0]
-	}
 	if on == "" {
 		if on, err = choose(b, task, ""); err != nil {
 			return nil, err
@@ -294,6 +291,9 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 		return nil, err
 	}
 	if err := checkProbe(h, account, on); err != nil {
+		return nil, err
+	}
+	if err := checkLaunch(b, task, on, "start"); err != nil {
 		return nil, err
 	}
 
@@ -474,48 +474,42 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 		return nil, err
 	}
 	defer restore()
-	if task, err = b.Store.SetStatus(task, model.InProgress); err != nil {
-		return nil, err
-	}
 	var current *model.SessionRef
 	if cur := task.State.Current(); cur != nil {
 		copied := *cur
 		current = &copied
 	}
-	var on, at string
-	var h harness.Harness
-	var ref model.SessionRef
-	previous := ""
+	on := ""
 	if current != nil {
-		previous = current.ID
+		on = current.On()
+	} else if on, err = choose(b, task, ""); err != nil {
+		return nil, err
 	}
-	err = func() error {
-		var err error
-		if current != nil {
-			on = current.On()
-		} else if on, err = choose(b, task, previous); err != nil {
-			return err
-		}
-		account, err := b.Account(on)
-		if err != nil {
-			return err
-		}
-		if err := CheckArgs(on, args); err != nil {
-			return err
-		}
-		if h, err = b.Harness(account.Harness); err != nil {
-			return err
-		}
-		probe, err := h.Probe(account)
-		if err != nil {
-			return err
-		}
-		if err := probeProblem(probe, on); err != nil {
-			return err
-		}
-		at, ref, err = relaunch(b, task, current, account, h, probe, fresh, args)
-		return err
-	}()
+	account, err := b.Account(on)
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckArgs(on, args); err != nil {
+		return nil, err
+	}
+	h, err := b.Harness(account.Harness)
+	if err != nil {
+		return nil, err
+	}
+	probe, err := h.Probe(account)
+	if err != nil {
+		return nil, err
+	}
+	if err := probeProblem(probe, on); err != nil {
+		return nil, err
+	}
+	if err := checkLaunch(b, task, on, "reopen"); err != nil {
+		return nil, err
+	}
+	if task, err = b.Store.SetStatus(task, model.InProgress); err != nil {
+		return nil, err
+	}
+	at, ref, err := relaunch(b, task, current, account, h, probe, fresh, args)
 	if err != nil {
 		rollback(b, task, model.Done)
 		return nil, err
@@ -594,6 +588,16 @@ func Switch(b *app.Barn, name, to string, open bool, args []string) (*model.Task
 
 // SwitchStopped is Switch, plus whether the old session was stopped (false when it may still be running).
 func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*model.Task, bool, error) {
+	return switchFor(b, "switch", name, to, open, args)
+}
+
+// SwitchAtLimit is Switch for barn watch, which switches a task at a limit: its launch step gets the command watch.
+func SwitchAtLimit(b *app.Barn, name, to string, open bool, args []string) (*model.Task, error) {
+	task, _, err := switchFor(b, "watch", name, to, open, args)
+	return task, err
+}
+
+func switchFor(b *app.Barn, command, name, to string, open bool, args []string) (*model.Task, bool, error) {
 	task, err := b.Store.Find(name)
 	if err != nil {
 		return nil, false, err
@@ -631,6 +635,9 @@ func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*mod
 	}
 	if to == fromOn {
 		return nil, false, errs.New("E004", task.Name, task.Status.Label(), "another harness:account")
+	}
+	if err := checkLaunch(b, task, to, command); err != nil {
+		return nil, false, err
 	}
 
 	at := state.Folder
@@ -803,6 +810,15 @@ func need(task *model.Task, command string) error {
 }
 
 // stepEvent is the event a step's handler gets: kind step.<step>, never logged. data is key, value pairs.
+// checkLaunch runs the launch step before command launches a session on on: every layer's handlers, and the
+// first that exits non-zero refuses the launch.
+func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
+	if failures := b.Hooks.RunActs("launch", stepEvent("launch", task, on, "command", command), "", false); len(failures) > 0 {
+		return failures[0]
+	}
+	return nil
+}
+
 func stepEvent(step string, task *model.Task, on string, data ...string) model.Event {
 	d := model.NewDict("path", task.Path)
 	for i := 0; i+1 < len(data); i += 2 {
@@ -1166,6 +1182,9 @@ func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
 		return task, "failed", err
 	}
 	defer undo()
+	if err := checkLaunch(b, task, on, "restore"); err != nil {
+		return task, "failed", err
+	}
 	at, ref, err := relaunch(b, task, &previous, account, h, probe, false, nil)
 	if err != nil {
 		return task, "failed", err

@@ -137,14 +137,14 @@ func TestActStepFirstFailureStopsUnlessKeepGoing(t *testing.T) {
 	}
 }
 
-func TestQueueAnyRefusalRefuses(t *testing.T) {
+func TestLaunchAnyRefusalRefuses(t *testing.T) {
 	f := setup(t)
 	r := &run.ScriptedRunner{Script: map[string][]run.Completed{
 		"sh -c cfg": {{}}, "sh -c busy": {{Returncode: 1, Stderr: "too busy\n"}},
 	}}
-	h := f.layered("[steps]\nqueue = { shell = \"cfg\" }\n", r, "one", "[steps]\nqueue = { shell = \"busy\" }\n")
-	failures := h.RunActs("queue", f.taskEvent("step.queue"), "", false)
-	if len(failures) != 1 || barnErr(t, failures[0], "E009").Message != "step queue failed: too busy" {
+	h := f.layered("[steps]\nlaunch = { shell = \"cfg\" }\n", r, "one", "[steps]\nlaunch = { shell = \"busy\" }\n")
+	failures := h.RunActs("launch", f.taskEvent("step.launch"), "", false)
+	if len(failures) != 1 || barnErr(t, failures[0], "E009").Message != "step launch failed: too busy" {
 		t.Fatal(failures)
 	}
 }
