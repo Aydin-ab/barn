@@ -81,7 +81,7 @@ Every key in the header is optional. An empty `type:` or `created:` counts as no
 | `folder` | Where sessions start |
 | `repo`, `branch`, `branches`, `worktree` | Kept as written, for recipes' `when` |
 
-Any other key is yours, kept as written.
+Any other key is yours, kept as written, and a recipe's [`when`](../recipes.md#choose-which-tasks-get-it) can match it.
 
 ## The state folder
 
