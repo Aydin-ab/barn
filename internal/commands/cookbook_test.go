@@ -262,32 +262,19 @@ func TestCookbookRmRefusesWhileSomethingUsesItsRecipes(t *testing.T) {
 	}
 }
 
-func TestCookbookRmKeepsWorkThatExistsNowhereElse(t *testing.T) {
+// rm deletes the folder as it is, commits and edits of your own included: only what still uses its recipes stops it.
+func TestCookbookRmDeletesTheFolderWithItsEdits(t *testing.T) {
 	b := bookBarn(t, "")
 	books := b.Config.CookbooksDir
 	barnOK(t, "cookbook", "add", upstream(t, "a", "one"))
+	write(t, filepath.Join(books, "a", "recipes", "two", "recipe.toml"), "")
+	commitAll(t, filepath.Join(books, "a"), "mine")
+	write(t, filepath.Join(books, "a", "notes.txt"), "not committed\n")
 	write(t, filepath.Join(books, "plain", "recipes", "x", "recipe.toml"), "")
-	refused := func(name, why string) {
-		t.Helper()
-		code, out, errOut := barn(t, "cookbook", "rm", name)
-		if want := "barn: E018 cookbook " + name + ": " + why + "\n"; code != 1 || out != "" || errOut != want || !isDir(filepath.Join(books, name)) {
-			t.Errorf("%s: %d %q %q", name, code, out, errOut)
+	for _, name := range []string{"a", "plain"} {
+		if out := barnOK(t, "cookbook", "rm", name); out != "Removed "+name+".\n" || exists(filepath.Join(books, name)) {
+			t.Errorf("%s: %q", name, out)
 		}
-	}
-	clone := filepath.Join(books, "a")
-	write(t, filepath.Join(clone, "recipes", "two", "recipe.toml"), "")
-	refused("a", "has changes that aren't committed; -f deletes them anyway")
-	gitIn(t, clone, "stash", "-q", "-u")
-	refused("a", "has stashed changes; -f deletes them anyway")
-	gitIn(t, clone, "stash", "pop", "-q")
-	commitAll(t, clone, "mine")
-	refused("a", "has commits that aren't pushed; -f deletes them anyway")
-	refused("plain", "isn't a git repo, so it may be your only copy; -f deletes it anyway")
-	barnOK(t, "cookbook", "rm", "-f", "a")
-	barnOK(t, "cookbook", "rm", "--force", "plain")
-	barnOK(t, "cookbook", "add", upstream(t, "b", "one"))
-	if out := barnOK(t, "cookbook", "rm", "b"); out != "Removed b.\n" || len(entries(t, books)) != 0 {
-		t.Errorf("%q %q", out, entries(t, books))
 	}
 }
 
@@ -330,40 +317,7 @@ func TestCookbookUpdateNeverMergesOrRebases(t *testing.T) {
 	}
 }
 
-// rm finds committed work that no branch holds, and untracked files that a repo's settings hide.
-func TestCookbookRmFindsWorkOffTheBranches(t *testing.T) {
-	b := bookBarn(t, "")
-	books := b.Config.CookbooksDir
-	for _, name := range []string{"detached", "tagged", "hidden", "flagged"} {
-		barnOK(t, "cookbook", "add", upstream(t, name, "one"))
-		write(t, filepath.Join(books, name, "recipes", "two", "recipe.toml"), "")
-	}
-	gitIn(t, filepath.Join(books, "detached"), "checkout", "-q", "--detach")
-	commitAll(t, filepath.Join(books, "detached"), "on a detached HEAD")
-	tagged := filepath.Join(books, "tagged")
-	gitIn(t, tagged, "checkout", "-q", "--detach")
-	commitAll(t, tagged, "under a tag only")
-	gitIn(t, tagged, "tag", "-a", "-m", "mine", "mine")
-	gitIn(t, tagged, "checkout", "-q", "main")
-	gitIn(t, filepath.Join(books, "hidden"), "config", "status.showUntrackedFiles", "no")
-	flagged := filepath.Join(books, "flagged")
-	if err := os.RemoveAll(filepath.Join(flagged, "recipes", "two")); err != nil {
-		t.Fatal(err)
-	}
-	write(t, filepath.Join(flagged, "recipes", "one", "recipe.toml"), "description = \"my own\"\n")
-	gitIn(t, flagged, "update-index", "--skip-worktree", "recipes/one/recipe.toml")
-	for name, why := range map[string]string{
-		"detached": "has commits that aren't pushed", "tagged": "has commits that aren't pushed", "hidden": "has changes that aren't committed",
-		"flagged": "has files that git status hides",
-	} {
-		code, _, errOut := barn(t, "cookbook", "rm", name)
-		if code != 1 || !strings.Contains(errOut, "cookbook "+name+": "+why) || !isDir(filepath.Join(books, name)) {
-			t.Errorf("%s: %d %q", name, code, errOut)
-		}
-	}
-}
-
-// git works on the cookbook's own repo: never the one GIT_DIR names, as yadm, vcsh and git's hooks set, nor one that
+// update pulls the cookbook's own repo: never the one GIT_DIR names, as yadm, vcsh and git's hooks set, nor one that
 // holds the cookbooks folder when a cookbook's .git is broken.
 func TestCookbookCommandsKeepGitOnTheCookbooksOwnRepo(t *testing.T) {
 	gitWorld(t)
@@ -389,28 +343,17 @@ func TestCookbookCommandsKeepGitOnTheCookbooksOwnRepo(t *testing.T) {
 	t.Setenv("GIT_DIR", filepath.Join(dots, ".git"))
 	t.Setenv("GIT_WORK_TREE", dots)
 	upA, outA, _ := barn(t, "cookbook", "update", "a")
-	rmA, _, errA := barn(t, "cookbook", "rm", "a")
 	os.Unsetenv("GIT_DIR")
 	os.Unsetenv("GIT_WORK_TREE")
 	upBroken, _, errUpBroken := barn(t, "cookbook", "update", "broken")
-	rmBroken, _, errRmBroken := barn(t, "cookbook", "rm", "broken")
 	if upA != 0 || outA != "a: up to date\n" {
 		t.Errorf("update a: %d %q", upA, outA)
-	}
-	if rmA != 1 || !strings.Contains(errA, "cookbook a: has commits that aren't pushed") {
-		t.Errorf("rm a: %d %q", rmA, errA)
 	}
 	if upBroken != 1 || !strings.Contains(errUpBroken, "cookbook broken: git rev-parse failed: ") {
 		t.Errorf("update broken: %d %q", upBroken, errUpBroken)
 	}
-	if rmBroken != 1 || !strings.Contains(errRmBroken, "cookbook broken: git can't read it: ") {
-		t.Errorf("rm broken: %d %q", rmBroken, errRmBroken)
-	}
 	if gitIn(t, dots, "rev-parse", "HEAD") != head {
 		t.Error("git pulled the user's own repo")
-	}
-	if !isDir(filepath.Join(books, "a")) || !isDir(filepath.Join(books, "broken")) {
-		t.Error("a cookbook was deleted")
 	}
 }
 
@@ -464,11 +407,8 @@ func TestCookbookCommandsKeepGitOffARepoAroundAnyCookbooksPath(t *testing.T) {
 				c.want != "" && (code != 1 || !strings.HasPrefix(errOut, c.want)) {
 				t.Errorf("update: %d %q %q", code, out, errOut)
 			}
-			if code, _, errOut := barn(t, "cookbook", "rm", "broken"); code != 1 || !strings.Contains(errOut, "cookbook broken: ") {
-				t.Errorf("rm: %d %q", code, errOut)
-			}
-			if gitIn(t, dots, "rev-parse", "HEAD") != head || !isDir(filepath.Join(dots, "cookbooks", "broken")) {
-				t.Error("git pulled the repo around the cookbooks, or rm deleted the cookbook")
+			if gitIn(t, dots, "rev-parse", "HEAD") != head {
+				t.Error("git pulled the repo around the cookbooks")
 			}
 		})
 	}
