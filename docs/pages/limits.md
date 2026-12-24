@@ -16,7 +16,7 @@ The dashboard shows the same usage. Add `--refresh` to read usage now instead of
 barn accounts --refresh
 ```
 
-A harness that doesn't report usage shows as `unknown`. [Supported harnesses](reference/harnesses.md) says which.
+A [harness that doesn't report usage](reference/harnesses.md) shows as `unknown`.
 
 ## Move one task by hand
 
@@ -131,7 +131,7 @@ A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limi
 
 !!! note
 
-    Claude Code has to send a request to read usage, so Barn sets a 5-minute minimum to keep requests light. This can change once Anthropic offers a better way.
+    Claude Code has to send a request to read usage, so Barn sets a 5-minute minimum to keep requests light.
 
 Stop a harness's usage reads:
 

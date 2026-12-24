@@ -15,7 +15,7 @@ when = { repo = "*" }
 setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
 ```
 
-Name the folder with lowercase letters, digits and `-`. This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. [`recipe.toml`](reference/config/recipes.md#recipetoml) lists every key.
+Name the folder with lowercase letters, digits and `-`. This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [`recipe.toml`](reference/config/recipes.md#recipetoml) for every key.
 
 Then add the script it runs. This one makes a worktree of the task's repo and prints its path, so the session starts there:
 
@@ -95,7 +95,7 @@ See the recipes a task gets, each with its reason:
 barn show fix-login
 ```
 
-[Which recipes a task gets](explanation.md#which-recipes-a-task-gets) explains how long a pick lasts. [How layers combine](explanation.md#how-layers-combine) says what happens when two recipes set the same step.
+See [Which recipes a task gets](explanation.md#which-recipes-a-task-gets) for how long a pick lasts, and [How layers combine](explanation.md#how-layers-combine) for what happens when two recipes set the same step.
 
 ## Ship a prompt with it
 
@@ -110,7 +110,7 @@ handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_IN
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-The file's contents are sent as written. `text`, the `file` path and a `shell` command take [values](reference/config/values.md), such as `$BARN_TASK`. [Messages](reference/config/handlers.md#messages) has the rules.
+The file's contents are sent as written. `text`, the `file` path and a `shell` command take [values](reference/config/values.md), such as `$BARN_TASK`. See [Messages](reference/config/handlers.md#messages) for the rules.
 
 ## Ask each user for a value
 
@@ -128,14 +128,14 @@ open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 
 `$BARN_INPUT_<NAME>` works in shell commands, prompts, messages, `args`, `account` and `switch_to`. An input without a `default` is required.
 
-Each user sets the inputs in their config, one table per recipe, as strings. A value starting with `~/` means the home folder:
+Each user sets the inputs in their config, one table per recipe, as strings:
 
 ```toml
 [recipe.auto-switch]
 to = "claude-code:personal"
 ```
 
-If a required input has no value, Barn refuses the command and says what to add. [Inputs](reference/config/recipes.md#inputs) has the rules.
+If a required input has no value, Barn refuses the command and says what to add. See [Inputs](reference/config/recipes.md#inputs) for the rules.
 
 ## Pass a value for one command
 
@@ -157,7 +157,9 @@ confirm = { description = "the environment to allow" }
 launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
-Only the handlers of a file that declares a var get it, and Barn never logs a var or keeps it on disk, so a var may carry a secret, as long as no prompt or message fills it in. Your config declares its own vars under `[vars]` the same way.
+Only the handlers of a file that declares a var get it. Barn never logs a var or keeps it on disk, so a var may carry a secret, as long as no prompt or message fills it in.
+
+Your config declares its own vars under `[vars]` the same way.
 
 `barn new --start` is one command, so a var given to it also reaches the start's handlers, such as the guard's check:
 

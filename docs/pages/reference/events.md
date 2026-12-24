@@ -37,7 +37,7 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 | `task.ready` | `barn finish`, for each task *to do* that now waits on nothing | `after`: the task that finished |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
-| `task.stopped` | `barn watch`, when a task's session stops on its own, on a harness with Restore in [Supported harnesses](harnesses.md) | `session` (the one that stopped) |
+| `task.stopped` | `barn watch`, once it finds a task's session stopped on its own on two checks in a row. Only on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
 | `task.reset` | `barn reset` | `session`, `stopped` and `folder`, as for `task.finished` |
 | `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished` |
 | `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_pct`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |

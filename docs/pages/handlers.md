@@ -2,7 +2,9 @@
 
 Change what Barn does at a step of a task's life, or act on an event, with your own shell command or prompt.
 
-Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them. [Steps](reference/config/steps.md#steps) lists each step and its default, and [Handlers](reference/config/handlers.md) every way to write one.
+Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them.
+
+See [Steps](reference/config/steps.md#steps) for each step and its default, and [Handlers](reference/config/handlers.md) for every way to write one.
 
 ## Replace a step
 
@@ -27,7 +29,7 @@ choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
 setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout and anything else on stderr, or nothing to keep Barn's default. [Write a recipe](recipes.md#write-the-recipe) has a `setup` that makes a worktree per task.
+Print only the answer on stdout and anything else on stderr, or nothing to keep Barn's default. See [Write a recipe](recipes.md#write-the-recipe) for a `setup` that makes a worktree per task.
 
 ## Refuse a launch or a finish
 
@@ -74,7 +76,7 @@ A message can also take its text from a command:
 prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
 ```
 
-Use a `skill`, a text source (`text`, `file` or `shell`), or both. [Messages](reference/config/handlers.md#messages) has the rules for each.
+Use a `skill`, a text source (`text`, `file` or `shell`), or both. See [Messages](reference/config/handlers.md#messages) for the rules.
 
 ## Run a command on an event
 
@@ -86,7 +88,7 @@ Run a command after a change with a handler under `[events]`. Key it by the even
 "*" = { shell = 'curl -s -d @- https://example.com/barn-hook' }
 ```
 
-It gets the event as JSON on stdin. If it fails, Barn warns and the command still succeeds. [Events](reference/events.md) lists every kind.
+It gets the event as JSON on stdin. If it fails, Barn warns and the command still succeeds. See [Events](reference/events.md) for every kind.
 
 ## Run a prompt on an event
 
@@ -122,7 +124,7 @@ A prompt handler starts a new session by default. `session = "fork"` sends it to
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "fork" }
 ```
 
-The copy leaves the task's session untouched. [Supported harnesses](reference/harnesses.md) says which harnesses can fork.
+The copy leaves the task's session untouched. Not every harness [can fork](reference/harnesses.md).
 
 `session = "task"` continues the task's session itself:
 
@@ -133,7 +135,7 @@ The copy leaves the task's session untouched. [Supported harnesses](reference/ha
 
 Barn forks instead when it can't continue in place, such as while the session runs.
 
-[A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) says where each one works.
+See [A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) for where each one works.
 
 ## Go back to a default
 
@@ -168,7 +170,7 @@ Or for one prompt handler, with its own `args`:
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", args = ["--model", "haiku"] }
 ```
 
-The later ones come last on the command line. [Args](reference/config/accounts.md#args) has the order, the values you can use and the flags Barn sets itself.
+The later ones come last on the command line. See [Args](reference/config/accounts.md#args) for the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 
