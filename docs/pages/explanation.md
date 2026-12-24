@@ -6,13 +6,15 @@ Barn tracks agent tasks and starts their sessions. It leaves the agent's work to
 
 A task is a folder with a `TASK.md`, and Barn keeps its status next to it, in `.barn.json`. The folder never moves, so the harness's sessions and any path that names it keep working. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
 
-Only a `barn` command changes a task's status. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done. After a reboot or a crash, `barn restore` resumes the sessions that stopped.
+Only a `barn` command changes a task's status. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
+
+After a reboot or a crash, `barn restore` resumes the sessions that stopped.
 
 ## Barn starts sessions, and the harness runs them
 
 A session is the harness's own background session, started with the harness's own command. Barn records its id, and later asks the harness to open, stop or resume it.
 
-This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what each harness allows. A handler that needs to copy a session fails on a harness that can't. [Supported harnesses](reference/harnesses.md) lists what each one allows.
+This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what [each harness allows](reference/harnesses.md). A handler that needs to copy a session fails on a harness that can't.
 
 Barn runs each harness command with the account's own config folder, which is how two accounts of one harness stay signed in side by side.
 
@@ -30,7 +32,9 @@ People disagree on how to name a task, where a session should start or what to d
 
 A handler replaces a step: a shell command or a prompt. Handlers can also act on events, after something has happened.
 
-A recipe is a named folder of handlers, so you can turn a way of working on and off per task. A cookbook is a git repo of recipes. Barn finds cookbooks and runs what you picked, but git fetches them and you install what they need. Nothing from someone else runs before you choose it.
+A recipe is a named folder of handlers, so you can turn a way of working on and off per task.
+
+A cookbook is a git repo of recipes. Barn clones and updates one when you ask, but you install what its recipes need. Nothing from someone else runs before you choose it.
 
 ### Steps that answer and steps that act
 
@@ -44,7 +48,9 @@ A prompt starts a background session and returns no answer or exit status, so th
 
 The `recipes` list in your config holds the defaults. A default with a `when` applies only to tasks whose `TASK.md` matches it, and one without applies to every task. `barn new` has no `TASK.md` to match yet, so a default with a `when` doesn't apply to `intake`.
 
-`--recipe` picks a recipe for one task, whatever its `when` says, and `--no-recipe` drops one. A choice made on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On `switch`, `reopen`, `finish` and `reset`, it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
+`--recipe` picks a recipe for one task, whatever its `when` says, and `--no-recipe` drops one.
+
+A choice made on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On `switch`, `reopen`, `finish` and `reset`, it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
 
 `barn show <task>` gives each recipe's reason: `default`, `when: repo`, `picked`, `dropped` or `included by <name>`.
 
@@ -72,7 +78,7 @@ Inputs belong to the recipe that declares them. Setting one for `alice/daily` do
 
 Each harness [reports usage](reference/harnesses.md) in its own way. Claude Code gives its limits only as part of a model reply, so Barn makes the smallest one it can, asking Haiku to reply "ok". Each read costs a little of the account's own usage.
 
-Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes (`usage_every`). The minimum is 5 minutes, so reads never come more often, except near a limit.
+Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes. You can change that with [`usage_every`](reference/config/accounts.md#usage-reads), down to 5.
 
 A fixed 15 minutes would miss a limit that's close. When a window would reach its limit within 30 minutes at its pace, a read is reused for only 2 minutes. The pace is the faster of two: its rise since the last read, which catches a sudden burst, and its average since the window started, which catches a steady climb.
 
@@ -80,7 +86,7 @@ A fixed 15 minutes would miss a limit that's close. When a window would reach it
 
 `barn watch` checks usage and sessions while you're away, so a limit or a stopped session doesn't go unseen. It costs reads, so Barn runs it only while it can matter.
 
-When a command leaves a task *in progress* and a task *in progress* has an `on_limit`, or a handler for `harness.limit`, `harness.reset` or `task.stopped`, Barn starts a watcher if none runs. It stops once no task *in progress* has one, even if other tasks are. A watcher you start yourself runs until you stop it.
+Barn starts a watcher when a task *in progress* has an `on_limit`, or a handler for `harness.limit`, `harness.reset` or `task.stopped`, and stops it once none has. A watcher you start yourself runs until you stop it.
 
 Only one runs at a time, so a limit is never handled twice at once. Every 60 seconds it checks whether a read is due, and it picks up a read that the dashboard just made.
 
