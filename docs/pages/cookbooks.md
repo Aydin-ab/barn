@@ -206,7 +206,11 @@ prompt = { file = "$BARN_RECIPE/prompt.md" }
 
 ### 6. Write the README
 
-For each recipe, say what it does and what it needs, with install steps for command-line tools, plugins or MCP servers, since `recipe.toml` has no `requires` key. If you ship an `install.sh`, say what it does: users read it, then run it themselves. For example:
+For each recipe, say what it does and what it needs.
+
+List install steps for command-line tools, plugins and MCP servers, since `recipe.toml` has no `requires` key. One script that installs it all makes setup easy.
+
+For example:
 
 ````markdown
 # My cookbook
