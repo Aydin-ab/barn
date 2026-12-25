@@ -48,20 +48,27 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin, with one more key: `vars`, the `--var` values its file declares, such as `"vars": {"ticket": "AB-12"}`. Barn never writes vars to the event log.
+A shell handler reads the event as JSON on stdin, with one more key, `vars`: the `--var` values its file declares. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
 
-It also gets [variables](config/variables.md), such as `BARN_TASK`.
+Barn never writes `vars` to the event log.
 
-A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` adds:
+## Step events
 
-- `folder`, once `setup` has answered
-- `text`, `link`, `type`, `priority` and `due`, for `intake`
-- `command`, for `launch`
-- `attach`, for `open`
-- the `harness.limit` data, for `on_limit`
+A step's shell handler reads an event made for it, which Barn never logs. This one is for `setup`:
 
-## Reading the log
+```json
+{"schema_version": 1, "kind": "step.setup", "source": "barn", "at": "2026-12-20T09:00:00+01:00",
+ "task": "fix-login", "account": "claude-code:work",
+ "data": {"path": "/home/you/barn-tasks/fix-login"},
+ "vars": {"ticket": "AB-12"}}
+```
 
-- Each line is whole, even when two Barn commands write at once.
-- Barn never rotates or trims the log, which grows by about 200 bytes a line. You can move it away at any time.
-- A newer Barn's log reads in an older one, since readers keep unknown fields and kinds.
+`account` is null until `choose` has picked one. Some steps add to `data`:
+
+| Step | `data` adds |
+|---|---|
+| `intake` | `text`, `link`, `type`, `priority` and `due` |
+| `prompt`, `handoff` | `folder` |
+| `launch` | `command`, the command that launches, such as `start` |
+| `open` | `folder`, and `attach`, the command that attaches to the session |
+| `on_limit` | The `harness.limit` event's `data` |

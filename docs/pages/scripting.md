@@ -12,7 +12,7 @@ Read it with a JSON tool, such as `jq`:
 barn status --json | jq '.in_progress[].name'
 ```
 
-It prints one JSON object with `"api_version": 1`. This one prints the name of each task *in progress*, one per line.
+It prints one JSON object. This one prints the name of each task *in progress*, one per line.
 
 ## Handle errors
 
