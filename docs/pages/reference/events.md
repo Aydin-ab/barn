@@ -1,6 +1,6 @@
 # Events
 
-Use events to react to what happens, such as a task finishing or an account hitting its limit, or to look back at it later. An event is a record of one change.
+Use events to react to what happens, such as a task finishing or an account hitting its limit. You can also look back at them later. An event is a record of one change.
 
 Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
 
@@ -24,7 +24,7 @@ Each event is one line of JSON:
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null.
+Every `task.*` event's `data` has `path` and `session`. `path` is the task's folder. `session` is its current session id, or null.
 
 ## Kinds
 
@@ -37,18 +37,18 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 | `task.ready` | `barn finish`, for each task *to do* that now waits on nothing | `after`: the task that finished |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
-| `task.stopped` | `barn watch`, when a task's session stops on its own, on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
+| `task.stopped` | `barn watch`, when a session stops on its own on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
 | `task.reset` | `barn reset` | `session`, `stopped` and `folder`, as for `task.finished` |
-| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished`, and `path`: the folder the task was in |
+| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` (as for `task.finished`) and `path` (the folder the task was in) |
 | `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_pct`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
 | `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
-| `barn.handler_failed` | A handler that failed | `handler` (where it's configured, such as `events."task.finished"[0] (shell)`), `step` or `event`, `exit`. Never the handler's text or output |
+| `barn.handler_failed` | A handler that failed | `handler` (where it's set, such as `events."task.finished"[0] (shell)`), `step` or `event`, and `exit`. Never the handler's text or output |
 
 A harness can add kinds of its own. A `"*"` handler gets every kind, those included.
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin, with one more key, `vars`: the `--var` values its file declares. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
+A shell handler reads the event as JSON on stdin. The JSON adds a `vars` key with the `--var` values its file declares. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
 
 Barn never writes `vars` to the event log.
 
@@ -69,6 +69,6 @@ A step's shell handler reads an event made for it, which Barn never logs. This o
 |---|---|
 | `intake` | `text`, `link`, `type`, `priority` and `due` |
 | `prompt`, `handoff` | `folder` |
-| `launch` | `command`, the command that launches, such as `start` |
-| `open` | `folder`, and `attach`, the command that attaches to the session |
+| `launch` | `command`: the launching command, such as `start` |
+| `open` | `folder` and `attach`. `attach` is the command that attaches to the session |
 | `on_limit` | The `harness.limit` event's `data` |

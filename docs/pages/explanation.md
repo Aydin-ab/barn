@@ -6,7 +6,7 @@ It leaves the agent's work to the harness, and your way of working to your own f
 
 ## Tasks are folders
 
-A task is a folder with a `TASK.md`, and Barn keeps its status next to it, in `.barn.json`. The folder never moves, so the harness's sessions and any path that names it keep working. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
+A task is a folder with a `TASK.md`. Barn keeps its status in a `.barn.json` beside it. The folder never moves, so the harness's sessions and any path that names it keep working. You and your agents can read and edit a task with any tool, and there's no database to keep in step.
 
 Only a `barn` command changes a task's status. A session that ends or crashes leaves its task *in progress*, because Barn can't tell a finished job from an interrupted one. The cost is that you say when a task is done.
 
@@ -14,7 +14,7 @@ After a reboot or a crash, `barn restore` resumes the sessions that stopped.
 
 ## Barn starts sessions, and the harness runs them
 
-A session is the harness's own background session, started with the harness's own command. Barn records its id, and later asks the harness to open, stop or resume it.
+A session is the harness's own background session, started with the harness's own command. Barn records its id. Later, it asks the harness to open, stop or resume it.
 
 This keeps Barn small, and a session works as it would without Barn. It also means Barn can do only what [each harness allows](reference/harnesses.md). A handler that needs to copy a session fails on a harness that can't.
 
@@ -30,7 +30,7 @@ The handoff is a prompt that points to `TASK.md` and says to continue where the 
 
 ## Steps, handlers, recipes and cookbooks
 
-People disagree on how to name a task, where a session should start or what to do at a limit. Barn makes each such decision a step, with a plain default, and lets you replace it.
+People disagree on how to name a task, where a session should start or what to do at a limit. Barn makes each such decision a step with a plain default, which you can replace.
 
 A handler replaces a step: a shell command or a prompt. Handlers can also act on events, after something has happened.
 
@@ -50,7 +50,7 @@ A prompt starts a background session and returns no answer or exit status, so th
 
 The `recipes` list in your config holds the defaults. A default with a `match` applies only to the tasks it matches, and one without applies to every task. `barn new` has no `TASK.md` to match yet, so a default with a `match` doesn't apply to `intake`.
 
-`--recipe` picks a recipe for one task, even one that doesn't match it, and `--no-recipe` drops one.
+`--recipe` picks a recipe for one task, even one that doesn't match it. `--no-recipe` drops one.
 
 A choice made on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On `switch`, `reopen`, `finish` and `reset`, it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
 
@@ -58,30 +58,30 @@ A choice made on `barn new` or `barn start` describes the task, so Barn remember
 
 ### How layers combine
 
-The config comes first, then each default that applies, in order, then each pick. A later layer is more specific to the task, so it wins.
+Your config comes first. Then come the defaults that apply, in order. The recipes you picked come last. A later layer is more specific to the task, so it wins.
 
 - For a step that answers, the last layer that sets it wins. An empty answer falls back to the layer before it, down to Barn's default. A recipe can then handle the cases it knows and leave the others.
-- For a step that acts, every layer's handlers run, in order.
+- For a step that acts, every layer's handlers run in order.
 - Event handlers all run.
 
-`false` on a step means Barn's own default. For a step that answers, it ignores every layer before it. For `open`, it drops the earlier handlers, so the session opens in this terminal.
+`false` on a step means Barn's own default. For a step that answers, it ignores every layer before it. For `open`, it drops the earlier handlers and opens the session in this terminal.
 
 ### How includes apply
 
-A recipe can include others, which puts a whole setup under one name. The included recipes apply first, recursively, then the recipe itself, so it can override them. Each applies once, at its first position, however often it's reached.
+A recipe can include others, which puts a whole setup under one name. Its includes apply before it, and theirs before them. So a recipe can override what it includes. Each recipe applies only once, at its first place in that order.
 
 An included recipe keeps its own `match`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `match`, and a recipe that doesn't apply brings none of its includes.
 
-`--no-recipe X` removes `X` and its own includes, wherever it comes from: a default, a pick or an include at any depth. A cycle, or a name that doesn't exist, is an error that names the chain.
+`--no-recipe X` removes `X` and its includes, wherever `X` comes from. An include cycle or a missing recipe is an error that names the chain.
 
 
 ## How usage is read
 
-Each harness [reports usage](reference/harnesses.md) in its own way. Claude Code gives its limits only as part of a model reply, so Barn makes the smallest one it can, asking Haiku to reply "ok". Each read costs a little of the account's own usage.
+Each harness [reports usage](reference/harnesses.md) in its own way. Claude Code reports its limits only with a model reply. So Barn makes the smallest call it can: it asks Haiku to reply "ok". Each read costs a little of the account's own usage.
 
 Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one per account and reuse it for 15 minutes. You can change that with [`usage_every`](reference/config/accounts.md#usage-reads), down to 5.
 
-A fixed 15 minutes would miss a limit that's close. When a window would reach its limit within 30 minutes at its pace, a read is reused for only 2 minutes. The pace is the faster of two: its rise since the last read, which catches a sudden burst, and its average since the window started, which catches a steady climb.
+A fixed 15 minutes would miss a limit that's close. When a window would reach its limit within 30 minutes at its pace, a read is reused for only 2 minutes. Barn uses the faster of two paces. The rise since the last read catches a sudden burst, and the average since the window started catches a steady climb.
 
 ## The background watcher
 
@@ -96,4 +96,4 @@ The watcher logs one `harness.limit` event for the account. Then each task *in p
 
 Running it per task lets tasks on one account go different ways: urgent ones to a paid account, the others left to wait for the reset. A recipe picked for one task sets that task's `on_limit` and no other's.
 
-Something to do once per limit, such as a notification, belongs in an `[events]` handler on `harness.limit` instead.
+Use an `[events]` handler on `harness.limit` instead for something to do once per limit, such as a notification.

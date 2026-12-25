@@ -10,7 +10,7 @@ Barn can start, stop and resume sessions in each of these:
 | Codex       | `codex`       | `CODEX_HOME`, `~/.codex` by default         | yes  | yes              | no      |
 | Grok Build  | `grok`        | `GROK_HOME`, `~/.grok` by default           | no   | no               | no      |
 
-- The name is the harness part of an account, as in `claude-code:work`, and of the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
+- The name is the harness part of an account, as in `claude-code:work`. It also names the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
 - Fork: a prompt handler with `session = "fork"` needs it.
 - Usage and limits: without it, Barn can't see an account hit a limit.
@@ -18,7 +18,7 @@ Barn can start, stop and resume sessions in each of these:
 
 ## Claude Code
 
-- `barn start` runs `claude --bg`, and `barn attach` runs `claude attach`, or `claude --resume` once the session has stopped.
+- `barn start` runs `claude --bg`. `barn attach` runs `claude attach`, or `claude --resume` once the session has stopped.
 - Claude Code must [trust the folder a session starts in](../install.md#trust-your-tasks-folder-in-claude-code).
 - A background session runs until it's stopped. `barn restore` and the dashboard find the ones that stopped in `claude agents`.
 - Each usage read asks Haiku to reply "ok", which costs a little of the account's own usage. See [How usage is read](../explanation.md#how-usage-is-read) for why.
@@ -34,6 +34,6 @@ Barn can start, stop and resume sessions in each of these:
 ## Grok Build
 
 - `barn start` runs `grok` headless in the background, and `barn attach` runs `grok -r`.
-- A session ends with each turn, so `barn restore` leaves its tasks alone, and `barn attach` opens one to continue it.
+- A session ends after each turn, so `barn restore` leaves these tasks alone. `barn attach` opens the session to continue it.
 - Grok Build doesn't report usage, so its accounts show `unknown`.
 - Barn sets these flags itself, so `args` can't: `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`.
