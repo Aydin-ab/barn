@@ -17,7 +17,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 `false` puts a step back to Barn's own default.
 
-### The nine steps
+### All steps
 
 | Step | When | Default |
 |---|---|---|
