@@ -1,4 +1,4 @@
-# Script Barn with --json
+# Script Barn
 
 Script Barn when a program, a scheduled job or another agent should drive it instead of you. `--json` makes any command print JSON instead of text.
 

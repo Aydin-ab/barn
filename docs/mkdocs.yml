@@ -60,9 +60,11 @@ nav:
       - Manage tasks: tasks.md
       - Handle usage limits: limits.md
       - Replace steps with handlers: handlers.md
+      - React to events: events.md
+      - Pass arguments to a harness: arguments.md
       - Write a recipe: recipes.md
       - Install or share a cookbook: cookbooks.md
-      - Script Barn with --json: scripting.md
+      - Script Barn: scripting.md
   - Configuration:
       - Overview: reference/config/index.md
       - Accounts and harnesses: reference/config/accounts.md

@@ -98,7 +98,7 @@ Start it without opening it:
 barn start fix-login --no-open
 ```
 
-Pass arguments to the harness after `--`:
+Pass [arguments](arguments.md) to the harness after `--`:
 
 ```sh
 barn start fix-login -- --model opus
