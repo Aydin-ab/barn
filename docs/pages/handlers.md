@@ -55,7 +55,12 @@ barn finish fix-login --force
 git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }
 ```
 
-Save it as `~/.config/barn/scripts/check-api.sh` and set `launch = { shell = '~/.config/barn/scripts/check-api.sh' }`.
+Save it as `~/.config/barn/scripts/check-api.sh`, then make it your `launch` handler:
+
+```toml
+[steps]
+launch = { shell = '~/.config/barn/scripts/check-api.sh' }
+```
 
 ## Set your own prompt
 

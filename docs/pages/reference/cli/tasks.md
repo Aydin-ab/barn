@@ -77,10 +77,13 @@ barn validate [<task> | --all | --status todo|in-progress|done]
 
 With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status and `--all` every task. A task name checks only that task.
 
-It exits 1 on any error, and also warns about:
+It exits 1 on any error. It also warns about a `depends_on` that makes a cycle, and a key a typo away from one Barn reads:
 
-- a `depends_on` that names the task itself or makes a cycle, as in `depends_on makes a cycle: a → b → a`.
-- a key a typo away from one Barn reads, as in `unknown key prioirty (did you mean priority?)`. Other keys are yours, and never flagged.
+```text
+fix-login: warning: unknown key prioirty (did you mean priority?)
+```
+
+Other keys are yours, and never flagged.
 
 ## `barn rm`
 

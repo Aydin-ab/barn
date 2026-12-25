@@ -26,7 +26,17 @@ Checks your setup.
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. See [Errors](../errors.md#doctor-failures-and-warnings) for its failures and warnings.
+Each line starts with `ok` or `fail`, and it exits 1 on any `fail`:
+
+```text
+ok   config: /home/you/.config/barn/config.toml
+ok   config not writable by others: /home/you/.config/barn/config.toml is mode 0600
+ok   tasks_dir: /home/you/barn-tasks
+fail account claude-code:default: not signed in
+ok   tasks valid: 0 tasks, 0 warnings
+```
+
+Warnings go to stderr as `barn: warning: …` and don't change the exit code.
 
 It checks:
 
@@ -58,6 +68,4 @@ Prints a tab-completion script.
 barn completion fish|zsh
 ```
 
-Put it [where your shell looks](../../install.md#set-up-tab-completion). It asks `barn` on every Tab, so you never regenerate it. With `--json`, the script is in `script` and the shell in `shell`.
-
-Tab completes commands and options, with their help lines. It also completes values from your setup, such as tasks, accounts, recipes and `--var` keys. It only reads files, and never runs a harness or handler.
+Put it [where your shell looks](../../install.md#set-up-tab-completion). It asks `barn` each time, so you never regenerate it. With `--json`, the script is in `script` and the shell in `shell`.
