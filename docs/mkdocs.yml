@@ -73,6 +73,7 @@ nav:
       - Variables: reference/config/variables.md
       - Recipes: reference/config/recipes.md
       - Watch: reference/config/watch.md
+      - Tasks: reference/config/tasks.md
   - CLI:
       - Overview: reference/cli/index.md
       - Tasks: reference/cli/tasks.md
