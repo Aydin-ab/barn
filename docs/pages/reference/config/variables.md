@@ -2,7 +2,7 @@
 
 Use variables to tell a handler which task it runs for, and anything else it needs, such as a value you pass with `--var`. Each is a `BARN_` name, such as `BARN_TASK` for the task's name.
 
-A shell command gets them as environment variables, and Barn fills them into prompts and other fields itself.
+Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fields.
 
 ## Built-in variables
 
@@ -41,24 +41,15 @@ ticket = { description = "the ticket the task is for" }
 
 A handler gets only the vars its own file declares. A var has no default, so one the command didn't get is empty.
 
-## In a shell command
+## Where you can use them
 
-Barn runs the command as written, and your shell fills in the variables.
-
-A var can carry a secret, so a shell handler gets its file's vars in the JSON on its stdin, and as environment variables only the ones its command names.
-
-The programs it starts inherit those, but sessions and the other programs Barn starts never get them.
-
-## In every other field
-
-Elsewhere, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, with no shell:
-
-| Field | Takes |
+| Where | Variables |
 |---|---|
-| A prompt handler's `prompt`, a message's `text` and `file` path | Every variable |
+| A shell command | Every variable, as an environment variable. A `--var` only when the command names it |
+| A prompt handler's `prompt`, a message's `text` or `file` path | Every variable |
 | A message's `skill`, a handler's `account` or `switch_to` | Only a recipe's own: `BARN_RECIPE` and `BARN_INPUT_<NAME>` |
 | `args` | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT` and a recipe's own. Not the others, since [arguments](accounts.md#harness-arguments) show in the process list |
 
 - A name with no value, such as `$BARN_TEXT` outside `intake`, is empty.
-- `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
-- Keep a secret `--var` out of prompts and messages, since the harness keeps each session's prompts on disk.
+- Outside a shell command, `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
+- As an environment variable, a `--var` reaches only the shell commands that name it and the programs they start, never a session. Keep a secret one out of prompts and messages too, since the harness keeps each session's prompts on disk.
