@@ -18,7 +18,7 @@ It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. It pr
 - its includes, as a tree in the order they apply.
 - each input with its value and source: `yours`, `default` or `missing`.
 - each var with its description.
-- its `[harness.<h>] args` as written, one line per harness.
+- its harness `args` as written, one line per harness.
 - every step and event handler, with `$BARN_RECIPE` and the inputs filled in where Barn fills them. Shell commands show as written.
 
 ## `barn recipe schema`
@@ -51,11 +51,14 @@ Updates cookbooks.
 barn cookbook update [<name>...]
 ```
 
-It runs `git pull --ff-only` in every cookbook, or in the ones named, and prints a line for each: `updated`, with the recipes that changed, `up to date` or `skipped`.
+It runs `git pull --ff-only` in every cookbook, or in the ones named. It prints a line for each, and with `--json`, `cookbooks` lists each one's `name` and `status`:
 
-It skips a link, since that's your own repo, and a folder that isn't a git repo.
-
-A cookbook that git can't update is an error with git's reason, and the others still update. With `--json`, `cookbooks` lists each one's `name` and `status`: `updated` with its `recipes`, `unchanged`, `skipped` with a `reason`, or `failed` with an `error`.
+| When | Line | With `--json` |
+|---|---|---|
+| It pulled new commits | `updated`, with the recipes that changed | `updated`, with `recipes` |
+| There was nothing new | `up to date` | `unchanged` |
+| It's a link, which is your own repo, or not a git repo | `skipped` | `skipped`, with a `reason` |
+| git can't update it | An error with git's reason. The others still update | `failed`, with an `error` |
 
 ## `barn cookbook rm`
 

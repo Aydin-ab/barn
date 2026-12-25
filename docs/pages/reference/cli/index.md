@@ -2,8 +2,6 @@
 
 Look up a command for its exact options and what it prints. Each action is a subcommand of `barn`, such as `barn start`.
 
-This page lists every command, then what they share. `barn` with no command is `barn status`.
-
 ## Commands
 
 | Command | Does |
@@ -61,18 +59,17 @@ barn list --json
 
 You can give `--recipe`, `--no-recipe` and `--var` several times.
 
-## Exit codes
+## Giving a task
 
-| Code | Meaning |
-|---|---|
-| 0 | Success |
-| 1 | An error, as `barn: E### <message>` on stderr. See [Errors](../errors.md) |
-| 2 | Bad arguments |
-| 130 | Escape or Ctrl-C in the [picker](#picking-from-a-list) |
+A `<task>` is a task's name, or a unique start of it. Leave it out to pick from a list:
 
-## Task names
+```sh
+barn start fix-login
+barn start fix        # if no other task starts with fix
+barn start            # pick it from a list
+```
 
-A `<task>` is a task's name or a unique start of one. `barn rm` takes only the exact name.
+`barn rm` takes only the exact name.
 
 ## Picking from a list
 
@@ -81,10 +78,15 @@ When you leave out a required `<task>`, `barn switch`'s account or `barn recipe 
 - `barn switch` alone asks for the task, then the account. Each task shows its `barn show` beside the list.
 - It needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
 
-## Accounts in JSON output
-
-On a task and an event, `account` is `harness:account`, such as `claude-code:work`, as `--account` and `barn switch` take it. A session in `barn show --json` has the two apart: `"harness": "claude-code"` and `"account": "work"`.
-
 ## Output styling
 
-On a terminal, the dashboard's titles are bold, and table headers are dim. Output is plain when it's piped or redirected, with `--json`, when [`NO_COLOR`](https://no-color.org) is set and not empty, or when `TERM` is `dumb`.
+Output drops its bold and dim text when it doesn't go to a terminal, with `--json`, with [`NO_COLOR`](https://no-color.org) set, or with `TERM=dumb`.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | An error, as `barn: E### <message>` on stderr. See [Errors](../errors.md) |
+| 2 | Bad arguments |
+| 130 | Escape or Ctrl-C in the [picker](#picking-from-a-list) |

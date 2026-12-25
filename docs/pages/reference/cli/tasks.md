@@ -12,7 +12,17 @@ Creates a task.
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open] [-- <args>]]
 ```
 
-It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name takes lowercase letters, digits and `-`. Put the text in quotes, as one argument.
+It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name takes lowercase letters, digits and `-`, and the text goes in quotes:
+
+```sh
+barn new fix-login "Fix the login redirect"
+```
+
+Given only a sentence, Barn names the task from its first words, and adds `-2` when that name is taken:
+
+```sh
+barn new "fix the typo in README"    # names it fix-the-typo-in-readme
+```
 
 - `--from` keeps a link the task came from.
 - `--type` is any text, such as `coding` (`other` by default).
@@ -22,8 +32,6 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 - See [Shared options](index.md#shared-options) for `--recipe` and `--var`.
 
 An `intake` handler writes `TASK.md` instead, with the text and flags as [variables](../config/variables.md), such as `$BARN_TEXT`.
-
-When the first argument is several words, as in `barn new "fix the typo in README"`, Barn names the task from its first words, here `fix-the-typo-in-readme`, and adds `-2` when that name is taken.
 
 Event: `task.created`.
 
@@ -69,12 +77,10 @@ barn validate [<task> | --all | --status todo|in-progress|done]
 
 With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status, `--all` every task, and a task name that task.
 
-It exits 1 on any error.
+It exits 1 on any error, and also warns about:
 
-These are warnings:
-
-- a `depends_on` that names the task itself (`depends_on names this task`) or makes a cycle through other tasks (`depends_on makes a cycle: a → b → a`).
-- a key a typo away from one Barn reads: `unknown key prioirty (did you mean priority?)`. Any other key Barn doesn't read is yours and never flagged.
+- a `depends_on` that names the task itself or makes a cycle, as in `depends_on makes a cycle: a → b → a`.
+- a key a typo away from one Barn reads, as in `unknown key prioirty (did you mean priority?)`. Other keys are yours, and never flagged.
 
 ## `barn rm`
 
