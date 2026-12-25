@@ -1,6 +1,6 @@
 # Variables
 
-Use variables to tell a handler which task it runs for, and anything else it needs, such as a value you pass with `--var`. Each is a `BARN_` name, such as `BARN_TASK` for the task's name.
+Use variables to tell a handler which task it runs for and anything else it needs. Each is a `BARN_` name, such as `BARN_TASK` for the task's name.
 
 Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fields.
 
@@ -50,6 +50,6 @@ A handler gets only the vars its own file declares. A var has no default, so one
 | A message's `skill`, a handler's `account` or `switch_to` | Only a recipe's own: `BARN_RECIPE` and `BARN_INPUT_<NAME>` |
 | `args` | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT` and a recipe's own. Not the others, since [arguments](accounts.md#harness-arguments) show in the process list |
 
-- A name with no value, such as `$BARN_TEXT` outside `intake`, is empty.
+- A name with no value is empty, such as `$BARN_TEXT` outside `intake`.
 - Outside a shell command, `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 - As an environment variable, a `--var` reaches only the shell commands that name it and the programs they start, never a session. Keep a secret one out of prompts and messages too, since the harness keeps each session's prompts on disk.

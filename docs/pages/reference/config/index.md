@@ -4,8 +4,6 @@ Configure Barn to fit how you work: your accounts, what runs at each step of a t
 
 Barn reads it each time you run a command, so a change applies from the next one.
 
-Set `BARN_CONFIG` to use another path.
-
 | Page | Covers |
 |---|---|
 | [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments |
@@ -18,7 +16,7 @@ Set `BARN_CONFIG` to use another path.
 
 ## See and check your config
 
-`barn config` prints the config Barn uses, defaults included, and `--edit` opens the file:
+`barn config` prints the config Barn uses, defaults included. `--edit` opens the file:
 
 ```sh
 barn config
@@ -86,16 +84,9 @@ These take a duration: `usage_every`, `[watch] every`, `barn watch --every`, and
 |---|---|
 | One unit, `d`, `h`, `m` or `s`, with a decimal if you like | `20s`, `30m`, `1.5h`, `3d` |
 | Several units, largest first, in whole numbers | `2h40m50s`, `1d6h` |
-| Several units with the last one left out: it's the next smaller one | `3h40` is `3h40m`, `2h40m50` is `2h40m50s`, `1d6` is `1d6h` |
 | A bare number, which is seconds | `90` |
 
 ## Schemas
 
 `barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, if you want your editor to check them as you type.
 
-## Fixed timeouts
-
-Barn sets fixed timeouts for [handlers](handlers.md):
-
-- Step handlers: 600 seconds
-- Event handlers: 60 seconds

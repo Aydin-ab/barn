@@ -1,12 +1,12 @@
 # Recipes
 
-Use a recipe to reuse a set of handlers across tasks, or to share it. A recipe is a folder with a `recipe.toml`, and its inputs are the values each user sets for it, such as an account.
+Use a recipe to reuse a set of handlers across tasks, or to share it. A recipe is a folder with a `recipe.toml`. Its inputs are the values each user sets for it, such as an account.
 
 Barn applies the recipes your config lists to the tasks they match, with the inputs you set there.
 
 ## `[recipe."<name>"]`
 
-Set a recipe's inputs in your config, one table per recipe, as strings:
+Set a recipe's inputs in your config, in one table per recipe:
 
 ```toml
 [recipe."barn-cookbook/worktree"]
@@ -18,16 +18,16 @@ to = "claude-code:personal"
 
 ## `recipe.toml`
 
-It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<recipe>/` in a cookbook, with any scripts it runs.
+It lives in the recipe's [folder](../files.md#your-recipes-folder), with any scripts it runs.
 
 | Key | Meaning |
 |---|---|
 | `description` | One line, shown by `barn config` and `barn recipe show` |
 | `match` | `TASK.md` keys the task must match. See [`match`](#match) |
-| `includes` | Recipes to apply first, such as `["worktree"]`: a bare name is one next to this recipe, and `alice/worktree` is that cookbook's |
+| `includes` | Recipes to apply first. A bare name such as `worktree` is one next to this recipe, and `alice/worktree` is from that cookbook |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
 | `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](variables.md#vars) |
-| `[harness]` | One table per harness, such as `[harness.claude-code]`, that takes only `args`, for the task's sessions on that harness |
+| `[harness]` | A table per harness that takes only `args`, such as `[harness.claude-code]` |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
