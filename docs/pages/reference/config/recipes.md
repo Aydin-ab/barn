@@ -9,10 +9,10 @@ Barn applies the recipes your config lists to the tasks they match, with the inp
 Set a recipe's inputs in your config, one table per recipe, as strings:
 
 ```toml
-[recipe."community/worktree"]
+[recipe."barn-cookbook/worktree"]
 dir = "~/src/worktrees"
 
-[recipe."community/auto-switch"]
+[recipe."barn-cookbook/auto-switch"]
 to = "claude-code:personal"
 ```
 

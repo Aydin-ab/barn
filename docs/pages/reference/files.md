@@ -16,10 +16,10 @@ Everything you write for Barn sits in your config's folder. Your tasks sit in yo
       recipe.toml
   scripts/              # scripts your config's handlers run. Barn doesn't read this folder
   cookbooks/            # other people's recipes, one folder per cookbook
-    community/          # the cookbook community, a git clone
+    barn-cookbook/      # the cookbook barn-cookbook, a git clone
       README.md
       recipes/
-        worktree/       # the recipe community/worktree
+        worktree/       # the recipe barn-cookbook/worktree
           recipe.toml
           setup.sh
 ~/barn-tasks/           # your tasks, one folder each
