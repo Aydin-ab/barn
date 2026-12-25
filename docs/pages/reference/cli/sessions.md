@@ -62,7 +62,7 @@ It runs `launch` and `handoff`, stops the current session if the harness can, an
 barn switch fix-login claude-code:personal
 ```
 
-When the folder is gone, it runs `setup` first.
+If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn finish`
 
@@ -93,7 +93,9 @@ Takes a *done* task back to *in progress*.
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It runs `launch`, then resumes the last session with the `handoff` prompt where the harness can. Otherwise, or with `--fresh`, it starts a new session. It runs `setup` again if the session's folder is gone.
+It runs `launch`, then resumes the task's last session with the `handoff` prompt. It starts a new session instead with `--fresh`, or when the harness can't resume the last one.
+
+If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn restore`
 
@@ -103,7 +105,9 @@ Brings back sessions that stopped.
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-For each task *in progress* whose session stopped, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume one, it starts a new session, after `setup` if the folder is gone.
+For each task *in progress* whose session stopped, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. It starts a new session instead when the harness can't resume it.
+
+If the session's folder is gone, `setup` picks a new one first.
 
 Task names limit it to those tasks. Without names, it skips tasks on harnesses that [can't restore](../harnesses.md).
 
