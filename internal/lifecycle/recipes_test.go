@@ -193,9 +193,9 @@ func TestPicksOnOtherCommandsAreForThatCommandOnly(t *testing.T) {
 	eq(t, ranShell(b), "relay-handoff")
 }
 
-func TestWhenPicksDefaultsAndAPickIgnoresIt(t *testing.T) {
+func TestMatchPicksDefaultsAndAPickIgnoresIt(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("worktree", "when = { repo = \"*\" }\n[steps]\nprompt = { shell = \"wt-prompt\" }\n")
+	f.recipe("worktree", "match = { repo = \"*\" }\n[steps]\nprompt = { shell = \"wt-prompt\" }\n")
 	b := f.withDefaults(`["worktree"]`, "", map[string][]run.Completed{sh("wt-prompt"): {{Stdout: "Worktree.\n"}, {Stdout: "Worktree.\n"}}}, true)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	eq(t, strings.HasPrefix(prompts(f, "f0001"), "Do the task"), true)
@@ -251,7 +251,7 @@ func TestOpenListsRunInLayerOrder(t *testing.T) {
 func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
 	f := newFixture(t)
 	f.recipe("quick", "[steps]\nintake = false\n")
-	f.recipe("noisy", "when = { type = \"coding\" }\n[events]\n\"task.created\" = { shell = \"noisy\" }\n")
+	f.recipe("noisy", "match = { type = \"coding\" }\n[events]\n\"task.created\" = { shell = \"noisy\" }\n")
 	b := f.withDefaults(`["noisy"]`, "[steps]\nintake = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
 	task := must[*model.Task](t)(New(b, "fast", "fix the typo", "", "coding", "", model.Date{}))

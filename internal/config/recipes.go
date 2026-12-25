@@ -111,7 +111,7 @@ type RecipeStep struct {
 }
 
 // Recipe is a recipe as loaded, its own values, BARN_RECIPE and BARN_INPUT_<NAME>, filled in its account and
-// switch_to, and in Env for its other handler fields. When maps a TASK.md key
+// switch_to, and in Env for its other handler fields. Match maps a TASK.md key
 // to "*", a string or []string, in the file's order; Includes are the full names of the recipes it includes,
 // in order; Steps maps a step to its RecipeStep; Events maps a kind to []HandlerSpec; Args maps a harness
 // to the []string args its [harness.<h>] gives the task's own sessions on it, in the file's order.
@@ -119,7 +119,7 @@ type Recipe struct {
 	Name        string
 	Dir         string
 	Description string
-	When        *model.Dict
+	Match       *model.Dict
 	Includes    []string
 	Inputs      []RecipeInput
 	Vars        []Var
@@ -151,7 +151,7 @@ type Included struct {
 	Includes []*Included
 }
 
-// AppliedRecipe is a recipe a task gets, or a default it dropped, with why: default, "when: <keys>",
+// AppliedRecipe is a recipe a task gets, or a default it dropped, with why: default, "match: <keys>",
 // picked or dropped.
 type AppliedRecipe struct {
 	Recipe *Recipe
@@ -337,13 +337,13 @@ func (r *Recipe) declares(input string) bool {
 	return false
 }
 
-var recipeKeys = []string{"description", "when", "includes", "inputs", "vars", "harness", "steps", "events"}
+var recipeKeys = []string{"description", "match", "includes", "inputs", "vars", "harness", "steps", "events"}
 
 func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]string) (*Recipe, error) {
-	r := &Recipe{Name: name, Dir: dir, When: &model.Dict{}, Steps: &model.Dict{}, Events: &model.Dict{}}
+	r := &Recipe{Name: name, Dir: dir, Match: &model.Dict{}, Steps: &model.Dict{}, Events: &model.Dict{}}
 	for _, key := range raw.Keys() {
 		if !contains(recipeKeys, fmt.Sprint(key)) {
-			return nil, problem(fmt.Sprintf("unknown key %s%s; a recipe has description, when, includes, inputs, vars, harness, steps and events",
+			return nil, problem(fmt.Sprintf("unknown key %s%s; a recipe has description, match, includes, inputs, vars, harness, steps and events",
 				Repr(key), errs.DidYouMean(fmt.Sprint(key), recipeKeys)))
 		}
 	}
@@ -354,27 +354,27 @@ func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]strin
 		}
 		r.Description = s
 	}
-	when, err := table(raw, "when")
+	match, err := table(raw, "match")
 	if err != nil {
 		return nil, err
 	}
-	for _, it := range when.Items() {
+	for _, it := range match.Items() {
 		key := fmt.Sprint(it.Key)
 		switch v := it.Value.(type) {
 		case string:
-			r.When.Set(key, v)
+			r.Match.Set(key, v)
 		case []any:
 			values := make([]string, 0, len(v))
 			for _, x := range v {
 				s, isStr := x.(string)
 				if !isStr {
-					return nil, badWhen(key, it.Value)
+					return nil, badMatch(key, it.Value)
 				}
 				values = append(values, s)
 			}
-			r.When.Set(key, values)
+			r.Match.Set(key, values)
 		default:
-			return nil, badWhen(key, it.Value)
+			return nil, badMatch(key, it.Value)
 		}
 	}
 	if r.Includes, err = includes(name, raw); err != nil {
@@ -759,8 +759,8 @@ func (r *Recipe) Env() map[string]string {
 	return env
 }
 
-func badWhen(key string, value any) error {
-	return problem(fmt.Sprintf("when.%s = %s: write \"*\", a string or a list of strings", tomlKey(key), Repr(value)))
+func badMatch(key string, value any) error {
+	return problem(fmt.Sprintf("match.%s = %s: write \"*\", a string or a list of strings", tomlKey(key), Repr(value)))
 }
 
 func recipeStep(step string, value any, r *Recipe) (RecipeStep, error) {
@@ -971,10 +971,10 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// Matches reports whether meta, a task's TASK.md frontmatter, matches every rule in when. A nil meta (no
-// TASK.md yet) matches only an empty when.
+// Matches reports whether meta, a task's TASK.md frontmatter, matches every rule in the recipe's match. A nil
+// meta (no TASK.md yet) matches only a recipe with no rules.
 func (r *Recipe) Matches(meta *model.Dict) bool {
-	for _, it := range r.When.Items() {
+	for _, it := range r.Match.Items() {
 		if meta == nil {
 			return false
 		}
@@ -1034,13 +1034,13 @@ func equal(v any, s string) bool {
 	return model.PyStr(v) == s
 }
 
-// whenReason is "when: <keys>", the reason a default recipe with a when applies.
-func (r *Recipe) whenReason() string {
-	keys := make([]string, 0, r.When.Len())
-	for _, k := range r.When.Keys() {
+// matchReason is "match: <keys>", the reason a default recipe with match rules applies.
+func (r *Recipe) matchReason() string {
+	keys := make([]string, 0, r.Match.Len())
+	for _, k := range r.Match.Keys() {
 		keys = append(keys, fmt.Sprint(k))
 	}
-	return "when: " + strings.Join(keys, ", ")
+	return "match: " + strings.Join(keys, ", ")
 }
 
 // Tree is the recipe name with its includes, expanded in full whatever their when says. An include that
@@ -1146,8 +1146,8 @@ func (c *Config) Apply(meta *model.Dict, picks, drops []string) ([]AppliedRecipe
 			continue
 		}
 		reason := "default"
-		if t.Recipe.When.Len() > 0 {
-			reason = t.Recipe.whenReason()
+		if t.Recipe.Match.Len() > 0 {
+			reason = t.Recipe.matchReason()
 		}
 		add(t, reason, false)
 	}

@@ -61,7 +61,7 @@ func Recipe(args *Args) (int, error) {
 		"name", r.Name,
 		"description", description,
 		"folder", r.Dir,
-		"when", whenValue(r),
+		"match", matchValue(r),
 		"includes", includesValue(tree, map[string]bool{tree.Name: true}),
 		"inputs", inputs,
 		"vars", vars,
@@ -102,11 +102,11 @@ func recipeText(t *config.Included, data *model.Dict) string {
 		rows = append(rows, [2]string{"About", r.Description})
 	}
 	rows = append(rows, [2]string{"Folder", render.Tilde(r.Dir)})
-	when := "always"
-	if w := data.Get("when").(*model.Dict); w.Len() > 0 {
-		when = tomlValue(w)
+	match := "every task"
+	if m := data.Get("match").(*model.Dict); m.Len() > 0 {
+		match = tomlValue(m)
 	}
-	rows = append(rows, [2]string{"When", when})
+	rows = append(rows, [2]string{"Match", match})
 	section := func(title string, lines []string) {
 		for i, line := range lines {
 			if i == 0 {

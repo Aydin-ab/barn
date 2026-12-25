@@ -10,8 +10,8 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// cookbookBarn is a Barn whose cookbook alice has daily (a description, a when and two includes), git-check
-// (a when), notify (inputs, one set in the config, and handlers using them) and fmt, which notify includes.
+// cookbookBarn is a Barn whose cookbook alice has daily (a description, a match and two includes), git-check
+// (a match), notify (inputs, one set in the config, and handlers using them) and fmt, which notify includes.
 // inputs are more lines for the config's [recipe."alice/notify"] table.
 func cookbookBarn(t *testing.T, runner *run.ScriptedRunner, inputs string) *app.Barn {
 	t.Helper()
@@ -19,12 +19,12 @@ func cookbookBarn(t *testing.T, runner *run.ScriptedRunner, inputs string) *app.
 	books := b.Config.CookbooksDir
 	write(t, filepath.Join(books, "alice", "README.md"), "# alice's recipes\n")
 	write(t, filepath.Join(books, "alice", "recipes", "daily", "recipe.toml"), `description = "my day"
-when = { type = ["coding", "research"] }
+match = { type = ["coding", "research"] }
 includes = ["git-check", "notify"]
 [steps]
 setup = { shell = '"$BARN_RECIPE/setup.sh" "$BARN_TASK"' }
 `)
-	write(t, filepath.Join(books, "alice", "recipes", "git-check", "recipe.toml"), "when = { repo = \"*\" }\n")
+	write(t, filepath.Join(books, "alice", "recipes", "git-check", "recipe.toml"), "match = { repo = \"*\" }\n")
 	write(t, filepath.Join(books, "alice", "recipes", "fmt", "recipe.toml"), "")
 	write(t, filepath.Join(books, "alice", "recipes", "notify", "recipe.toml"), `includes = ["fmt"]
 [inputs]
@@ -46,7 +46,7 @@ func TestRecipeShowPrintsTheRecipeAsItWouldRun(t *testing.T) {
 	folder := filepath.Join(b.Config.CookbooksDir, "alice", "recipes", "notify")
 	want := `Recipe    alice/notify
 Folder    ` + folder + `
-When      always
+Match     every task
 Includes  alice/fmt
 Inputs    to = "fake:work" (yours): the account to switch to
           msg = "all done; bye" (default): what to say
@@ -58,7 +58,7 @@ Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"
 		t.Fatalf("%d %s\n%s", code, errOut, out)
 	}
 	code, data := runJSON(t, "recipe", "show", "alice/notify")
-	wantJSON := `{"api_version": 1, "name": "alice/notify", "description": null, "folder": "` + folder + `", "when": {}, ` +
+	wantJSON := `{"api_version": 1, "name": "alice/notify", "description": null, "folder": "` + folder + `", "match": {}, ` +
 		`"includes": [{"name": "alice/fmt", "includes": []}], "inputs": [` +
 		`{"name": "to", "description": "the account to switch to", "value": "fake:work", "source": "yours"}, ` +
 		`{"name": "msg", "description": "what to say", "value": "all done; bye", "source": "default"}, ` +
@@ -82,7 +82,7 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 		"[harness.codex]\nargs = []\n[harness.claude-code]\nargs = [\"--model\", \"opus\", \"$HOME/x\", \"a \\\"b\\\"\"]\n"+
 			"[steps]\nprompt = { shell = \"p\" }\n")
 	code, out, errOut := barn(t, "recipe", "show", "models")
-	want := "Recipe    models\nFolder    " + filepath.Join(b.Config.RecipesDir, "models") + "\nWhen      always\n" +
+	want := "Recipe    models\nFolder    " + filepath.Join(b.Config.RecipesDir, "models") + "\nMatch     every task\n" +
 		"Args      codex = []\n" +
 		"          claude-code = [\"--model\", \"opus\", \"$HOME/x\", \"a \\\"b\\\"\"]\n" +
 		"Steps     prompt = { shell = \"p\" }\n"
@@ -97,7 +97,7 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 	for _, k := range data.Keys() {
 		keys = append(keys, k.(string))
 	}
-	if got := strings.Join(keys, " "); got != "api_version name description folder when includes inputs vars args steps events" {
+	if got := strings.Join(keys, " "); got != "api_version name description folder match includes inputs vars args steps events" {
 		t.Fatal(got)
 	}
 	if len(runner.Calls) != 0 {
@@ -110,13 +110,13 @@ func TestRecipeShowTreeOfIncludes(t *testing.T) {
 	b := cookbookBarn(t, runner, "")
 	write(t, filepath.Join(b.Config.RecipesDir, "mine", "recipe.toml"), "includes = [\"alice/daily\", \"alice/fmt\"]\n")
 	code, out, errOut := barn(t, "recipe", "show", "mine")
-	want := "Recipe    mine\nFolder    " + filepath.Join(b.Config.RecipesDir, "mine") + "\nWhen      always\n" +
+	want := "Recipe    mine\nFolder    " + filepath.Join(b.Config.RecipesDir, "mine") + "\nMatch     every task\n" +
 		"Includes  alice/daily\n            alice/git-check\n            alice/notify\n              alice/fmt\n"
 	if code != 0 || out != want {
 		t.Fatalf("%d %s\n%q\n%q", code, errOut, out, want)
 	}
 	_, data := runJSON(t, "recipe", "show", "alice/daily")
-	if got := model.Dumps(data.Get("when")); got != `{"type": ["coding", "research"]}` {
+	if got := model.Dumps(data.Get("match")); got != `{"type": ["coding", "research"]}` {
 		t.Fatal(got)
 	}
 	if got := model.Dumps(data.Get("includes")); got != `[{"name": "alice/git-check", "includes": []}, {"name": "alice/notify", "includes": [{"name": "alice/fmt", "includes": []}]}]` {
@@ -202,8 +202,8 @@ func TestDoctorChecksCookbooksIncludesAndInputs(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, path, "recipes = [\"alice/daily\", \"mine\"]\n[recipe.mine]\nroot = \"~/Coding\"\n[recipe.\"alice/gone\"]\nto = \"x\"\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "when = { repo = \"*\" }\nincludes = [\"notify\"]\n")
-	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "notify", "recipe.toml"), "when = { type = \"x\" }\n[inputs]\nto = { description = \"who\" }\n")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "match = { repo = \"*\" }\nincludes = [\"notify\"]\n")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "notify", "recipe.toml"), "match = { type = \"x\" }\n[inputs]\nto = { description = \"who\" }\n")
 	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "loop", "recipe.toml"), "includes = [\"loop\"]\n")
 	write(t, filepath.Join(dir, "cookbooks", "Bad_Book", "recipes", "x", "recipe.toml"), "")
 	write(t, filepath.Join(dir, "recipes", "mine", "recipe.toml"), "[inputs]\nroot = { description = \"where\" }\n")

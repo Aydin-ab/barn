@@ -21,7 +21,7 @@ A recipe is a folder with a `recipe.toml` and any scripts: `<recipes_dir>/<name>
 | Key | Meaning |
 |---|---|
 | `description` | One line, shown by `barn config` and `barn recipe show` |
-| `when` | `TASK.md` keys the task must match. See [`when`](#when) |
+| `match` | `TASK.md` keys the task must match. See [`match`](#match) |
 | `includes` | Recipes to apply first, such as `["worktree"]`: a bare name is one next to this recipe, and `alice/worktree` is that cookbook's |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
 | `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](values.md#vars) |
@@ -31,7 +31,7 @@ A recipe is a folder with a `recipe.toml` and any scripts: `<recipes_dir>/<name>
 
 See [How Barn works](../../explanation.md#which-recipes-a-task-gets) for which recipes a task gets and how they combine.
 
-### `when`
+### `match`
 
 - The task must match every key.
 - `"*"` matches any value that isn't empty, a string matches that value, and a list matches any of its values.

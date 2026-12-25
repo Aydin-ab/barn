@@ -245,10 +245,10 @@ func names(list []string) []any {
 	return out
 }
 
-// whenValue is a recipe's when as TOML holds it.
-func whenValue(r *config.Recipe) *model.Dict {
+// matchValue is a recipe's match as TOML holds it.
+func matchValue(r *config.Recipe) *model.Dict {
 	out := model.NewDict()
-	for _, it := range r.When.Items() {
+	for _, it := range r.Match.Items() {
 		if list, ok := it.Value.([]string); ok {
 			out.Set(it.Key, names(list))
 		} else {
@@ -259,7 +259,7 @@ func whenValue(r *config.Recipe) *model.Dict {
 }
 
 // foundRecipes is every recipe in recipes_dir, and each default one missing from it: its name,
-// description and when, or the error that stops it loading.
+// description and match, or the error that stops it loading.
 func foundRecipes(cfg *config.Config) []*model.Dict {
 	all := cfg.FoundRecipes()
 	for _, name := range cfg.Recipes {
@@ -276,14 +276,14 @@ func foundRecipes(cfg *config.Config) []*model.Dict {
 			if errors.As(err, &e) {
 				message = e.Message
 			}
-			out = append(out, model.NewDict("name", name, "description", nil, "when", nil, "error", message))
+			out = append(out, model.NewDict("name", name, "description", nil, "match", nil, "error", message))
 			continue
 		}
 		var description any
 		if r.Description != "" {
 			description = r.Description
 		}
-		out = append(out, model.NewDict("name", name, "description", description, "when", whenValue(r), "error", nil))
+		out = append(out, model.NewDict("name", name, "description", description, "match", matchValue(r), "error", nil))
 	}
 	return out
 }
@@ -299,8 +299,8 @@ func recipeLines(found []*model.Dict) []string {
 		if d, ok := r.Get("description").(string); ok {
 			line += ": " + d
 		}
-		if when := r.Get("when").(*model.Dict); when.Len() > 0 {
-			line += " (when " + tomlValue(when) + ")"
+		if match := r.Get("match").(*model.Dict); match.Len() > 0 {
+			line += " (match " + tomlValue(match) + ")"
 		}
 		lines = append(lines, line)
 	}

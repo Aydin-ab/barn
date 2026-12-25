@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "properties": {
     "description": {"type": "string", "description": "One line, shown by barn config and barn recipe show."},
-    "when": {
+    "match": {
       "type": "object",
       "description": "TASK.md keys that must all match for the recipe to apply to a task.",
       "additionalProperties": {

@@ -161,13 +161,13 @@ func TestADropRemovesAnIncludeAtAnyDepth(t *testing.T) {
 	}
 }
 
-func TestIncludedRecipesKeepTheirWhen(t *testing.T) {
+func TestIncludedRecipesKeepTheirMatch(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
 	file(t, dir, "recipes/top/recipe.toml", "includes = [\"repo-only\", \"always\"]\n")
-	file(t, dir, "recipes/repo-only/recipe.toml", "when = { repo = \"*\" }\n")
+	file(t, dir, "recipes/repo-only/recipe.toml", "match = { repo = \"*\" }\n")
 	file(t, dir, "recipes/always/recipe.toml", "")
-	file(t, dir, "recipes/research/recipe.toml", "when = { type = \"research\" }\nincludes = [\"always\", \"repo-only\"]\n")
+	file(t, dir, "recipes/research/recipe.toml", "match = { type = \"research\" }\nincludes = [\"always\", \"repo-only\"]\n")
 	cfg := mustLoad(t, write(t, dir, "recipes = [\"top\", \"research\"]\n"))
 	coding := model.NewDict("type", "coding")
 	if got := applied(t, cfg, coding, nil, nil); got != "always=included by top top=default" {
@@ -182,7 +182,7 @@ func TestIncludedRecipesKeepTheirWhen(t *testing.T) {
 		t.Fatalf("an including recipe that doesn't apply brings its includes: %q", got)
 	}
 	if got := applied(t, cfg, coding, []string{"research"}, nil); got != "always=included by research research=picked" {
-		t.Fatalf("a pick bypasses only its own when: %q", got)
+		t.Fatalf("a pick bypasses only its own match: %q", got)
 	}
 }
 
@@ -232,10 +232,11 @@ func TestIncludeCyclesAndUnknownNamesAreE005(t *testing.T) {
 		t.Fatal(e.Message)
 	}
 	for text, want := range map[string]string{
-		"includes = \"a\"\n":     "recipe x: includes must be a list of recipe names",
-		"includes = [\"A\"]\n":   "recipe x: includes: \"A\" isn't a recipe name",
-		"include = [\"a\"]\n":    "unknown key \"include\" (did you mean \"includes\"?); a recipe has description, when, includes, inputs, vars, harness, steps and events",
-		"includes = [\"a/b/c\"]": "isn't a recipe name",
+		"includes = \"a\"\n":        "recipe x: includes must be a list of recipe names",
+		"includes = [\"A\"]\n":      "recipe x: includes: \"A\" isn't a recipe name",
+		"include = [\"a\"]\n":       "unknown key \"include\" (did you mean \"includes\"?); a recipe has description, match, includes, inputs, vars, harness, steps and events",
+		"includes = [\"a/b/c\"]":    "isn't a recipe name",
+		"when = { repo = \"*\" }\n": "unknown key \"when\"; a recipe has description, match, includes",
 	} {
 		file(t, dir, "recipes/x/recipe.toml", text)
 		cfg := mustLoad(t, write(t, dir, ""))
@@ -295,7 +296,7 @@ func TestInputsRequiredAndDefaults(t *testing.T) {
 func TestAMissingInputRefusesOnlyARecipeInEffect(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "recipes/needs/recipe.toml", "when = { repo = \"*\" }\n[inputs]\nroot = { description = \"where\" }\n")
+	file(t, dir, "recipes/needs/recipe.toml", "match = { repo = \"*\" }\n[inputs]\nroot = { description = \"where\" }\n")
 	file(t, dir, "recipes/top/recipe.toml", "includes = [\"plain\"]\n")
 	file(t, dir, "recipes/plain/recipe.toml", "[inputs]\nkey = { description = \"a key\" }\n")
 	cfg := mustLoad(t, write(t, dir, "recipes = [\"needs\"]\n"))

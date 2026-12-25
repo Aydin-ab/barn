@@ -71,7 +71,7 @@ func TestRecipeLoadsAndGivesItsFolder(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
 	folder := recipe(t, dir, "worktree", `description = "a worktree per task"
-when = { repo = "*" }
+match = { repo = "*" }
 [steps]
 setup = { shell = '"$BARN_RECIPE/setup.sh"' }
 open = [{ shell = '"$BARN_RECIPE/a.sh"' }, { prompt = "read $BARN_RECIPE/notes.md" }]
@@ -84,7 +84,7 @@ finish = false
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Description != "a worktree per task" || r.Dir != folder || r.When.Get("repo") != "*" {
+	if r.Description != "a worktree per task" || r.Dir != folder || r.Match.Get("repo") != "*" {
 		t.Fatalf("%+v", r)
 	}
 	env := map[string]string{"BARN_RECIPE": folder}
@@ -170,9 +170,9 @@ func TestRecipeErrors(t *testing.T) {
 		"[steps]\nchoose = [{ shell = \"a\" }]\n": "steps.choose takes one handler, not a list",
 		"[steps]\nsetup = true\n":                 "steps.setup = true",
 		"[steps]\nnope = \"x\"\n":                 "unknown step \"nope\"",
-		"when = { repo = 3 }\n":                   "when.repo = 3",
-		"when = { repo = [\"a\", 1] }\n":          "when.repo = [\"a\", 1]",
-		"when = \"repo\"\n":                       "when must be a table",
+		"match = { repo = 3 }\n":                  "match.repo = 3",
+		"match = { repo = [\"a\", 1] }\n":         "match.repo = [\"a\", 1]",
+		"match = \"repo\"\n":                      "match must be a table",
 		"colour = \"red\"\n":                      "unknown key \"colour\"",
 		"description = 1\n":                       "description must be a string",
 		"steps = [\n":                             "bad TOML",
@@ -215,11 +215,11 @@ func TestUnknownRecipeIsE005(t *testing.T) {
 	}
 }
 
-func TestWhenMatching(t *testing.T) {
+func TestMatchRules(t *testing.T) {
 	meta := model.NewDict("repo", "barn", "type", "coding", "tags", []any{}, "due", model.Date{Year: 2027, Month: 1, Day: 2}, "blank", "")
 	cases := []struct {
-		when *model.Dict
-		want bool
+		match *model.Dict
+		want  bool
 	}{
 		{model.NewDict(), true},
 		{model.NewDict("repo", "*"), true},
@@ -237,16 +237,16 @@ func TestWhenMatching(t *testing.T) {
 		{model.NewDict("repo", "*", "type", "research"), false},
 	}
 	for _, c := range cases {
-		r := &Recipe{When: c.when}
+		r := &Recipe{Match: c.match}
 		if got := r.Matches(meta); got != c.want {
-			t.Errorf("%s: got %v", Repr(c.when), got)
+			t.Errorf("%s: got %v", Repr(c.match), got)
 		}
 	}
-	if (&Recipe{When: model.NewDict("repo", "*")}).Matches(nil) {
-		t.Error("a when matched a task with no TASK.md")
+	if (&Recipe{Match: model.NewDict("repo", "*")}).Matches(nil) {
+		t.Error("a recipe with a match rule matched a task with no TASK.md")
 	}
-	if !(&Recipe{When: model.NewDict()}).Matches(nil) {
-		t.Error("no when didn't match a task with no TASK.md")
+	if !(&Recipe{Match: model.NewDict()}).Matches(nil) {
+		t.Error("a recipe with no match rule didn't match a task with no TASK.md")
 	}
 }
 
@@ -254,9 +254,9 @@ func TestApplyOrderReasonsPicksAndDrops(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
 	recipe(t, dir, "base", "")
-	recipe(t, dir, "worktree", "when = { repo = \"*\" }\n")
-	recipe(t, dir, "research", "when = { type = [\"research\"], repo = \"*\" }\n")
-	recipe(t, dir, "quick", "when = { type = \"never\" }\n")
+	recipe(t, dir, "worktree", "match = { repo = \"*\" }\n")
+	recipe(t, dir, "research", "match = { type = [\"research\"], repo = \"*\" }\n")
+	recipe(t, dir, "quick", "match = { type = \"never\" }\n")
 	recipe(t, dir, "guard", "")
 	cfg := mustLoad(t, write(t, dir, "recipes = [\"worktree\", \"base\", \"research\"]\n"))
 	meta := model.NewDict("repo", "barn", "type", "coding")
@@ -265,13 +265,13 @@ func TestApplyOrderReasonsPicksAndDrops(t *testing.T) {
 		picks, drops []string
 		want         string
 	}{
-		{meta, nil, nil, "worktree=when: repo base=default"},
-		{model.NewDict("repo", "x", "type", "research"), nil, nil, "worktree=when: repo base=default research=when: type, repo"},
+		{meta, nil, nil, "worktree=match: repo base=default"},
+		{model.NewDict("repo", "x", "type", "research"), nil, nil, "worktree=match: repo base=default research=match: type, repo"},
 		{nil, nil, nil, "base=default"},
-		{meta, []string{"quick", "guard"}, nil, "worktree=when: repo base=default quick=picked guard=picked"},
-		{meta, []string{"guard", "quick"}, nil, "worktree=when: repo base=default guard=picked quick=picked"},
-		{meta, []string{"research"}, nil, "worktree=when: repo base=default research=picked"},
-		{meta, []string{"base"}, nil, "worktree=when: repo base=default"},
+		{meta, []string{"quick", "guard"}, nil, "worktree=match: repo base=default quick=picked guard=picked"},
+		{meta, []string{"guard", "quick"}, nil, "worktree=match: repo base=default guard=picked quick=picked"},
+		{meta, []string{"research"}, nil, "worktree=match: repo base=default research=picked"},
+		{meta, []string{"base"}, nil, "worktree=match: repo base=default"},
 		{meta, nil, []string{"worktree"}, "base=default worktree=dropped"},
 		{meta, []string{"worktree"}, []string{"worktree"}, "base=default worktree=picked"},
 	}

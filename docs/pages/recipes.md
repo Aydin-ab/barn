@@ -9,7 +9,7 @@ A recipe is a folder in [your recipes folder](reference/files.md), with a `recip
 ```toml
 # repo-folder/recipe.toml, in your recipes folder
 description = "Work in a folder of its own for a task with a repo"
-when = { repo = "*" }
+match = { repo = "*" }
 
 [steps]
 setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
@@ -60,26 +60,26 @@ Check all your recipes, with the rest of your setup:
 barn doctor
 ```
 
-It checks that each recipe parses, its `when` is well formed and its scripts exist and are executable.
+It checks that each recipe parses, its `match` is well formed and its scripts exist and are executable.
 
 ## Choose which tasks get it
 
-List a recipe in your config to give it to every task its `when` matches. Without a `when`, it applies to every task:
+List a recipe in your config to give it to every task it matches. Without a `match`, it applies to every task:
 
 ```toml
 recipes = ["repo-folder", "notify"]
 ```
 
-A `when` can ask for several keys, and each can take a list. This one matches a coding or research task with a repo:
+A `match` can ask for several keys, and each can take a list. This one matches a coding or research task with a repo:
 
 ```toml
-when = { type = ["coding", "research"], repo = "*" }
+match = { type = ["coding", "research"], repo = "*" }
 ```
 
 Your own `TASK.md` keys work too, since Barn keeps every key. This one matches each task with a `customer:` key:
 
 ```toml
-when = { customer = "*" }
+match = { customer = "*" }
 ```
 
 Pick or drop a recipe for one task:

@@ -101,9 +101,9 @@ Anything else in the folder is yours, and Barn never reads it.
 | `due` | `YYYY-MM-DD` |
 | `depends_on` | A list of task names that must be done first |
 | `folder` | Where sessions start |
-| `repo`, `branch`, `branches`, `worktree` | Kept as written, for recipes' `when` |
+| `repo`, `branch`, `branches`, `worktree` | Kept as written, for recipes to match |
 
-Any other key is yours, kept as written, and a recipe's [`when`](../recipes.md#choose-which-tasks-get-it) can match it.
+Any other key is yours, kept as written, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
 
 ## The state folder
 

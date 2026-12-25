@@ -9,12 +9,12 @@ import (
 
 const noAuto = "[watch]\nauto = false\n"
 
-// recipeWorld is a watchWorld with the recipe auto, which sets on_limit. top goes first in the config, and when at the
+// recipeWorld is a watchWorld with the recipe auto, which sets on_limit. top goes first in the config, and match at the
 // top of the recipe.
-func recipeWorld(t *testing.T, top, extra, when string) *world {
+func recipeWorld(t *testing.T, top, extra, match string) *world {
 	t.Helper()
 	w := watchWorld(t, extra)
-	w.write(filepath.Join(w.root, "recipes", "auto", "recipe.toml"), when+onLimit)
+	w.write(filepath.Join(w.root, "recipes", "auto", "recipe.toml"), match+onLimit)
 	w.write(w.config, top+w.read(w.config))
 	return w
 }
@@ -37,8 +37,8 @@ func TestALimitMovesOnlyTheTasksWhoseRecipesSetOnLimit(t *testing.T) {
 		w.ok("watch", "--once")
 		equal(t, w.accountsOf("a", "b"), []any{"fake:second", "fake:work"})
 	})
-	t.Run("when", func(t *testing.T) {
-		w := recipeWorld(t, "recipes = [\"auto\"]\n", noAuto, "when = { type = \"research\" }\n")
+	t.Run("match", func(t *testing.T) {
+		w := recipeWorld(t, "recipes = [\"auto\"]\n", noAuto, "match = { type = \"research\" }\n")
 		w.ok("new", "c", "--type", "research")
 		w.ok("start", "a", "--no-open")
 		w.ok("start", "c", "--no-open")

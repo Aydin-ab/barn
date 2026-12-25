@@ -46,13 +46,13 @@ A prompt starts a background session and returns no answer or exit status, so th
 
 ### Which recipes a task gets
 
-The `recipes` list in your config holds the defaults. A default with a `when` applies only to tasks whose `TASK.md` matches it, and one without applies to every task. `barn new` has no `TASK.md` to match yet, so a default with a `when` doesn't apply to `intake`.
+The `recipes` list in your config holds the defaults. A default with a `match` applies only to the tasks it matches, and one without applies to every task. `barn new` has no `TASK.md` to match yet, so a default with a `match` doesn't apply to `intake`.
 
-`--recipe` picks a recipe for one task, whatever its `when` says, and `--no-recipe` drops one.
+`--recipe` picks a recipe for one task, even one that doesn't match it, and `--no-recipe` drops one.
 
 A choice made on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On `switch`, `reopen`, `finish` and `reset`, it holds for that command only. A `--no-recipe` on a later command drops an earlier pick.
 
-`barn show <task>` gives each recipe's reason: `default`, `when: repo`, `picked`, `dropped` or `included by <name>`.
+`barn show <task>` gives each recipe's reason: `default`, `match: repo`, `picked`, `dropped` or `included by <name>`.
 
 ### How layers combine
 
@@ -68,7 +68,7 @@ The config comes first, then each default that applies, in order, then each pick
 
 A recipe can include others, which puts a whole setup under one name. The included recipes apply first, recursively, then the recipe itself, so it can override them. Each applies once, at its first position, however often it's reached.
 
-An included recipe keeps its own `when`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `when`, and a recipe that doesn't apply brings none of its includes.
+An included recipe keeps its own `match`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `match`, and a recipe that doesn't apply brings none of its includes.
 
 `--no-recipe X` removes `X` and its own includes, wherever it comes from: a default, a pick or an include at any depth. A cycle, or a name that doesn't exist, is an error that names the chain.
 
