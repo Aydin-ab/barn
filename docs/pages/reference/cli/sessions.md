@@ -32,11 +32,17 @@ Opens a task's session in this terminal.
 barn attach <task> [--session ID]
 ```
 
-It opens the task's current session in the task's folder, and resumes a Claude Code session that stopped. It works on a task in any status, *done* included, but refuses one that was never started.
+The session opens in the task's folder. A stopped Claude Code session resumes when you attach.
 
-`--session` opens an earlier session instead, by the id `barn show` gives, or a unique start of it.
+It works on any task that has been started, even a *done* one.
 
-With `--json`, it prints the command it would run, as a list of arguments, and its folder, instead of attaching:
+To open an earlier session, give its id from `barn show`, or the start of it:
+
+```sh
+barn attach fix-login --session 4645
+```
+
+With `--json`, it prints the command it would run and its folder, instead of attaching:
 
 ```json
 {"api_version": 1, "task": {…}, "attach": […], "folder": "…"}
@@ -68,7 +74,14 @@ barn finish <task> [--force] [--keep-session]
 
 It runs the `finish` step, stops the current session where the harness can, then marks the task *done*. A `finish` handler that exits non-zero stops the finish, unless `--force`. `--keep-session` leaves the session running.
 
-It prints `Finished <task>; session <id> stopped.`, or `Finished <task>. Session <id> on <H:A> is still running.` when the session was kept or couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
+It then says what happened to the session:
+
+```text
+Finished fix-login; session 46457969 stopped.
+Finished fix-login. Session 46457969 on claude-code:work is still running.
+```
+
+The second line comes with `--keep-session`, or when the session couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
 
 Events: `task.finished`, and `task.ready` for each task *to do* that now waits on nothing.
 
