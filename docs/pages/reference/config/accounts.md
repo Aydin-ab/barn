@@ -1,6 +1,8 @@
 # Accounts and harnesses
 
-Which accounts Barn can use, and how it runs each harness.
+Use several accounts to keep tasks running when one hits its usage limit, or to keep work and personal tasks apart. An account is one sign-in to a harness, such as your work account on Claude Code.
+
+Your accounts go in your config, with their sign-in folders. Each harness also takes settings for its usage reads and the arguments its sessions get.
 
 ## `[accounts.<harness>]`
 
