@@ -136,10 +136,6 @@ usage_every = "10m"
 
 A read is then reused for 10 minutes instead of 15.
 
-!!! note
-
-    The shortest you can set is 5 minutes, since Claude Code has to send a request to read usage.
-
 Stop a harness's usage reads:
 
 ```toml
