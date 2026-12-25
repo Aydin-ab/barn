@@ -31,7 +31,7 @@ A step handler that fails or [times out](index.md#fixed-timeouts) stops the comm
 | `prompt` | The prompt. Required |
 | `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"` |
 | `account` | The account a new session runs on. Defaults to the task's, or to `default_account` on `on_limit` or for a task without one |
-| `args` | Arguments for that session only, as a list of strings, after the harness's `args` |
+| `args` | Arguments for that session only, as a list of strings, after the harness's `args`. Claude Code ignores them when `"task"` continues a session |
 
 Steps that need an answer or an exit status refuse a prompt handler: `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish`.
 
@@ -45,10 +45,6 @@ Steps that need an answer or an exit status refuse a prompt handler: `choose`, `
 
 - `"task"` and `"fork"` run on the task's account, in its session's folder, so they take no `account`.
 - They need a task with a session: Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`, and they fail on a task without one.
-
-!!! note
-
-    `args` don't reach a session that `"task"` continues, since Claude Code keeps the arguments it started with. They apply when Barn forks instead.
 
 ## Messages
 
