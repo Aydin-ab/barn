@@ -27,7 +27,7 @@ It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<rec
 | `includes` | Recipes to apply first, such as `["worktree"]`: a bare name is one next to this recipe, and `alice/worktree` is that cookbook's |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
 | `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](variables.md#vars) |
-| `[harness.<h>]` | Takes only `args`, for the task's sessions on that harness, after your config's |
+| `[harness]` | One table per harness, such as `[harness.claude-code]`, that takes only `args`, for the task's sessions on that harness |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
