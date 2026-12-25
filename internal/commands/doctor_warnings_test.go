@@ -1,6 +1,7 @@
 package commands_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -183,32 +184,36 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	block := regexp.MustCompile("(?s)```toml\n(.*?)```")
 	inRecipe := regexp.MustCompile(`(?m)^(description|match|includes) = |^\[(inputs|match)\]|\$BARN_RECIPE`)
 	configs, recipes := 0, 0
-	for _, glob := range []string{"../../docs/pages/*.md", "../../docs/pages/reference/*.md", "../../docs/pages/reference/config/*.md", "../../README.md"} {
-		pages, err := filepath.Glob(glob)
+	pages := []string{"../../README.md"}
+	err := filepath.WalkDir("../../docs/pages", func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && filepath.Ext(path) == ".md" {
+			pages = append(pages, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, page := range pages {
-			data, err := os.ReadFile(page)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, m := range block.FindAllStringSubmatch(string(data), -1) {
-				text := m[1]
-				switch {
-				case inRecipe.MatchString(text):
-					recipes++
-					loadsQuietly(t, page, accounts, text)
-				case strings.Contains(text, "[accounts."):
-					configs++
-					if !strings.Contains(text, "[accounts.claude-code]") {
-						text += accounts
-					}
-					loadsQuietly(t, page, text, "")
-				default:
-					configs++
-					loadsQuietly(t, page, text+accounts, "")
+		for _, m := range block.FindAllStringSubmatch(string(data), -1) {
+			text := m[1]
+			switch {
+			case inRecipe.MatchString(text):
+				recipes++
+				loadsQuietly(t, page, accounts, text)
+			case strings.Contains(text, "[accounts."):
+				configs++
+				if !strings.Contains(text, "[accounts.claude-code]") {
+					text += accounts
 				}
+				loadsQuietly(t, page, text, "")
+			default:
+				configs++
+				loadsQuietly(t, page, text+accounts, "")
 			}
 		}
 	}

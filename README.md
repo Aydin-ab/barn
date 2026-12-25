@@ -181,7 +181,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
-With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking) when you leave it out.
+With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) when you leave it out.
 
 ## Develop
 
