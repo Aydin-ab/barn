@@ -2,7 +2,7 @@
 
 Look here to find, back up or move Barn's files. Barn keeps everything in plain files and folders that you can read, with no database.
 
-Each folder has a default path, which a config key or an XDG variable can change.
+Each folder has a default path, which a [config key](config/index.md#top-level-keys) can change.
 
 ## What goes where
 
@@ -29,24 +29,11 @@ Everything you write for Barn sits in your config's folder. Your tasks sit in yo
 
 A script that only one recipe runs goes in that recipe's folder instead, so it travels with the recipe.
 
-## Locations
-
-| Location | Default | Change it with |
-|---|---|---|
-| Your config | `~/.config/barn/config.toml` | `--config` or `BARN_CONFIG` |
-| Your recipes folder | `~/.config/barn/recipes/` | `recipes_dir` |
-| Your cookbooks folder | `~/.config/barn/cookbooks/` | `cookbooks_dir` |
-| Your tasks folder | `~/barn-tasks/` | `tasks_dir` |
-| The state folder | `~/.local/state/barn/` | `state_dir` |
-| The cache folder | `~/.cache/barn/` | `cache_dir` |
-
-The `_dir` keys go at the [top level](config/index.md#top-level-keys) of your config. The recipes and cookbooks folders sit next to your config, so they move with it.
-
-When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.config`, `~/.local/state` and `~/.cache`.
+When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.config`, `~/.local/state` and `~/.cache` in the paths below.
 
 ## Your config
 
-`barn init` writes these:
+It's `~/.config/barn/config.toml`, unless you name another file with `--config` or `BARN_CONFIG`. `barn init` writes it with two schemas:
 
 | File | Holds |
 |---|---|
@@ -58,7 +45,7 @@ With no file at the default path, Barn uses the defaults. A file you name with `
 
 ## Your recipes folder
 
-It holds one folder per recipe, named with lowercase letters, digits and `-`:
+It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one folder per recipe, named with lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
@@ -67,7 +54,7 @@ It holds one folder per recipe, named with lowercase letters, digits and `-`:
 
 ## Your cookbooks folder
 
-It holds one folder per cookbook, named with lowercase letters, digits and `-`:
+It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds one folder per cookbook, named with lowercase letters, digits and `-`:
 
 | Path | Holds |
 |---|---|
@@ -77,7 +64,7 @@ Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as 
 
 ## Your tasks folder
 
-It holds one folder per task, named after the task. Barn keeps each task's status in its `.barn.json`, and a folder without one is *to do*.
+It's `~/barn-tasks/`, unless you set `tasks_dir`. It holds one folder per task, named after the task. Barn keeps each task's status in its `.barn.json`, and a folder without one is *to do*.
 
 Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
@@ -111,7 +98,7 @@ Barn knows these keys in the YAML header:
 
 ## The state folder
 
-Barn keeps its own records here:
+It's `~/.local/state/barn/`, unless you set `state_dir`. Barn keeps its own records here:
 
 | File | Holds |
 |---|---|
@@ -122,7 +109,7 @@ Barn keeps its own records here:
 
 ## The cache folder
 
-Barn keeps its working files here:
+It's `~/.cache/barn/`, unless you set `cache_dir`. Barn keeps its working files here:
 
 | Path | Holds |
 |---|---|
