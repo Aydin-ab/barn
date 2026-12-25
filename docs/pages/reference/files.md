@@ -1,6 +1,8 @@
 # Files and folders
 
-Where Barn keeps your settings, your tasks and its own files.
+Look here to find, back up or move Barn's files. Barn keeps everything in plain files and folders that you can read, with no database.
+
+Each folder has a default path, which a config key or an XDG variable can change.
 
 ## What goes where
 

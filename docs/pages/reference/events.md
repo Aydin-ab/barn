@@ -1,8 +1,8 @@
 # Events
 
-Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder).
+Use events to react to what happens, such as a task finishing or an account hitting its limit, or to look back at it later. An event is one change, logged as one line of JSON.
 
-`barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
+Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
 
 ## The record
 

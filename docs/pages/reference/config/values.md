@@ -1,5 +1,9 @@
 # Values
 
+Use values to tell a handler which task it runs for, and anything else it needs, such as a value you pass with `--var`. Each value is a `BARN_` name, such as `BARN_TASK` for the task's name.
+
+A shell command gets them as environment variables, and Barn fills them into prompts and other fields itself.
+
 Barn passes these values to each handler:
 
 | Name | Value | When it's set |

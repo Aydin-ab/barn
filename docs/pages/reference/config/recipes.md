@@ -1,6 +1,8 @@
 # Recipes
 
-The inputs you set for a recipe in your config, and the recipe's own `recipe.toml`.
+Use a recipe to reuse a set of handlers across tasks, or to share it. A recipe is a folder with a `recipe.toml`, and its inputs are the values each user sets for it, such as an account.
+
+Barn applies the recipes your config lists to the tasks they match, with the inputs you set there.
 
 ## `[recipe."<name>"]`
 
@@ -16,7 +18,7 @@ to = "claude-code:personal"
 
 ## `recipe.toml`
 
-A recipe is a folder with a `recipe.toml` and any scripts: `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<recipe>/` in a cookbook. Its name takes lowercase letters, digits and `-`.
+It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<recipe>/` in a cookbook, with any scripts it runs. Its name takes lowercase letters, digits and `-`.
 
 | Key | Meaning |
 |---|---|

@@ -1,6 +1,8 @@
 # Steps and events
 
-What Barn does at each step of a task, and on each event.
+Change what Barn does at a step of a task's life, or act on an event once something has happened. A step is one decision or action in a command, and an event is a change Barn logs, such as a finished task.
+
+You set both with [handlers](handlers.md), under `[steps]` and `[events]`, in your config or in a recipe.
 
 ## `[steps]`
 

@@ -1,6 +1,8 @@
 # Run your first task
 
-Set up Barn, then write down a task, start an agent on it, follow it and finish it.
+Start here once Barn is [installed](install.md), to see the whole loop on one task. A task is a folder with a `TASK.md` that says what to do, and an agent works on it in the background.
+
+You'll set up your accounts, write down a task, start an agent on it, follow it and finish it.
 
 ## 1. Initialize
 

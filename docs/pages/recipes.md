@@ -1,10 +1,12 @@
 # Write a recipe
 
-Bundle [handlers](handlers.md) into a folder you can reuse, share and turn on or off per task.
+Write a recipe to reuse a setup across tasks, such as a git worktree for each task with a repo. A recipe is a folder of [handlers](handlers.md) with a `recipe.toml`, which you can share and turn on or off per task.
+
+Your config lists the recipes that apply to the tasks they match, and `--recipe` picks one for a single task.
 
 ## Write the recipe
 
-A recipe is a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
+Make a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
 
 ```toml
 # repo-folder/recipe.toml, in your recipes folder

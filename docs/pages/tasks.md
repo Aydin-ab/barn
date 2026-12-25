@@ -1,6 +1,8 @@
 # Manage tasks
 
-Create tasks, start agents on them, move them between accounts and finish them.
+Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done. A task is a folder with a `TASK.md`, and its status is *to do*, *in progress* or *done*.
+
+Barn's commands move a task through those statuses, and start, switch or stop its agent's session on the way.
 
 ## Create a task
 

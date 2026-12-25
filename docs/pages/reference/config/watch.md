@@ -1,6 +1,8 @@
 # Watch
 
-How often `barn watch` checks usage, and whether Barn starts it for you.
+To catch usage limits and stopped sessions while you're away, Barn runs a watcher in the background. The watcher is `barn watch`, which checks every minute.
+
+`[watch]` sets how often it checks, and whether Barn starts it for you.
 
 ## `[watch]`
 
