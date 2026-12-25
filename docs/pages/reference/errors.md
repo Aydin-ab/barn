@@ -46,7 +46,7 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 |---|---|
 | `no such file` | Create the file, or point `--config` or `BARN_CONFIG` at it |
 | `bad TOML: <problem>` | Fix the line named |
-| `unknown step "<step>"; the steps are …` | Use one of the nine steps |
+| `unknown step "<step>"; the steps are …` | Use one of the steps it lists |
 | `unknown key "<key>"; the config has …` | Remove or rename the key |
 | `unknown key "<key>" in [harness.<h>]; it has …`, and the same for `[watch]` | Remove or rename the key |
 | `default_account: no account "<h>:<a>" under [accounts]; the accounts are …`, and the same for `steps.<step>.account`, `steps.on_limit.switch_to` and `events."<kind>".account` | Use an account the message lists, or add it under `[accounts.<h>]`. In a recipe, `(input "<input>")` names the input the account comes from: set it under `[recipe."<name>"]` in your config |

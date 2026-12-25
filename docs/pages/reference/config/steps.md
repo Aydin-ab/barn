@@ -19,7 +19,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 ### All steps
 
-| Step | When | Default |
+| Step | Trigger | Default |
 |---|---|---|
 | `intake` | `barn new` | Writes `TASK.md` from the command's text and flags |
 | `choose` | `barn start` without `--account` | `default_account` |
