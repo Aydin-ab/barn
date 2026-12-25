@@ -3,7 +3,7 @@
   font-size: 1.3em;
 }
 
-/* In a table, inline code breaks only at its spaces, so a column widens to fit a value instead of splitting it. */
-.md-typeset table:not([class]) code {
-  word-break: normal;
+/* Inline code never wraps, so a flag such as --recipe never splits at its hyphens. */
+.md-typeset :not(pre) > code {
+  white-space: nowrap;
 }

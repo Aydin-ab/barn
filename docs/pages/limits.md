@@ -43,9 +43,10 @@ Each task *in progress* on that account then switches to `claude-code:personal`,
 
 ## Move only some tasks
 
-To move only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config, such as `~/.config/barn/recipes/auto-switch/recipe.toml`:
+To move only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config:
 
 ```toml
+# ~/.config/barn/recipes/auto-switch/recipe.toml
 description = "Move tasks to another account at a usage limit"
 
 [steps]
