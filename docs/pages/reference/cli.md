@@ -62,7 +62,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 |---|---|
 | `--recipe <name>` (repeatable) | Picks a recipe, even one that doesn't match the task. `new` and `start` remember it until the task is done, and other commands use it once |
 | `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, wherever it comes from. It's remembered the same way, and a later drop removes an earlier pick |
-| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars). The last value wins for a repeated key |
+| `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/variables.md#vars). The last value wins for a repeated key |
 
 ## Tasks
 
@@ -84,7 +84,7 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 - `--due` is a date, `YYYY-MM-DD`.
 - `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder` and `--no-open`.
 
-An `intake` handler writes `TASK.md` instead, with the text and flags as [values](config/values.md), such as `$BARN_TEXT`.
+An `intake` handler writes `TASK.md` instead, with the text and flags as [variables](config/variables.md), such as `$BARN_TEXT`.
 
 When the first argument is several words, as in `barn new "fix the typo in README"`, Barn names the task from its first words, here `fix-the-typo-in-readme`, and adds `-2` when that name is taken.
 

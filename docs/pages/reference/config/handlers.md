@@ -8,7 +8,7 @@ Write a handler to run your own command or prompt in place of a step's default, 
 | `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
 | `{ switch_to = "H:A" }` | Switches the task to the account `H:A`, on `on_limit` only |
 
-Handlers go under [`[steps]` and `[events]`](steps.md), and each gets the run's [values](values.md), such as the task's name.
+Handlers go under [`[steps]` and `[events]`](steps.md), and each gets the run's [variables](variables.md), such as the task's name.
 
 ## Answers
 
@@ -58,8 +58,8 @@ handoff = { file = "~/prompts/handoff.md" }
 
 | Key | What it adds |
 |---|---|
-| `skill` | A skill or slash command, such as `"/work-on-task"`. It takes only a recipe's own [values](values.md), so put `$BARN_TASK` and the like in `text` |
-| `text` | Literal text, with its [values](values.md) filled in |
+| `skill` | A skill or slash command, such as `"/work-on-task"`. It takes only a recipe's own [variables](variables.md), so put `$BARN_TASK` and the like in `text` |
+| `text` | Literal text, with its [variables](variables.md) filled in |
 | `file` | The file's contents, sent as written with no values filled in. A relative path starts from the config's folder, or the recipe's |
 | `shell` | The output of this command, run as any shell handler is |
 
