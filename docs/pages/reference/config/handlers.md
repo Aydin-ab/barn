@@ -41,14 +41,14 @@ Steps that need an answer or an exit status refuse a prompt handler: `choose`, `
 |---|---|
 | `"new"` | A new background session in the task's folder (the default) |
 | `"task"` | The task's own session. Barn continues it when it has stopped, and forks it when it can't, such as while it's running |
-| `"fork"` | A copy of the task's current session, which stays untouched |
+| `"fork"` | A copy of the task's current session, which stays untouched. Fails on a harness that [can't fork](../harnesses.md) |
 
-- `"task"` and `"fork"` run in the session's folder, on the task's account, so they don't take `account`.
-- They need a task with a session, so `intake`, `task.created`, `task.removed` and `harness.limit` refuse them. Elsewhere, a handler that finds no session fails.
-- Barn doesn't record the session they continue or start, so the task's own session stays the one `barn attach` opens and `barn finish` stops.
-- On a harness that [can't fork](../harnesses.md), `"fork"` fails.
-- With `"task"`, Claude Code keeps the session's first arguments, so `args` apply only when Barn forks instead.
-- When the harness can't continue the session, Barn forks it and warns. It doesn't fork after a timeout, since the prompt may already have gone through.
+- `"task"` and `"fork"` run on the task's account, in its session's folder, so they take no `account`.
+- They need a task with a session: Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`, and they fail on a task without one.
+
+!!! note
+
+    `args` don't reach a session that `"task"` continues, since Claude Code keeps the arguments it started with. They apply when Barn forks instead.
 
 ## Messages
 
