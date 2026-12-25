@@ -24,7 +24,7 @@ Each event is one line of JSON:
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null. A `task.removed` event's `path` is the folder the task was in.
+Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null.
 
 ## Kinds
 
@@ -39,7 +39,7 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
 | `task.stopped` | `barn watch`, when a task's session stops on its own, on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
 | `task.reset` | `barn reset` | `session`, `stopped` and `folder`, as for `task.finished` |
-| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished` |
+| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished`, and `path`: the folder the task was in |
 | `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_pct`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
 | `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's configured, such as `events."task.finished"[0] (shell)`), `step` or `event`, `exit`. Never the handler's text or output |
@@ -52,7 +52,7 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log.
+A shell handler reads the event as JSON on stdin, with one more key: `vars`, the `--var` values its file declares, such as `"vars": {"ticket": "AB-12"}`. Barn never writes vars to the event log.
 
 It also gets the run's [`BARN_` variables](config/variables.md).
 
@@ -66,10 +66,9 @@ A step handler gets an event of kind `step.<step>`, such as `step.setup`, made f
 
 ## Reading the log
 
-- Lines are in the order they were appended. Two Barn runs at once can interleave lines but never split one.
-- Barn never rotates or trims the log, which grows slowly at about 200 bytes a line. You can move it away at any time.
-- `barn events` skips a line it can't parse, with a warning.
-- Readers keep unknown fields and kinds, so a newer Barn's log reads in an older one.
+- Each line is whole, even when two Barn commands write at once.
+- Barn never rotates or trims the log, which grows by about 200 bytes a line. You can move it away at any time.
+- A newer Barn's log reads in an older one, since readers keep unknown fields and kinds.
 
 ## Versioning
 

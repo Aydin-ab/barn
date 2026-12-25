@@ -10,10 +10,10 @@ Look up a command here for its exact options and what it prints. Each action is 
 
 | Option | Does |
 |---|---|
-| `--json` | Prints one JSON object with `"api_version": 1` |
+| `--json` | Prints one JSON object with `"api_version": 1`. `barn events --follow` and `barn watch` print one JSON event per line instead |
 | `--config <file>` | Reads that file as [your config](files.md), instead of `BARN_CONFIG` or the default path |
 
-Both go before or after the command. `barn events --follow --json` and `barn watch --json` print one JSON event per line instead of one object.
+Both go before or after the command.
 
 ### Accounts in JSON output
 
@@ -37,8 +37,7 @@ A `<task>` is a task's name or a unique start of one. `barn rm` takes only the e
 When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it with [fzf](https://github.com/junegunn/fzf). The list holds what [Tab](#barn-completion) would offer there.
 
 - `barn switch` alone asks for the task, then the account. Each task shows its `barn show` beside the list.
-- It needs `fzf` on your `PATH` and a terminal, and never opens with `--json`. It still works when the output is captured, as in `cd "$(barn cd)"`.
-- With nothing to pick, Barn says so, as in `No tasks in progress.`
+- It needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
 
 ### Opening sessions
 
