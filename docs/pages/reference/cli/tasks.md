@@ -18,7 +18,7 @@ It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TA
 barn new fix-login "Fix the login redirect"
 ```
 
-Given only a sentence, Barn names the task from its first words, and adds `-2` when that name is taken:
+Given only a sentence, Barn names the task from its first words. It adds `-2` when that name is taken:
 
 ```sh
 barn new "fix the typo in README"    # names it fix-the-typo-in-readme
@@ -31,7 +31,7 @@ barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 - `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder`, `--no-open` and `-- <args>`.
 - See [Shared options](index.md#shared-options) for `--recipe` and `--var`.
 
-An `intake` handler writes `TASK.md` instead, with the text and flags as [variables](../config/variables.md), such as `$BARN_TEXT`.
+An `intake` handler writes `TASK.md` instead. It gets the text and flags as [variables](../config/variables.md), such as `$BARN_TEXT`.
 
 Event: `task.created`.
 
@@ -75,7 +75,7 @@ Checks tasks' `TASK.md` files.
 barn validate [<task> | --all | --status todo|in-progress|done]
 ```
 
-With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status, `--all` every task, and a task name that task.
+With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status and `--all` every task. A task name checks only that task.
 
 It exits 1 on any error, and also warns about:
 

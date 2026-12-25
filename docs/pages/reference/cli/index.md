@@ -80,7 +80,7 @@ When you leave out a required `<task>`, `barn switch`'s account or `barn recipe 
 
 ## Output styling
 
-Output drops its bold and dim text when it doesn't go to a terminal, with `--json`, with [`NO_COLOR`](https://no-color.org) set, or with `TERM=dumb`.
+Output is plain, with no bold or dim text, when it doesn't go to a terminal. `--json`, [`NO_COLOR`](https://no-color.org) and `TERM=dumb` make it plain too.
 
 ## Exit codes
 
