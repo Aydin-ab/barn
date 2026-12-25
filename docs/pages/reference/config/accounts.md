@@ -34,7 +34,7 @@ The dashboard, `barn accounts` and `barn watch` share each account's usage read,
 
 !!! note
 
-    When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes, to stay accurate as the limit nears.
+    When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes. That keeps it accurate as the limit nears.
 
 An account that isn't installed or signed in is checked every time.
 

@@ -4,25 +4,29 @@ Write a handler to run your own command or prompt in place of a step's default, 
 
 | Form | Runs |
 |---|---|
-| `{ shell = "cmd" }` | A shell command, run with `sh -c` in the task's folder, with the event as JSON on stdin |
+| `{ shell = "cmd" }` | A shell command, run by `sh` in the task's folder. It gets the [event](../events.md#what-a-handler-receives) on stdin |
 | `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
 | `{ switch_to = "H:A" }` | Switches the task to the account `H:A`, on `on_limit` only |
 
-Handlers go under [`[steps]` and `[events]`](steps.md), and each gets [variables](variables.md), such as the task's name.
+Handlers go under [`[steps]` and `[events]`](steps.md). Each gets [variables](variables.md), such as the task's name.
 
 ## Answers
 
-Some steps use what their handler gives back:
+| Step | Its handler's answer |
+|---|---|
+| `choose` | The account its shell command prints |
+| `setup` | The folder its shell command prints |
+| `prompt`, `handoff` | Its [message](#messages) |
+| `intake` | The `TASK.md` it writes |
+| `launch`, `finish` | Its exit status: non-zero refuses |
 
-- `choose` and `setup` take what their shell command prints on stdout: an account for `choose`, a folder for `setup`.
-- `prompt` and `handoff` answer with their [message](#messages).
-- An empty answer falls back to the default, or to [the layer before](../../explanation.md#how-layers-combine).
-- An `intake` handler writes `TASK.md` itself.
-- `launch` and `finish` use the exit status: non-zero refuses.
+An empty answer falls back to the default, or to [the layer before](../../explanation.md#how-layers-combine).
 
 ## Failures
 
-A step handler that fails or [times out](index.md#fixed-timeouts) stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
+A step handler that fails stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
+
+A step handler times out after 600 seconds, and an event handler after 60.
 
 ## Prompt handlers
 
@@ -43,7 +47,7 @@ Steps that need an answer or an exit status refuse a prompt handler: `choose`, `
 | `"task"` | The task's own session. Barn continues it when it has stopped, and forks it when it can't, such as while it's running |
 | `"fork"` | A copy of the task's current session, which stays untouched. Fails on a harness that [can't fork](../harnesses.md) |
 
-- `"task"` and `"fork"` run on the task's account, in its session's folder, so they take no `account`.
+- `"task"` and `"fork"` run on the task's account in its session's folder. So they take no `account`.
 - They need a task with a session: Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`, and they fail on a task without one.
 
 ## Messages
