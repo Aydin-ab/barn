@@ -197,21 +197,14 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 				t.Errorf("the harnesses page says %s %s: %v", name, capability, can)
 			}
 		}
-		start := strings.Index(page, "\n## "+display+"\n")
-		if start < 0 {
-			t.Errorf("the harnesses page has no section for %s", display)
-			continue
-		}
-		section := page[start+1:]
-		if end := strings.Index(section[3:], "\n## "); end >= 0 {
-			section = section[:end+3]
-		}
 		var flags []string
-		for _, line := range strings.Split(section, "\n") {
-			if strings.Contains(line, "flags itself") {
-				for _, f := range flag.FindAllStringSubmatch(line, -1) {
-					flags = append(flags, f[1])
-				}
+		for _, line := range strings.Split(page, "\n") {
+			if !strings.HasPrefix(line, "| "+display+" |") || row.MatchString(line) {
+				continue
+			}
+			cells := strings.Split(strings.Trim(line, "| "), "|")
+			for _, f := range flag.FindAllStringSubmatch(cells[len(cells)-1], -1) {
+				flags = append(flags, f[1])
 			}
 		}
 		if got, want := slices.Sorted(slices.Values(flags)), slices.Sorted(slices.Values(reserved[name])); !slices.Equal(got, want) {

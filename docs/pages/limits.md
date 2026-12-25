@@ -18,7 +18,7 @@ The dashboard shows the same usage. Add `--refresh` to read usage now instead of
 barn accounts --refresh
 ```
 
-A [harness that doesn't report usage](reference/harnesses.md) shows as `unknown`.
+A read on Claude Code costs a little of the account's usage, and a read on Codex costs nothing. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
 
 ## Move one task by hand
 

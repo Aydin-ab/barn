@@ -152,7 +152,11 @@ Add a task's name to restore only that one:
 barn restore fix-login
 ```
 
-It works on the harnesses that [support it](reference/harnesses.md).
+It works on harnesses that [can restore](reference/harnesses.md), such as Claude Code. On Codex and Grok Build, a session ends after each turn, so Barn leaves those tasks alone. Attach to one to continue it:
+
+```sh
+barn attach fix-login
+```
 
 A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation.md#the-background-watcher) in the background to catch it:
 
