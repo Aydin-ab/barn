@@ -39,10 +39,15 @@ This page lists every command, then what they share. `barn` with no command is `
 
 | Option | Does |
 |---|---|
-| `--json` | Prints one JSON object with `"api_version": 1`. `barn events --follow` and `barn watch` print one JSON event per line instead |
+| `--json` | Prints JSON: one object, or one event per line for `barn events --follow` and `barn watch` |
 | `--config <file>` | Reads that file as [your config](../files.md), instead of `BARN_CONFIG` or the default path |
 
-Both go before or after the command.
+Both can go before or after the command, so these are the same:
+
+```sh
+barn --json list
+barn list --json
+```
 
 ## Shared options
 
