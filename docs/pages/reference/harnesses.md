@@ -14,7 +14,7 @@ Barn can start, stop and resume sessions in each of these:
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
 - Fork: a prompt handler with `session = "fork"` needs it.
 - Usage and limits: without it, Barn can't see an account hit a limit.
-- Restore: [`barn restore`](cli.md#barn-restore) and the dashboard's `(stopped)` need it.
+- Restore: [`barn restore`](cli/sessions.md#barn-restore) and the dashboard's `(stopped)` need it.
 
 ## Claude Code
 

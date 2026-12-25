@@ -73,8 +73,14 @@ nav:
       - Variables: reference/config/variables.md
       - Recipes: reference/config/recipes.md
       - Watch: reference/config/watch.md
+  - CLI:
+      - Overview: reference/cli/index.md
+      - Tasks: reference/cli/tasks.md
+      - Sessions: reference/cli/sessions.md
+      - Status and usage: reference/cli/status.md
+      - Recipes and cookbooks: reference/cli/recipes.md
+      - Setup: reference/cli/setup.md
   - Reference:
-      - CLI: reference/cli.md
       - Events: reference/events.md
       - Errors: reference/errors.md
       - Files and folders: reference/files.md

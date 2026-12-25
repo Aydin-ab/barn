@@ -40,11 +40,11 @@ Next, [run your first task](getting-started.md) to set up your config and accoun
 
 ## Set up tab completion
 
-Tab completes [commands, options, tasks, accounts and recipes](reference/cli.md#barn-completion).
+Tab completes [commands, options, tasks, accounts and recipes](reference/cli/setup.md#barn-completion).
 
 !!! tip
 
-    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking-from-a-list) when you leave it out.
+    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli/index.md#picking-from-a-list) when you leave it out.
 
 ### fish
 
