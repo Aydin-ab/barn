@@ -2,7 +2,7 @@
 
 Use these to write down, find, check and delete tasks.
 
-A task is a folder with a [`TASK.md`](../files.md#taskmd), in your tasks folder.
+A task is a folder with a [`TASK.md`](../config/tasks.md), in your tasks folder.
 
 ## `barn new`
 

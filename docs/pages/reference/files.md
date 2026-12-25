@@ -74,27 +74,10 @@ Each task's folder holds:
 
 | Path | Holds |
 |---|---|
-| `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
+| `TASK.md` | The task, as [Markdown with a YAML header](config/tasks.md) |
 | `.barn.json` | Barn's own record of the task, such as its status, account and sessions |
 
 Anything else in the folder is yours, and Barn never reads it.
-
-## `TASK.md`
-
-Barn knows these keys in the YAML header:
-
-| Key | Holds |
-|---|---|
-| `type` | Any text, such as `coding` |
-| `created` | The day the task was made, `YYYY-MM-DD` |
-| `priority` | `low`, `medium` (the default) or `high` |
-| `source` | Where the task came from: text or a list |
-| `due` | `YYYY-MM-DD` |
-| `depends_on` | A list of task names that must be done first |
-| `folder` | Where sessions start |
-| `repo`, `branch`, `branches`, `worktree` | For recipes to read and match |
-
-`barn new` writes `type`, `created`, `priority` and `source`. You can add any other key, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
 
 ## The state folder
 

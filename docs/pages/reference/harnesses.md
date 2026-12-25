@@ -4,11 +4,11 @@ Check here which harnesses Barn works with, and what it can do in each. A harnes
 
 Barn can start, stop and resume sessions in each of these:
 
-| Harness     | Name          | Sign-in folder                              | Fork | Usage and limits | Restore |
-|-------------|---------------|---------------------------------------------|------|------------------|---------|
-| Claude Code | `claude-code` | `CLAUDE_CONFIG_DIR`, `~/.claude` by default | yes  | yes              | yes     |
-| Codex       | `codex`       | `CODEX_HOME`, `~/.codex` by default         | yes  | yes              | no      |
-| Grok Build  | `grok`        | `GROK_HOME`, `~/.grok` by default           | no   | no               | no      |
+| Harness | Name | Sign-in folder | Fork | Usage and limits | Restore |
+|---|---|---|---|---|---|
+| Claude Code | `claude-code` | `CLAUDE_CONFIG_DIR`, `~/.claude` by default | ✅ | ✅ | ✅ |
+| Codex | `codex` | `CODEX_HOME`, `~/.codex` by default | ✅ | ✅ | ❌ |
+| Grok Build | `grok` | `GROK_HOME`, `~/.grok` by default | ❌ | ❌ | ❌ |
 
 - The name is the harness part of an account, as in `claude-code:work`. It also names the `[accounts.<harness>]` and `[harness.<harness>]` tables in [your config](config/index.md).
 - Each account's folder is its sign-in folder. Barn runs every harness command with that variable set to the folder, so each account keeps its own sign-in.
@@ -27,7 +27,7 @@ Barn can start, stop and resume sessions in each of these:
 ## Codex
 
 - `barn start` runs `codex exec` in the background, and `barn attach` runs `codex resume`.
-- A session ends with each turn, so Barn can't tell a crash from a finished turn. `barn restore` leaves its tasks alone, and `barn attach` opens one to continue it.
+- A session ends after each turn, so Barn can't tell a crash from a finished turn. `barn restore` leaves these tasks alone, and `barn attach` opens the session to continue it.
 - Usage is read through `codex app-server`, with no model call. A window that isn't 5 hours or a week is named by its length, such as `60-minute`.
 - Barn sets these flags itself, so `args` can't: `--json`, `--skip-git-repo-check`.
 

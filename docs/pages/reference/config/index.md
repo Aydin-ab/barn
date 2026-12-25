@@ -14,6 +14,7 @@ Set `BARN_CONFIG` to use another path.
 | [Variables](variables.md) | The `$BARN_` variables that handlers get, and `[vars]` |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
 | [Watch](watch.md) | `[watch]` |
+| [Tasks](tasks.md) | The keys of a task's `TASK.md` |
 
 ## See and check your config
 
