@@ -34,7 +34,7 @@ A `<task>` is a task's name or a unique start of one. `barn rm` takes only the e
 
 ### Picking from a list
 
-When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it with [fzf](https://github.com/junegunn/fzf). The list holds what [Tab](#barn-completion) would offer there.
+When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
 
 - `barn switch` alone asks for the task, then the account. Each task shows its `barn show` beside the list.
 - It needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
