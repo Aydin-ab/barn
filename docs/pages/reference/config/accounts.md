@@ -2,7 +2,7 @@
 
 Use several accounts to keep tasks running when one hits its usage limit, or to keep work and personal tasks apart. An account is one sign-in to a harness, such as your work account on Claude Code.
 
-Your accounts go in your config, with their sign-in folders. Each harness also takes settings for its usage reads and the arguments its sessions get.
+Your accounts go in your config. Each harness also takes settings for its usage reads and the arguments its sessions get.
 
 ## `[accounts.<harness>]`
 
@@ -18,11 +18,9 @@ work = "~/.grok"
 
 See the list of [supported harnesses](../harnesses.md).
 
-Barn runs the harness with the account's folder, so each account keeps its own sign-in. An account whose folder is empty shows as signed out.
+An account whose folder is empty shows as signed out.
 
 ## `[harness.<harness>]`
-
-Each table sets how Barn runs one harness:
 
 | Key | Default | Meaning |
 |---|---|---|
