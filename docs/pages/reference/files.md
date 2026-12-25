@@ -6,7 +6,7 @@ Each folder has a default path, which a config key or an XDG variable can change
 
 ## What goes where
 
-Everything you write for Barn sits in your config's folder, and your tasks in your home folder:
+Everything you write for Barn sits in your config's folder. Your tasks sit in your home folder:
 
 ```text
 ~/.config/barn/
@@ -31,16 +31,18 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 
 ## Locations
 
-| Location | Default path | With the XDG variable | What moves it |
-|---|---|---|---|
-| Your config | `~/.config/barn/config.toml` | `$XDG_CONFIG_HOME/barn/config.toml` | `--config`, else `BARN_CONFIG` |
-| Your recipes folder | `~/.config/barn/recipes/`, next to your config | `$XDG_CONFIG_HOME/barn/recipes/` | The `recipes_dir` key, or moving your config |
-| Your cookbooks folder | `~/.config/barn/cookbooks/`, next to your config | `$XDG_CONFIG_HOME/barn/cookbooks/` | The `cookbooks_dir` key, or moving your config |
-| Your tasks folder | `~/barn-tasks/` | None | The `tasks_dir` key |
-| The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
-| The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
+| Location | Default | Change it with |
+|---|---|---|
+| Your config | `~/.config/barn/config.toml` | `--config` or `BARN_CONFIG` |
+| Your recipes folder | `~/.config/barn/recipes/` | `recipes_dir` |
+| Your cookbooks folder | `~/.config/barn/cookbooks/` | `cookbooks_dir` |
+| Your tasks folder | `~/barn-tasks/` | `tasks_dir` |
+| The state folder | `~/.local/state/barn/` | `state_dir` |
+| The cache folder | `~/.cache/barn/` | `cache_dir` |
 
-An XDG variable, when set, replaces the start of the default path. Anything in *What moves it* wins over both, and its keys go at the [top level](config/index.md#top-level-keys) of your config.
+The `_dir` keys go at the [top level](config/index.md#top-level-keys) of your config. The recipes and cookbooks folders sit next to your config, so they move with it.
+
+When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.config`, `~/.local/state` and `~/.cache`.
 
 ## Your config
 
@@ -75,7 +77,7 @@ Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as 
 
 ## Your tasks folder
 
-It holds one folder per task, `<name>/`, whatever its status. Barn keeps the status in the task's `.barn.json`, and a folder without one is *to do*.
+It holds one folder per task, named after the task. Barn keeps each task's status in its `.barn.json`, and a folder without one is *to do*.
 
 Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
@@ -86,7 +88,7 @@ Each task's folder holds:
 | Path | Holds |
 |---|---|
 | `TASK.md` | The task, as [Markdown with a YAML header](#taskmd) |
-| `.barn.json` | Barn's record of the task: status, account, folder, sessions, times, and remembered `--recipe` and `--no-recipe` choices. `schema_version` 1 |
+| `.barn.json` | Barn's own record of the task, such as its status, account and sessions |
 
 Anything else in the folder is yours, and Barn never reads it.
 
@@ -103,9 +105,9 @@ Barn knows these keys in the YAML header:
 | `due` | `YYYY-MM-DD` |
 | `depends_on` | A list of task names that must be done first |
 | `folder` | Where sessions start |
-| `repo`, `branch`, `branches`, `worktree` | Kept as written, for recipes to match |
+| `repo`, `branch`, `branches`, `worktree` | For recipes to read and match |
 
-`barn new` writes `type`, `created`, `priority` and `source`. Any other key is yours, kept as written, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
+`barn new` writes `type`, `created`, `priority` and `source`. You can add any other key, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
 
 ## The state folder
 
@@ -116,7 +118,7 @@ Barn keeps its own records here:
 | `events.jsonl` | The event log, [one JSON event per line](events.md) |
 | `watch.json` | When `barn watch` last polled each account, and the events it already raised |
 | `watch.lock` | The lock of the `barn watch` that runs, with its process id and its log |
-| `watch.log` | The output of the `barn watch` that Barn started. Each new one starts it afresh |
+| `watch.log` | The output of the watcher Barn started, reset for each new one |
 
 ## The cache folder
 
