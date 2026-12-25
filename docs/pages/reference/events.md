@@ -16,7 +16,7 @@ Each event is one line of JSON:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | int | `1` |
+| `schema_version` | int | `1`. It goes up only when a field is renamed or removed, never for a new field or kind |
 | `kind` | string | `<family>.<name>`, lowercase |
 | `source` | string | `barn`, or the harness's name for `harness.*` |
 | `at` | string | ISO 8601 time with its offset |
@@ -69,7 +69,3 @@ A step handler gets an event of kind `step.<step>`, such as `step.setup`, made f
 - Each line is whole, even when two Barn commands write at once.
 - Barn never rotates or trims the log, which grows by about 200 bytes a line. You can move it away at any time.
 - A newer Barn's log reads in an older one, since readers keep unknown fields and kinds.
-
-## Versioning
-
-A new optional field or a new kind keeps `schema_version` 1. Renaming or removing a field takes version 2.
