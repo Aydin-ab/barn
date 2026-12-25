@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -102,6 +103,47 @@ func TestInitDetectsClaude(t *testing.T) {
 	account, err := cfg.Account("claude-code:default")
 	if cfg.DefaultOn != "claude-code:default" || err != nil || account.ConfigDir != filepath.Join(home, ".claude") {
 		t.Errorf("got %q %+v %v", cfg.DefaultOn, account, err)
+	}
+}
+
+// Init gives each harness on PATH a default account at its usual sign-in folder, and the first, in harness
+// name order, is the default account.
+func TestInitAddsAnAccountForEachHarnessOnThePath(t *testing.T) {
+	folders := map[string]string{"claude-code": ".claude", "codex": ".codex", "grok": ".grok"}
+	for _, c := range []struct {
+		found     []string
+		accounts  []string
+		defaultOn string
+	}{
+		{nil, nil, ""},
+		{[]string{"claude"}, []string{"claude-code"}, "claude-code:default"},
+		{[]string{"codex", "grok"}, []string{"codex", "grok"}, "codex:default"},
+		{[]string{"grok", "codex", "claude"}, []string{"claude-code", "codex", "grok"}, "claude-code:default"},
+	} {
+		t.Run(strings.Join(c.found, "+"), func(t *testing.T) {
+			path, home := configFile(t)
+			commands.SetWhich(t, func(name string) string {
+				if slices.Contains(c.found, name) {
+					return "/usr/local/bin/" + name
+				}
+				return ""
+			})
+			if code, _, errOut := barn(t, "init"); code != 0 {
+				t.Fatalf("got %d %q", code, errOut)
+			}
+			cfg := loadConfig(t, path)
+			if cfg.DefaultOn != c.defaultOn {
+				t.Errorf("default_account %q, want %q", cfg.DefaultOn, c.defaultOn)
+			}
+			for harness, folder := range folders {
+				account, err := cfg.Account(harness + ":default")
+				if want := slices.Contains(c.accounts, harness); want != (err == nil) {
+					t.Errorf("%s:default exists: %v, want %v", harness, err == nil, want)
+				} else if want && account.ConfigDir != filepath.Join(home, folder) {
+					t.Errorf("%s:default is at %q", harness, account.ConfigDir)
+				}
+			}
+		})
 	}
 }
 

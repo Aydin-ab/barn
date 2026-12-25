@@ -37,6 +37,27 @@ var reserved = map[string][]string{
 	"grok":        grok.ReservedArgs,
 }
 
+// homes are each adapter's command and default sign-in folder; the fake harness runs no command.
+var homes = map[string][2]string{
+	"claude-code": {claudecode.Program, claudecode.DefaultHome},
+	"codex":       {codex.Program, codex.DefaultHome},
+	"grok":        {grok.Program, grok.DefaultHome},
+}
+
+// Program is a harness that runs a command: its name, that command and its default sign-in folder.
+type Program struct{ Harness, Command, Home string }
+
+// Programs are the harnesses that run a command, in HarnessNames order.
+func Programs() []Program {
+	var out []Program
+	for _, name := range HarnessNames() {
+		if h, ok := homes[name]; ok {
+			out = append(out, Program{name, h[0], h[1]})
+		}
+	}
+	return out
+}
+
 // settings are each adapter's keys under [harness.<h>].
 var settings = map[string][]string{
 	"claude-code": claudecode.SettingKeys,

@@ -223,7 +223,7 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 }
 
 // The config scripts/try.sh writes, as it is and with its on_limit uncommented, and barn init's starter config,
-// with and without claude, load with no warning.
+// with no harness and with every harness on PATH, load with no warning.
 func TestTheStarterConfigsLoadWithNoWarning(t *testing.T) {
 	data, err := os.ReadFile("../../scripts/try.sh")
 	if err != nil {
@@ -237,9 +237,9 @@ func TestTheStarterConfigsLoadWithNoWarning(t *testing.T) {
 	loadsQuietly(t, "try.sh", text, "")
 	loadsQuietly(t, "try.sh with on_limit", strings.NewReplacer("# [steps]", "[steps]", "# on_limit", "on_limit").Replace(text), "")
 
-	for _, claude := range []string{"", "/bin/claude"} {
+	for _, found := range []string{"", "/usr/local/bin/found"} {
 		path, _ := configFile(t)
-		commands.SetWhich(t, func(string) string { return claude })
+		commands.SetWhich(t, func(string) string { return found })
 		if code, _, errOut := barn(t, "init"); code != 0 || errOut != "" {
 			t.Fatal(code, errOut)
 		}

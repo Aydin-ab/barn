@@ -34,6 +34,12 @@ const (
 )
 
 // SettingKeys are the keys of the harness's table in the config.
+// Program is the command this harness runs, and DefaultHome its sign-in folder when CODEX_HOME isn't set.
+const (
+	Program     = "codex"
+	DefaultHome = "~/.codex"
+)
+
 var SettingKeys = []string{"usage", "usage_every", "args"}
 
 // ReservedArgs are the flags Barn sets on every session it launches or resumes, which its args can't set again.

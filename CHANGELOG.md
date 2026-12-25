@@ -15,5 +15,6 @@ The first public release.
 - Cookbooks share recipes: a folder or git repo in `cookbooks_dir`, with its recipes in `recipes/`. `barn cookbook add`, `update` and `rm` install, pull and remove them.
 - Event handlers, such as one that starts a task once the tasks it waits on are done.
 - `barn watch` for usage limits, their resets and sessions that stop, and `barn doctor` to check the setup.
+- `barn init` writes a starter config, with a `default` account for each supported harness on your `PATH`.
 - Every command takes `--json` and prints one JSON object.
 - Editor schemas for `config.toml` and `recipe.toml`, tab completion for fish and zsh, and an [fzf](https://github.com/junegunn/fzf) picker for a missing task, account or recipe.

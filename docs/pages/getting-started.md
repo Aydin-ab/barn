@@ -25,7 +25,7 @@ Open your config:
 barn config --edit
 ```
 
-List each account you sign in with, and pick a default:
+`barn init` gave each harness it found a `default` account. Rename them, add the others you sign in with, and pick a default:
 
 ```toml
 default_account = "claude-code:work"

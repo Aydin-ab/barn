@@ -212,3 +212,22 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 		}
 	}
 }
+
+// Every harness but fake names its command and default sign-in folder, so barn init can find it.
+func TestEveryHarnessButFakeHasAProgram(t *testing.T) {
+	var got, want []string
+	for _, p := range Programs() {
+		if p.Command == "" || !strings.HasPrefix(p.Home, "~/") {
+			t.Errorf("%s: command %q, home %q", p.Harness, p.Command, p.Home)
+		}
+		got = append(got, p.Harness)
+	}
+	for _, name := range HarnessNames() {
+		if name != "fake" {
+			want = append(want, name)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("programs for %v, want %v", got, want)
+	}
+}
