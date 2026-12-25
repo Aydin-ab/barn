@@ -22,7 +22,7 @@ Starts a task.
 barn start <task> [--account H:A] [--folder DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose`, `launch`, `setup` and `prompt`, launches the session, then runs `open`. `choose` runs only without `--account`. `--folder` sets the session's folder instead of `setup`.
+It runs the steps `choose` → `launch` → `setup` → `prompt`, launches the session, then runs `open`. `--account` skips `choose`, and `--folder` skips `setup`.
 
 ## `barn attach`
 
@@ -32,9 +32,15 @@ Opens a task's session in this terminal.
 barn attach <task> [--session ID]
 ```
 
-It opens the task's current session, in the task's folder. `--session` opens an earlier one instead, by the id `barn show` gives, or a unique start of it. It works on a task in any status, *done* included. A Claude Code session that stopped resumes here.
+It opens the task's current session in the task's folder, and resumes a Claude Code session that stopped. It works on a task in any status, *done* included, but refuses one that was never started.
 
-With `--json`, it prints `{"api_version": 1, "task": {…}, "attach": [ … ], "folder": "…"}` instead of attaching. `attach` is the command it would run, as a list of arguments, and `folder` is where. It refuses a task that was never started.
+`--session` opens an earlier session instead, by the id `barn show` gives, or a unique start of it.
+
+With `--json`, it prints the command it would run, as a list of arguments, and its folder, instead of attaching:
+
+```json
+{"api_version": 1, "task": {…}, "attach": […], "folder": "…"}
+```
 
 ## `barn switch`
 
@@ -44,7 +50,13 @@ Moves a task to another account.
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-It runs `launch` and `handoff`, stops the current session if the harness can, and launches on the account, written `harness:account`. The new session starts in the same folder. When that folder is gone, it runs `setup` first, as `reopen` does.
+It runs `launch` and `handoff`, stops the current session if the harness can, and launches on the new account, in the same folder:
+
+```sh
+barn switch fix-login claude-code:personal
+```
+
+When the folder is gone, it runs `setup` first.
 
 ## `barn finish`
 
@@ -78,15 +90,13 @@ Brings back sessions that stopped.
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-For each task *in progress* whose session no longer runs, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume a session, it starts a new one, and it runs `setup` first if the session's folder is gone.
+For each task *in progress* whose session stopped, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. Where the harness can't resume one, it starts a new session, after `setup` if the folder is gone.
 
-Task names limit it to those tasks. It doesn't open the sessions: `barn attach` opens one.
+Task names limit it to those tasks. Without names, it skips tasks on harnesses that [can't restore](../harnesses.md).
 
-It prints a line for each task, or `Nothing to restore.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
+It doesn't open the sessions: `barn attach` opens one.
 
-It works on the harnesses that [can restore](../harnesses.md). Without names, it leaves out the tasks on the others.
-
-With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
+It prints a line for each task, or `Nothing to restore.` A task it can't restore prints its error, and the others still restore, then it exits 1. With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
 
 Event: `task.restored`.
 
@@ -98,6 +108,4 @@ Puts a task back in *to do*.
 barn reset <task> [--keep-session]
 ```
 
-It stops the current session as `finish` does, unless `--keep-session`.
-
-It prints what happened to the session, as `finish` does.
+It stops the current session and prints what happened to it, as `finish` does. `--keep-session` leaves it running.

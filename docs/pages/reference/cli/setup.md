@@ -58,14 +58,6 @@ Prints a tab-completion script.
 barn completion fish|zsh
 ```
 
-Put it [where your shell looks](../../install.md#set-up-tab-completion). The script asks `barn` on every Tab, so it stays right when Barn or your config changes. With `--json`, the script is in `script` and the shell in `shell`.
+Put it [where your shell looks](../../install.md#set-up-tab-completion). It asks `barn` on every Tab, so you never regenerate it. With `--json`, the script is in `script` and the shell in `shell`.
 
-Tab completes:
-
-- commands and their options, each with its help line.
-- a `<task>`: the tasks in the statuses the command takes, such as *to do* for `barn start`.
-- accounts, installed recipes and cookbooks, event kinds, the `--var` keys the config and recipes declare, and the values of `--status` and `--priority`.
-- the sessions of the task before it, for `--session`.
-- folders for `--folder`, and files for `--config` and after `--` on `start`, `switch`, `reopen` and `new --start`.
-
-Tab only reads files: it runs no harness or handler, and changes nothing.
+Tab completes commands and options, each with its help line, and values from your setup: the tasks in the statuses the command takes, accounts, recipes, cookbooks, event kinds, `--var` keys and session ids. It only reads files, and never runs a harness or handler.
