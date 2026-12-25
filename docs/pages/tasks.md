@@ -1,8 +1,8 @@
 # Manage tasks
 
-Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done. A task is a folder with a `TASK.md`, and its status is *to do*, *in progress* or *done*.
+Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done. A task is a folder with a `TASK.md`. Its status is *to do*, *in progress* or *done*.
 
-Barn's commands move a task through those statuses, and start, switch or stop its agent's session on the way.
+Barn's commands move a task through those statuses. On the way, they start, switch or stop its agent's session.
 
 ## Create a task
 
@@ -78,9 +78,11 @@ Starting a task moves it to *in progress* and starts its session on the account 
 barn start fix-login --account claude-code:work
 ```
 
-Barn opens the session in this terminal, and it keeps running in the background when you detach.
+Barn opens the session in this terminal. It keeps running in the background when you detach.
 
-An account is written `harness:name`, such as `claude-code:work`, for one of the [supported harnesses](reference/harnesses.md). Without `--account`, Barn uses the default account from your config:
+An account is written `harness:name`, such as `claude-code:work`. See the [supported harnesses](reference/harnesses.md).
+
+Without `--account`, Barn uses the default account from your config:
 
 ```toml
 default_account = "claude-code:work"
@@ -140,7 +142,7 @@ barn show fix-login
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session, but its task stays *in progress*, marked `(stopped)` on the dashboard. Resume each one where it stopped:
+A reboot or a crash stops every session. Its task stays *in progress*, marked `(stopped)` on the dashboard. Resume each one where it stopped:
 
 ```sh
 barn restore
@@ -173,7 +175,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts a new one in the same folder, which continues where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
+Barn stops the old session and starts a new one in the same folder. The new session continues where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
 
 It works across harnesses too:
 

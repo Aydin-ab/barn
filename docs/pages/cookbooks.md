@@ -2,17 +2,23 @@
 
 Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes.
 
-Barn clones and updates cookbooks for you, and their recipes work like your own.
+Barn clones and updates cookbooks for you. Their recipes work like your own.
 
 ## Install a cookbook
 
-Add it by its repo, with the name you'll call it by:
+Add it by its repo:
 
 ```sh
-barn cookbook add <repo> <name>
+barn cookbook add <repo>
 ```
 
-Barn clones it into [`~/.config/barn/cookbooks/`](reference/files.md), and its recipes are then named `<name>/<recipe>`. Without a name, the cookbook takes the repo's name.
+Barn clones it into [your cookbooks folder](reference/files.md#your-cookbooks-folder) and names it after the repo. Its recipes are then named `<cookbook>/<recipe>`.
+
+To call it something else, give a name after the repo:
+
+```sh
+barn cookbook add <repo> alice
+```
 
 Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
 
@@ -47,7 +53,7 @@ barn start fix-login --recipe barn-cookbook/auto-switch
 
 ## Try someone's setup
 
-Say a teammate, Alice, shares her setup as a cookbook. [Install it](#install-a-cookbook) as `alice`:
+Say your teammate Alice shares her setup as a cookbook. [Install it](#install-a-cookbook) as `alice`:
 
 ```sh
 barn cookbook add <her repo> alice
@@ -164,7 +170,7 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-They apply first, in order, then the recipe itself, so it can override them. See [How includes apply](explanation.md#how-includes-apply) for the details.
+They apply first, in order, and the recipe itself last. So it can override them. See [How includes apply](explanation.md#how-includes-apply) for the details.
 
 A bare name such as `worktree` means a recipe next to this one, in the same cookbook or in your recipes folder. A full name such as `alice/worktree` means that cookbook's recipe.
 
@@ -191,15 +197,15 @@ my-cookbook/
 
 ### 2. Link it while you work on it
 
-Link the repo into your cookbooks folder. Its recipes are then named `mine/<recipe>`:
+Link the repo into your cookbooks folder, under its own name. Its recipes are then named `my-cookbook/<recipe>`:
 
 ```sh
-ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/mine
+ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 ```
 
 ### 3. Write each recipe
 
-Ask for what differs between users, such as an account, a path or a profile, with a required [input](recipes.md#ask-each-user-for-a-value). Give a default only when it's right for everyone:
+Ask for what differs between users with a required [input](recipes.md#ask-each-user-for-a-value), such as an account, a path or a profile. Give a default only when it's right for everyone:
 
 ```toml
 # recipes/auto-switch/recipe.toml
@@ -221,7 +227,7 @@ Check each dependency in the `launch` step, and say what's missing on stderr. Ba
 launch = { shell = '"$BARN_RECIPE/check.sh"' }
 ```
 
-Refer to scripts as `"$BARN_RECIPE/<script>"`, never by a full path, so they work wherever the cookbook is cloned.
+Refer to scripts as `"$BARN_RECIPE/<script>"`, never by a full path. They then work wherever the cookbook is cloned.
 
 ### 5. Keep prompts in files
 
@@ -241,12 +247,12 @@ List the install steps for each command-line tool, plugin and MCP server a recip
 For example:
 
 ````markdown
-# My cookbook
+# my-cookbook
 
-Recipes for [Barn](https://github.com/Aydin-ab/barn). Install it as the cookbook `mine`:
+Recipes for [Barn](https://github.com/Aydin-ab/barn). Install it:
 
 ```sh
-barn cookbook add https://github.com/you/my-cookbook mine
+barn cookbook add https://github.com/you/my-cookbook
 ```
 
 ## `work-on-task`
@@ -284,7 +290,7 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
 Check each recipe as a new user would, with a scratch config that sets only its inputs:
 
 ```sh
-barn recipe show <name>/daily --config scratch.toml
+barn recipe show my-cookbook/daily --config scratch.toml
 barn doctor --config scratch.toml
 ```
 

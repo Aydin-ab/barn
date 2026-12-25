@@ -1,12 +1,12 @@
 # Write a recipe
 
-Write a recipe to reuse a setup across tasks, such as a git worktree for each task with a repo. A recipe is a folder of [handlers](handlers.md) with a `recipe.toml`, which you can share and turn on or off per task.
+Write a recipe to reuse a setup across tasks, such as a git worktree for each task with a repo. A recipe is a folder of [handlers](handlers.md) with a `recipe.toml`. You can share it, and turn it on or off per task.
 
-Your config lists the recipes that apply to the tasks they match, and `--recipe` picks one for a single task.
+Your config lists the recipes that apply to the tasks they match. `--recipe` picks one for a single task.
 
 ## Write the recipe
 
-Make a folder in [your recipes folder](reference/files.md), with a `recipe.toml` in it:
+Make a folder in [your recipes folder](reference/files.md#your-recipes-folder) with a `recipe.toml` in it:
 
 ```toml
 # repo-folder/recipe.toml, in your recipes folder
@@ -33,7 +33,7 @@ echo "$dir"
 
 Refer to a script as `"$BARN_RECIPE/make-folder.sh"`. `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
 
-A recipe can also clean up after itself. `barn rm` deletes the task's folder, and its `task.removed` event gives the folder the session ran in. This handler removes the worktree then:
+A recipe can also clean up after itself. `barn rm` deletes the task's folder. Its `task.removed` event gives the folder the session ran in. This handler removes the worktree then:
 
 ```toml
 [events]
@@ -50,7 +50,7 @@ git -C "$folder" worktree remove "$folder"
 
 ## Check what it runs
 
-Print a recipe's steps and events, with its inputs filled in, without running anything:
+Print a recipe's steps and events with its inputs filled in, without running anything:
 
 ```sh
 barn recipe show repo-folder
@@ -116,7 +116,7 @@ The file's contents are sent as written. `text`, the `file` path and a `shell` c
 
 ## Ask each user for a value
 
-Ask each user for anything that differs between them, such as an account or a folder, with an input:
+Ask each user for anything that differs between them with an input, such as an account or a folder:
 
 ```toml
 [inputs]
@@ -130,7 +130,7 @@ open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 
 An input without a `default` is required.
 
-Each user sets the inputs in their config, one table per recipe, as strings:
+Each user sets the inputs in their config, in one table per recipe:
 
 ```toml
 [recipe.auto-switch]
@@ -141,7 +141,7 @@ If a required input has no value, Barn refuses the command and says what to add.
 
 ## Pass a value for one command
 
-Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), which each user sets once in their config, a var lasts for that command only.
+Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), a var lasts for one command only. Each user sets an input once in their config.
 
 `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler that declares `confirm`:
 
@@ -149,7 +149,7 @@ Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each
 barn start fix-login --recipe guard --var confirm=staging
 ```
 
-A recipe declares the vars it reads under `[vars]`. Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`, so `barn switch`, `reopen` and `restore` need the var too:
+A recipe declares the vars it reads under `[vars]`. Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`. So `barn switch`, `reopen` and `restore` need the var too:
 
 ```toml
 description = "Check the environment before each launch"
@@ -161,11 +161,11 @@ confirm = { description = "the environment to allow" }
 launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
-Only the handlers of a file that declares a var get it. Barn never logs a var or keeps it on disk, so a var may carry a secret, as long as no prompt or message fills it in.
+Only the handlers of a file that declares a var get it. Barn never logs a var or keeps it on disk. So a var can carry a secret, as long as no prompt or message fills it in.
 
 Your config declares its own vars under `[vars]` the same way.
 
-`barn new --start` is one command, so a var given to it also reaches the start's handlers, such as the guard's check:
+`barn new --start` is one command. So a var given to it also reaches the start's handlers, such as the guard's check:
 
 ```sh
 barn new fix-login --recipe guard --start --var confirm=staging
