@@ -1,6 +1,6 @@
 # Install Barn
 
-Install Barn on each machine where you run coding agents, on macOS or Linux. It's one program, `barn`, that works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
+Install Barn on each machine where you run coding agents, on macOS or Linux. It's a single `barn` program that works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
 
 Get it from Homebrew, `go install` or the source, then set up your shell and Claude Code to work with it.
 
@@ -40,8 +40,6 @@ Next, [run your first task](getting-started.md) to set up your config and accoun
 
 ## Set up tab completion
 
-Tab completes [commands, options, tasks, accounts and recipes](reference/cli/setup.md#barn-completion).
-
 !!! tip
 
     With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli/index.md#picking-from-a-list) when you leave it out.
@@ -55,7 +53,7 @@ barn completion fish > ~/.config/fish/completions/barn.fish
 
 ### zsh
 
-Put the script, named `_barn`, in a folder on your `$fpath`, such as Homebrew's:
+Save the script as `_barn` in a folder on your `$fpath`, such as Homebrew's:
 
 ```sh
 barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
@@ -113,9 +111,9 @@ barn() {
 
 ## Trust your tasks folder in Claude Code
 
-Claude Code must trust [your tasks folder](reference/files.md), once for each Claude Code account, or it refuses to launch there.
+Claude Code refuses to launch in a folder it doesn't trust. Trust [your tasks folder](reference/files.md#your-tasks-folder) once for each Claude Code account.
 
-In that folder, run `claude` with each account's config folder, as listed under `[accounts.claude-code]` in your config, and accept its prompt:
+Run `claude` there once for each account in `[accounts.claude-code]`, and accept its prompt:
 
 ```sh
 cd ~/barn-tasks
@@ -123,7 +121,7 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-If sessions start in other folders, with `--folder` or a `setup` step, trust those too, or a parent of them.
+Also trust any folder where sessions start with `--folder` or a `setup` step, or a parent of it.
 
 ## Uninstall Barn
 
@@ -131,4 +129,4 @@ If sessions start in other folders, with `--folder` or a `setup` step, trust tho
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
 3. Optionally, remove your config, its two schema files, your recipes and cookbooks folders, and the state and cache folders. See [Files and folders](reference/files.md) for where they are.
 
-Your task folders stay. The `.barn.json` in each, where Barn kept its sessions, can stay too.
+Your task folders stay, and so can the `.barn.json` in each.

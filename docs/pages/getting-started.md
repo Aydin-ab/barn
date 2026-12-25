@@ -1,6 +1,6 @@
 # Run your first task
 
-Start here once Barn is [installed](install.md), to see the whole loop on one task. A task is a folder with a `TASK.md` that says what to do, and an agent works on it in the background.
+Start here once Barn is [installed](install.md), to see the whole loop on one task. A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
 
 You'll set up your accounts, write down a task, start an agent on it, follow it and finish it.
 
@@ -10,7 +10,12 @@ You'll set up your accounts, write down a task, start an agent on it, follow it 
 barn init
 ```
 
-Barn prints where it put [your config and your tasks folder](reference/files.md).
+Barn prints where it put [your config and your tasks folder](reference/files.md):
+
+```text
+Wrote /home/you/.config/barn/config.toml.
+Tasks folder: /home/you/barn-tasks
+```
 
 ## 2. Name your accounts
 
@@ -20,12 +25,12 @@ Open your config:
 barn config --edit
 ```
 
-List each account you sign in with, as `name = "its config folder"`, and pick a default:
+List each account you sign in with, and pick a default:
 
 ```toml
 default_account = "claude-code:work"
 
-[accounts.claude-code]
+[accounts.claude-code]          # name = its config folder
 work = "~/.claude"
 personal = "~/.claude-personal"
 ```
@@ -42,9 +47,17 @@ First, [trust your tasks folder in Claude Code](install.md#trust-your-tasks-fold
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and warnings start with `barn: warning:`. Fix any `fail` before you go on: an account that isn't signed in, a folder that's missing, a config file others can write.
+Each line starts with `ok` or `fail`:
 
-Run `barn doctor` again until every line says `ok`.
+```text
+ok   config: /home/you/.config/barn/config.toml
+ok   config not writable by others: /home/you/.config/barn/config.toml is mode 0600
+ok   tasks_dir: /home/you/barn-tasks
+fail account claude-code:personal: not signed in
+ok   tasks valid: 0 tasks, 0 warnings
+```
+
+Fix each `fail`, then run `barn doctor` again until every line says `ok`.
 
 ## 4. Create a task
 
@@ -56,7 +69,7 @@ barn new fix-login "Fix the login redirect loop" --priority high
 Created fix-login.
 ```
 
-Open `fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header, and you can add detail:
+Open `fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header. You can add detail:
 
 ```markdown
 ---
@@ -80,7 +93,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/barn-tasks/fix-login (session 46457969).
 ```
 
-The agent's session opens in your terminal, and keeps running when you detach.
+The agent's session opens in your terminal. It keeps running when you detach.
 
 ## 6. Watch it
 
