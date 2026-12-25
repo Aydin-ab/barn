@@ -1,10 +1,12 @@
 # Script Barn with --json
 
-Drive Barn from a script, a scheduled job or another agent.
+Script Barn when a program, a scheduled job or another agent should drive it instead of you. `--json` makes any command print JSON instead of text.
+
+Your script reads that output and the exit code, and can follow events as they happen.
 
 ## Read a command's output
 
-Add `--json` to get any command's output as JSON:
+Read it with a JSON tool, such as `jq`:
 
 ```sh
 barn status --json | jq '.in_progress[].name'

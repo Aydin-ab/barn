@@ -1,6 +1,8 @@
 # Install Barn
 
-Barn works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
+Install Barn on each machine where you run coding agents, on macOS or Linux. It's one program, `barn`, that works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
+
+Get it from Homebrew, `go install` or the source, then set up your shell and Claude Code to work with it.
 
 ## Install the binary
 

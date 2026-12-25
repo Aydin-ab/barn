@@ -1,6 +1,8 @@
 # How Barn works
 
-Barn tracks agent tasks and starts their sessions. It leaves the agent's work to the harness, and your way of working to your own files.
+Read this for the ideas behind Barn, before you change how it runs your tasks. Barn tracks agent tasks and starts their sessions.
+
+It leaves the agent's work to the harness, and your way of working to your own files.
 
 ## Tasks are folders
 

@@ -1,6 +1,6 @@
 # Replace steps with handlers
 
-Change what Barn does at a step of a task's life, or act on an event, with your own shell command or prompt.
+Replace a step when Barn's default doesn't fit how you work, such as opening each session in tmux. A handler is your own shell command or prompt, run at a step of a task's life or after an event.
 
 Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them.
 

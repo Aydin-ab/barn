@@ -1,6 +1,6 @@
 # CLI
 
-Every command, with its options and what it prints.
+Look up a command here for its exact options and what it prints. Each action is a subcommand of `barn`, such as `barn start`.
 
 `barn` with no command is `barn status`.
 

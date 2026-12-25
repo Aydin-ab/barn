@@ -3,7 +3,9 @@
 A task manager for your agent harnesses.
 { .lead }
 
-Barn starts your coding agents on tasks in the background and tracks them across your accounts and harnesses, such as Claude Code and Codex.
+Use it to run coding agents on several tasks at once, across your accounts and harnesses, such as Claude Code and Codex.
+
+Barn starts each agent in the background and keeps track of every task for you.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](assets/demo.gif)
 

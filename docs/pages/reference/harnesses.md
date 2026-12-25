@@ -1,6 +1,8 @@
 # Supported harnesses
 
-A harness is the program a coding agent runs in. Barn can start, stop and resume sessions in each of these:
+Check here which harnesses Barn works with, and what it can do in each. A harness is the program a coding agent runs in, such as Claude Code.
+
+Barn can start, stop and resume sessions in each of these:
 
 | Harness     | Name          | Sign-in folder                              | Fork | Usage and limits | Restore |
 |-------------|---------------|---------------------------------------------|------|------------------|---------|

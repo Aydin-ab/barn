@@ -1,6 +1,8 @@
 # Handle usage limits
 
-See how close each account is to its limits, and move tasks off one that reaches them.
+Handle usage limits so a task doesn't stall for hours when its account runs out. A usage limit caps how much an account can use a harness over a window, such as 5 hours or a week.
+
+Barn reads each account's usage, shows how close each one is, and can move a task to another account at a limit.
 
 ## Check each account's usage
 

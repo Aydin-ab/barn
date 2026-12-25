@@ -1,6 +1,8 @@
 # Errors
 
-What each error means and how to fix it.
+Look up an error here when a command fails and its message isn't enough. Each error has a code, such as `E005`, and a message that says what went wrong.
+
+Run `barn doctor` to check your whole setup before a command trips on it.
 
 ## How errors show
 

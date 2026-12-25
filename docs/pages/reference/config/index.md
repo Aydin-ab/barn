@@ -1,6 +1,8 @@
 # Configuration
 
-Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config).
+Configure Barn to fit how you work: your accounts, what runs at each step of a task, and the recipes your tasks get. Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config).
+
+Barn reads it each time you run a command, so a change applies from the next one.
 
 Set `BARN_CONFIG` to use another path.
 

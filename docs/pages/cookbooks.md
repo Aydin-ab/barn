@@ -1,6 +1,8 @@
 # Install or share a cookbook
 
-A cookbook is a git repo of recipes. Install one to use someone else's recipes, or share your own.
+Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes.
+
+Barn clones and updates cookbooks for you, and their recipes work like your own.
 
 ## Install a cookbook
 
