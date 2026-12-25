@@ -40,21 +40,10 @@ An account that isn't installed or signed in is checked every time.
 
 ## Harness arguments
 
-Every session starts with your config's `args` for its harness.
+Barn adds a session's arguments in this order:
 
-A task's own session, from `start`, `switch` or `reopen`, then gets each recipe's `args` in the order the recipes apply, then the command's `-- <args>`.
+1. Your config's `args` for the harness
+2. Each recipe's `args`, in the order the recipes apply, for a task's own session
+3. The command's `-- <args>`, or a prompt handler's own `args`
 
-A prompt handler's session then gets the handler's own `args`.
-
-Write each argument as its own string:
-
-```toml
-[harness.claude-code]
-args = ["--model", "opus", "--add-dir", "$HOME/notes"]
-```
-
-Barn fills in each `$NAME` and `${NAME}`, and passes each string as one argument. There's no shell, so `~`, quotes, `*` and `$(…)` stay as written.
-
-See [Values](values.md) for the variables Barn sets.
-
-`args` can't include a flag that Barn sets itself, such as Claude Code's `--resume`, and neither can a prompt handler's. See [Supported harnesses](../harnesses.md) for each harness's flags.
+See [Pass arguments to a harness](../../arguments.md) to set them.

@@ -39,4 +39,4 @@ A prompt handler's `args` are for its session only:
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", args = ["--model", "haiku"] }
 ```
 
-See [Harness arguments](reference/config/accounts.md#harness-arguments) for the order, the values you can use and the flags Barn sets itself.
+Barn adds them in a [fixed order](reference/config/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md), such as Claude Code's `--resume`.
