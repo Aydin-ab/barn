@@ -16,33 +16,33 @@ Barn clones it into [`~/.config/barn/cookbooks/`](reference/files.md), and its r
 
 Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
 
-## Use the community cookbook
+## Use barn-cookbook
 
-The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has starter recipes such as:
+[barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook, with starter recipes such as:
 
 - `tmux-window`: a tmux window for each session
 - `auto-switch`: a switch to another account at a usage limit
 - `worktree`: a git worktree for each task
 
-[Install it](#install-a-cookbook) as `community`:
+[Install it](#install-a-cookbook):
 
 ```sh
-barn cookbook add https://github.com/Aydin-ab/barn-cookbook community
+barn cookbook add https://github.com/Aydin-ab/barn-cookbook
 ```
 
-Then use its recipes anywhere a recipe name goes, such as in your config:
+Its recipes are named `barn-cookbook/<recipe>`. Use them anywhere a recipe name goes, such as in your config:
 
 ```toml
-recipes = ["community/tmux-window"]
+recipes = ["barn-cookbook/tmux-window"]
 
-[recipe."community/auto-switch"]
+[recipe."barn-cookbook/auto-switch"]
 to = "claude-code:personal"
 ```
 
 Or for one task:
 
 ```sh
-barn start fix-login --recipe community/auto-switch
+barn start fix-login --recipe barn-cookbook/auto-switch
 ```
 
 ## Try someone's setup
@@ -131,7 +131,7 @@ barn cookbook update
 Or of the ones you name:
 
 ```sh
-barn cookbook update community
+barn cookbook update barn-cookbook
 ```
 
 Barn lists the recipes that changed. Their new versions run from your next command.

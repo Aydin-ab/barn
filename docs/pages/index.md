@@ -15,7 +15,7 @@ Barn starts each agent in the background and keeps track of every task for you.
 - See what's running, on which account and for how long, and how close each account is to its usage limits.
 - Move a task to another account by hand, or [have Barn move it when an account hits its limit](limits.md).
 - [Customize how Barn runs your tasks](handlers.md). For example, start each one in its own git worktree.
-- Bundle your favorite setups into [recipes](recipes.md), combine them, and [share them as a cookbook](cookbooks.md). The [community cookbook](https://github.com/Aydin-ab/barn-cookbook) has recipes to start from.
+- Bundle your favorite setups into [recipes](recipes.md), combine them, and [share them as a cookbook](cookbooks.md). Start from the recipes in [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
 
 ## How it works
 

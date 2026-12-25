@@ -34,7 +34,7 @@ A config that uses most sections:
 ```toml
 tasks_dir = "~/barn-tasks"
 default_account = "claude-code:work"
-recipes = ["community/worktree"]
+recipes = ["barn-cookbook/worktree"]
 
 [accounts.claude-code]          # name = that account's config folder
 work = "~/.claude"
@@ -54,7 +54,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 [events]
 "task.finished" = { shell = 'echo "$BARN_TASK" >> ~/barn-done.log' }
 
-[recipe."community/worktree"]
+[recipe."barn-cookbook/worktree"]
 dir = "~/src/worktrees"
 
 [watch]

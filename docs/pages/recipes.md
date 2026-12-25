@@ -193,32 +193,32 @@ barn new "fix the typo in README" --recipe quick --start
 
 `--start` creates and starts the task in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
 
-The [community cookbook](cookbooks.md#use-the-community-cookbook) has this recipe as `community/quick`.
+[barn-cookbook](cookbooks.md#use-barn-cookbook) has this recipe as `barn-cookbook/quick`.
 
 ## Put a whole setup together
 
-Combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from the [community cookbook](cookbooks.md#use-the-community-cookbook):
+Combine your own recipes with a cookbook's into one setup, with their inputs. This one uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
 
 ```toml
-recipes = ["community/write-task", "repo-folder", "community/tmux-window", "community/auto-switch", "community/finish-summary"]
+recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
 
-[recipe."community/write-task"]
+[recipe."barn-cookbook/write-task"]
 account = "claude-code:work"
 
-[recipe."community/auto-switch"]
+[recipe."barn-cookbook/auto-switch"]
 to = "claude-code:personal"
 
-[recipe."community/finish-summary"]
+[recipe."barn-cookbook/finish-summary"]
 account = "claude-code:work"
 ```
 
 | Recipe | What it does |
 |---|---|
-| `community/write-task` | Has an agent write each new task's `TASK.md` from what you type, on the account in `account` |
+| `barn-cookbook/write-task` | Has an agent write each new task's `TASK.md` from what you type, on the account in `account` |
 | `repo-folder` | Starts each task that has a `repo` in a worktree of its own |
-| `community/tmux-window` | Opens each session in a new tmux window |
-| `community/auto-switch` | Moves tasks to the account in `to` at a usage limit |
-| `community/finish-summary` | Writes a short summary in the task's folder once it's done, on the account in `account` |
+| `barn-cookbook/tmux-window` | Opens each session in a new tmux window |
+| `barn-cookbook/auto-switch` | Moves tasks to the account in `to` at a usage limit |
+| `barn-cookbook/finish-summary` | Writes a short summary in the task's folder once it's done, on the account in `account` |
 
 You can still pick a recipe for one task, such as `quick` and `guard` from above. `quick` puts Barn's own intake back, so `--start` can start the task at once:
 
