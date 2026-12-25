@@ -46,7 +46,16 @@ A task must match every key, and a key its `TASK.md` lacks never matches.
 
 ### Inputs
 
-- An input without a `default` is required: Barn refuses a command that uses the recipe until you set it.
-- A recipe uses an input as `$BARN_INPUT_<NAME>`, in shell commands, prompts, messages, `args`, `account` and `switch_to`.
-- Barn doesn't fill in a `$BARN_` name inside an input's value.
-- An input belongs to its recipe, so setting one doesn't set it for the recipes it includes.
+A recipe declares its inputs under `[inputs]`, and uses each one as [`$BARN_INPUT_<NAME>`](variables.md#your-own-variables):
+
+```toml
+[inputs]
+to = { description = "the account to move tasks to at a limit" }
+window = { description = "the tmux window name", default = "barn" }
+```
+
+An input without a `default`, like `to`, is required. Until you [set it in your config](#recipename), Barn refuses any command that uses the recipe.
+
+!!! note
+
+    An input belongs to its recipe, so setting one doesn't set it for the recipes it includes. Barn also leaves a `$BARN_` name inside an input's value as written.
