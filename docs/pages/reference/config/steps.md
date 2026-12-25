@@ -6,7 +6,7 @@ You set both with [handlers](handlers.md), under `[steps]` and `[events]`, in yo
 
 ## `[steps]`
 
-Each line replaces a step's default with a [handler](handlers.md):
+Each line replaces a step's default:
 
 ```toml
 [steps]

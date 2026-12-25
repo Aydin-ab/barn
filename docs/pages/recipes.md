@@ -66,7 +66,7 @@ It checks that each recipe parses, its `match` is well formed and its scripts ex
 
 ## Choose which tasks get it
 
-List a recipe in your config to give it to every task it matches. Without a `match`, it applies to every task:
+List the recipe in your config. Without a `match`, it applies to every task:
 
 ```toml
 recipes = ["repo-folder", "notify"]

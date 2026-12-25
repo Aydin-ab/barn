@@ -1,6 +1,6 @@
 # Events
 
-Use events to react to what happens, such as a task finishing or an account hitting its limit, or to look back at it later. An event is one change, logged as one line of JSON.
+Use events to react to what happens, such as a task finishing or an account hitting its limit, or to look back at it later. An event is a record of one change.
 
 Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
 
