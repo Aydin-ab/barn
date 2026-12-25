@@ -20,7 +20,7 @@ Handlers go under [`[steps]` and `[events]`](steps.md). Each gets [variables](va
 | `intake` | The `TASK.md` it writes |
 | `launch`, `finish` | Its exit status: non-zero refuses |
 
-An empty answer falls back to the default, or to [the layer before](../../explanation.md#how-layers-combine).
+An empty answer falls back to the default, or to [the layer before](../../explanation/steps-and-recipes.md#how-layers-combine).
 
 ## Failures
 

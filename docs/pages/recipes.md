@@ -97,7 +97,7 @@ See the recipes a task gets, each with its reason:
 barn show fix-login
 ```
 
-See [Which recipes a task gets](explanation.md#which-recipes-a-task-gets) for how long a pick lasts, and [How layers combine](explanation.md#how-layers-combine) for what happens when two recipes set the same step.
+See [Which recipes a task gets](explanation/steps-and-recipes.md#which-recipes-a-task-gets) for how long a pick lasts, and [How layers combine](explanation/steps-and-recipes.md#how-layers-combine) for what happens when two recipes set the same step.
 
 ## Ship a prompt with it
 
