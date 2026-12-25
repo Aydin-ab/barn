@@ -8,7 +8,7 @@ Barn runs a watcher in the background to catch usage limits and stopped sessions
 
 | Key | Default | Meaning |
 |---|---|---|
-| `every` | `"60s"` | How often `barn watch` checks whether a usage read is due, as a [duration](index.md#durations) |
+| `every` | `"60s"` | How often the watcher checks whether a usage read is due: a [duration](index.md#durations) |
 | `auto` | `true` | Whether Barn starts `barn watch` in the background |
 
 Each account is read once per [`usage_every`](accounts.md#usage-reads).

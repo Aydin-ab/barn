@@ -15,7 +15,7 @@ Look up a command here for its exact options and what it prints. Each action is 
 
 Both go before or after the command. `barn events --follow --json` and `barn watch --json` print one JSON event per line instead of one object.
 
-### `account` in `--json`
+### Accounts in JSON output
 
 On a task and an event, `account` is `harness:account`, such as `claude-code:work`, as `--account` and `barn switch` take it. A session in `barn show --json` has the two apart: `"harness": "claude-code"` and `"account": "work"`.
 
@@ -26,13 +26,13 @@ On a task and an event, `account` is `harness:account`, such as `claude-code:wor
 | 0 | Success |
 | 1 | An error, as `barn: E### <message>` on stderr. See [Errors](errors.md) |
 | 2 | Bad arguments |
-| 130 | Escape or Ctrl-C in the [picker](#picking) |
+| 130 | Escape or Ctrl-C in the [picker](#picking-from-a-list) |
 
 ### Task names
 
 A `<task>` is a task's name or a unique start of one. `barn rm` takes only the exact name.
 
-### Picking
+### Picking from a list
 
 When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it with [fzf](https://github.com/junegunn/fzf). The list holds what [Tab](#barn-completion) would offer there.
 
@@ -40,17 +40,17 @@ When you leave out a required `<task>`, `barn switch`'s account or `barn recipe 
 - It needs `fzf` on your `PATH` and a terminal, and never opens with `--json`. It still works when the output is captured, as in `cd "$(barn cd)"`.
 - With nothing to pick, Barn says so, as in `No tasks in progress.`
 
-### Opening
+### Opening sessions
 
 A command that launches a session then opens it, with the `open` step. `--no-open` skips that, and so does `--json`.
 
-### Harness args
+### Harness arguments
 
 `start`, `switch`, `reopen` and `new --start` pass anything after `--` to the harness, as in `barn start fix-login -- --model opus`. These come after your config's and recipes' [`args`](config/accounts.md#harness-arguments).
 
 Barn refuses a flag it sets itself, such as Claude Code's `--resume`.
 
-### Bold and dim
+### Output styling
 
 On a terminal, the dashboard's titles are bold, and table headers are dim. Output is plain when it's piped or redirected, with `--json`, when [`NO_COLOR`](https://no-color.org) is set and not empty, or when `TERM` is `dumb`.
 
@@ -60,8 +60,8 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 
 | Option | Does |
 |---|---|
-| `--recipe <name>` (repeatable) | Picks a recipe, even one that doesn't match the task. Remembered from `new` and `start` until the task is done. On the other commands, for that command only |
-| `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, wherever it comes from. Remembered the same way, and a later drop removes an earlier pick |
+| `--recipe <name>` (repeatable) | Picks a recipe, even one that doesn't match the task. `new` and `start` remember it until the task is done, and other commands use it once |
+| `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, wherever it comes from. It's remembered the same way, and a later drop removes an earlier pick |
 | `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars). The last value wins for a repeated key |
 
 ## Tasks
@@ -171,7 +171,7 @@ Starts a task.
 barn start <task> [--account H:A] [--folder DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose`, `launch`, `setup` and `prompt`, launches the session, then runs `open`. `choose` runs only without `--account`. `--folder` sets the session's folder, over `setup`.
+It runs the steps `choose`, `launch`, `setup` and `prompt`, launches the session, then runs `open`. `choose` runs only without `--account`. `--folder` sets the session's folder instead of `setup`.
 
 ### `barn attach`
 
@@ -233,7 +233,7 @@ Task names limit it to those tasks. It doesn't open the sessions: `barn attach` 
 
 It prints a line for each task, or `Nothing to restore.` A task it can't restore prints its error, and Barn goes on with the others, then exits 1.
 
-It works on the harnesses with Restore in [Supported harnesses](harnesses.md). Without names, it leaves out the tasks on the others.
+It works on the harnesses that [can restore](harnesses.md). Without names, it leaves out the tasks on the others.
 
 With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
 
@@ -340,7 +340,7 @@ Watches accounts for usage limits.
 barn watch [--once] [--every DURATION]
 ```
 
-It reads each account's usage once per `usage_every`, or every 2 minutes near a limit, until you stop it. It logs the events it finds, such as `harness.limit`, and runs their handlers.
+It reads each account's usage once per [`usage_every`](config/accounts.md#usage-reads) until you stop it. It logs the events it finds, such as `harness.limit`, and runs their handlers.
 
 Then it runs `on_limit` for each task *in progress* on an account at its limit. It also raises `harness.reset` once a limit's reset time passes, and `task.stopped` when a task's session stops.
 
@@ -374,7 +374,7 @@ Checks your setup.
 barn doctor
 ```
 
-Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. See [Errors](errors.md#config-and-recipe-problems-e005) for its failures and warnings.
+Each line starts with `ok` or `fail`, and it exits 1 on any `fail`. A warning goes to stderr as `barn: warning: …` and doesn't change the exit code. See [Errors](errors.md#doctor-failures-and-warnings) for its failures and warnings.
 
 It checks:
 

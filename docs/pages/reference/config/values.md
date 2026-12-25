@@ -4,14 +4,14 @@ Use values to tell a handler which task it runs for, and anything else it needs,
 
 A shell command gets them as environment variables, and Barn fills them into prompts and other fields itself.
 
-Barn passes these values to each handler:
+## All values
 
 | Name | Value | When it's set |
 |---|---|---|
 | `BARN_TASK` | The task's name | Always, but empty for an event with no task |
 | `BARN_TASK_PATH` | The task's folder | Always, but empty for an event with no task |
-| `BARN_ACCOUNT` | The account, as `harness:account`, or in `args` the one the session launches on | Once the task or event has one |
-| `BARN_SESSION` | The session's id, or for `handoff` the session being left | When there's one |
+| `BARN_ACCOUNT` | The account, as `harness:account`, or the one a session launches on in `args` | Once the task or event has one |
+| `BARN_SESSION` | The session's id, or the one being left in `handoff` | When there's one |
 | `BARN_TEXT` | The text given to `barn new` | The `intake` step |
 | `BARN_LINK` | The link given with `--from` | The `intake` step |
 | `BARN_TYPE` | The `--type` given to `barn new` | The `intake` step |
@@ -46,20 +46,23 @@ A var can carry a secret, so a shell handler gets its file's vars in the JSON on
 
 The programs it starts inherit those, but sessions and the other programs Barn starts never get them.
 
-The JSON reaches the handler through a private temporary file that Barn deletes as the handler starts.
+!!! note
+
+    The JSON reaches the handler through a private temporary file, which Barn deletes as the handler starts.
 
 ## In every other field
 
 Elsewhere, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, once, with no shell:
 
-| Field | Barn's values it takes | Any other `$NAME` |
+| Field | Takes | Any other `$NAME` |
 |---|---|---|
 | A prompt handler's `prompt`, a message's `text` | All, when it runs | Stays as written, so a prompt can show shell code |
 | A message's `file` path | All, when it runs | Filled from Barn's environment, or as written if unset |
-| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. Others stay as written, since [args](accounts.md#harness-arguments) show in the process list | Filled from Barn's environment, or as written if unset |
+| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch | Filled from Barn's environment, or as written if unset |
 | A message's `skill` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Refused |
 | `account`, `switch_to` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Stays as written |
 
+- In `args`, any other `$BARN_` name stays as written, since [arguments](accounts.md#harness-arguments) show in the process list.
 - A name with no value, such as `$BARN_TEXT` outside `intake` or a `--var` that wasn't given, is empty, as in a shell.
 - `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 - A var filled into a prompt or a message becomes part of that session, which the harness keeps on disk, so keep a secret out of prompts and messages.

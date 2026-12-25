@@ -86,13 +86,10 @@ A fixed 15 minutes would miss a limit that's close. When a window would reach it
 
 ## The background watcher
 
-`barn watch` checks usage and sessions while you're away, so a limit or a stopped session doesn't go unseen. It costs reads, so Barn runs it only while it can matter.
-
-Barn starts a watcher when a task *in progress* has an `on_limit`, or a handler for `harness.limit`, `harness.reset` or `task.stopped`, and stops it once none has. A watcher you start yourself runs until you stop it.
+`barn watch` checks usage and sessions while you're away, so a limit or a stopped session doesn't go unseen. It costs reads, so Barn runs it only while a task [needs it](reference/config/watch.md#watch). A watcher you start yourself runs until you stop it.
 
 Only one runs at a time, so a limit is never handled twice at once. Every 60 seconds it checks whether a read is due, and it picks up a read that the dashboard just made.
 
-A watcher keeps the config it started with, so a change waits for the next one.
 
 ## What happens at a limit
 

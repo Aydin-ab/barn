@@ -40,7 +40,7 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 | The state folder | `~/.local/state/barn/` | `$XDG_STATE_HOME/barn/` | The `state_dir` key |
 | The cache folder | `~/.cache/barn/` | `$XDG_CACHE_HOME/barn/` | The `cache_dir` key |
 
-An XDG variable, when set, replaces the start of the default path. The last column wins over both, and its keys go at the [top level](config/index.md#top-level-keys) of your config.
+An XDG variable, when set, replaces the start of the default path. Anything in *What moves it* wins over both, and its keys go at the [top level](config/index.md#top-level-keys) of your config.
 
 ## Your config
 
@@ -92,7 +92,7 @@ Anything else in the folder is yours, and Barn never reads it.
 
 ## `TASK.md`
 
-`barn new` writes `type`, `created`, `priority` and `source`:
+Barn knows these keys in the YAML header:
 
 | Key | Holds |
 |---|---|
@@ -105,7 +105,7 @@ Anything else in the folder is yours, and Barn never reads it.
 | `folder` | Where sessions start |
 | `repo`, `branch`, `branches`, `worktree` | Kept as written, for recipes to match |
 
-Any other key is yours, kept as written, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
+`barn new` writes `type`, `created`, `priority` and `source`. Any other key is yours, kept as written, and a recipe can [match](../recipes.md#choose-which-tasks-get-it) it.
 
 ## The state folder
 

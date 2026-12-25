@@ -33,7 +33,7 @@ Print only the answer on stdout and anything else on stderr, or nothing to keep 
 
 ## Refuse a launch or a finish
 
-The `launch` step runs before every launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch`. The `finish` step runs before `barn finish`. A command that exits non-zero refuses it, with the reason on stderr:
+The `launch` step runs before every launch, and `finish` before `barn finish`. A command that exits non-zero refuses it, with the reason on stderr:
 
 ```toml
 [steps]
