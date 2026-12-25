@@ -30,6 +30,12 @@ var UsageArgv = []string{
 }
 
 // SettingKeys are the keys of the harness's table in the config.
+// Program is the command this harness runs, and DefaultHome its sign-in folder when CLAUDE_CONFIG_DIR isn't set.
+const (
+	Program     = "claude"
+	DefaultHome = "~/.claude"
+)
+
 var SettingKeys = []string{"usage", "usage_every", "args"}
 
 // ReservedArgs are the flags a session's args can't set: the ones Barn sets on a session, and the ones that

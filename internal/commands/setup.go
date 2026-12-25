@@ -20,6 +20,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/harness"
+	"github.com/Aydin-ab/barn/internal/harness/registry"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/render"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -75,9 +76,14 @@ func expandUser(p string) string {
 
 func starter() string {
 	defaultOn, accountsTable := "", ""
-	if which("claude") != "" {
-		defaultOn = "default_account = \"claude-code:default\"\n"
-		accountsTable = "\n[accounts.claude-code]\ndefault = \"~/.claude\"\n"
+	for _, p := range registry.Programs() {
+		if which(p.Command) == "" {
+			continue
+		}
+		if defaultOn == "" {
+			defaultOn = "default_account = \"" + p.Harness + ":default\"\n"
+		}
+		accountsTable += "\n[accounts." + p.Harness + "]\ndefault = \"" + p.Home + "\"\n"
 	}
 	text := strings.Replace(template, "{schema}", config.SchemaFile, 1)
 	text = strings.Replace(text, "{default_account}", defaultOn, 1)

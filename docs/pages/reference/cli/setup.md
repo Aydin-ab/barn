@@ -12,7 +12,9 @@ Sets Barn up.
 barn init [--force]
 ```
 
-It writes a starter config. When `claude` is on your `PATH`, the config has a `claude-code:default` account at `~/.claude`. It also writes the schemas `config.schema.json` and `recipe.schema.json` next to the config, and makes your tasks folder.
+It writes a starter config. Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`. The first one in that list becomes your default account.
+
+It also writes the schemas `config.schema.json` and `recipe.schema.json` next to the config, and makes your tasks folder.
 
 When a config exists, it keeps it and says so. It still refreshes the two schema files and makes the tasks folder if it's missing. `--force` replaces the config.
 

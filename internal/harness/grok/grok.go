@@ -29,6 +29,12 @@ const (
 )
 
 // SettingKeys are the keys of the harness's table in the config.
+// Program is the command this harness runs, and DefaultHome its sign-in folder when GROK_HOME isn't set.
+const (
+	Program     = "grok"
+	DefaultHome = "~/.grok"
+)
+
 var SettingKeys = []string{"usage", "usage_every", "args"}
 
 // ReservedArgs are the flags Barn sets when it launches, resumes or attaches to a session, which its args can't
