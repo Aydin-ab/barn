@@ -40,11 +40,11 @@ An account that isn't installed or signed in is checked every time.
 
 ## Harness arguments
 
-A session's arguments come from three places, in this order:
+Every session starts with your config's `args` for its harness.
 
-1. Your config's `args` for the harness the session launches on.
-2. Each recipe's `args` for that harness, in the order the recipes apply. Only a task's own sessions get them, from `start`, `switch` and `reopen`.
-3. The command's `-- <args>` for a task's session, or the handler's `args` for a prompt handler's session.
+A task's own session, from `start`, `switch` or `reopen`, then gets each recipe's `args` in the order the recipes apply, then the command's `-- <args>`.
+
+A prompt handler's session then gets the handler's own `args`.
 
 Write each argument as its own string:
 
