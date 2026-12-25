@@ -14,7 +14,7 @@ Handlers go under [`[steps]` and `[events]`](steps.md), and each gets the run's 
 
 Some steps use what their handler gives back:
 
-- `choose` and `setup` take what their shell command prints on stdout, trimmed: an account for `choose`, a folder for `setup`.
+- `choose` and `setup` take what their shell command prints on stdout: an account for `choose`, a folder for `setup`.
 - `prompt` and `handoff` answer with their [message](#messages).
 - An empty answer falls back to the default, or to [the layer before](../../explanation.md#how-layers-combine).
 - An `intake` handler writes `TASK.md` itself.
@@ -65,6 +65,6 @@ handoff = { file = "~/prompts/handoff.md" }
 | `skill` | A skill or slash command, such as `"/work-on-task"`. It takes only a recipe's own [values](values.md), so put `$BARN_TASK` and the like in `text` |
 | `text` | Literal text, with its [values](values.md) filled in |
 | `file` | The file's contents, sent as written with no values filled in. A relative path starts from the config's folder, or the recipe's |
-| `shell` | The output of this command, trimmed, run as any shell handler is |
+| `shell` | The output of this command, run as any shell handler is |
 
 Use at most one of `text`, `file` and `shell`. The message is the skill, then a space and the text. With no skill and an empty text, Barn falls back to its default prompt.
