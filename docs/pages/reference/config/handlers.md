@@ -8,7 +8,7 @@ Write a handler to run your own command or prompt in place of a step's default, 
 | `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
 | `{ switch_to = "H:A" }` | Switches the task to the account `H:A`, on `on_limit` only |
 
-Handlers go under [`[steps]` and `[events]`](steps.md), and each gets the run's [variables](variables.md), such as the task's name.
+Handlers go under [`[steps]` and `[events]`](steps.md), and each gets [variables](variables.md), such as the task's name.
 
 ## Answers
 
