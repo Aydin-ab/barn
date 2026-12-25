@@ -17,7 +17,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 The next `barn start` opens a tmux window instead of your terminal.
 
-Barn passes [values](reference/config/values.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` as environment variables.
+Barn sets [variables](reference/config/variables.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` in the command's environment.
 
 ## Choose the account or the folder
 

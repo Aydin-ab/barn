@@ -26,7 +26,7 @@ It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<rec
 | `match` | `TASK.md` keys the task must match. See [`match`](#match) |
 | `includes` | Recipes to apply first, such as `["worktree"]`: a bare name is one next to this recipe, and `alice/worktree` is that cookbook's |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
-| `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](values.md#vars) |
+| `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](variables.md#vars) |
 | `[harness.<h>]` | Takes only `args`, for the task's sessions on that harness, after your config's |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
@@ -35,14 +35,18 @@ See [How Barn works](../../explanation.md#which-recipes-a-task-gets) for which r
 
 ### `match`
 
-- The task must match every key.
-- `"*"` matches any value that isn't empty, a string matches that value, and a list matches any of its values.
-- A missing key never matches.
+```toml
+[match]
+repo = "*"                      # any value that isn't empty
+type = ["coding", "research"]   # one of these values
+team = "web"                    # this value
+```
+
+A task must match every key, and a key its `TASK.md` lacks never matches.
 
 ### Inputs
 
-- A name takes lowercase letters, digits and `_`, and `description` is required.
-- An input without a `default` is required: Barn refuses a command when a recipe that applies to it has one with no value.
+- An input without a `default` is required: Barn refuses a command that uses the recipe until you set it.
 - A recipe uses an input as `$BARN_INPUT_<NAME>`, in shell commands, prompts, messages, `args`, `account` and `switch_to`.
-- An input's value is fixed text, so a name such as `$BARN_TASK` in it isn't filled in.
+- Barn doesn't fill in a `$BARN_` name inside an input's value.
 - An input belongs to its recipe, so setting one doesn't set it for the recipes it includes.

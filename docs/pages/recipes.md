@@ -112,7 +112,7 @@ handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_IN
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-The file's contents are sent as written. `text`, the `file` path and a `shell` command take [values](reference/config/values.md), such as `$BARN_TASK`. See [Messages](reference/config/handlers.md#messages) for the rules.
+The file's contents are sent as written. `text`, the `file` path and a `shell` command take [variables](reference/config/variables.md), such as `$BARN_TASK`. See [Messages](reference/config/handlers.md#messages) for the rules.
 
 ## Ask each user for a value
 

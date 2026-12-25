@@ -74,7 +74,6 @@ An included recipe keeps its own `match`, so a worktree recipe still skips a tas
 
 `--no-recipe X` removes `X` and its own includes, wherever it comes from: a default, a pick or an include at any depth. A cycle, or a name that doesn't exist, is an error that names the chain.
 
-Inputs belong to the recipe that declares them. Setting one for `alice/daily` doesn't set it for what `alice/daily` includes.
 
 ## How usage is read
 

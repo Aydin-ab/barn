@@ -70,7 +70,7 @@ nav:
       - Accounts and harnesses: reference/config/accounts.md
       - Steps and events: reference/config/steps.md
       - Handlers: reference/config/handlers.md
-      - Values: reference/config/values.md
+      - Variables: reference/config/variables.md
       - Recipes: reference/config/recipes.md
       - Watch: reference/config/watch.md
   - Reference:

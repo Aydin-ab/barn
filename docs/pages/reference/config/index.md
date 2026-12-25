@@ -11,7 +11,7 @@ Set `BARN_CONFIG` to use another path.
 | [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments |
 | [Steps and events](steps.md) | `[steps]` and `[events]` |
 | [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
-| [Values](values.md) | The `$BARN_` names that handlers get, and `[vars]` |
+| [Variables](variables.md) | The `$BARN_` variables that handlers get, and `[vars]` |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
 | [Watch](watch.md) | `[watch]` |
 

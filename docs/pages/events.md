@@ -25,7 +25,7 @@ Send a prompt to a new background session:
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
-Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and the other values.
+Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and the other [variables](reference/config/variables.md).
 
 ## Send a prompt to the task's own session
 

@@ -74,7 +74,7 @@ type example struct {
 var (
 	tomlBlock  = regexp.MustCompile("(?ms)^```toml\n(.*?)^```$")
 	tryConfig  = regexp.MustCompile(`(?ms)^cat >"\$BARN_CONFIG" <<EOF\n(.*?)^EOF$`)
-	recipeOnly = regexp.MustCompile(`(?m)^(description|match|includes) = |^\[inputs\]|BARN_RECIPE|BARN_INPUT_|recipe\.schema\.json`)
+	recipeOnly = regexp.MustCompile(`(?m)^(description|match|includes) = |^\[(inputs|match)\]|BARN_RECIPE|BARN_INPUT_|recipe\.schema\.json`)
 )
 
 // examples are the configs and recipes in the repo: every toml block in the docs, the config that

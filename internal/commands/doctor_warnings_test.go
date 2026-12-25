@@ -181,7 +181,7 @@ func loadsQuietly(t *testing.T, where, text, recipe string) {
 func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	const accounts = "\n[accounts.claude-code]\nwork = \"~/.claude\"\npersonal = \"~/.claude-personal\"\n"
 	block := regexp.MustCompile("(?s)```toml\n(.*?)```")
-	inRecipe := regexp.MustCompile(`(?m)^(description|match|includes) = |^\[inputs\]|\$BARN_RECIPE`)
+	inRecipe := regexp.MustCompile(`(?m)^(description|match|includes) = |^\[(inputs|match)\]|\$BARN_RECIPE`)
 	configs, recipes := 0, 0
 	for _, glob := range []string{"../../docs/pages/*.md", "../../docs/pages/reference/*.md", "../../docs/pages/reference/config/*.md", "../../README.md"} {
 		pages, err := filepath.Glob(glob)
