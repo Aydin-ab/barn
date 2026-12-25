@@ -12,14 +12,22 @@ Shows what a recipe would run.
 barn recipe show <name>
 ```
 
-It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. It prints:
+It runs nothing. The name can be a cookbook recipe, such as `alice/daily`.
 
-- its description and folder, and its `match` (`every task` if none).
-- its includes, as a tree in the order they apply.
-- each input with its value and source: `yours`, `default` or `missing`.
-- each var with its description.
-- its harness `args` as written, one line per harness.
-- every step and event handler, with `$BARN_RECIPE` and the inputs filled in where Barn fills them. Shell commands show as written.
+For the cookbook's `worktree` recipe, it prints:
+
+```text
+Recipe    worktree
+About     Start each task with a repo in its own git worktree of it
+Folder    ~/.config/barn/recipes/worktree
+Match     { repo = "*" }
+Inputs    dir = "/home/you/worktrees" (default): the folder the worktrees go in
+Steps     launch = { shell = "\"$BARN_RECIPE/check.sh\"" }
+          setup = { shell = "\"$BARN_RECIPE/setup.sh\"" }
+Events    "task.removed" = [{ shell = "\"$BARN_RECIPE/remove.sh\"" }]
+```
+
+Each input shows where its value comes from: `yours`, `default` or `missing`. Includes show as a tree in the order they apply. See [Recipes](../config/recipes.md) for each part.
 
 ## `barn recipe schema`
 
@@ -39,7 +47,7 @@ Installs a cookbook.
 barn cookbook add <repo> [<name>]
 ```
 
-It clones the repo into [`cookbooks_dir`](../config/index.md#top-level-keys) with your own `git`, which can ask for a password as usual. The name defaults to the repo's name without `.git`. Barn refuses a name that's taken.
+It clones the repo into [`cookbooks_dir`](../config/index.md#top-level-keys) with your `git`.
 
 It prints the cookbook's recipes and warns when it has no `recipes/` folder. It installs nothing the recipes need and turns none on. With `--json`, it prints `name`, `path` and `recipes`.
 
