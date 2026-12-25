@@ -91,12 +91,18 @@ Watches accounts for usage limits.
 barn watch [--once] [--every DURATION]
 ```
 
-It reads each account's usage once per [`usage_every`](../config/accounts.md#usage-reads) until you stop it. When an account hits a limit, it logs a `harness.limit` event and runs `on_limit` for each task *in progress* on that account.
+Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs one, so you rarely run it yourself.
 
-It also logs `harness.reset` when a limit resets, and `task.stopped` when a task's session stops. Each event runs its handlers.
+The watcher runs until you stop it. Each event it logs runs its handlers:
+
+| When | It |
+|---|---|
+| An account hits a limit | Logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account |
+| A limit resets | Logs `harness.reset` |
+| A task's session stops | Logs `task.stopped` |
 
 - `--once` checks once and stops.
-- `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object that lists the events under `events`.
-- `--every` sets how often it checks whether a read is due, as a [duration](../config/index.md#durations). The default is `[watch] every`, 60 seconds unless you set it.
+- `--every` sets how often it checks, instead of [`[watch] every`](../config/watch.md#watch).
+- `--json` prints one JSON event per line. With `--once`, it prints one object with the events under `events`.
 
-Only one watcher runs at a time, so Barn refuses a second one, even with `--once`. The refusal names the running watcher and its log. Barn also [starts one on its own](../config/watch.md#watch) when a task needs it.
+Only one watcher runs at a time. Barn refuses a second one, even with `--once`, and names the running one's log.
