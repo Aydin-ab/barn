@@ -8,7 +8,7 @@ Set `BARN_CONFIG` to use another path.
 
 | Page | Covers |
 |---|---|
-| [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and args |
+| [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments |
 | [Steps and events](steps.md) | `[steps]` and `[events]` |
 | [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
 | [Values](values.md) | The `$BARN_` names that handlers get, and `[vars]` |

@@ -26,7 +26,7 @@ An account whose folder is empty shows as signed out.
 |---|---|---|
 | `usage` | `"probe"` | `"probe"` reads each account's usage and limits, and `"off"` stops the reads, so Barn sees no limits |
 | `usage_every` | `"15m"` | How long a [usage read](#usage-reads) is reused, as a [duration](index.md#durations) of at least 5 minutes |
-| `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Args](#args) |
+| `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
 
 ### Usage reads
 
@@ -38,7 +38,7 @@ The dashboard, `barn accounts` and `barn watch` share each account's usage read,
 
 An account that isn't installed or signed in is checked every time.
 
-## Args
+## Harness arguments
 
 A session's arguments come from three places, in this order:
 

@@ -170,7 +170,7 @@ Or for one prompt handler, with its own `args`:
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", args = ["--model", "haiku"] }
 ```
 
-The later ones come last on the command line. See [Args](reference/config/accounts.md#args) for the order, the values you can use and the flags Barn sets itself.
+The later ones come last on the command line. See [Harness arguments](reference/config/accounts.md#harness-arguments) for the order, the values you can use and the flags Barn sets itself.
 
 ## Look through the event log
 

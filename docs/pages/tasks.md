@@ -6,7 +6,7 @@ Barn's commands move a task through those statuses, and start, switch or stop it
 
 ## Create a task
 
-A new task gets its own folder and `TASK.md` in [your tasks folder](reference/files.md):
+A new task goes in [your tasks folder](reference/files.md):
 
 ```sh
 barn new fix-login "Fix the login redirect loop"

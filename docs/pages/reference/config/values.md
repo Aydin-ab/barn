@@ -40,7 +40,7 @@ ticket = { description = "the ticket the task is for" }
 
 ## In a shell command
 
-In a shell command, the values are environment variables: Barn runs the command as written, and your shell fills them in.
+Barn runs the command as written, and your shell fills in the variables.
 
 A var can carry a secret, so a shell handler gets its file's vars in the JSON on its stdin, and as environment variables only the ones its command names.
 
@@ -56,7 +56,7 @@ Elsewhere, Barn fills in `$BARN_NAME` and `${BARN_NAME}` itself, once, with no s
 |---|---|---|
 | A prompt handler's `prompt`, a message's `text` | All, when it runs | Stays as written, so a prompt can show shell code |
 | A message's `file` path | All, when it runs | Filled from Barn's environment, or as written if unset |
-| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. Others stay as written, since [args](accounts.md#args) show in the process list | Filled from Barn's environment, or as written if unset |
+| `args`, in the config, a recipe or a prompt handler | `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT`, and in a recipe `BARN_RECIPE` and `BARN_INPUT_<NAME>`, at launch. Others stay as written, since [args](accounts.md#harness-arguments) show in the process list | Filled from Barn's environment, or as written if unset |
 | A message's `skill` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Refused |
 | `account`, `switch_to` | Only `BARN_RECIPE` and `BARN_INPUT_<NAME>`, when the recipe loads | Stays as written |
 

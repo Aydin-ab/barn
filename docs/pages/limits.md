@@ -129,11 +129,11 @@ Set how long a harness's usage read is reused:
 usage_every = "10m"
 ```
 
-A read is then reused for 10 minutes instead of 15, or for 2 minutes near a limit. The shortest you can set is 5 minutes.
+A read is then reused for 10 minutes instead of 15.
 
 !!! note
 
-    Claude Code has to send a request to read usage, so Barn sets a 5-minute minimum to keep requests light.
+    The shortest you can set is 5 minutes, since Claude Code has to send a request to read usage.
 
 Stop a harness's usage reads:
 
