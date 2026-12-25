@@ -2,7 +2,7 @@
 
 React to events when something should happen after a change, such as logging each finished task or posting it to a webhook. An event is a record of one change, such as a task finishing.
 
-Event handlers go under `[events]`, in your config or a [recipe](recipes.md), and Barn runs them after each change it logs.
+Event handlers go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
 
 ## Run a command on an event
 

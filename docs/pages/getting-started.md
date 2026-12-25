@@ -39,7 +39,7 @@ For a harness other than Claude Code, use its name and folder from [Supported ha
 
 Save it and run `barn config`, which prints the accounts you listed.
 
-## 3. Check everything
+## 3. Check your setup
 
 First, [trust your tasks folder in Claude Code](install.md#trust-your-tasks-folder-in-claude-code), once per account. Then:
 

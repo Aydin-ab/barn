@@ -21,7 +21,7 @@ Barn sets [variables](reference/config/variables.md) such as `BARN_TASK`, `BARN_
 
 ## Choose the account or the folder
 
-A command can pick each task's account with `choose`, or its folder with `setup`. Barn takes what it prints. Here they run scripts of yours, in a `scripts` folder next to your config:
+A command can pick each task's account with `choose`, or its folder with `setup`. Barn takes what it prints. Here they run your scripts from a `scripts` folder next to your config:
 
 ```toml
 [steps]
@@ -29,7 +29,7 @@ choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
 setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout and anything else on stderr, or nothing to keep Barn's default. See [Write a recipe](recipes.md#write-the-recipe) for a `setup` that makes a worktree per task.
+Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default. See [Write a recipe](recipes.md#write-the-recipe) for a `setup` that makes a worktree per task.
 
 ## Refuse a launch or a finish
 
@@ -64,7 +64,7 @@ launch = { shell = '~/.config/barn/scripts/check-api.sh' }
 
 ## Set your own prompt
 
-Set what a new session is told with `prompt`, and what it's told after a switch, a reopen or a restore with `handoff`:
+Set what a new session is told with `prompt`. Set what it's told after a switch, a reopen or a restore with `handoff`:
 
 ```toml
 [steps]
@@ -85,7 +85,7 @@ Use a `skill`, a text source (`text`, `file` or `shell`), or both. See [Messages
 
 ## Have an agent handle a step
 
-A prompt can handle the `intake`, `open` and `on_limit` steps, in a new background session:
+A prompt can handle the `intake`, `open` and `on_limit` steps in a new background session:
 
 ```toml
 [steps]

@@ -12,7 +12,7 @@ Read it with a JSON tool, such as `jq`:
 barn status --json | jq '.in_progress[].name'
 ```
 
-It prints one JSON object. This one prints the name of each task *in progress*, one per line.
+`--json` prints one JSON object. This filter prints the name of each task *in progress*, one per line.
 
 ## Handle errors
 
@@ -48,7 +48,7 @@ barn attach fix-login --json
 
 ## Follow events as they happen
 
-Follow events as Barn logs them, one JSON object per line, until you stop it:
+Follow events as Barn logs them, until you stop it:
 
 ```sh
 barn events --follow --json

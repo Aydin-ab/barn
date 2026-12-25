@@ -70,7 +70,7 @@ A handler for the `harness.limit` event runs once per limit, however many tasks 
 "harness.limit" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT"' }
 ```
 
-Barn runs the [watcher](explanation.md#the-background-watcher) in the background for it while a task is *in progress*, so it fires while you're away.
+Barn runs the [watcher](explanation.md#the-background-watcher) in the background while a task is *in progress*. So the handler fires while you're away.
 
 ## Get notified when a limit resets
 
