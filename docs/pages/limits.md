@@ -107,7 +107,11 @@ Or set it in your config:
 every = "5m"
 ```
 
-Only one watcher runs at a time. It keeps the config it started with, so restart yours after a config change. The one Barn starts picks up the change the next time it starts.
+Only one watcher runs at a time.
+
+!!! note
+
+    A watcher keeps the config it started with, so restart yours after a config change. The one Barn starts picks up the change the next time it starts.
 
 ## Stop Barn from starting the watcher
 

@@ -24,7 +24,7 @@ Each event is one line of JSON:
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null. For `task.removed`, `path` is the folder the task was in.
+Every `task.*` event's `data` has `path`, the task's folder, and `session`, the current session id or null. A `task.removed` event's `path` is the folder the task was in.
 
 ## Kinds
 
@@ -37,7 +37,7 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 | `task.ready` | `barn finish`, for each task *to do* that now waits on nothing | `after`: the task that finished |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
-| `task.stopped` | `barn watch`, once it finds a task's session stopped on its own on two checks in a row. Only on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
+| `task.stopped` | `barn watch`, when a task's session stops on its own, on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
 | `task.reset` | `barn reset` | `session`, `stopped` and `folder`, as for `task.finished` |
 | `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` as for `task.finished` |
 | `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_pct`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
@@ -46,27 +46,23 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 
 A harness can add kinds of its own. A `"*"` handler gets every kind, those included.
 
+!!! note
+
+    `barn watch` raises `task.stopped` only once it finds a session stopped on two checks in a row, since a command such as `barn finish` stops a session a moment before its task leaves *in progress*.
+
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log or keeps them on disk.
+A shell handler reads the event as JSON on stdin. The JSON adds a top-level `vars` object with the `--var` values that the handler's file declares, `{}` when there are none. Barn never writes vars to the event log.
 
 It also gets the run's values as [`BARN_` variables](config/values.md).
 
-A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`, and its `data` adds:
+A step handler gets an event of kind `step.<step>`, such as `step.setup`, made for it and never logged. It has `task`, `account` once chosen, and `data.path`. Its `data` adds:
 
 - `folder`, once `setup` has answered
 - `text`, `link`, `type`, `priority` and `due`, for `intake`
 - `command`, for `launch`
 - `attach`, for `open`
 - the `harness.limit` data, for `on_limit`
-
-This script, as a `task.finished` handler, appends each finished task to a log:
-
-```sh
-#!/bin/sh
-# log-done.sh, next to your config
-jq -r '"\(.at) \(.task) on \(.account)"' >> ~/barn-done.log
-```
 
 ## Reading the log
 

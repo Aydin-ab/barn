@@ -19,7 +19,7 @@ Barn starts each agent in the background and keeps track of every task for you.
 
 ## How it works
 
-Each agent works in its harness's own session, and how it solves a task is still up to you. Barn sits one level up and manages the tasks across the harnesses and accounts on your machine.
+Each agent works in its harness's own session, and how it solves a task is still up to you. Barn sits one level up and manages the tasks on your machine.
 
 Barn's only opinion is that each task is a folder, which you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
 

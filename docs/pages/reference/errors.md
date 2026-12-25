@@ -34,7 +34,9 @@ Run `barn doctor` to check your whole setup before a command trips on it.
 | `E017` | `tasks folder: <problem>` | Barn couldn't move tasks out of the `todo/`, `in-progress/` and `done/` folders of its earlier layout. Two may share a name, even in different case, a `.barn.json` may be unreadable, or a move failed | Rename, fix or remove what the message names, then run the command again |
 | `E018` | `cookbook <name>: <problem>` | `barn cookbook` couldn't add, update or remove a cookbook: its name is bad, taken or unknown, git failed, or it's in use | Do what the message says: give another name, fix what git reports, or add `-f` to `rm` |
 
-`E015` comes after the command's change is on disk, so the change stands and only its event is missing.
+!!! note
+
+    `E015` comes after the command's change is on disk, so the change stands and only its event is missing.
 
 ## Config and recipe problems (`E005`)
 
@@ -95,7 +97,11 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipe.<name> must be a table of input = "value"` | Write each value as a string |
 | `[recipe."<name>"] sets "<input>", which <name> doesn't declare in [inputs]; its inputs are …` | Fix or remove the key in your config |
 
-A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails on either one in every listed recipe and its includes, and these are `fail` lines too:
+## Doctor failures and warnings
+
+A missing required input, or an account missing from `[accounts]`, is an error only in a recipe the command uses. `barn doctor` fails on either one in every listed recipe and its includes.
+
+These are `fail` lines too:
 
 - `<path> isn't executable (chmod +x)`, for a handler's script
 - `<path> doesn't exist` or `<path> is a folder`, for a message's `file`

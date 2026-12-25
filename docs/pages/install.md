@@ -44,7 +44,7 @@ Tab completes [commands, options, tasks, accounts and recipes](reference/cli.md#
 
 !!! tip
 
-    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking) when you leave it out.
+    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli.md#picking-from-a-list) when you leave it out.
 
 ### fish
 
