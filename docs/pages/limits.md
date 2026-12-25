@@ -12,7 +12,7 @@ See each account's usage per window, when each window resets and whether it's `a
 barn accounts
 ```
 
-The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](explanation.md#how-usage-is-read):
+The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](explanation/usage-and-limits.md#how-usage-is-read):
 
 ```sh
 barn accounts --refresh
@@ -39,7 +39,7 @@ To have Barn move tasks off an account that hits a limit, set the `on_limit` ste
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal`, as with `barn switch`. Barn [watches for limits](explanation.md#the-background-watcher) in the background while such a task is *in progress*.
+Each task *in progress* on that account then switches to `claude-code:personal`, as with `barn switch`. Barn [watches for limits](explanation/usage-and-limits.md#the-background-watcher) in the background while such a task is *in progress*.
 
 ## Move only some tasks
 
@@ -70,7 +70,7 @@ A handler for the `harness.limit` event runs once per limit, however many tasks 
 "harness.limit" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT"' }
 ```
 
-Barn runs the [watcher](explanation.md#the-background-watcher) in the background while a task is *in progress*. So the handler fires while you're away.
+Barn runs the [watcher](explanation/usage-and-limits.md#the-background-watcher) in the background while a task is *in progress*. So the handler fires while you're away.
 
 ## Get notified when a limit resets
 

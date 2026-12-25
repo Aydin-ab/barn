@@ -170,7 +170,7 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-They apply first, in order, and the recipe itself last. So it can override them. See [How includes apply](explanation.md#how-includes-apply) for the details.
+They apply first, in order, and the recipe itself last. So it can override them. See [How includes apply](explanation/steps-and-recipes.md#how-includes-apply) for the details.
 
 A bare name such as `worktree` means a recipe next to this one, in the same cookbook or in your recipes folder. A full name such as `alice/worktree` means that cookbook's recipe.
 

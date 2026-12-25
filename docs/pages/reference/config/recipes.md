@@ -31,7 +31,7 @@ It lives in the recipe's [folder](../files.md#your-recipes-folder), with any scr
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
-See [How Barn works](../../explanation.md#which-recipes-a-task-gets) for which recipes a task gets and how they combine.
+See [How Barn works](../../explanation/steps-and-recipes.md#which-recipes-a-task-gets) for which recipes a task gets and how they combine.
 
 ### `match`
 

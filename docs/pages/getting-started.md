@@ -124,4 +124,4 @@ Run `barn` once more: the task is under *Done*.
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
 - [Handle usage limits](limits.md): move tasks to another account when theirs hits a limit.
 - [Write a recipe](recipes.md): start each task in a fresh worktree, for example.
-- [How Barn works](explanation.md): the ideas behind the commands.
+- [How Barn works](explanation/tasks-and-sessions.md): the ideas behind the commands.

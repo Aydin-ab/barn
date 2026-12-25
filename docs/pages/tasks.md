@@ -160,7 +160,7 @@ It works on harnesses that [can restore](reference/harnesses.md), such as Claude
 barn attach fix-login
 ```
 
-A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation.md#the-background-watcher) in the background to catch it:
+A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation/usage-and-limits.md#the-background-watcher) in the background to catch it:
 
 ```toml
 [events]
@@ -175,7 +175,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts a new one in the same folder. The new session continues where the last one stopped. See [why a switch starts a fresh session](explanation.md#why-a-switch-starts-a-fresh-session).
+Barn stops the old session and starts a new one in the same folder. The new session continues where the last one stopped. See [why a switch starts a fresh session](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session).
 
 It works across harnesses too:
 

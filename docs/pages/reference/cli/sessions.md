@@ -1,6 +1,6 @@
 # Session commands
 
-Use these to start a task's agent, move it to another account and finish it. They start, open and stop the task's [session](../../explanation.md#barn-starts-sessions-and-the-harness-runs-them).
+Use these to start a task's agent, move it to another account and finish it. They start, open and stop the task's [session](../../explanation/tasks-and-sessions.md#barn-starts-sessions-and-the-harness-runs-them).
 
 | Command | Status change | Event |
 |---|---|---|

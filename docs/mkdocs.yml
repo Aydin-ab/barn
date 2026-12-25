@@ -87,4 +87,6 @@ nav:
       - Files and folders: reference/files.md
       - Supported harnesses: reference/harnesses.md
   - Explanation:
-      - How Barn works: explanation.md
+      - Tasks and sessions: explanation/tasks-and-sessions.md
+      - Steps, handlers and recipes: explanation/steps-and-recipes.md
+      - Usage and limits: explanation/usage-and-limits.md
