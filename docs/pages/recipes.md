@@ -17,7 +17,7 @@ match = { repo = "*" }
 setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
 ```
 
-Name the folder with lowercase letters, digits and `-`. This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [`recipe.toml`](reference/config/recipes.md#recipetoml) for every key.
+This one sets the [`setup` step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [`recipe.toml`](reference/config/recipes.md#recipetoml) for every key.
 
 Then add the script it runs. This one makes a worktree of the task's repo and prints its path, so the session starts there:
 

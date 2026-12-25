@@ -12,7 +12,7 @@ Creates a task.
 barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open] [-- <args>]]
 ```
 
-It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. A name takes lowercase letters, digits and `-`, and the text goes in quotes:
+It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. The text goes in quotes:
 
 ```sh
 barn new fix-login "Fix the login redirect"

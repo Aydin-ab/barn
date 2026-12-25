@@ -45,7 +45,7 @@ With no file at the default path, Barn uses the defaults. A file you name with `
 
 ## Your recipes folder
 
-It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one folder per recipe, named with lowercase letters, digits and `-`:
+It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one folder per recipe:
 
 | Path | Holds |
 |---|---|
@@ -54,7 +54,7 @@ It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one 
 
 ## Your cookbooks folder
 
-It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds one folder per cookbook, named with lowercase letters, digits and `-`:
+It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds one folder per cookbook:
 
 | Path | Holds |
 |---|---|

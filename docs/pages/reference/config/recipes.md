@@ -18,7 +18,7 @@ to = "claude-code:personal"
 
 ## `recipe.toml`
 
-It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<recipe>/` in a cookbook, with any scripts it runs. Its name takes lowercase letters, digits and `-`.
+It lives in `<recipes_dir>/<name>/`, or `<cookbooks_dir>/<cookbook>/recipes/<recipe>/` in a cookbook, with any scripts it runs.
 
 | Key | Meaning |
 |---|---|
