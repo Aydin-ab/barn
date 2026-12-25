@@ -14,12 +14,12 @@ barn status
 
 | Section | Shows |
 |---|---|
-| *In progress* | Each task, its account, its folder and how long it has run, longest first, with `(stopped)` after a task whose session stopped |
-| *To do* | Each task with its priority, due date and what it's waiting on, with `(missing)` after a name no task has |
+| *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped |
+| *To do* | Each task with its priority, due date and what it waits on. `(missing)` marks a name no task has |
 | *Done* | The last few: `recent_done` in your config, 5 by default |
-| Accounts | Each account, whether it's signed in, its [usage](#usage-columns), and `at limit` under `Limit` when it's at one |
+| Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when it's at one |
 
-With `--json`, each task in progress has `running`: whether its session still runs, or `null` when its harness can't tell.
+With `--json`, each task in progress has `running`, which says whether its session still runs. It's `null` when the harness can't tell.
 
 On a terminal, a table that's too wide is cut with `…` in its Folder and Waiting on columns. Piped output and `--json` are never cut.
 
@@ -33,11 +33,11 @@ barn accounts [--refresh]
 
 It prints whether each account is installed and signed in, its harness's version, and its usage and limits. `--refresh` reads usage now instead of reusing the last read.
 
-The last column, `Note`, shows `at limit`, or why an account can't run tasks: `not installed`, `not signed in` or `can't tell if signed in`. `--json` adds the check's full `detail`.
+The `Note` column shows `at limit`, or why an account can't run tasks, such as `not signed in`. `--json` adds the check's full `detail`.
 
 ## Usage columns
 
-The dashboard's Accounts table and `barn accounts` have one column per usage window the accounts report, such as `5-hour`, `Weekly` or `Spend limit`. The shortest window comes first, and one with no length, such as a spend limit, comes last.
+The dashboard's Accounts table and `barn accounts` have one column per usage window the accounts report, such as `5-hour`, `Weekly` or `Spend limit`. The shortest window comes first. A spend limit comes last, since it has no length.
 
 | Cell | Means |
 |---|---|
@@ -63,9 +63,9 @@ It prints [the event log](../events.md), newest last.
 - `--since WHEN` prints the events from then on, and `--until WHEN` the ones before then. With either, there's no limit of 20 unless you give `--tail`.
 - `--kind K` prints the events of one kind.
 - `--task T` prints one task's events, a removed task's included.
-- `--follow` prints those events, then new ones as they come, one JSON object per line with `--json`. `--tail 0 --follow` prints only new ones.
+- `--follow` prints those events, then new ones as they come. With `--json`, it prints one JSON object per line. `--tail 0 --follow` prints only new ones.
 
-`WHEN` is a [duration](../config/index.md#durations), meaning that long ago (`30m`, `3d`, `2h40m`), or a time:
+`WHEN` is a time or a [duration](../config/index.md#durations). A duration such as `3d` means that long ago. A time takes one of these forms:
 
 | Form | Means |
 |---|---|
@@ -91,12 +91,12 @@ Watches accounts for usage limits.
 barn watch [--once] [--every DURATION]
 ```
 
-It reads each account's usage once per [`usage_every`](../config/accounts.md#usage-reads) until you stop it. It logs the events it finds, such as `harness.limit`, and runs their handlers.
+It reads each account's usage once per [`usage_every`](../config/accounts.md#usage-reads) until you stop it. When an account hits a limit, it logs a `harness.limit` event and runs `on_limit` for each task *in progress* on that account.
 
-Then it runs `on_limit` for each task *in progress* on an account at its limit. It also raises `harness.reset` once a limit's reset time passes, and `task.stopped` when a task's session stops.
+It also logs `harness.reset` when a limit resets, and `task.stopped` when a task's session stops. Each event runs its handlers.
 
 - `--once` checks once and stops.
-- `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object, with the events under `events`.
+- `--json` prints one JSON event per line, like `barn events --follow`. With `--once`, it prints one JSON object that lists the events under `events`.
 - `--every` sets how often it checks whether a read is due, as a [duration](../config/index.md#durations). The default is `[watch] every`, 60 seconds unless you set it.
 
-Only one runs at a time: Barn refuses another, even with `--once`, and names the running one and its log. Barn also [starts one on its own](../config/watch.md#watch) when a task needs it.
+Only one watcher runs at a time, so Barn refuses a second one, even with `--once`. The refusal names the running watcher and its log. Barn also [starts one on its own](../config/watch.md#watch) when a task needs it.

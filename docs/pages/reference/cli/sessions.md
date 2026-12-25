@@ -22,7 +22,7 @@ Starts a task.
 barn start <task> [--account H:A] [--folder DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose` → `launch` → `setup` → `prompt`, launches the session, then runs `open`. `--account` skips `choose`, and `--folder` skips `setup`.
+It runs the steps `choose` → `launch` → `setup` → `prompt`. Then it launches the session and runs `open`. `--account` skips `choose`, and `--folder` skips `setup`.
 
 ## `barn attach`
 
@@ -36,13 +36,13 @@ The session opens in the task's folder. A stopped Claude Code session resumes wh
 
 It works on any task that has been started, even a *done* one.
 
-To open an earlier session, give its id from `barn show`, or the start of it:
+To open an earlier session, give its id from `barn show`. The start of the id is enough:
 
 ```sh
 barn attach fix-login --session 4645
 ```
 
-With `--json`, it prints the command it would run and its folder, instead of attaching:
+With `--json`, it prints the command it would run and its folder instead of attaching:
 
 ```json
 {"api_version": 1, "task": {…}, "attach": […], "folder": "…"}
@@ -56,7 +56,7 @@ Moves a task to another account.
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-It runs `launch` and `handoff`, stops the current session if the harness can, and launches on the new account, in the same folder:
+It runs `launch` and `handoff`, then stops the current session if the harness can. It starts the new session on the other account in the same folder:
 
 ```sh
 barn switch fix-login claude-code:personal
@@ -72,7 +72,7 @@ Marks a task *done*.
 barn finish <task> [--force] [--keep-session]
 ```
 
-It runs the `finish` step, stops the current session where the harness can, then marks the task *done*. A `finish` handler that exits non-zero stops the finish, unless `--force`. `--keep-session` leaves the session running.
+It runs the `finish` step and stops the current session if the harness can. Then it marks the task *done*. A `finish` handler that exits non-zero stops the finish, unless `--force`. `--keep-session` leaves the session running.
 
 It then says what happened to the session:
 
@@ -105,15 +105,28 @@ Brings back sessions that stopped.
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-For each task *in progress* whose session stopped, such as after a reboot, it runs `launch`, then resumes the session with the `handoff` prompt. It starts a new session instead when the harness can't resume it.
+Run it after a reboot, or whenever a session stopped on its own:
 
-If the session's folder is gone, `setup` picks a new one first.
+```sh
+barn restore              # every task in progress whose session stopped
+barn restore fix-login    # only this task
+```
 
-Task names limit it to those tasks. Without names, it skips tasks on harnesses that [can't restore](../harnesses.md).
+For each task, it:
 
-It doesn't open the sessions: `barn attach` opens one.
+1. runs `launch`.
+2. runs `setup` to pick a new folder, if the session's folder is gone.
+3. resumes the session with the `handoff` prompt, or starts a new one when the harness can't resume it.
 
-It prints a line for each task, or `Nothing to restore.` A task it can't restore prints its error, and the others still restore, then it exits 1. With `--json`, it prints `restored` (the tasks), `running` (their names) and `failed` (each task with its error).
+It doesn't open the sessions, so use `barn attach` for that. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
+
+It prints one line per restored task, or `Nothing to restore.`:
+
+```text
+Restored fix-login on claude-code:work (session 46457969).
+```
+
+If a task fails, Barn prints its error and goes on with the others. It exits 1 at the end. With `--json`, it lists the tasks under `restored`, `running` and `failed`.
 
 Event: `task.restored`.
 
