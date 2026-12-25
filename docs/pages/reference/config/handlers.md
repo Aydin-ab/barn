@@ -63,4 +63,22 @@ handoff = { file = "~/prompts/handoff.md" }
 | `file` | The file's contents, sent as written with no values filled in. A relative path starts from the config's folder, or the recipe's |
 | `shell` | The output of this command, run as any shell handler is |
 
-Use at most one of `text`, `file` and `shell`. The message is the skill, then a space and the text. With no skill and an empty text, Barn falls back to its default prompt.
+Barn sends the message as:
+
+```text
+/skill <text>
+```
+
+`<text>` is the `text`, the `file`'s contents or the `shell` command's output.
+
+With no skill and an empty text, Barn sends its default prompt:
+
+```text
+Do the task in TASK.md at $BARN_TASK_PATH.
+```
+
+The default for `handoff` adds a sentence:
+
+```text
+Do the task in TASK.md at $BARN_TASK_PATH. Continue where the last session stopped.
+```
