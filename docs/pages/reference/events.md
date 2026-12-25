@@ -46,10 +46,6 @@ Every `task.*` event's `data` has `path`, the task's folder, and `session`, the 
 
 A harness can add kinds of its own. A `"*"` handler gets every kind, those included.
 
-!!! note
-
-    `barn watch` raises `task.stopped` only once it finds a session stopped on two checks in a row, since a command such as `barn finish` stops a session a moment before its task leaves *in progress*.
-
 ## What a handler receives
 
 A shell handler reads the event as JSON on stdin, with one more key: `vars`, the `--var` values its file declares, such as `"vars": {"ticket": "AB-12"}`. Barn never writes vars to the event log.
