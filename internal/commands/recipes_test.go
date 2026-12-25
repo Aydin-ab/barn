@@ -12,8 +12,8 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// recipesSetup writes a config listing base, worktree and extra as defaults, the recipes base (no when),
-// worktree (when repo), extra and pick, and gives the config's folder.
+// recipesSetup writes a config listing base, worktree and extra as defaults, the recipes base (no match),
+// worktree (match repo), extra and pick, and gives the config's folder.
 func recipesSetup(t *testing.T) string {
 	t.Helper()
 	path, home := configFile(t)
@@ -21,9 +21,9 @@ func recipesSetup(t *testing.T) string {
 	write(t, path, fmt.Sprintf("tasks_dir = %q\nstate_dir = %q\nrecipes = [\"base\", \"worktree\", \"extra\"]\n",
 		filepath.Join(home, "T"), filepath.Join(home, "S")))
 	write(t, filepath.Join(dir, "recipes", "base", "recipe.toml"), "description = \"the basics\"\n")
-	write(t, filepath.Join(dir, "recipes", "worktree", "recipe.toml"), "when = { repo = \"*\" }\n")
+	write(t, filepath.Join(dir, "recipes", "worktree", "recipe.toml"), "match = { repo = \"*\" }\n")
 	write(t, filepath.Join(dir, "recipes", "extra", "recipe.toml"), "")
-	write(t, filepath.Join(dir, "recipes", "pick", "recipe.toml"), "when = { type = [\"research\", \"writing\"] }\n")
+	write(t, filepath.Join(dir, "recipes", "pick", "recipe.toml"), "match = { type = [\"research\", \"writing\"] }\n")
 	return dir
 }
 
@@ -43,14 +43,14 @@ func TestShowListsTheRecipesWithReasons(t *testing.T) {
 	}
 }
 
-func TestShowReasonForAWhen(t *testing.T) {
+func TestShowReasonForAMatch(t *testing.T) {
 	dir := recipesSetup(t)
 	barn(t, "new", "fix-auth")
 	_, data := runJSON(t, "show", "fix-auth")
 	path := dig(data, "task", "path").(string)
 	write(t, filepath.Join(path, "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\nrepo: barn\n---\n# fix-auth\n")
 	_, data = runJSON(t, "show", "fix-auth")
-	want := `[{"name": "base", "reason": "default"}, {"name": "worktree", "reason": "when: repo"}, {"name": "extra", "reason": "default"}]`
+	want := `[{"name": "base", "reason": "default"}, {"name": "worktree", "reason": "match: repo"}, {"name": "extra", "reason": "default"}]`
 	if got := model.Dumps(data.Get("recipes")); got != want {
 		t.Fatal(got, dir)
 	}
@@ -72,8 +72,8 @@ func TestConfigListsEveryRecipe(t *testing.T) {
 		`recipes = ["base", "worktree", "extra"]`,
 		"# recipe base: the basics",
 		"# recipe extra",
-		`# recipe pick (when { type = ["research", "writing"] })`,
-		`# recipe worktree (when { repo = "*" })`,
+		`# recipe pick (match { type = ["research", "writing"] })`,
+		`# recipe worktree (match { repo = "*" })`,
 	} {
 		if code != 0 || !strings.Contains(out, line+"\n") && !strings.HasSuffix(out, line+"\n") {
 			t.Errorf("no %q in %q", line, out)
@@ -90,7 +90,7 @@ func TestConfigListsEveryRecipe(t *testing.T) {
 	if strings.Join(names, " ") != "base extra pick worktree" {
 		t.Error(names)
 	}
-	if got := model.Dumps(dig(data, "recipes", 0)); got != `{"name": "base", "description": "the basics", "when": {}, "error": null}` {
+	if got := model.Dumps(dig(data, "recipes", 0)); got != `{"name": "base", "description": "the basics", "match": {}, "error": null}` {
 		t.Error(got)
 	}
 }
@@ -102,7 +102,7 @@ func TestDoctorChecksEachRecipe(t *testing.T) {
 	write(t, filepath.Join(dir, "recipes", "good", "recipe.toml"), "[steps]\nsetup = { shell = '\"$BARN_RECIPE/setup.sh\"' }\nopen = [{ shell = '${BARN_RECIPE}/missing.sh' }]\n")
 	script(t, filepath.Join(dir, "recipes", "good", "setup.sh"))
 	write(t, filepath.Join(dir, "recipes", "lists", "recipe.toml"), "[steps]\nprompt = [{ shell = \"a\" }, { shell = \"b\" }]\n")
-	write(t, filepath.Join(dir, "recipes", "badwhen", "recipe.toml"), "when = { repo = 1 }\n")
+	write(t, filepath.Join(dir, "recipes", "badwhen", "recipe.toml"), "match = { repo = 1 }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["recipe good"]) || !ok(checks["recipe good step setup"]) {
 		t.Fatalf("%d %v", code, checks)
@@ -113,7 +113,7 @@ func TestDoctorChecksEachRecipe(t *testing.T) {
 	for name, want := range map[string]string{
 		"recipe gone":    "unknown recipe \"gone\" in recipes: no folder",
 		"recipe lists":   "steps.prompt takes one handler, not a list",
-		"recipe badwhen": "when.repo = 1",
+		"recipe badwhen": "match.repo = 1",
 	} {
 		if c := checks[name]; ok(c) || !strings.Contains(c.Get("detail").(string), want) {
 			t.Errorf("%s: %s", name, model.Dumps(c))

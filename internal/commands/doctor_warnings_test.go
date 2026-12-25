@@ -83,15 +83,15 @@ func TestDoctorWarnsAboutASkillOnlySomeAccountsHave(t *testing.T) {
 	same(t, doctorWarnings(t))
 }
 
-// An account a recipe names must exist only when the recipe is in effect: one whose when doesn't match blocks no
+// An account a recipe names must exist only when the recipe is in effect: one that matches no task blocks no
 // task, and doctor fails it when it's listed and warns when it isn't.
 func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 	const accounts = "default_account = \"fake:work\"\n[accounts.fake]\nwork = \"~/work\"\n"
 	const text = "[inputs]\nto = { description = \"d\", default = \"claude-code:personal\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\n"
 	const problem = `recipe r: steps.on_limit.switch_to (input "to"): no account "claude-code:personal" under [accounts]; the accounts are fake:work`
 	b := tasksBarn(t, &run.ScriptedRunner{}, "recipes = [\"top\"]\n"+accounts)
-	write(t, recipeFile(b, "top"), "includes = [\"r\"]\nwhen = { repo = \"work-app\" }\n")
-	write(t, recipeFile(b, "r"), "when = { repo = \"work-app\" }\n"+text)
+	write(t, recipeFile(b, "top"), "includes = [\"r\"]\nmatch = { repo = \"work-app\" }\n")
+	write(t, recipeFile(b, "r"), "match = { repo = \"work-app\" }\n"+text)
 	for _, argv := range [][]string{{"new", "a", "x"}, {"start", "a", "--no-open"}, {"finish", "a"}, {"reopen", "a", "--no-open"}, {"reset", "a"}, {"show", "a"}, {"recipe", "show", "r"}} {
 		if code, _, errOut := barn(t, argv...); code != 0 {
 			t.Errorf("%v: %d %s", argv, code, errOut)
@@ -116,11 +116,11 @@ func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 	same(t, doctorWarnings(t), problem+" (in "+recipeFile(b, "r")+")")
 }
 
-func TestDoctorWarnsAboutAWhenKeyATypoAwayFromAKnownOne(t *testing.T) {
+func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 	b := tasksBarn(t, &run.ScriptedRunner{}, "")
-	write(t, recipeFile(b, "r"), "when = { repoo = \"*\", team = \"*\", repo = \"*\", sorce = \"x\" }\n")
-	want := `recipe r when.repoo: no TASK.md has "repoo" (did you mean "repo"?)`
-	same(t, doctorWarnings(t), want, `recipe r when.sorce: no TASK.md has "sorce" (did you mean "source"?)`)
+	write(t, recipeFile(b, "r"), "match = { repoo = \"*\", team = \"*\", repo = \"*\", sorce = \"x\" }\n")
+	want := `recipe r match.repoo: no TASK.md has "repoo" (did you mean "repo"?)`
+	same(t, doctorWarnings(t), want, `recipe r match.sorce: no TASK.md has "sorce" (did you mean "source"?)`)
 	write(t, filepath.Join(b.Config.TasksDir, "old", "TASK.md"), "---\nsorce: x\n---\n# old\n")
 	same(t, doctorWarnings(t), want)
 }
@@ -181,7 +181,7 @@ func loadsQuietly(t *testing.T, where, text, recipe string) {
 func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	const accounts = "\n[accounts.claude-code]\nwork = \"~/.claude\"\npersonal = \"~/.claude-personal\"\n"
 	block := regexp.MustCompile("(?s)```toml\n(.*?)```")
-	inRecipe := regexp.MustCompile(`(?m)^(description|when|includes) = |^\[inputs\]|\$BARN_RECIPE`)
+	inRecipe := regexp.MustCompile(`(?m)^(description|match|includes) = |^\[inputs\]|\$BARN_RECIPE`)
 	configs, recipes := 0, 0
 	for _, glob := range []string{"../../docs/pages/*.md", "../../docs/pages/reference/*.md", "../../docs/pages/reference/config/*.md", "../../README.md"} {
 		pages, err := filepath.Glob(glob)

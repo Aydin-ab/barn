@@ -75,9 +75,9 @@ When a name is close to one Barn knows, the message suggests it, as in `unknown 
 | `recipes_dir must be a folder path`, `cookbooks_dir must be a folder path` | Give a folder path |
 | `unknown recipe "<name>" in <from>: no folder <dir>` | Create the recipe, or fix the name. For an include, `<from>` names the chain |
 | `recipe <name> has no recipe.toml` | Add `recipe.toml` |
-| `recipe <name>: unknown key "<key>"; a recipe has description, when, includes, inputs, vars, harness, steps and events` | Remove or rename the key |
+| `recipe <name>: unknown key "<key>"; a recipe has description, match, includes, inputs, vars, harness, steps and events` | Remove or rename the key |
 | `recipe <name>: harness.<h>.<key>: a recipe's [harness.<h>] takes only args` | Move the setting to `[harness.<h>]` in your config |
-| `recipe <name>: when.<key> = <value>: write "*", a string or a list of strings` | Fix the `when` value |
+| `recipe <name>: match.<key> = <value>: write "*", a string or a list of strings` | Fix the `match` value |
 | `recipe <name>: steps.<step> = true: write false for Barn's built-in, or a handler` | Write `false` or a handler |
 | `recipe <name>: steps.<step> takes one handler, not a list: …` | Give one handler. Only `launch`, `open` and `finish` take lists |
 | `includes must be a list of recipe names, such as ["worktree"]` | Write a list of names |
@@ -116,7 +116,7 @@ It also prints these warnings, which don't change its exit code:
 - `steps.<step> starts with /<skill>, which <h>:<a> doesn't have; <h>:<b> does`
 - `recipe <name>: steps.<step>.account: no account "<h>:<a>" under [accounts]; …`, and the same for `switch_to` and an event, for an installed recipe that isn't listed
 - `schema file <path> isn't the one this Barn writes, so an editor may check by old rules; run barn init`
-- `recipe <name> when.<key>: no TASK.md has "<key>" (did you mean "<known key>"?)`
+- `recipe <name> match.<key>: no TASK.md has "<key>" (did you mean "<known key>"?)`
 - `<state or cache> folder <path> is mode <mode>, readable by others (chmod 700)`
 
 ## Bad arguments (exit 2)

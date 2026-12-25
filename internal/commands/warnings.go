@@ -177,10 +177,10 @@ func whenWarnings(b *app.Barn) ([]string, error) {
 		if err != nil {
 			continue
 		}
-		for _, k := range r.When.Keys() {
+		for _, k := range r.Match.Keys() {
 			key := model.PyStr(k)
 			if near := store.NearKey(key); near != "" && !used(k) {
-				out = append(out, fmt.Sprintf("recipe %s when.%s: no TASK.md has %s (did you mean %s?)",
+				out = append(out, fmt.Sprintf("recipe %s match.%s: no TASK.md has %s (did you mean %s?)",
 					name, tomlKey(key), config.Repr(key), config.Repr(near)))
 			}
 		}

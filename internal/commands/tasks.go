@@ -231,7 +231,7 @@ func Show(args *Args) (int, error) {
 	return Reply(args, data, showText(task, applied)), nil
 }
 
-// recipesCell is the recipes in effect, each with its reason: worktree (when: repo), quick (picked).
+// recipesCell is the recipes in effect, each with its reason: worktree (match: repo), quick (picked).
 func recipesCell(applied []config.AppliedRecipe) string {
 	parts := make([]string, len(applied))
 	for i, a := range applied {

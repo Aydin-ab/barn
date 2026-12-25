@@ -63,7 +63,7 @@ barn recipe show alice/daily
 Recipe    alice/daily
 About     Alice's daily setup
 Folder    ~/.config/barn/cookbooks/alice/recipes/daily
-When      always
+Match     every task
 Includes  alice/worktree
           alice/auto-switch
 ```
@@ -78,7 +78,7 @@ barn recipe show alice/auto-switch
 Recipe    alice/auto-switch
 About     Move tasks to another account at a limit
 Folder    ~/.config/barn/cookbooks/alice/recipes/auto-switch
-When      always
+Match     every task
 Inputs    to (missing): the account to move tasks to at a limit
 Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```

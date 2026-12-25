@@ -60,7 +60,7 @@ These options work on `new`, `start`, `switch`, `reopen`, `finish` and `reset`. 
 
 | Option | Does |
 |---|---|
-| `--recipe <name>` (repeatable) | Picks a recipe, whatever its `when` says. Remembered from `new` and `start` until the task is done. On the other commands, for that command only |
+| `--recipe <name>` (repeatable) | Picks a recipe, even one that doesn't match the task. Remembered from `new` and `start` until the task is done. On the other commands, for that command only |
 | `--no-recipe <name>` (repeatable) | Drops a recipe and its includes, wherever it comes from. Remembered the same way, and a later drop removes an earlier pick |
 | `--var KEY=VALUE` (repeatable) | Gives the value to each handler whose file declares `KEY` under [`[vars]`](config/values.md#vars). The last value wins for a repeated key |
 
@@ -110,7 +110,7 @@ Shows one task.
 barn show <task>
 ```
 
-It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. It also lists the recipes in effect, each with its reason: `default`, `when: <key>`, `picked`, `dropped` or `included by <name>`.
+It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. It also lists the recipes in effect, each with its reason: `default`, `match: <key>`, `picked`, `dropped` or `included by <name>`.
 
 ### `barn cd`
 
@@ -380,7 +380,7 @@ It checks:
 
 - your config, your tasks folder and each account, installed and signed in.
 - the handlers: each script must exist and be executable, and each bare command must be on your `PATH`.
-- each recipe: its folder, `recipe.toml`, its scripts, its `when`, and no list on a step that answers.
+- each recipe: its folder, `recipe.toml`, its scripts, its `match`, and no list on a step that answers.
 - each listed recipe's inputs and accounts, with its includes.
 - every `TASK.md`.
 
@@ -392,7 +392,7 @@ Prints your config.
 barn config [--path] [--edit] [--schema]
 ```
 
-It prints the config Barn uses, defaults included, as TOML you could paste back. Comments after it list every recipe, with its description and `when`. Paths show as Barn uses them, with `~` for your home folder.
+It prints the config Barn uses, defaults included, as TOML you could paste back. Comments after it list every recipe, with its description and `match`. Paths show as Barn uses them, with `~` for your home folder.
 
 - `--path` prints the config file's path.
 - `--edit` opens it in `$EDITOR`.
@@ -408,7 +408,7 @@ barn recipe show <name>
 
 It runs nothing. The name may be a cookbook recipe, such as `alice/daily`. It prints:
 
-- its description and folder, and its `when` (`always` if none).
+- its description and folder, and its `match` (`every task` if none).
 - its includes, as a tree in the order they apply.
 - each input with its value and source: `yours`, `default` or `missing`.
 - each var with its description.

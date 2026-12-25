@@ -74,7 +74,7 @@ type example struct {
 var (
 	tomlBlock  = regexp.MustCompile("(?ms)^```toml\n(.*?)^```$")
 	tryConfig  = regexp.MustCompile(`(?ms)^cat >"\$BARN_CONFIG" <<EOF\n(.*?)^EOF$`)
-	recipeOnly = regexp.MustCompile(`(?m)^(description|when|includes) = |^\[inputs\]|BARN_RECIPE|BARN_INPUT_|recipe\.schema\.json`)
+	recipeOnly = regexp.MustCompile(`(?m)^(description|match|includes) = |^\[inputs\]|BARN_RECIPE|BARN_INPUT_|recipe\.schema\.json`)
 )
 
 // examples are the configs and recipes in the repo: every toml block in the docs, the config that
@@ -316,9 +316,9 @@ func TestTheSchemasRefuseWhatTheLoaderRefuses(t *testing.T) {
 	for _, text := range append([]string{
 		"tasks_dir = \"~/Tasks\"",
 		"description = 1",
-		"when = \"*\"",
-		"[when]\nrepo = true",
-		"[when]\nrepo = [1]",
+		"match = \"*\"",
+		"[match]\nrepo = true",
+		"[match]\nrepo = [1]",
 		"includes = \"a\"",
 		"includes = [1]",
 		"includes = [\"A\"]",
