@@ -28,7 +28,7 @@ setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 
 Print only the answer on stdout and send everything else to stderr. If the command prints nothing, Barn uses its default.
 
-A `setup` script can also [make a worktree for each task](recipes.md#write-the-recipe).
+A `setup` script can also [make a worktree for each task](recipes.md#make-a-recipe).
 
 ## Refuse a launch or a finish
 

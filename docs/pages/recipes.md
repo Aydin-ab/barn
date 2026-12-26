@@ -4,34 +4,52 @@ A recipe is a folder with a `recipe.toml` that sets [handlers](handlers.md) you 
 
 You can list recipes in your config to apply them to every task they match, or pick one for a single task with `--recipe`.
 
-## Write the recipe
+## Make a recipe
 
-Make a folder in [your recipes folder](reference/files.md#your-recipes-folder) with a `recipe.toml` in it:
+1. Write the recipe's `recipe.toml` in a new folder of your [recipes folder](reference/files.md#your-recipes-folder), such as `~/.config/barn/recipes/repo-folder/`:
 
-```toml
-# repo-folder/recipe.toml, in your recipes folder
-description = "Work in a folder of its own for a task with a repo"
-match = { repo = "*" }
+    ```toml
+    description = "Work in a folder of its own for a task with a repo"
+    match = { repo = "*" }
 
-[steps]
-setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
-```
+    [steps]
+    setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
+    ```
 
-This one sets the `setup` [step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/recipes.md#recipetoml) a recipe takes.
+    This one sets the `setup` [step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/recipes.md#recipetoml) a recipe takes.
 
-Then add the script it runs. This one makes a worktree of the task's repo and prints its path, so the session starts there:
+2. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
 
-```sh
-#!/bin/sh
-# repo-folder/make-folder.sh, in your recipes folder
-set -e
-repo=$(sed -n 's/^repo: *//p' "$BARN_TASK_PATH/TASK.md")
-dir="$HOME/worktrees/$1"
-git -C "$repo" worktree add "$dir" >&2
-echo "$dir"
-```
+    ```sh
+    #!/bin/sh
+    set -e
+    repo=$(sed -n 's/^repo: *//p' "$BARN_TASK_PATH/TASK.md")
+    dir="$HOME/worktrees/$1"
+    git -C "$repo" worktree add "$dir" >&2
+    echo "$dir"
+    ```
 
-Refer to a script as `"$BARN_RECIPE/make-folder.sh"` so it still works when you share the recipe. `BARN_RECIPE` is the recipe's own folder.
+    Refer to a script as `"$BARN_RECIPE/make-folder.sh"` so it still works when you share the recipe. `BARN_RECIPE` is the recipe's own folder.
+
+    !!! warning
+
+        Don't forget to make the script executable:
+
+        ```sh
+        chmod +x ~/.config/barn/recipes/repo-folder/make-folder.sh
+        ```
+
+3. Check what it runs with its inputs filled in, without running anything:
+
+    ```sh
+    barn recipe show repo-folder
+    ```
+
+    `barn doctor` checks all your recipes along with the rest of your setup.
+
+4. Optionally, declare [inputs](reference/config/recipes.md#inputs) in the `recipe.toml` for values that each user sets in their config, such as an account.
+
+## Clean up after a task
 
 A recipe can also clean up after itself. `barn rm` deletes the task's folder and raises a `task.removed` event with the folder the session ran in. This handler uses it to remove the worktree:
 
@@ -46,20 +64,6 @@ A recipe can also clean up after itself. `barn rm` deletes the task's folder and
 folder=$(jq -r '.data.work_dir // empty')
 [ -n "$folder" ] && [ -d "$folder" ] || exit 0
 git -C "$folder" worktree remove "$folder"
-```
-
-## Check what it runs
-
-Print a recipe's steps and events with its inputs filled in, without running anything:
-
-```sh
-barn recipe show repo-folder
-```
-
-Check all your recipes along with the rest of your setup:
-
-```sh
-barn doctor
 ```
 
 ## Choose which tasks get it
@@ -106,34 +110,9 @@ notes = { description = "the notes folder", default = "~/notes" }
 
 You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and in a `shell` command. Barn sends the file's contents as written, without filling in variables.
 
-## Add inputs
-
-A recipe can take [inputs](reference/config/recipes.md#inputs) for anything that differs between its users, such as an account or a folder. Declare them under `[inputs]` and read each one as `$BARN_INPUT_<NAME>`:
-
-```toml
-[inputs]
-to = { description = "the account to move tasks to at a limit" }
-window = { description = "the tmux window name", default = "barn" }
-
-[steps]
-on_limit = { switch_to = "$BARN_INPUT_TO" }
-open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
-```
-
-An input without a `default` is required.
-
-Each user sets the values in their config under the recipe's own table:
-
-```toml
-[recipe.auto-switch]
-to = "claude-code:personal"
-```
-
-Barn refuses the command when a required input has no value.
-
 ## Pass a value for one command
 
-A var is like an [input](#add-inputs) that lasts for one command only. You pass it with `--var`.
+A var is like an [input](reference/config/recipes.md#inputs) that lasts for one command only. You pass it with `--var`.
 
 `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler whose file declares `confirm`:
 
@@ -191,7 +170,7 @@ With `--start`, Barn creates and starts the task in one go, so the recipe's `int
 
 ## Combine recipes
 
-You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
+You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Make a recipe](#make-a-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
@@ -221,4 +200,23 @@ barn new "fix the typo in README" --recipe quick --start
 barn start fix-login --recipe guard --var confirm=staging
 ```
 
-To share recipes like these, put them in a [cookbook](cookbooks.md#write-a-cookbook).
+## Share it in a cookbook
+
+Put the recipe in a `recipes/` folder in [your cookbook](cookbooks.md#write-a-cookbook):
+
+```text
+my-cookbook/
+  recipes/
+    repo-folder/
+      recipe.toml
+      make-folder.sh
+      remove-folder.sh
+```
+
+Its users pick it by its full name:
+
+```toml
+recipes = ["my-cookbook/repo-folder"]
+```
+
+Nothing in a cookbook runs until they pick it.
