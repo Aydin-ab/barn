@@ -106,7 +106,7 @@ notes = { description = "the notes folder", default = "~/notes" }
 
 You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and in a `shell` command. Barn sends the file's contents as written, without filling in variables.
 
-## Give it inputs
+## Add inputs
 
 A recipe can take [inputs](reference/config/recipes.md#inputs) for anything that differs between its users, such as an account or a folder. Declare them under `[inputs]` and read each one as `$BARN_INPUT_<NAME>`:
 
@@ -133,7 +133,7 @@ Barn refuses the command when a required input has no value.
 
 ## Pass a value for one command
 
-A var is like an [input](#give-it-inputs) that lasts for one command only. You pass it with `--var`.
+A var is like an [input](#add-inputs) that lasts for one command only. You pass it with `--var`.
 
 `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler whose file declares `confirm`:
 

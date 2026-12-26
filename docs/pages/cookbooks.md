@@ -199,7 +199,7 @@ ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 
 ## Make recipes others can use
 
-- Use a required [input](recipes.md#give-it-inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
+- Use a required [input](recipes.md#add-inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
 
     ```toml
     # recipes/auto-switch/recipe.toml
