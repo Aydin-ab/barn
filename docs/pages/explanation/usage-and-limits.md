@@ -4,7 +4,7 @@ Barn reads each account's usage to know when it nears its limit.
 
 ## How usage is read
 
-Each harness reports usage its own way, and [Supported harnesses](../reference/harnesses.md#usage-reads) shows how Barn reads it from each one. A read can cost a little of the account's usage, so the dashboard, `barn accounts` and `barn watch` share one read per account and reuse it for 15 minutes or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
+Each harness reports usage [its own way](../reference/harnesses.md#usage-reads). A read can cost a little of the account's usage, so the dashboard, `barn accounts` and `barn watch` share one read per account and reuse it for 15 minutes or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
 
 A fixed 15 minutes could miss a limit that's close. When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes. It judges this by the faster of the recent rise and the window's average so that it catches a burst as well as a steady climb.
 
