@@ -123,11 +123,9 @@ func TestRmRefusesATaskWhoseSidecarIsUnreadable(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(path, store.Sidecar), []byte("{oops"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, force := range []bool{false, true} {
-		_, err := Remove(b, "fix-auth", force)
-		code(t, err, "E011")
-		eq(t, isFile(filepath.Join(path, "TASK.md")), true)
-	}
+	_, err := Remove(b, "fix-auth")
+	code(t, err, "E011")
+	eq(t, isFile(filepath.Join(path, "TASK.md")), true)
 }
 
 // A switch whose recorded folder is gone runs the setup step again, as reopen does, before it stops anything.

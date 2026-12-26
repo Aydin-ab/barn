@@ -4,7 +4,6 @@ import (
 	"math"
 	"math/big"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -116,43 +115,29 @@ func TestTaskJSONHasTheSettledKeys(t *testing.T) {
 	dir := t.TempDir()
 	task := Task{Name: "fix-auth", Status: Todo, Path: dir, Meta: NewDict("type", "coding", "priority", "high")}
 	got := task.ToJSON()
-	for _, key := range []string{"name", "status", "path", "priority", "account", "session"} {
-		if !got.Has(key) {
-			t.Errorf("no %s", key)
-		}
-	}
 	keys := []string{}
 	for _, k := range got.Keys() {
 		keys = append(keys, k.(string))
 	}
-	want := "name,status,path,type,priority,created,due,depends_on,account,folder,started_at,finished_at,session"
+	want := "name,status,path,created,account,folder,started_at,finished_at,session"
 	if strings.Join(keys, ",") != want {
 		t.Fatalf("got %v", keys)
 	}
-	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "type": "coding", "priority": "high", "created": null, "due": null, "depends_on": [], "account": null, "folder": null, "started_at": null, "finished_at": null, "session": null}` {
+	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "created": null, "account": null, "folder": null, "started_at": null, "finished_at": null, "session": null}` {
 		t.Fatalf("got %s", Dumps(got))
 	}
 	task.Meta.Set("created", Date{2026, 12, 1})
-	task.Meta.Set("depends_on", []any{"a", 2})
 	task.State.Sessions = []SessionRef{{ID: "s1"}, {ID: "s2"}}
 	got = task.ToJSON()
-	if got.Get("created") != "2026-12-01" || got.Get("session") != "s2" || !Equal(got.Get("depends_on"), []string{"a", "2"}) {
+	if got.Get("created") != "2026-12-01" || got.Get("session") != "s2" {
 		t.Fatalf("got %s", Dumps(got))
 	}
 }
 
-func TestPriorityAndFolderKeyNeedValidStrings(t *testing.T) {
+func TestFolderKeyNeedsAValidString(t *testing.T) {
 	home := testutil.Isolated(t)
 	task := func(pairs ...any) *Task {
 		return &Task{Name: "a", Status: Todo, Path: t.TempDir(), Meta: NewDict(pairs...)}
-	}
-	if task("priority", "high").Priority() != "high" {
-		t.Fatal("high")
-	}
-	for _, bad := range []any{"urgent", []any{"high"}, 1, nil, ""} {
-		if task("priority", bad).Priority() != "medium" {
-			t.Errorf("%v", bad)
-		}
 	}
 	if got := task("folder", "~/w").FolderKey(); got != filepath.Join(home, "w") {
 		t.Fatalf("got %q", got)
@@ -165,35 +150,8 @@ func TestPriorityAndFolderKeyNeedValidStrings(t *testing.T) {
 			t.Errorf("%v", bad)
 		}
 	}
-	if task("due", "soon").Due() != "soon" || task("created", 5).Created() != 5 {
-		t.Fatal("due or created")
-	}
-	if task().Type() != nil || task("source", []any{"x"}).Source() == nil {
-		t.Fatal("type or source")
-	}
-}
-
-func TestDependsOnNames(t *testing.T) {
-	cases := []struct {
-		value any
-		want  []string
-		ok    bool
-	}{
-		{nil, []string{}, true},
-		{"a", []string{"a"}, true},
-		{[]any{"a", 1, nil}, []string{"a", "1", "None"}, true},
-		{5, nil, false},
-		{NewDict("a", 1), nil, false},
-	}
-	for _, c := range cases {
-		got, ok := DependsOnNames(NewDict("depends_on", c.value))
-		if ok != c.ok || !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%v: got %v %v", c.value, got, ok)
-		}
-	}
-	task := Task{Meta: NewDict("depends_on", 5)}
-	if d := task.DependsOn(); d == nil || len(d) != 0 {
-		t.Fatalf("got %v", d)
+	if task("created", 5).Created() != 5 {
+		t.Fatal("created")
 	}
 }
 

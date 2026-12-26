@@ -71,12 +71,12 @@ func TestAValueNeverRunsAsCode(t *testing.T) {
 	}
 }
 
-func TestIntakeGetsTextAndLinkAndOpenGetsAttach(t *testing.T) {
+func TestIntakeGetsTextAndOpenGetsAttach(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
-	intake := f.taskEvent("step.intake", "text", "fix it; now", "link", "https://x/1")
-	got, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TEXT" "$BARN_LINK" "${BARN_ATTACH-unset}"; ` + printArgs}, intake, 5*time.Second, "intake")
-	if err != nil || got != "[fix it; now]\n[https://x/1]\n[unset]\n" {
+	intake := f.taskEvent("step.intake", "text", "fix it; now")
+	got, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TEXT" "${BARN_ATTACH-unset}"; ` + printArgs}, intake, 5*time.Second, "intake")
+	if err != nil || got != "[fix it; now]\n[unset]\n" {
 		t.Fatalf("%q %v", got, err)
 	}
 	open := f.taskEvent("step.open", "attach", "fake attach 1")
@@ -157,13 +157,13 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 
 func TestPromptHandlerGetsEveryValue(t *testing.T) {
 	f := setup(t)
-	h := f.make("[vars]\nticket = { description = \"t\" }\nunset = { description = \"u\" }\n[steps]\nintake = { prompt = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_VAR_TICKET [$BARN_VAR_UNSET] $BARN_LINK $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
+	h := f.make("[vars]\nticket = { description = \"t\" }\nunset = { description = \"u\" }\n[steps]\nintake = { prompt = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_VAR_TICKET [$BARN_VAR_UNSET] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
 	h.Vars = model.NewDict("ticket", "AB-12")
-	event := f.taskEvent("step.intake", "text", "the text", "link", "L")
+	event := f.taskEvent("step.intake", "text", "the text")
 	if _, err := h.RunStepFor("intake", event, "s-1", none); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.stub.launched[0].Prompt; got != "fix-auth fake:a [s-1] AB-12 [] L the text [] step.intake intake" {
+	if got := f.stub.launched[0].Prompt; got != "fix-auth fake:a [s-1] AB-12 [] the text [] step.intake intake" {
 		t.Fatal(got)
 	}
 }
@@ -218,20 +218,5 @@ func TestEmitNeverLogsVars(t *testing.T) {
 	}
 	if strings.Contains(string(logged), "s3cret-value") || strings.Contains(string(logged), "vars") {
 		t.Fatalf("the log holds the var: %s", logged)
-	}
-}
-
-// An intake handler gets barn new's --type, --priority and --due. Another step doesn't.
-func TestIntakeGetsTheNewFlags(t *testing.T) {
-	f := setup(t)
-	h := f.make("", nil)
-	show := config.HandlerSpec{Kind: "shell", Value: `set -- "${BARN_TYPE-unset}" "${BARN_PRIORITY-unset}" "${BARN_DUE-unset}"; ` + printArgs}
-	got, err := h.RunHandler(show, f.taskEvent("step.intake", "type", "coding", "priority", "high", "due", "2027-01-15"), 5*time.Second, "intake")
-	if err != nil || got != "[coding]\n[high]\n[2027-01-15]\n" {
-		t.Fatalf("intake: %q %v", got, err)
-	}
-	got, err = h.RunHandler(show, f.taskEvent("step.open", "attach", "a"), 5*time.Second, "open")
-	if err != nil || got != "[unset]\n[unset]\n[unset]\n" {
-		t.Fatalf("open: %q %v", got, err)
 	}
 }

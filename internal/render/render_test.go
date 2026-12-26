@@ -80,8 +80,6 @@ func TestTilde(t *testing.T) {
 
 func TestBoardHelpers(t *testing.T) {
 	berlin(t)
-	check(t, date(model.Date{Year: 2027, Month: 1, Day: 5}), "2027-01-05")
-	check(t, date(nil), "")
 	now := testutil.FixedNow
 	check(t, finished(iso(t, "2026-12-17T09:30:00+01:00"), time.Time{}, now), "Thu 09:30")
 	check(t, finished(time.Time{}, iso(t, "2026-12-18T14:02:00+01:00"), now), "~Fri 14:02")

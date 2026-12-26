@@ -115,8 +115,8 @@ func TestStatusText(t *testing.T) {
 				"  running  fake:work  " + running + "  45m\n" +
 				"\n" +
 				"To do\n" +
-				"  Task  Priority  Due  Waiting on\n" +
-				"  next  high           running\n" +
+				"  Task\n" +
+				"  next\n" +
 				"\n" +
 				"Done\n" +
 				"  Task     Finished\n" +
@@ -166,8 +166,8 @@ func TestStatusJSON(t *testing.T) {
 	if dig(inProgress, 0, "since") != 2700 || dig(inProgress, 0, "session") != "f0001" {
 		t.Errorf("in_progress: %s", model.Dumps(inProgress))
 	}
-	if got := model.Dumps(dig(data, "todo", 0, "waiting_on")); got != `["running"]` {
-		t.Errorf("waiting_on: %s", got)
+	if next := dig(data, "todo", 0).(*model.Dict); next.Get("name") != "next" || !reflect.DeepEqual(next.Keys(), []any{"name", "created"}) {
+		t.Errorf("todo: %s", model.Dumps(next))
 	}
 	if got := model.Dumps(data.Get("done")); got != `[{"name": "shipped", "finished_at": "2026-12-17T23:00:00+01:00", "finished_estimate": null}]` {
 		t.Errorf("done: %s", got)

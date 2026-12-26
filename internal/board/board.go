@@ -191,22 +191,7 @@ func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 		return board, err
 	}
 	for _, t := range todo {
-		waiting, err := st.WaitingOn(t)
-		if err != nil {
-			return board, err
-		}
-		missing, err := st.Missing(t)
-		if err != nil {
-			return board, err
-		}
-		board.Todo = append(board.Todo, model.NewDict(
-			"name", t.Name,
-			"priority", t.Priority(),
-			"due", t.Due(),
-			"created", t.Created(),
-			"waiting_on", waiting,
-			"missing", missing,
-		))
+		board.Todo = append(board.Todo, model.NewDict("name", t.Name, "created", t.Created()))
 	}
 
 	done, err := st.List([]model.Status{model.Done})

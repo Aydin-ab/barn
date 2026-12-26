@@ -210,7 +210,6 @@ func TestUsageErrorsAreTwoLinesAndExit2(t *testing.T) {
 		{"barn show: error: the following arguments are required: task", []string{"show", "-x"}},
 		{"barn: error: argument <command>: invalid choice: 'xyz' (choose from new,", []string{"xyz"}},
 		{"barn switch: error: the following arguments are required: task, account", []string{"switch"}},
-		{"barn new: error: argument --priority: invalid choice: 'x' (choose from", []string{"new", "a", "--priority", "x"}},
 		{"barn switch: error: the following arguments are required: account", []string{"switch", "x"}},
 		{"barn events: error: argument --tail: invalid int value: 'x'", []string{"events", "--tail", "x"}},
 		{"barn events: error: argument --tail: must be 0 or more", []string{"events", "--tail", "-1"}},
@@ -232,11 +231,11 @@ func TestUsageErrorsAreTwoLinesAndExit2(t *testing.T) {
 	}
 }
 
-func TestNewUsageShowsTheFromMetavar(t *testing.T) {
-	code, _, errOut := call("new", "--from")
+func TestNewUsageShowsTheVarMetavar(t *testing.T) {
+	code, _, errOut := call("new", "--var")
 	lines := strings.Split(strings.TrimSuffix(errOut, "\n"), "\n")
-	if code != 2 || len(lines) != 2 || !strings.Contains(lines[0], " [--from LINK] ") ||
-		lines[1] != "barn new: error: argument --from: expected one argument" {
+	if code != 2 || len(lines) != 2 || !strings.Contains(lines[0], " [--var KEY=VALUE] ") ||
+		lines[1] != "barn new: error: argument --var: expected one argument" {
 		t.Fatalf("got %d %q", code, errOut)
 	}
 }
@@ -246,8 +245,8 @@ func TestOptionsGoBeforeOrAfterPositionals(t *testing.T) {
 		argv []string
 		want commands.Args
 	}{
-		{[]string{"new", "x", "--type", "coding", "a b"}, commands.Args{Command: "new", Name: "x", Type: "coding", Text: "a b"}},
-		{[]string{"new", "--type", "coding", "x", "a b"}, commands.Args{Command: "new", Name: "x", Type: "coding", Text: "a b"}},
+		{[]string{"new", "x", "--recipe", "quick", "a b"}, commands.Args{Command: "new", Name: "x", Recipes: []string{"quick"}, Text: "a b"}},
+		{[]string{"new", "--recipe", "quick", "x", "a b"}, commands.Args{Command: "new", Name: "x", Recipes: []string{"quick"}, Text: "a b"}},
 		{[]string{"list", "--stat", "done"}, commands.Args{Command: "list", Status: "done"}},
 		{[]string{"start", "x", "--no-o"}, commands.Args{Command: "start", Task: "x", NoOpen: true}},
 		{[]string{"start", "x", "--recipe", "a", "--no-recipe=b", "--recipe", "c"}, commands.Args{Command: "start", Task: "x", Recipes: []string{"a", "c"}, NoRecipes: []string{"b"}}},
@@ -257,14 +256,13 @@ func TestOptionsGoBeforeOrAfterPositionals(t *testing.T) {
 		{[]string{"switch", "x", "--no-open", "h:a"}, commands.Args{Command: "switch", Task: "x", Account: "h:a", NoOpen: true}},
 		{[]string{"events", "--tail", "5"}, commands.Args{Command: "events", Tail: ptr(5)}},
 		{[]string{"events", "--tail=0"}, commands.Args{Command: "events", Tail: ptr(0)}},
-		{[]string{"new", "x", "--due", "-3"}, commands.Args{Command: "new", Name: "x", Due: "-3"}},
-		{[]string{"new", "x", "--due="}, commands.Args{Command: "new", Name: "x"}},
+		{[]string{"start", "x", "--folder", "-3"}, commands.Args{Command: "start", Task: "x", Folder: "-3"}},
+		{[]string{"start", "x", "--folder="}, commands.Args{Command: "start", Task: "x"}},
 		{[]string{"validate"}, commands.Args{Command: "validate"}},
 		{[]string{"validate", "--json", "ui"}, commands.Args{Command: "validate", JSON: true, Task: "ui"}},
 		{[]string{"--js", "list", "--conf", "c"}, commands.Args{Command: "list", JSON: true, Config: "c"}},
 		{[]string{"finish", "--f", "x"}, commands.Args{Command: "finish", Task: "x", Force: true}},
 		{[]string{"show", "-1"}, commands.Args{Command: "show", Task: "-1"}},
-		{[]string{"rm", "-f", "a"}, commands.Args{Command: "rm", Task: "a", Force: true}},
 		{[]string{"ls", "--all"}, commands.Args{Command: "ls", All: true}},
 		{[]string{"--json", "--config", "a", "cd", "x", "--config=b"}, commands.Args{Command: "cd", JSON: true, Config: "b", Task: "x"}},
 		{[]string{}, commands.Args{}},
@@ -288,7 +286,7 @@ func TestATextInSeveralWordsSaysToQuoteIt(t *testing.T) {
 		argv []string
 	}{
 		{quoteText, []string{"new", "x", "fix", "the", "login"}},
-		{quoteText, []string{"new", "x", "a", "--type", "coding", "b"}},
+		{quoteText, []string{"new", "x", "a", "--recipe", "quick", "b"}},
 		{quoteText, []string{"new", "fix the", "login"}},
 	} {
 		code, out, errOut := call(c.argv...)

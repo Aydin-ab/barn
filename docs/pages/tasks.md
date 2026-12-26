@@ -12,23 +12,13 @@ A new task goes in [your tasks folder](reference/files.md):
 barn new fix-login "Fix the login redirect loop"
 ```
 
-Set its priority, type and due date:
-
-```sh
-barn new fix-login "Fix the login redirect loop" --priority high --type coding --due 2027-01-15
-```
-
 Leave out the name and Barn names the task from its text:
 
 ```sh
 barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
-Keep a link to where the task came from, such as a Jira ticket or a Slack message:
-
-```sh
-barn new fix-login --from https://jira.example.com/browse/WEB-42
-```
+Add any other keys to its `TASK.md` yourself, such as a priority or a link. A recipe can [match](recipes.md#choose-which-tasks-get-it) them.
 
 ## Find and check tasks
 
@@ -205,23 +195,6 @@ If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task
 barn finish fix-login --force
 ```
 
-## Start a task once the ones it waits on are done
-
-A task can wait on others with `depends_on` in its `TASK.md`:
-
-```yaml
----
-depends_on: [fix-login, add-tests]
----
-```
-
-Finishing the last of them raises `task.ready` for the waiting task. This handler then starts it without opening it, since a handler has no terminal:
-
-```toml
-[events]
-"task.ready" = { shell = 'barn start "$BARN_TASK" --no-open' }
-```
-
 ## Reopen a finished task
 
 Reopening a task moves it back to *in progress* and resumes its last session:
@@ -258,8 +231,4 @@ Deleting a task removes its folder:
 barn rm fix-login
 ```
 
-Barn refuses a task *in progress*. Add `-f` to delete one that other tasks depend on:
-
-```sh
-barn rm fix-login -f
-```
+Barn refuses a task *in progress*.

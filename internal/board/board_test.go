@@ -194,31 +194,21 @@ func TestInProgress(t *testing.T) {
 	}
 }
 
-func TestTodoSortingAndWaitingOn(t *testing.T) {
+// To do sorts oldest first, then by name: Barn reads no other key to order it.
+func TestTodoSortsOldestFirst(t *testing.T) {
 	b, _ := makeBarn(t, 5)
 	stubViews(t)
-	make_(t, b, "low", model.Todo, "priority", "low")
-	make_(t, b, "mid-nodue", model.Todo)
-	make_(t, b, "mid-late", model.Todo, "due", date(2027, 2, 1))
-	make_(t, b, "mid-soon", model.Todo, "due", date(2027, 1, 1), "depends_on", []any{"dep-done", "dep-open"})
-	make_(t, b, "high-new", model.Todo, "priority", "high", "created", date(2026, 12, 10))
-	make_(t, b, "high-old", model.Todo, "priority", "high", "created", date(2026, 11, 1))
-	make_(t, b, "dep-done", model.Done)
-	make_(t, b, "dep-open", model.InProgress)
+	make_(t, b, "new", model.Todo, "priority", "high", "due", date(2027, 1, 1), "created", date(2026, 12, 10))
+	make_(t, b, "same-day-b", model.Todo)
+	make_(t, b, "same-day-a", model.Todo, "depends_on", []any{"open"})
+	make_(t, b, "old", model.Todo, "priority", "low", "created", date(2026, 11, 1))
+	make_(t, b, "open", model.InProgress)
 	todo := build(t, b, false).Todo
-	same(t, names(todo), []any{"high-old", "high-new", "mid-soon", "mid-late", "mid-nodue", "low"})
-	same(t, jsonable(todo[2]), model.NewDict(
-		"name", "mid-soon",
-		"priority", "medium",
-		"due", "2027-01-01",
-		"created", "2026-12-01",
-		"waiting_on", []any{"dep-open"},
-		"missing", []any{},
-	))
-	if todo[2].Get("due") != date(2027, 1, 1) || todo[2].Get("created") != date(2026, 12, 1) {
-		t.Fatal(todo[2])
+	same(t, names(todo), []any{"old", "same-day-a", "same-day-b", "new"})
+	same(t, jsonable(todo[0]), model.NewDict("name", "old", "created", "2026-11-01"))
+	if todo[0].Get("created") != date(2026, 11, 1) {
+		t.Fatal(todo[0])
 	}
-	same(t, todo[0].Get("waiting_on"), []any{})
 }
 
 func touch(t *testing.T, path string, at time.Time) {
@@ -282,7 +272,7 @@ func TestToJSON(t *testing.T) {
 	b, tmp := makeBarn(t, 5)
 	stubViews(t)
 	started(t, b, make_(t, b, "a", model.InProgress), now.Add(-5*time.Minute), filepath.Join(tmp, "w"), "s1")
-	make_(t, b, "b", model.Todo, "due", date(2027, 1, 2))
+	make_(t, b, "b", model.Todo)
 	finished(t, b, make_(t, b, "c", model.Done), now.Add(-time.Hour))
 	data := build(t, b, false).ToJSON()
 	same(t, data.Keys(), []any{"at", "in_progress", "todo", "done", "accounts"})
@@ -299,7 +289,7 @@ func TestToJSON(t *testing.T) {
 		"running", nil,
 	)})
 	same(t, data.Get("todo"), []any{
-		model.NewDict("name", "b", "priority", "medium", "due", "2027-01-02", "created", "2026-12-01", "waiting_on", []any{}, "missing", []any{}),
+		model.NewDict("name", "b", "created", "2026-12-01"),
 	})
 	same(t, data.Get("done"), []any{
 		model.NewDict("name", "c", "finished_at", "2026-12-18T22:00:00+01:00", "finished_estimate", nil),

@@ -129,7 +129,6 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"list", "--status", ""}, statuses, ":0"},
 		{[]string{"ls", "--status", ""}, statuses, ":0"},
 		{[]string{"ls", "--status="}, []string{"--status=todo\t", "--status=in-progress\t", "--status=done\t"}, ":0"},
-		{[]string{"new", "x", "--priority", "h"}, []string{"low\t", "medium\t", "high\t"}, ":0"},
 		{[]string{"completion", ""}, []string{"fish\tfor fish", "zsh\tfor zsh"}, ":0"},
 
 		{[]string{"start", "--folder", ""}, nil, ":2"},
@@ -199,7 +198,7 @@ func TestCompleteOptions(t *testing.T) {
 		{[]string{"ls", "--status", "done", "--"}, []string{"-h", "--help", "--json", "--config", "--all"}},
 		{[]string{"--json", "ls", "--status=done", "--config", "x", "--"}, []string{"-h", "--help", "--all"}},
 		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit", "--schema"}},
-		{[]string{"rm", "-f", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
+		{[]string{"rm", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
 		{[]string{"start", "x", "--var", "a=b", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
 			[]string{"-h", "--help", "--json", "--config", "--folder", "--no-open", "--var", "--recipe", "--no-recipe"}},
 	} {

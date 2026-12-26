@@ -58,7 +58,7 @@ func TestBadValuesStartFinishRm(t *testing.T) {
 			write(t, b, "todo", "a", "---\ntype: coding\n"+line+"---\n# a\n")
 			must[*model.Task](t)(Start(b, "a", "", "", nil, false))
 			must[*model.Task](t)(Finish(b, "a", false, false))
-			eq(t, must[*model.Task](t)(Remove(b, "a", false)).Name, "a")
+			eq(t, must[*model.Task](t)(Remove(b, "a")).Name, "a")
 		})
 	}
 }
@@ -95,7 +95,7 @@ func TestUnreadableSidecarChangesNothing(t *testing.T) {
 func TestTaskEventsCarryTheFolder(t *testing.T) {
 	f := newFixture(t)
 	b := f.regressionBarn()
-	must[*model.Task](t)(New(b, "a", "", "", "", "", model.Date{}))
+	must[*model.Task](t)(New(b, "a", ""))
 	must[*model.Task](t)(Start(b, "a", "", "", nil, false))
 	must[*model.Task](t)(Switch(b, "a", "fake:other", false, nil))
 	must[*model.Task](t)(Reset(b, "a", false))
@@ -103,7 +103,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 	must[*model.Task](t)(Finish(b, "a", false, false))
 	must[*model.Task](t)(Reopen(b, "a", false, false, nil))
 	must[*model.Task](t)(Finish(b, "a", false, false))
-	must[*model.Task](t)(Remove(b, "a", false))
+	must[*model.Task](t)(Remove(b, "a"))
 	evs := must[[]model.Event](t)(b.Log.Read(nil, "", ""))
 	got := []string{}
 	for _, e := range evs {

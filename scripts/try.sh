@@ -104,14 +104,9 @@ echo "fake:$account is at its limit until $resets."
 EOF
 chmod +x "$dir/simulate-limit.sh"
 
-due=$(date -v+2d +%Y-%m-%d 2>/dev/null || date -d '+2 days' +%Y-%m-%d)
-run_barn new fix-login "Fix the login redirect loop on the settings page." --priority high --due "$due" >/dev/null
-run_barn new write-notes "Write the release notes for 0.3." --type writing >/dev/null
-run_barn new ship-release "Tag and ship 0.3 once the login fix is in." --type coding >/dev/null
-task_md="$dir/Tasks/ship-release/TASK.md"
-awk 'NR > 1 && !done && $0 == "---" { print "depends_on:"; print "- fix-login"; done = 1 } { print }' \
-	"$task_md" >"$task_md.tmp"
-mv "$task_md.tmp" "$task_md"
+run_barn new fix-login "Fix the login redirect loop on the settings page." >/dev/null
+run_barn new write-notes "Write the release notes for 0.3." >/dev/null
+run_barn new ship-release "Tag and ship 0.3 once the login fix is in." >/dev/null
 
 t=fix-login
 t2=write-notes
@@ -132,7 +127,7 @@ show() { printf '  %3s. %s\n       %s\n' "$1" "$2" "$3"; }
 show 1 "barn" "the dashboard: three tasks to do, two accounts"
 show 2 "barn start $t --no-open" "launches it on fake:demo, the default"
 show 3 "barn attach $t" "opens its session; the fake one prints \"attached <id>\""
-show 4 "barn" "$t is in progress; ship-release waits on it"
+show 4 "barn" "$t is in progress, the other two still to do"
 show 5 "barn switch $t fake:second --no-open" "moves its session to the other account, by hand"
 show 6 "barn start $t2 --no-open" "a second task, on fake:demo"
 show 7 "sh \"$dir/simulate-limit.sh\" demo && barn accounts --refresh" \
@@ -176,10 +171,10 @@ uncomment_on_limit() {
 	echo "uncommented on_limit"
 }
 
-step 1 "barn" "fix-login +high +$due" run_barn
+step 1 "barn" "^  fix-login$" run_barn
 step 2 "barn start $t --no-open" "Started $t on fake:demo" run_barn start "$t" --no-open
 step 3 "barn attach $t" "attached f0001" run_barn attach "$t"
-step 4 "barn" "ship-release +medium +$t" run_barn
+step 4 "barn" "^  ship-release$" run_barn
 step 5 "barn switch $t fake:second --no-open" "$t" run_barn switch "$t" fake:second --no-open
 step 6 "barn start $t2 --no-open" "Started $t2 on fake:demo" run_barn start "$t2" --no-open
 step 7 "uncomment on_limit" "uncommented" uncomment_on_limit

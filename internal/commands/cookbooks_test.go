@@ -147,7 +147,7 @@ func TestRecipeShowErrors(t *testing.T) {
 
 func TestShowSaysIncludedBy(t *testing.T) {
 	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}, "key = \"k\"\n")
-	if code, _, errOut := barn(t, "new", "fix-auth", "--type", "coding", "--recipe", "alice/daily"); code != 0 {
+	if code, _, errOut := barn(t, "new", "fix-auth", "--recipe", "alice/daily"); code != 0 {
 		t.Fatal(errOut)
 	}
 	_, out, _ := barn(t, "show", "fix-auth")
@@ -164,7 +164,7 @@ func TestShowSaysIncludedBy(t *testing.T) {
 // --no-recipe drops an included recipe, and what it includes, while the recipe that includes it is picked.
 func TestShowSaysDroppedForAnInclude(t *testing.T) {
 	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}, "")
-	if code, _, errOut := barn(t, "new", "fix-auth", "--type", "coding", "--recipe", "alice/daily", "--no-recipe", "alice/notify"); code != 0 {
+	if code, _, errOut := barn(t, "new", "fix-auth", "--recipe", "alice/daily", "--no-recipe", "alice/notify"); code != 0 {
 		t.Fatal(errOut)
 	}
 	_, out, _ := barn(t, "show", "fix-auth")

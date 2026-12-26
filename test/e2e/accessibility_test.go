@@ -70,8 +70,8 @@ func homeWorld(t *testing.T) *world {
 
 // flow is every command a user types in a day, in order, on the fake harness.
 var flow = [][]string{
-	{"new", "fix-auth", "Login fails after token refresh", "--priority", "high", "--due", "2026-12-20"},
-	{"new", "release-notes", "--type", "writing"},
+	{"new", "fix-auth", "Login fails after token refresh"},
+	{"new", "release-notes"},
 	{"new", "docs-sweep"},
 	{},
 	{"list"},
@@ -163,7 +163,7 @@ func TestNoColourEscapeOrBoxDrawingAnywhere(t *testing.T) {
 	all = append(all, sweep(t, true)...)
 	w := readyWorld(t)
 	all = append(all, w.runOpen("show", "nope"), w.runOpen("show", "nope", "--json"), w.runOpen("frobnicate"),
-		w.runOpen("new", "x", "--priority", "urgent"))
+		w.runOpen("list", "--status", "later"))
 	for _, r := range all {
 		plain(t, r)
 	}
@@ -306,7 +306,7 @@ func TestErrorsAreOneCodedLineOnStderr(t *testing.T) {
 
 func TestBadArgumentsExit2OnStderr(t *testing.T) {
 	w := readyWorld(t)
-	for _, argv := range [][]string{{"frobnicate"}, {"start"}, {"new", "x", "--priority", "urgent"}, {"list", "--", "--x"}} {
+	for _, argv := range [][]string{{"frobnicate"}, {"start"}, {"list", "--status", "later"}, {"list", "--", "--x"}} {
 		r := w.runOpen(argv...)
 		if r.code != 2 || r.stdout != "" || r.stderr == "" {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", r, r.code, r.stdout, r.stderr)
@@ -317,9 +317,9 @@ func TestBadArgumentsExit2OnStderr(t *testing.T) {
 // TestTablesFitIn80Columns checks the dashboard at 80 columns, with the tables beside it, on a busy day.
 func TestTablesFitIn80Columns(t *testing.T) {
 	w := homeWorld(t)
-	w.ok("new", "fix-auth", "--priority", "high", "--due", "2026-12-20")
+	w.ok("new", "fix-auth")
 	w.ok("new", "market-scan")
-	w.ok("new", "release-notes", "--priority", "high", "--due", "2026-12-21")
+	w.ok("new", "release-notes")
 	w.ok("new", "docs-sweep")
 	w.ok("new", "api-docs")
 	w.ok("start", "fix-auth", "--no-open")
@@ -370,7 +370,7 @@ func TestEveryStatusIsAWord(t *testing.T) {
 	w.writeLimit("work")
 	w.ok("accounts", "--refresh")
 	_, list, _ := w.run("list", "--all")
-	for _, want := range []string{`(?m)^a-todo +to do +medium`, `(?m)^b-going +in progress +medium`, `(?m)^c-done +done +medium`} {
+	for _, want := range []string{`(?m)^a-todo +to do$`, `(?m)^b-going +in progress$`, `(?m)^c-done +done$`} {
 		if !regexp.MustCompile(want).MatchString(list) {
 			t.Errorf("list: no %q in %q", want, list)
 		}
@@ -408,17 +408,17 @@ func TestUnknownUsageReadsUnknown(t *testing.T) {
 	}
 }
 
-// TestNoDashForAnEmptyValue: a missing Due, On or Since is blank.
+// TestNoDashForAnEmptyValue: a missing On or Since is blank.
 func TestNoDashForAnEmptyValue(t *testing.T) {
 	w := homeWorld(t)
 	w.ok("new", "docs-sweep")
-	w.ok("new", "fix-auth", "--due", "2026-12-20")
+	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth", "--no-open")
 	w.writeUsage("work", 72, 45, "allowed")
 	w.writeUsage("second", 10, 20, "allowed")
 	w.ok("accounts", "--refresh")
 	_, board, _ := w.run()
-	if !regexp.MustCompile(`(?m)^  docs-sweep +medium$`).MatchString(board) {
+	if !regexp.MustCompile(`(?m)^  docs-sweep$`).MatchString(board) {
 		t.Errorf("dashboard: %q", board)
 	}
 	_, show, _ := w.run("show", "docs-sweep")

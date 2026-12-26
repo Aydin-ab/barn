@@ -56,13 +56,12 @@ func kinds(events []model.Event) []string {
 
 func TestNewDefaultIntake(t *testing.T) {
 	b := tasksBarn(t, nil, "")
-	code, out, _ := barn(t, "new", "fix-auth", "Fix the login", "--type", "coding", "--due", "2027-01-05")
+	code, out, _ := barn(t, "new", "fix-auth", "Fix the login")
 	if code != 0 || out != "Created fix-auth.\n" {
 		t.Fatalf("got %d %q", code, out)
 	}
 	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))
-	want := "---\ntype: coding\ncreated: 2026-12-18\npriority: medium\nsource: typed by user\ndue: 2027-01-05\n---\n" +
-		"# fix-auth\n\nFix the login\n"
+	want := "---\ncreated: 2026-12-18\n---\n# fix-auth\n\nFix the login\n"
 	if string(text) != want {
 		t.Errorf("TASK.md: %q", text)
 	}
@@ -75,14 +74,14 @@ func TestNewDefaultIntake(t *testing.T) {
 	}
 }
 
-func TestNewTakesAnyType(t *testing.T) {
-	b := tasksBarn(t, nil, "")
-	if code, out, errOut := barn(t, "new", "tidy", "--type", "house chores"); code != 0 || out != "Created tidy.\n" {
-		t.Fatalf("got %d %q %q", code, out, errOut)
-	}
-	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "tidy", "TASK.md"))
-	if !strings.HasPrefix(string(text), "---\ntype: house chores\ncreated: 2026-12-18\n") {
-		t.Errorf("TASK.md: %q", text)
+// A task's other keys are the user's own, so barn new has no option for them.
+func TestNewHasNoOptionForOtherKeys(t *testing.T) {
+	tasksBarn(t, nil, "")
+	for _, option := range []string{"--type", "--priority", "--due", "--from"} {
+		code, _, errOut := barn(t, "new", "x", "a", option, "v")
+		if code != 2 || !strings.Contains(errOut, "unrecognized arguments: "+option) {
+			t.Errorf("%s: got %d %q", option, code, errOut)
+		}
 	}
 }
 
@@ -99,19 +98,12 @@ func TestNewSaysWhenItAddsASuffix(t *testing.T) {
 	}
 }
 
-func TestNewJSONWithLink(t *testing.T) {
-	b := tasksBarn(t, nil, "")
-	code, data := runJSON(t, "new", "read-paper", "--from", "https://example.com/p", "--priority", "high")
+func TestNewJSON(t *testing.T) {
+	tasksBarn(t, nil, "")
+	code, data := runJSON(t, "new", "read-paper")
 	task := data.Get("task").(*model.Dict)
-	if code != 0 || task.Get("name") != "read-paper" || task.Get("status") != "todo" || task.Get("priority") != "high" {
+	if code != 0 || task.Get("name") != "read-paper" || task.Get("status") != "todo" || task.Get("created") != "2026-12-18" {
 		t.Errorf("got %d %s", code, model.Dumps(task))
-	}
-	if task.Get("type") != "other" || task.Get("created") != "2026-12-18" || !task.Has("due") || task.Get("due") != nil {
-		t.Errorf("got %s", model.Dumps(task))
-	}
-	found, err := b.Store.Find("read-paper")
-	if err != nil || found.Source() != "https://example.com/p" {
-		t.Errorf("source: %v %v", found.Source(), err)
 	}
 }
 
@@ -120,12 +112,8 @@ func TestNewRefusals(t *testing.T) {
 	if code, _, _ := barn(t, "new", "Bad_Name"); code != 1 {
 		t.Errorf("Bad_Name: %d", code)
 	}
-	code, _, errOut := barn(t, "new", "x", "--due", "tomorrow")
-	if code != 1 || !strings.HasPrefix(errOut, "barn: E011") {
-		t.Errorf("due: %d %q", code, errOut)
-	}
 	barn(t, "new", "x")
-	code, _, errOut = barn(t, "new", "x")
+	code, _, errOut := barn(t, "new", "x")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E003") {
 		t.Errorf("again: %d %q", code, errOut)
 	}
@@ -153,7 +141,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if *call.Env["BARN_STEP"] != "intake" || event.Get("kind") != "step.intake" || event.Get("task") != "later" {
 		t.Errorf("event: %s", *call.Stdin)
 	}
-	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "link", nil, "type", nil, "priority", nil, "due", nil, "path", path)) {
+	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "path", path)) {
 		t.Errorf("data: %s", got)
 	}
 	if !isDir(path) || isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
@@ -169,7 +157,7 @@ func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
 	b := tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
 	code, data := runJSON(t, "new", "written")
-	if code != 0 || dig(data, "task", "type") != "research" {
+	if found, err := b.Store.Find("written"); code != 0 || err != nil || found.Meta.Get("type") != "research" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
 	}
 	events := emitted(t, b)
@@ -180,10 +168,10 @@ func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 
 func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
-	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\nprioirty: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
+	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\ncraeted: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
 	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
 	code, out, errOut := barn(t, "new", "written")
-	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key prioirty (did you mean priority?)\n" {
+	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key craeted (did you mean created?)\n" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
@@ -242,8 +230,8 @@ func populated(t *testing.T) *app.Barn {
 		}
 	}
 	must(s.Create("base", model.NewDict("type", "coding", "created", today), "# base\n"))
-	must(s.Create("api", model.NewDict("type", "coding", "created", today, "priority", "high"), ""))
-	must(s.Create("ui", model.NewDict("type", "coding", "created", today, "due", today, "depends_on", []any{"api", "base"}), ""))
+	must(s.Create("api", model.NewDict("type", "coding", "created", today), ""))
+	must(s.Create("ui", model.NewDict("type", "coding", "created", today), ""))
 	base, _ := s.Find("base")
 	must(s.SetStatus(base, model.Done))
 	api, _ := s.Find("api")
@@ -255,34 +243,12 @@ func TestListText(t *testing.T) {
 	populated(t)
 	code, out, _ := barn(t, "list")
 	want := []string{
-		"Task  Status       Priority  Due         Waiting on",
-		"api   in progress  high",
-		"ui    to do        medium    2026-12-18  api",
+		"Task  Status",
+		"api   in progress",
+		"ui    to do",
 	}
 	if code != 0 || !reflect.DeepEqual(lines(out), want) {
 		t.Errorf("got %d %q", code, out)
-	}
-}
-
-func TestListMarksADependencyWithNoTask(t *testing.T) {
-	b := populated(t)
-	writeTaskMD(t, b, "todo", "ui", "---\ntype: coding\ndepends_on:\n- api\n- gone\n- base\n---\n# ui\n")
-	code, out, _ := barn(t, "list")
-	if code != 0 || !strings.Contains(out, "  api, gone (missing)\n") {
-		t.Errorf("got %d %q", code, out)
-	}
-	_, data := runJSON(t, "list")
-	if got := model.Dumps(dig(data, "tasks", 1, "missing")); got != `["gone"]` {
-		t.Errorf("ui: %s", got)
-	}
-	if got := model.Dumps(dig(data, "tasks", 0, "missing")); got != `[]` {
-		t.Errorf("api: %s", got)
-	}
-	if code, out, _ := barn(t, "status"); code != 0 || !strings.Contains(out, "api, gone (missing)") {
-		t.Errorf("status: %d %q", code, out)
-	}
-	if _, data := runJSON(t, "status"); model.Dumps(dig(data, "todo", 0, "missing")) != `["gone"]` {
-		t.Errorf("status: %s", model.Dumps(data.Get("todo")))
 	}
 }
 
@@ -299,10 +265,6 @@ func TestListJSONAllAndStatus(t *testing.T) {
 	_, data := runJSON(t, "ls", "--all")
 	if got := names(data.Get("tasks")); !reflect.DeepEqual(got, []string{"api", "ui", "base"}) {
 		t.Errorf("all: %v", got)
-	}
-	ui := dig(data, "tasks", 1).(*model.Dict)
-	if model.Dumps(ui.Get("waiting_on")) != `["api"]` || model.Dumps(ui.Get("depends_on")) != `["api", "base"]` {
-		t.Errorf("ui: %s", model.Dumps(ui))
 	}
 	_, data = runJSON(t, "list", "--status", "done")
 	if got := names(data.Get("tasks")); !reflect.DeepEqual(got, []string{"base"}) {
@@ -353,7 +315,7 @@ func TestShow(t *testing.T) {
 		t.Errorf("got %d %q", code, out)
 	}
 	_, data := runJSON(t, "show", "ui")
-	if dig(data, "meta", "created") != "2026-12-18" || model.Dumps(dig(data, "meta", "depends_on")) != `["api", "base"]` {
+	if dig(data, "meta", "created") != "2026-12-18" || dig(data, "meta", "type") != "coding" {
 		t.Errorf("meta: %s", model.Dumps(data.Get("meta")))
 	}
 	if dig(data, "task", "name") != "ui" || data.Get("body") != "" || model.Dumps(data.Get("sessions")) != "[]" {
@@ -461,13 +423,13 @@ func TestValidate(t *testing.T) {
 	if _, err := b.Store.MakeFolder("empty"); err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\nprioirty: x\n---\n")
+	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\ncraeted: x\n---\n")
 	code, out, _ := barn(t, "validate")
-	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key prioirty (did you mean priority?)"}) {
+	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key craeted (did you mean created?)"}) {
 		t.Errorf("got %d %q", code, out)
 	}
 	code, data := runJSON(t, "validate", "ui")
-	want := `[{"task": "ui", "problems": [{"level": "warning", "message": "unknown key prioirty (did you mean priority?)"}]}]`
+	want := `[{"task": "ui", "problems": [{"level": "warning", "message": "unknown key craeted (did you mean created?)"}]}]`
 	if code != 0 || model.Dumps(data.Get("results")) != want {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
@@ -503,24 +465,21 @@ func TestValidateScopes(t *testing.T) {
 			t.Errorf("%v: checked %v, want %v", argv, got, c.checked)
 		}
 	}
-	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\npriority: urgent\n---\n")
+	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\ncreated: soon\n---\n")
 	if code, out, _ := barn(t, "validate"); code != 0 {
 		t.Errorf("a bad done task: %d %q", code, out)
 	}
 	if code, out, _ := barn(t, "validate", "--all"); code != 1 || !strings.HasPrefix(out, "c: error: ") {
 		t.Errorf("--all: %d %q", code, out)
 	}
-	if code, out, _ := barn(t, "doctor"); code != 1 || !strings.Contains(out, "urgent") {
+	if code, out, _ := barn(t, "doctor"); code != 1 || !strings.Contains(out, "soon") {
 		t.Errorf("doctor checks done tasks: %d %q", code, out)
 	}
 }
 
 func TestRm(t *testing.T) {
 	b := populated(t)
-	if code, _, _ := barn(t, "rm", "base"); code != 1 {
-		t.Errorf("ui depends on base: %d", code)
-	}
-	code, out, _ := barn(t, "rm", "base", "-f")
+	code, out, _ := barn(t, "rm", "base")
 	if code != 0 || out != "Removed base.\n" {
 		t.Errorf("got %d %q", code, out)
 	}
@@ -537,24 +496,22 @@ func TestRm(t *testing.T) {
 }
 
 func TestRmRefusals(t *testing.T) {
-	b := populated(t)
-	code, _, errOut := barn(t, "rm", "api", "-f")
+	populated(t)
+	code, _, errOut := barn(t, "rm", "api")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E004") {
 		t.Errorf("api: %d %q", code, errOut)
 	}
-	code, _, errOut = barn(t, "rm", "base")
-	if code != 1 || !strings.HasPrefix(errOut, "barn: E012") {
-		t.Errorf("base: %d %q", code, errOut)
+	if code, _, errOut := barn(t, "rm", "base", "-f"); code != 2 || !strings.Contains(errOut, "unrecognized arguments: -f") {
+		t.Errorf("-f: %d %q", code, errOut)
 	}
-	ui, _ := b.Store.Find("ui")
-	if _, err := b.Store.SetStatus(ui, model.Done); err != nil {
-		t.Fatal(err)
-	}
-	if code, _, errOut := barn(t, "rm", "base"); code != 0 {
-		t.Errorf("base after ui is done: %d %q", code, errOut)
-	}
-	if got := kinds(emitted(t, b)); !reflect.DeepEqual(got, []string{"task.removed"}) {
-		t.Errorf("events: %v", got)
+}
+
+// depends_on is the user's own key, so it holds no task back.
+func TestRmIgnoresDependsOn(t *testing.T) {
+	b := populated(t)
+	writeTaskMD(t, b, "todo", "ui", "---\ndepends_on: [base]\n---\n# ui\n")
+	if code, out, errOut := barn(t, "rm", "base"); code != 0 || out != "Removed base.\n" {
+		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 
@@ -566,26 +523,6 @@ func TestRmTakesExactNamesOnly(t *testing.T) {
 	}
 	if code, _, _ := barn(t, "cd", "bas"); code != 0 {
 		t.Errorf("cd bas: %d", code)
-	}
-}
-
-func TestRmRefusesWhenADependentCantBeRead(t *testing.T) {
-	b := populated(t)
-	md := filepath.Join(b.Store.Root, "ui", "TASK.md")
-	write(t, md, "---\ntype: [broken\n---\n")
-	code, _, errOut := barn(t, "rm", "base")
-	if code != 1 || !strings.HasPrefix(errOut, "barn: E012") {
-		t.Errorf("broken: %d %q", code, errOut)
-	}
-	write(t, md, "---\ntype: coding\ndepends_on: base\n---\n")
-	if _, _, errOut := barn(t, "rm", "base"); !strings.HasPrefix(errOut, "barn: E012") {
-		t.Errorf("a string depends_on: %q", errOut)
-	}
-	if code, _, _ := barn(t, "rm", "base", "-f"); code != 0 {
-		t.Errorf("forced: %d", code)
-	}
-	if got := kinds(emitted(t, b)); !reflect.DeepEqual(got, []string{"task.removed"}) {
-		t.Errorf("events: %v", got)
 	}
 }
 
@@ -638,21 +575,6 @@ func TestShowToleratesAVeryLongFolder(t *testing.T) {
 		saveState(t, b, "ui", model.TaskState{Folder: long})
 		if code, out, errOut := barn(t, "show", "ui"); code != 0 || lines(out)[3] != "Folder    "+ui.Path {
 			t.Errorf("%d: sidecar: got %d %q %q", n, code, out, errOut)
-		}
-	}
-}
-
-// barn new's --type, --priority and --due reach an intake handler.
-func TestNewPassesItsFlagsToAnIntakeHandler(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
-	tasksBarn(t, runner, "[steps]\nintake = { shell = \"make-task\" }\n")
-	if code, data := runJSON(t, "new", "later", "Some idea", "--type", "coding", "--priority", "high", "--due", "2027-01-15"); code != 0 {
-		t.Fatalf("got %d %s", code, model.Dumps(data))
-	}
-	env := runner.Calls[0].Env
-	for name, want := range map[string]string{"BARN_TYPE": "coding", "BARN_PRIORITY": "high", "BARN_DUE": "2027-01-15"} {
-		if got := env[name]; got == nil || *got != want {
-			t.Errorf("%s = %v, want %q", name, got, want)
 		}
 	}
 }

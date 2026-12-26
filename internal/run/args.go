@@ -8,8 +8,8 @@ import (
 
 // valueNames are the values a run has, each under one name: a shell handler gets it as a variable, and every
 // other field fills it in. A --var is BARN_VAR_<KEY>; a recipe adds BARN_RECIPE and BARN_INPUT_<NAME>.
-var valueNames = []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_LINK",
-	"BARN_TYPE", "BARN_PRIORITY", "BARN_DUE", "BARN_COMMAND", "BARN_ATTACH", "BARN_EVENT", "BARN_STEP"}
+var valueNames = []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_COMMAND",
+	"BARN_ATTACH", "BARN_EVENT", "BARN_STEP"}
 
 var (
 	varName   = regexp.MustCompile(`^BARN_VAR_[A-Z0-9_]+$`)

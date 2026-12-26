@@ -23,15 +23,12 @@ Type@1ms `printf '%s\n' '[accounts.codex]' "personal = '$HOME/accounts/codex'" >
 Type@1ms `printf '%s\n' '[steps]' "open = { shell = 'true' }" >>config.toml` Enter
 Type@1ms `echo 0.88 0.41 >accounts/work/usage; echo 0.12 0.09 >accounts/personal/usage; echo 35 18 >accounts/codex/usage; barn accounts --refresh` Enter
 
-# Two tasks done, three in progress and two to do. publish-api-docs waits on add-rate-limits, through its TASK.md.
-# speed-up-search is due in three days. BSD date, then GNU date.
+# Two tasks done, three in progress and two to do.
 Type@1ms `for t in bump-dependencies fix-flaky-tests; do barn new $t --start && barn finish $t; done` Enter
-Type@1ms `barn new fix-login "Fix the login redirect loop" --priority high --start` Enter
+Type@1ms `barn new fix-login "Fix the login redirect loop" --start` Enter
 Type@1ms `barn new add-dark-mode "Add a dark mode" --start --account claude-code:personal` Enter
 Type@1ms `barn new add-rate-limits "Rate-limit the public API" --start --account codex:personal` Enter
-Type@1ms `due=$(date -v+3d +%F 2>/dev/null || date -d '+3 days' +%F)` Enter
-Type@1ms `barn new speed-up-search "Make search faster" --priority high --due $due; barn new publish-api-docs "Publish the API docs"` Enter
-Type@1ms `sed 's/^source:.*/depends_on: [add-rate-limits]/' barn-tasks/publish-api-docs/TASK.md >t && cp t barn-tasks/publish-api-docs/TASK.md` Enter
+Type@1ms `barn new speed-up-search "Make search faster"; barn new publish-api-docs "Publish the API docs"` Enter
 
 # Tasks started and finished some minutes ago: Barn reads both times from a task's .barn.json. BSD date, then GNU date.
 Type@1ms `ago() { date -u -v-"$1"M +%FT%T+00:00 2>/dev/null || date -u -d "$1 minutes ago" +%FT%T+00:00; }` Enter
