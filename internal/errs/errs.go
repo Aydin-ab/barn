@@ -21,7 +21,6 @@ var Catalog = map[string]string{
 	"E009": "step {step} failed: {reason}",
 	"E010": "{harness} can't {capability}",
 	"E011": "{name}: {problem}",
-	"E012": "other tasks depend on {name}; use -f",
 	"E013": "{name} has no session",
 	"E014": "launch on {account} failed: {reason}",
 	"E015": "event log: {problem}",

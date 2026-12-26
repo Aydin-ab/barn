@@ -63,7 +63,7 @@ barn doctor    # checks the config, accounts and tasks
 Create a task, start it, then follow it to the end:
 
 ```sh
-barn new fix-login "Fix the login redirect loop" --priority high   # a task in to do
+barn new fix-login "Fix the login redirect loop"   # a task in to do
 barn start fix-login --account claude-code:work                     # launch it and open its session
 barn                                                                # the dashboard
 barn attach fix-login                                               # open its session again
@@ -78,7 +78,7 @@ barn finish fix-login                                               # mark it do
 
 `barn` shows each task with its account, how long it has run, and how close each account is to its limits:
 
-![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, one with a due date, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
+![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
 
 `barn events` lists what happened, such as tasks started, switched or finished and limits hit. Add `--follow` to keep watching.
 

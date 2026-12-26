@@ -83,7 +83,7 @@ Finished fix-login. Session 46457969 on claude-code:work is still running.
 
 The second line comes with `--keep-session`, or when the session couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
 
-Events: `task.finished`, and `task.ready` for each task *to do* that now waits on nothing.
+Event: `task.finished`.
 
 ## `barn reopen`
 

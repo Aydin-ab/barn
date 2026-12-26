@@ -254,18 +254,15 @@ func TestFindNoneAndSeveral(t *testing.T) {
 
 func TestListSortingAndSkips(t *testing.T) {
 	s := newStore(t)
-	writeTask(t, s.Root, "todo", "low-one", fm("priority", "low"))
-	writeTask(t, s.Root, "todo", "high-late", fm("priority", "high", "due", "2027-01-10"))
-	writeTask(t, s.Root, "todo", "high-soon", fm("priority", "high", "due", "2026-12-20"))
-	writeTask(t, s.Root, "todo", "high-nodue-old", fm("priority", "high", "created", "2026-11-01"))
-	writeTask(t, s.Root, "todo", "high-nodue-new", fm("priority", "high", "created", "2026-12-02"))
-	writeTask(t, s.Root, "todo", "med-b", fm())
-	writeTask(t, s.Root, "todo", "med-a", fm("priority", none))
-	writeTask(t, s.Root, "in-progress", "working", fm("priority", "low"))
-	writeTask(t, s.Root, "done", "finished", fm("priority", "high"))
+	writeTask(t, s.Root, "todo", "new", fm("created", "2026-12-02", "priority", "high", "due", "2026-12-20"))
+	writeTask(t, s.Root, "todo", "old", fm("created", "2026-11-01", "priority", "low"))
+	writeTask(t, s.Root, "todo", "same-day-b", fm())
+	writeTask(t, s.Root, "todo", "same-day-a", fm())
+	writeTask(t, s.Root, "in-progress", "working", fm())
+	writeTask(t, s.Root, "done", "finished", fm())
 	mkdir(t, filepath.Join(s.Root, "no-task-md"))
 	mkdir(t, filepath.Join(s.Root, ".hidden"))
-	want := []string{"working", "high-soon", "high-late", "high-nodue-old", "high-nodue-new", "med-a", "med-b", "low-one", "finished"}
+	want := []string{"working", "old", "same-day-a", "same-day-b", "new", "finished"}
 	if got := names(must(s.List(nil))); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
@@ -276,8 +273,8 @@ func TestListSortingAndSkips(t *testing.T) {
 
 func TestListToleratesBadValues(t *testing.T) {
 	s := newStore(t)
-	writeTask(t, s.Root, "todo", "a", fm("due", "soon", "priority", "urgent"))
-	writeTask(t, s.Root, "todo", "b", fm("due", "2026-12-20"))
+	writeTask(t, s.Root, "todo", "a", fm("created", "soon"))
+	writeTask(t, s.Root, "todo", "b", fm("created", "2026-12-20"))
 	mkdir(t, filepath.Join(s.Root, "c"))
 	writeFile(t, filepath.Join(s.Root, "c", "TASK.md"), "---\ntype: [broken\n---\nbody\n")
 	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"b", "a", "c"}) {
@@ -288,12 +285,8 @@ func TestListToleratesBadValues(t *testing.T) {
 func TestList300TasksFast(t *testing.T) {
 	s := newStore(t)
 	for i := range 300 {
-		deps := ""
-		if i > 0 {
-			deps = fmt.Sprintf("depends_on:\n- task-%03d\n", i-1)
-		}
 		writeTask(t, s.Root, []string{"todo", "in-progress", "done"}[i%3], fmt.Sprintf("task-%03d", i),
-			fm("priority", []string{"low", "medium", "high"}[i%3], "due", fmt.Sprintf("2027-01-%02d", i%28+1))+deps,
+			fm("created", fmt.Sprintf("2026-12-%02d", i%28+1)),
 			fmt.Sprintf("# task %d\n\n", i)+strings.Repeat("Some text.\n", 20))
 	}
 	start := time.Now()
@@ -455,18 +448,26 @@ func TestValidateAGoodTask(t *testing.T) {
 	}
 }
 
-func TestTypeAndCreatedAreOptionalAndTypeIsAnyText(t *testing.T) {
+func TestCreatedIsOptional(t *testing.T) {
 	s := newStore(t)
 	for name, frontmatter := range map[string]string{
-		"chore":   fm("type", "chore"),
-		"no-type": fm("type", none),
-		"bare":    fm("type", none, "created", none, "priority", "low"),
-		"empty":   fm("type", "", "created", ""),
-		"nulls":   fm("type", "null", "created", "~"),
+		"missing": fm("created", none),
+		"empty":   fm("created", ""),
+		"null":    fm("created", "~"),
 	} {
 		if got := problems(t, s, writeTask(t, s.Root, "todo", name, frontmatter)); len(got) != 0 {
 			t.Errorf("%s: %v", name, got)
 		}
+	}
+}
+
+// Barn reads only created and folder, so the other keys are the user's, whatever they hold.
+func TestValidateLeavesOtherKeysAlone(t *testing.T) {
+	s := newStore(t)
+	path := writeTask(t, s.Root, "todo", "t",
+		fm("type", "3", "priority", "urgent", "due", "next week", "source", "[x]", "depends_on", "5", "team", "infra"))
+	if got := problems(t, s, path); len(got) != 0 {
+		t.Fatal(got)
 	}
 }
 
@@ -481,76 +482,13 @@ func TestATaskWithoutCreatedSortsAfterTheDatedOnes(t *testing.T) {
 	}
 }
 
-func TestValidateWarnsAboutDependsOnItselfOrACycle(t *testing.T) {
-	s := newStore(t)
-	self := writeTask(t, s.Root, "todo", "self", fm()+"depends_on:\n- self\n")
-	a := writeTask(t, s.Root, "todo", "a", fm()+"depends_on:\n- b\n")
-	writeTask(t, s.Root, "in-progress", "b", fm()+"depends_on:\n- c\n")
-	writeTask(t, s.Root, "done", "c", fm()+"depends_on:\n- a\n- self\n")
-	free := writeTask(t, s.Root, "todo", "free", fm()+"depends_on:\n- self\n- c\n")
-	if got := problems(t, s, self); !slices.Equal(got, []Problem{{"warning", "depends_on names this task"}}) {
-		t.Errorf("self: %v", got)
-	}
-	if got := problems(t, s, a); !slices.Equal(got, []Problem{{"warning", "depends_on makes a cycle: a → b → c → a"}}) {
-		t.Errorf("a: %v", got)
-	}
-	if got := problems(t, s, free); len(got) != 0 {
-		t.Errorf("free: %v", got)
-	}
-}
-
-// The cycle check reads each other task's TASK.md once per store, however long the chain.
-func TestValidateReadsEachTaskOnceForTheCycleCheck(t *testing.T) {
-	s := newStore(t)
-	const n = 400
-	name := func(i int) string { return fmt.Sprintf("t%03d", i%n) }
-	for i := 0; i < n; i++ {
-		writeTask(t, s.Root, "todo", name(i), fm()+"depends_on:\n- "+name(i+1)+"\n")
-	}
-	reads := 0
-	old := readMeta
-	readMeta = func(folder string) (*model.Dict, bool) { reads++; return old(folder) }
-	t.Cleanup(func() { readMeta = old })
-	tasks := must(s.List(nil))
-	for _, task := range tasks {
-		found := must(s.Validate(task))
-		if len(found) != 1 || !strings.HasPrefix(found[0].Message, "depends_on makes a cycle: "+task.Name+" → ") ||
-			strings.Count(found[0].Message, "→") != n {
-			t.Fatalf("%s: %v", task.Name, found)
-		}
-	}
-	if reads != n {
-		t.Errorf("%d reads for %d tasks", reads, n)
-	}
-}
-
-func TestValidateRereadsAfterTheStoreWrites(t *testing.T) {
-	s := newStore(t)
-	a := writeTask(t, s.Root, "todo", "a", fm()+"depends_on:\n- b\n")
-	writeTask(t, s.Root, "todo", "b", fm())
-	if got := problems(t, s, a); len(got) != 0 {
-		t.Fatal(got)
-	}
-	writeTask(t, s.Root, "todo", "b", fm()+"depends_on:\n- a\n")
-	moved := must(s.SetStatus(s.Load(filepath.Join(s.Root, "b")), model.InProgress))
-	if got := problems(t, s, a); !slices.Equal(got, []Problem{{"warning", "depends_on makes a cycle: a → b → a"}}) {
-		t.Fatalf("after %s moved: %v", moved.Name, got)
-	}
-}
-
 func TestValidateErrors(t *testing.T) {
 	cases := []struct{ frontmatter, expected string }{
-		{fm("type", "3"), "type 3 isn't text"},
-		{fm("type", "[a, b]"), "type ['a', 'b'] isn't text"},
-		{fm("priority", "urgent"), "priority 'urgent'"},
 		{fm("created", "yesterday"), "created 'yesterday'"},
 		{fm("created", "3"), "created 3 isn't a date"},
-		{fm("due", ""), "due None isn't a date"},
-		{fm("due", "next week"), "due 'next week'"},
-		{fm("due", "2027-13-01"), "frontmatter isn't YAML"},
-		{fm("due", "2027-01-01 10:00:00"), "due datetime"},
-		{fm("depends_on", "other"), "depends_on isn't a list"},
-		{fm() + "depends_on:\n- 3\n", "depends_on isn't a list"},
+		{fm("created", "2027-13-01"), "frontmatter isn't YAML"},
+		{fm("created", "2027-01-01 10:00:00"), "created datetime"},
+		{fm("folder", "123"), "folder 123 isn't a path"},
 	}
 	for _, c := range cases {
 		t.Run(c.expected, func(t *testing.T) {
@@ -587,8 +525,8 @@ func TestValidateMissingTaskMdAndFrontmatter(t *testing.T) {
 func TestValidateFlagsOnlyLikelyTyposOfKeysItReads(t *testing.T) {
 	cases := []struct{ key, want string }{
 		{"team", ""}, {"owner", ""}, {"dev", ""}, {"project", ""},
-		{"Priority", "priority"}, {"prioirty", "priority"}, {"tpye", "type"}, {"depend_on", "depends_on"},
-		{"brnach", "branch"}, {"fodler", "folder"}, {"repos", "repo"},
+		{"priority", ""}, {"prioirty", ""}, {"due", ""}, {"depends_on", ""}, {"brnach", ""}, {"repos", ""},
+		{"Created", "created"}, {"craeted", "created"}, {"fodler", "folder"}, {"Folder", "folder"},
 	}
 	for _, c := range cases {
 		s := newStore(t)
@@ -635,23 +573,9 @@ func TestNearKeyOfAKnownKeyAllocatesNothing(t *testing.T) {
 
 func TestValidateWarnings(t *testing.T) {
 	s := newStore(t)
-	path := writeTask(t, s.Root, "todo", "t", fm("prioirty", "high")+"depends_on:\n- ghost\n")
-	want := []Problem{{"warning", "unknown key prioirty (did you mean priority?)"}, {"warning", "depends_on: no task named ghost"}}
+	path := writeTask(t, s.Root, "todo", "t", fm("craeted", "2026-12-01"))
+	want := []Problem{{"warning", "unknown key craeted (did you mean created?)"}}
 	if got := problems(t, s, path); !slices.Equal(got, want) {
-		t.Fatal(got)
-	}
-}
-
-func TestWaitingOn(t *testing.T) {
-	s := newStore(t)
-	writeTask(t, s.Root, "done", "done-dep", fm())
-	writeTask(t, s.Root, "todo", "todo-dep", fm())
-	path := writeTask(t, s.Root, "todo", "t", fm()+"depends_on:\n- done-dep\n- todo-dep\n- missing\n")
-	if got := must(s.WaitingOn(s.Load(path))); !slices.Equal(got, []string{"todo-dep", "missing"}) {
-		t.Fatal(got)
-	}
-	other := s.Load(writeTask(t, s.Root, "todo", "s", fm("depends_on", "x")))
-	if got := must(s.WaitingOn(other)); !slices.Equal(got, []string{"x"}) {
 		t.Fatal(got)
 	}
 }
@@ -677,45 +601,6 @@ func TestRemoveRefusesAPathOutsideTheRoot(t *testing.T) {
 }
 
 // Review of #139
-
-func TestDependsOnIsReadTolerantly(t *testing.T) {
-	s := newStore(t)
-	one := s.Load(writeTask(t, s.Root, "todo", "one", fm("depends_on", "base")))
-	nums := s.Load(writeTask(t, s.Root, "todo", "nums", fm()+"depends_on:\n- 3\n- base\n"))
-	odd := s.Load(writeTask(t, s.Root, "todo", "odd", fm()+"depends_on:\n  a: 1\n"))
-	writeTask(t, s.Root, "done", "base", fm())
-	if !slices.Equal(one.DependsOn(), []string{"base"}) || !slices.Equal(nums.DependsOn(), []string{"3", "base"}) ||
-		len(odd.DependsOn()) != 0 {
-		t.Fatal(one.DependsOn(), nums.DependsOn(), odd.DependsOn())
-	}
-	if got := must(s.WaitingOn(one)); len(got) != 0 {
-		t.Fatal(got)
-	}
-	if got := must(s.WaitingOn(nums)); !slices.Equal(got, []string{"3"}) {
-		t.Fatal(got)
-	}
-	found := problems(t, s, writeTask(t, s.Root, "todo", "s", fm("depends_on", "ghost")))
-	if !slices.Contains(found, Problem{"warning", "depends_on: no task named ghost"}) {
-		t.Fatal(found)
-	}
-}
-
-func TestDependentsCountUnreadableDependsOnAndTaskMd(t *testing.T) {
-	s := newStore(t)
-	writeTask(t, s.Root, "done", "base", fm())
-	writeTask(t, s.Root, "done", "old", fm("depends_on", "base"))
-	if got := must(s.Dependents("base")); len(got) != 0 {
-		t.Fatal(got)
-	}
-	writeTask(t, s.Root, "todo", "as-str", fm("depends_on", "base"))
-	writeTask(t, s.Root, "todo", "as-dict", fm()+"depends_on:\n  a: 1\n")
-	mkdir(t, filepath.Join(s.Root, "broken"))
-	writeFile(t, filepath.Join(s.Root, "broken", "TASK.md"), "---\ntype: [x\n---\n")
-	writeTask(t, s.Root, "todo", "other", fm("depends_on", "elsewhere"))
-	if got := must(s.Dependents("base")); !slices.Equal(got, []string{"as-dict", "as-str", "broken"}) {
-		t.Fatal(got)
-	}
-}
 
 func TestFindMatchesOnlyFolderNamesOnDisk(t *testing.T) {
 	for _, name := range []string{"", ".", "..", "FIX", "Fix-auth", "../todo/fix-auth", "todo/fix-auth"} {
@@ -877,8 +762,8 @@ func TestBomIsIgnored(t *testing.T) {
 	mkdir(t, filepath.Join(path, "refs"))
 	writeFile(t, filepath.Join(path, "TASK.md"), "\ufeff---\ntype: coding\ncreated: 2026-12-01\npriority: high\n---\n# a\n")
 	task := must(s.Find("a"))
-	if task.Priority() != "high" || task.Body != "# a\n" {
-		t.Fatal(task.Priority(), task.Body)
+	if task.Meta.Get("priority") != "high" || task.Body != "# a\n" {
+		t.Fatal(task.Meta, task.Body)
 	}
 	if got := problems(t, s, path); len(got) != 0 {
 		t.Fatal(got)
@@ -886,9 +771,8 @@ func TestBomIsIgnored(t *testing.T) {
 }
 
 var badValues = []string{
-	"due: next week\n",
 	"created: \"2026-12-01\"\n",
-	"priority: [high]\n",
+	"created: next week\n",
 	"folder: 123\n",
 	"folder: ''\n",
 }
@@ -925,15 +809,11 @@ func TestBadValuesListShowStartFinishRm(t *testing.T) {
 func TestBadValuesAsPlainText(t *testing.T) {
 	s := newStore(t)
 	path := writeTask(t, s.Root, "todo", "a", "type: coding\ndue: next week\ncreated: soon\npriority: [high]\n")
-	writeTask(t, s.Root, "todo", "b", "type: coding\ndue: 2026-12-20\n")
+	writeTask(t, s.Root, "todo", "b", "type: coding\ncreated: 2026-12-20\n")
 	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"b", "a"}) {
 		t.Fatal(got)
 	}
-	want := []Problem{
-		{"error", "priority ['high'] isn't one of low, medium, high"},
-		{"error", "created 'soon' isn't a date (YYYY-MM-DD)"},
-		{"error", "due 'next week' isn't a date (YYYY-MM-DD)"},
-	}
+	want := []Problem{{"error", "created 'soon' isn't a date (YYYY-MM-DD)"}}
 	if got := problems(t, s, path); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
@@ -961,7 +841,7 @@ func TestLoadReplacesBadUTF8InTheBody(t *testing.T) {
 	mkdir(t, path)
 	writeFile(t, filepath.Join(path, "TASK.md"), "---\ntype: coding\n---\nx\xffy\n")
 	task := s.Load(path)
-	if task.Body != "x\ufffdy\n" || task.Type() != "coding" {
+	if task.Body != "x\ufffdy\n" || task.Meta.Get("type") != "coding" {
 		t.Fatal(task.Body)
 	}
 }

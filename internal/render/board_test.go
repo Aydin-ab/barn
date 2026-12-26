@@ -23,8 +23,8 @@ func TestBoardText(t *testing.T) {
 			model.NewDict("name", "x", "account", nil, "folder", "/srv/x", "started_at", nil, "since", nil, "session", nil),
 		},
 		Todo: []*model.Dict{
-			model.NewDict("name", "write-post", "priority", "high", "due", model.Date{Year: 2027, Month: 1, Day: 5}, "created", nil, "waiting_on", []string{}),
-			model.NewDict("name", "y", "priority", "medium", "due", nil, "created", nil, "waiting_on", []string{"fix-auth", "x"}),
+			model.NewDict("name", "write-post", "created", model.Date{Year: 2026, Month: 12, Day: 1}),
+			model.NewDict("name", "y", "created", nil),
 		},
 		Done: []*model.Dict{
 			model.NewDict("name", "old", "finished_at", iso(t, "2026-12-17T09:30:00+01:00")),
@@ -45,9 +45,9 @@ func TestBoardText(t *testing.T) {
 		"  x                           /srv/x\n"+
 		"\n"+
 		"To do\n"+
-		"  Task        Priority  Due         Waiting on\n"+
-		"  write-post  high      2027-01-05\n"+
-		"  y           medium                fix-auth, x\n"+
+		"  Task\n"+
+		"  write-post\n"+
+		"  y\n"+
 		"\n"+
 		"Done\n"+
 		"  Task   Finished\n"+

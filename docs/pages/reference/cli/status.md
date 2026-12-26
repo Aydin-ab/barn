@@ -15,13 +15,13 @@ barn status
 | Section | Shows |
 |---|---|
 | *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped |
-| *To do* | Each task with its priority, due date and what it waits on. `(missing)` marks a name no task has |
+| *To do* | Each task, oldest first |
 | *Done* | The last few: `recent_done` in your config, 5 by default |
 | Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when it's at one |
 
 With `--json`, each task in progress has `running`, which says whether its session still runs. It's `null` when the harness can't tell.
 
-On a terminal, a table that's too wide is cut with `…` in its Folder and Waiting on columns. Piped output and `--json` are never cut.
+On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
 
 ## `barn accounts`
 

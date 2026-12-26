@@ -214,7 +214,7 @@ func TestAValueForAnUndeclaredInputIsE005(t *testing.T) {
 
 func TestAnUnknownBarnEventKindIsE005(t *testing.T) {
 	testutil.Isolated(t)
-	const kinds = " in [events]; Barn's kinds are task.created, task.started, task.switched, task.finished, task.reopened, task.restored, task.reset, task.removed, task.ready, task.stopped, barn.handler_failed"
+	const kinds = " in [events]; Barn's kinds are task.created, task.started, task.switched, task.finished, task.reopened, task.restored, task.reset, task.removed, task.stopped, barn.handler_failed"
 	for kind, want := range map[string]string{
 		"task.finsihed":       `unknown event kind "task.finsihed" (did you mean "task.finished"?)` + kinds,
 		"task.paused":         `unknown event kind "task.paused"` + kinds,

@@ -30,11 +30,9 @@ const (
 )
 
 var (
-	nameRule      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
-	statusOrder   = map[model.Status]int{model.InProgress: 0, model.Todo: 1, model.Done: 2}
-	priorityOrder = map[string]int{"high": 0, "medium": 1, "low": 2}
-	priorities    = []string{"low", "medium", "high"}
-	keyOrder      = []string{"type", "created", "priority", "source", "due", "depends_on", "repo", "branch", "branches", "worktree", "folder"}
+	nameRule    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+	statusOrder = map[model.Status]int{model.InProgress: 0, model.Todo: 1, model.Done: 2}
+	keyOrder    = []string{"created", "folder"}
 )
 
 // Tests replace these to see or break the rename and the write.
@@ -52,7 +50,6 @@ type Problem struct {
 type TaskStore struct {
 	Root        string
 	badSidecars map[string]bool
-	deps        map[string][]string // each task folder's depends_on, read once for Validate's cycle check
 }
 
 func NewTaskStore(root string) *TaskStore {
@@ -274,12 +271,6 @@ func less(a, b *model.Task) bool {
 	if x, y := statusOrder[a.Status], statusOrder[b.Status]; x != y {
 		return x < y
 	}
-	if x, y := priorityOrder[a.Priority()], priorityOrder[b.Priority()]; x != y {
-		return x < y
-	}
-	if c := compareDates(a.Due(), b.Due()); c != 0 {
-		return c < 0
-	}
 	if c := compareDates(a.Created(), b.Created()); c != 0 {
 		return c < 0
 	}
@@ -314,7 +305,6 @@ func cmpDate(x, y model.Date) int {
 // Create makes a new task, to do, with TASK.md; E003 when the name is taken.
 // It is built under a dot name and renamed into place, so a failure leaves nothing behind.
 func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *model.Task, err error) {
-	s.deps = nil
 	if err := s.checkNew(name); err != nil {
 		return nil, err
 	}
@@ -355,7 +345,6 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 
 // MakeFolder makes an empty task folder, for a custom intake step to fill; E003 when taken.
 func (s *TaskStore) MakeFolder(name string) (string, error) {
-	s.deps = nil
 	if err := s.checkNew(name); err != nil {
 		return "", err
 	}
@@ -459,7 +448,6 @@ func local(t time.Time) time.Time {
 // is. The folder stays where it is. E004 when another command changed the status since the task was read,
 // E001 when its folder is gone.
 func (s *TaskStore) SetStatus(task *model.Task, to model.Status) (*model.Task, error) {
-	s.deps = nil
 	if !validStatus(to) || !validStatus(task.Status) {
 		return nil, errs.New("E000", fmt.Sprintf("unknown status %q or %q", task.Status, to))
 	}
@@ -564,19 +552,9 @@ func (s *TaskStore) Validate(task *model.Task) ([]Problem, error) {
 	warning := func(message string) { problems = append(problems, Problem{"warning", message}) }
 
 	if meta := checkFile(filepath.Join(task.Path, TaskFile), errorf); meta != nil {
-		if v := meta.Get("type"); v != nil {
-			if _, isText := v.(string); !isText {
-				errorf(fmt.Sprintf("type %s isn't text", repr(v)))
-			}
-		}
-		if v, ok := meta.Lookup("priority"); ok && !oneOf(v, priorities) {
-			errorf(fmt.Sprintf("priority %s isn't one of %s", repr(v), strings.Join(priorities, ", ")))
-		}
-		for _, key := range []string{"created", "due"} {
-			if v, ok := meta.Lookup(key); ok && (v != nil || key != "created") {
-				if _, isDate := v.(model.Date); !isDate {
-					errorf(fmt.Sprintf("%s %s isn't a date (YYYY-MM-DD)", key, repr(v)))
-				}
+		if v := meta.Get("created"); v != nil {
+			if _, isDate := v.(model.Date); !isDate {
+				errorf(fmt.Sprintf("created %s isn't a date (YYYY-MM-DD)", repr(v)))
 			}
 		}
 		if v := meta.Get("folder"); v != nil {
@@ -584,35 +562,12 @@ func (s *TaskStore) Validate(task *model.Task) ([]Problem, error) {
 				errorf(fmt.Sprintf("folder %s isn't a path", repr(v)))
 			}
 		}
-		if v, ok := meta.Lookup("depends_on"); ok && !stringList(v) {
-			errorf("depends_on isn't a list of task names")
-		}
 		for _, key := range meta.Keys() {
 			if k, ok := key.(string); ok {
 				if near := NearKey(k); near != "" {
 					warning("unknown key " + k + " (did you mean " + near + "?)")
 				}
 			}
-		}
-		paths, err := s.Folders(nil)
-		if err != nil {
-			return nil, err
-		}
-		names := map[string]string{}
-		for _, p := range paths {
-			names[filepath.Base(p)] = p
-		}
-		deps, _ := model.DependsOnNames(meta)
-		for _, dep := range deps {
-			if _, ok := names[dep]; !ok {
-				warning("depends_on: no task named " + dep)
-			}
-		}
-		if slices.Contains(deps, task.Name) {
-			warning("depends_on names this task")
-		}
-		if chain := cycle(task.Name, deps, names, s.dependsOn); chain != nil {
-			warning("depends_on makes a cycle: " + strings.Join(chain, " → "))
 		}
 	}
 
@@ -622,76 +577,6 @@ func (s *TaskStore) Validate(task *model.Task) ([]Problem, error) {
 		}
 	}
 	return problems, nil
-}
-
-// cycle is the first chain of depends_on from name, through other tasks, back to name, or nil; folders maps
-// each task's name to its folder, and depsOf gives a folder's depends_on.
-func cycle(name string, deps []string, folders map[string]string, depsOf func(string) []string) []string {
-	seen := map[string]bool{name: true}
-	var walk func(chain []string, deps []string) []string
-	walk = func(chain []string, deps []string) []string {
-		for _, dep := range deps {
-			if dep == name && len(chain) > 1 {
-				return append(chain, name)
-			}
-			path, ok := folders[dep]
-			if seen[dep] || !ok {
-				continue
-			}
-			seen[dep] = true
-			if found := walk(append(slices.Clip(chain), dep), depsOf(path)); found != nil {
-				return found
-			}
-		}
-		return nil
-	}
-	return walk([]string{name}, deps)
-}
-
-// dependsOn is the depends_on of the task in folder, read once per store until it writes a task, or nil when
-// its TASK.md can't be read.
-func (s *TaskStore) dependsOn(folder string) []string {
-	if names, ok := s.deps[folder]; ok {
-		return names
-	}
-	meta, ok := readMeta(folder)
-	if !ok {
-		return nil
-	}
-	names, _ := model.DependsOnNames(meta)
-	if s.deps == nil {
-		s.deps = map[string][]string{}
-	}
-	s.deps[folder] = names
-	return names
-}
-
-// readMeta is the frontmatter of the TASK.md in folder; tests count its calls.
-var readMeta = func(folder string) (*model.Dict, bool) {
-	data, err := os.ReadFile(filepath.Join(folder, TaskFile))
-	if err != nil {
-		return nil, false
-	}
-	meta, _, err := frontmatter.Split(run.DecodeReplace(data))
-	return meta, err == nil
-}
-
-func oneOf(v any, choices []string) bool {
-	s, ok := v.(string)
-	return ok && slices.Contains(choices, s)
-}
-
-func stringList(v any) bool {
-	list, ok := v.([]any)
-	if !ok {
-		return false
-	}
-	for _, x := range list {
-		if _, ok := x.(string); !ok {
-			return false
-		}
-	}
-	return true
 }
 
 // repr is Python's repr() of a plain value.
@@ -756,75 +641,9 @@ func osError(err error) string {
 	return fmt.Sprintf("[Errno %d] %s: %s", int(errno), text, repr(pe.Path))
 }
 
-// WaitingOn is the names in depends_on that aren't done.
-func (s *TaskStore) WaitingOn(task *model.Task) ([]string, error) {
-	paths, err := s.Folders([]model.Status{model.Done})
-	if err != nil {
-		return nil, err
-	}
-	done := map[string]bool{}
-	for _, p := range paths {
-		done[filepath.Base(p)] = true
-	}
-	waiting := []string{}
-	for _, d := range task.DependsOn() {
-		if !done[d] {
-			waiting = append(waiting, d)
-		}
-	}
-	return waiting, nil
-}
-
-// Missing are the names in task's depends_on that no task in any status has.
-func (s *TaskStore) Missing(task *model.Task) ([]string, error) {
-	paths, err := s.Folders(nil)
-	if err != nil {
-		return nil, err
-	}
-	found := map[string]bool{}
-	for _, p := range paths {
-		found[filepath.Base(p)] = true
-	}
-	missing := []string{}
-	for _, d := range task.DependsOn() {
-		if !found[d] {
-			missing = append(missing, d)
-		}
-	}
-	return missing, nil
-}
-
-// Dependents are the tasks to do or in progress that depend on name, or may: their depends_on or TASK.md
-// can't be read.
-func (s *TaskStore) Dependents(name string) ([]string, error) {
-	paths, err := s.Folders([]model.Status{model.Todo, model.InProgress})
-	if err != nil {
-		return nil, err
-	}
-	found := []string{}
-	for _, p := range paths {
-		base := filepath.Base(p)
-		if base == name || !isFile(filepath.Join(p, TaskFile)) {
-			continue
-		}
-		meta, _, err := frontmatter.Read(filepath.Join(p, TaskFile))
-		if err != nil {
-			found = append(found, base)
-			continue
-		}
-		deps, ok := model.DependsOnNames(meta)
-		if !ok || slices.Contains(deps, name) {
-			found = append(found, base)
-		}
-	}
-	sort.Strings(found)
-	return found, nil
-}
-
 // Remove deletes the task's folder, only when it is a real folder, not a link, at <root>/<name> once every
 // link is resolved; E001 otherwise.
 func (s *TaskStore) Remove(task *model.Task) error {
-	s.deps = nil
 	if dotName(task.Name) || strings.ContainsRune(task.Name, filepath.Separator) {
 		return errs.New("E001", task.Name)
 	}

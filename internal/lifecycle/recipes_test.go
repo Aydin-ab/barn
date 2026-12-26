@@ -111,7 +111,7 @@ func TestNoRecipeOnStartDropsAPickFromNew(t *testing.T) {
 	f.recipe("quick", "[steps]\nprompt = { shell = \"quick-prompt\" }\nfinish = { shell = \"quick-finish\" }\n")
 	b := f.barn("", map[string][]run.Completed{sh("quick-prompt"): ok("Quick.\n"), sh("quick-finish"): ok("")})
 	b.RecipePicks = []string{"quick"}
-	must[*model.Task](t)(New(b, "fix-auth", "", "", "", "", model.Date{}))
+	must[*model.Task](t)(New(b, "fix-auth", ""))
 	eqList(t, find(t, b, "fix-auth").State.Recipes, []string{"quick"})
 	b.RecipePicks, b.RecipeDrops = nil, []string{"quick"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -130,7 +130,7 @@ func TestRecipeOnStartUndoesADropFromNew(t *testing.T) {
 	f.recipe("base", "[steps]\nprompt = { shell = \"base-prompt\" }\n")
 	b := f.withDefaults(`["base"]`, "", map[string][]run.Completed{sh("base-prompt"): ok("Base.\n")}, false)
 	b.RecipeDrops = []string{"base"}
-	must[*model.Task](t)(New(b, "fix-auth", "", "", "", "", model.Date{}))
+	must[*model.Task](t)(New(b, "fix-auth", ""))
 	b.RecipePicks, b.RecipeDrops = []string{"base"}, nil
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	eq(t, prompts(f, "f0001"), "Base.")
@@ -251,11 +251,10 @@ func TestOpenListsRunInLayerOrder(t *testing.T) {
 func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
 	f := newFixture(t)
 	f.recipe("quick", "[steps]\nintake = false\n")
-	f.recipe("noisy", "match = { type = \"coding\" }\n[events]\n\"task.created\" = { shell = \"noisy\" }\n")
+	f.recipe("noisy", "match = { created = \"*\" }\n[events]\n\"task.created\" = { shell = \"noisy\" }\n")
 	b := f.withDefaults(`["noisy"]`, "[steps]\nintake = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
-	task := must[*model.Task](t)(New(b, "fast", "fix the typo", "", "coding", "", model.Date{}))
-	eq(t, task.Type(), any("coding"))
+	task := must[*model.Task](t)(New(b, "fast", "fix the typo"))
 	eqList(t, b.Store.Load(task.Path).State.Recipes, []string{"quick"})
 	eq(t, ranShell(b), "noisy")
 }
@@ -266,7 +265,7 @@ func TestIntakeFallsBackPastAnEmptyAnswerUnlessItWroteTheTask(t *testing.T) {
 	b := f.withDefaults(`["mine"]`, "[steps]\nintake = { shell = \"cfg-intake\" }\n", map[string][]run.Completed{
 		sh("my-intake"): ok(""), sh("cfg-intake"): ok(""),
 	}, false)
-	task, err := New(b, "later", "", "", "", "", model.Date{})
+	task, err := New(b, "later", "")
 	if err != nil || task != nil {
 		t.Fatal(task, err)
 	}

@@ -43,25 +43,7 @@ func jsonable(value any) any {
 	return value
 }
 
-func parseDate(text string) (model.Date, bool) {
-	if len(text) != 10 && len(text) != 8 {
-		return model.Date{}, false
-	}
-	t, err := model.FromIsoFormat(text)
-	if err != nil || (len(text) == 10 && t.Hour() != 0) {
-		return model.Date{}, false
-	}
-	return model.Date{Year: t.Year(), Month: t.Month(), Day: t.Day()}, true
-}
-
 func New(args *Args) (int, error) {
-	var due model.Date
-	if args.Due != "" {
-		var ok bool
-		if due, ok = parseDate(args.Due); !ok {
-			return 1, errs.New("E011", args.Name, fmt.Sprintf("TASK.md: due '%s' isn't a date (YYYY-MM-DD)", args.Due))
-		}
-	}
 	barn, err := loadStarts(args)
 	if err != nil {
 		return 1, err
@@ -72,7 +54,7 @@ func New(args *Args) (int, error) {
 			return 1, err
 		}
 	}
-	task, err := lifecycle.New(barn, args.Name, args.Text, args.Link, args.Type, args.Priority, due)
+	task, err := lifecycle.New(barn, args.Name, args.Text)
 	if err != nil {
 		return 1, err
 	}
@@ -165,35 +147,14 @@ func List(args *Args) (int, error) {
 	items := []any{}
 	var rows [][]string
 	for _, t := range tasks {
-		waiting, err := barn.Store.WaitingOn(t)
-		if err != nil {
-			return 1, err
-		}
-		missing, err := barn.Store.Missing(t)
-		if err != nil {
-			return 1, err
-		}
-		item := t.ToJSON()
-		item.Set("waiting_on", waiting)
-		item.Set("missing", missing)
-		items = append(items, item)
-		rows = append(rows, []string{t.Name, t.Status.Label(), t.Priority(), dateCell(t.Due()), strings.Join(render.MarkMissing(waiting, missing), ", ")})
+		items = append(items, t.ToJSON())
+		rows = append(rows, []string{t.Name, t.Status.Label()})
 	}
 	data := model.NewDict("tasks", items)
 	if len(tasks) == 0 {
 		return Reply(args, data, "No tasks."), nil
 	}
-	return ReplyTable(args, data, render.StyledTable([]string{"Task", "Status", "Priority", "Due", "Waiting on"}, rows, args.Styled != nil)), nil
-}
-
-func dateCell(value any) string {
-	switch v := value.(type) {
-	case nil:
-		return ""
-	case model.Date:
-		return v.IsoFormat()
-	}
-	return model.PyStr(value)
+	return ReplyTable(args, data, render.StyledTable([]string{"Task", "Status"}, rows, args.Styled != nil)), nil
 }
 
 func Show(args *Args) (int, error) {
@@ -403,7 +364,7 @@ func Rm(args *Args) (int, error) {
 		return 1, err
 	}
 	data := model.NewDict("task", found.ToJSON())
-	task, err := lifecycle.Remove(barn, args.Task, args.Force)
+	task, err := lifecycle.Remove(barn, args.Task)
 	if err != nil {
 		return 1, err
 	}

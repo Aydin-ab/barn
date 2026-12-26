@@ -16,13 +16,13 @@ func unstyled(text string) string {
 
 func TestStyledBoard(t *testing.T) {
 	b := board.Board{At: testutil.FixedNow, Todo: []*model.Dict{
-		model.NewDict("name", "t", "priority", "high", "due", nil, "waiting_on", []string{}),
+		model.NewDict("name", "t", "created", nil),
 	}}
 	check(t, FitBoard(b, 0, true),
 		"\x1b[1mIn progress\x1b[0m\n  Nothing in progress.\n\n"+
 			"\x1b[1mTo do\x1b[0m\n"+
-			"  \x1b[2mTask  Priority  Due  Waiting on\x1b[0m\n"+
-			"  t     high\n\n"+
+			"  \x1b[2mTask\x1b[0m\n"+
+			"  t\n\n"+
 			"\x1b[1mDone\x1b[0m\n  Nothing done yet.\n\n"+
 			"\x1b[1mAccounts\x1b[0m\n  No accounts in config.")
 }

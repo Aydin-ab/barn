@@ -32,7 +32,6 @@ A warning prints `barn: warning: …`, and the command still succeeds. Bad argum
 | `E009` | A step's handler failed or timed out | Read the reason in the message |
 | `E010` | The harness can't do what the command needs, such as fork a session | Use another harness |
 | `E011` | A bad or missing `TASK.md` | Fix the file, then run `barn validate` |
-| `E012` | `barn rm` on a task that others depend on | Finish those tasks first, or add `-f` |
 | `E013` | The task has no matching session, as for `barn attach` before `barn start` | Start the task, or fix the `--session` id |
 | `E014` | The harness refused or crashed at launch | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | Barn can't write the event log | Check the state folder's space and permissions |

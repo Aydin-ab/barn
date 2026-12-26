@@ -87,10 +87,6 @@ func TestTryCheckPasses(t *testing.T) {
 	if got := ended(finished); !reflect.DeepEqual(got, []any{"switched", "stopped"}) || finished["status"] != "done" {
 		t.Fatal(got, finished["status"])
 	}
-	shipping, err := os.ReadFile(filepath.Join(folder, "Tasks", "ship-release", "TASK.md"))
-	if err != nil || !strings.Contains(string(shipping), "depends_on:\n- fix-login") {
-		t.Fatal(err, string(shipping))
-	}
 	sidecar := readJSON(t, filepath.Join(folder, "Tasks", "write-notes", ".barn.json"))
 	if sidecar["on"] != "fake:second" {
 		t.Fatal(sidecar["on"])

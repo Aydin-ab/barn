@@ -43,14 +43,14 @@ load() { # FILE
 	{ read -r uuid && read -r started && read -r cwd && read -r name; } <"$1"
 }
 
-# The pid is above any a system gives, so Barn never waits on an unrelated process.
+# No pid, so Barn takes each listed session as running and waits on no process.
 agents() {
 	sep=
 	printf '['
 	for file in "$sessions"/*; do
 		case $file in *.stopped | *'/*') continue ;; esac
 		load "$file"
-		printf '%s{"pid": 99999999, "id": "%s", "cwd": "%s", "kind": "background", "startedAt": %s, ' \
+		printf '%s{"id": "%s", "cwd": "%s", "kind": "background", "startedAt": %s, ' \
 			"$sep" "${file##*/}" "$(quote "$cwd")" "$started"
 		printf '"sessionId": "%s", "name": "%s", "status": "idle", "state": "done"}' "$uuid" "$(quote "$name")"
 		sep=', '

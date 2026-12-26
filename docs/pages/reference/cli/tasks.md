@@ -9,7 +9,7 @@ A task is a folder with a [`TASK.md`](../config/tasks.md), in your tasks folder.
 Creates a task.
 
 ```text
-barn new <name> ["<text>"] [--from LINK] [--type T] [--priority P] [--due YYYY-MM-DD] [--start [--account H:A] [--folder DIR] [--no-open] [-- <args>]]
+barn new <name> ["<text>"] [--start [--account H:A] [--folder DIR] [--no-open] [-- <args>]]
 ```
 
 It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. The text goes in quotes:
@@ -24,14 +24,10 @@ Given only a sentence, Barn names the task from its first words. It adds `-2` wh
 barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 ```
 
-- `--from` keeps a link the task came from.
-- `--type` is any text, such as `coding` (`other` by default).
-- `--priority` is `low`, `medium` (the default) or `high`.
-- `--due` is a date, `YYYY-MM-DD`.
 - `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder`, `--no-open` and `-- <args>`.
 - See [Shared options](index.md#shared-options) for `--recipe` and `--var`.
 
-An `intake` handler writes `TASK.md` instead. It gets the text and flags as [variables](../config/variables.md), such as `$BARN_TEXT`.
+An `intake` handler writes `TASK.md` instead. It gets the text as [`$BARN_TEXT`](../config/variables.md).
 
 Event: `task.created`.
 
@@ -43,9 +39,7 @@ Lists tasks.
 barn list [--all] [--status todo|in-progress|done]
 ```
 
-It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, priority, due date, then creation day.
-
-A task whose `depends_on` isn't done shows what it's waiting on, and a name no task has shows as `<name> (missing)`. With `--json`, `missing` lists those names.
+It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, then oldest first.
 
 ## `barn show`
 
@@ -77,10 +71,10 @@ barn validate [<task> | --all | --status todo|in-progress|done]
 
 With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status and `--all` every task. A task name checks only that task.
 
-It exits 1 on any error. It also warns about a `depends_on` that makes a cycle, and a key a typo away from one Barn reads:
+It exits 1 on any error. It also warns about a key a typo away from one Barn reads:
 
 ```text
-fix-login: warning: unknown key prioirty (did you mean priority?)
+fix-login: warning: unknown key craeted (did you mean created?)
 ```
 
 Other keys are yours, and never flagged.
@@ -90,9 +84,9 @@ Other keys are yours, and never flagged.
 Deletes a task.
 
 ```text
-barn rm <task> [-f]
+barn rm <task>
 ```
 
-It takes the exact name of a task *to do* or *done*, and refuses one that other tasks depend on unless you add `-f`.
+It takes the exact name of a task *to do* or *done*.
 
 Event: `task.removed`.

@@ -13,10 +13,6 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fi
 | `BARN_ACCOUNT` | The account, as `harness:account`, or the one a session launches on in `args` | Once the task or event has one |
 | `BARN_SESSION` | The session's id, or the one being left in `handoff` | When there's one |
 | `BARN_TEXT` | The text given to `barn new` | The `intake` step |
-| `BARN_LINK` | The link given with `--from` | The `intake` step |
-| `BARN_TYPE` | The `--type` given to `barn new` | The `intake` step |
-| `BARN_PRIORITY` | The `--priority` given to `barn new` | The `intake` step |
-| `BARN_DUE` | The `--due` given to `barn new`, as `YYYY-MM-DD` | The `intake` step |
 | `BARN_COMMAND` | The launching command: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit | The `launch` step |
 | `BARN_ATTACH` | The command that attaches to the session | The `open` step |
 | `BARN_EVENT` | The event's kind, such as `task.finished`, or `step.<step>` for a step | Always |

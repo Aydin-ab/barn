@@ -229,7 +229,6 @@
               "task.restored",
               "task.reset",
               "task.removed",
-              "task.ready",
               "task.stopped",
               "barn.handler_failed"
             ]

@@ -387,16 +387,15 @@ func TestDoctorPassesWithFakeAccounts(t *testing.T) {
 
 func TestTaskCommands(t *testing.T) {
 	w := readyWorld(t)
-	task := obj(w.ok("new", "fix-auth", "Fix the login", "--priority", "high", "--due", "2026-12-24")["task"])
-	equal(t, []any{task["priority"], task["due"]}, []any{"high", "2026-12-24"})
-	task = obj(w.ok("new", "fix-docs", "--from", "https://example.com/issue/7", "--type", "writing")["task"])
-	equal(t, task["type"], "writing")
-	equal(t, obj(w.ok("show", "fix-docs")["meta"])["source"], "https://example.com/issue/7")
+	task := obj(w.ok("new", "fix-auth", "Fix the login")["task"])
+	equal(t, task["created"], "2026-12-18")
+	w.ok("new", "fix-docs")
+	equal(t, obj(w.ok("show", "fix-docs")["meta"]), map[string]any{"created": "2026-12-18"})
 	w.fails("E003", "new", "fix-auth")
 
 	equal(t, column(objs(w.ok("list")["tasks"]), "name"), []any{"fix-auth", "fix-docs"})
 	_, out, _ := w.run("ls")
-	equal(t, strings.Fields(strings.Split(out, "\n")[0]), []string{"Task", "Status", "Priority", "Due", "Waiting", "on"})
+	equal(t, strings.Fields(strings.Split(out, "\n")[0]), []string{"Task", "Status"})
 
 	shown := w.ok("show", "fix-a")
 	task = obj(shown["task"])
@@ -432,12 +431,7 @@ func TestTaskCommands(t *testing.T) {
 	w.ok("new", "deploy")
 	taskMD := filepath.Join(w.tasks, "deploy", "TASK.md")
 	w.write(taskMD, strings.Replace(w.read(taskMD), "---\n", "---\ndepends_on: [fix-auth]\n", 1))
-	tasks := objs(w.ok("list")["tasks"])
-	equal(t, tasks[len(tasks)-1]["waiting_on"], []any{"fix-auth"})
-	if errOut := w.fails("E012", "rm", "fix-auth"); !strings.Contains(errOut, "E012 other tasks depend on fix-auth") {
-		t.Fatal(errOut)
-	}
-	w.ok("rm", "fix-auth", "-f")
+	w.ok("rm", "fix-auth")
 	equal(t, column(w.events("kind", "task.removed"), "task"), []any{"fix-docs", "fix-auth"})
 	equal(t, column(w.events("kind", "task.created"), "task"), []any{"fix-auth", "fix-docs", "deploy"})
 }
@@ -446,7 +440,7 @@ func TestValidateFailsOnABrokenTask(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "broken")
 	taskMD := filepath.Join(w.tasks, "broken", "TASK.md")
-	w.write(taskMD, strings.Replace(w.read(taskMD), "priority: medium", "priority: urgent", -1))
+	w.write(taskMD, strings.Replace(w.read(taskMD), "created: ", "created: soon # was ", 1))
 	code, out, _ := w.run("validate")
 	if code != 1 || !strings.Contains(out, "broken: error:") {
 		t.Fatal(code, out)
@@ -819,7 +813,7 @@ func TestErrors(t *testing.T) {
 
 func TestBadArgumentsExit2(t *testing.T) {
 	for _, argv := range [][]string{
-		{"new"}, {"start"}, {"list", "--status", "later"}, {"frobnicate"}, {"new", "x", "--priority", "urgent"},
+		{"new"}, {"start"}, {"list", "--status", "later"}, {"frobnicate"}, {"rm", "x", "-f"},
 	} {
 		t.Run(strings.Join(argv, " "), func(t *testing.T) {
 			w := readyWorld(t)

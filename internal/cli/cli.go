@@ -153,13 +153,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--keep-session"}, "leave the session running", func(a *commands.Args) { a.KeepSession = true })
 	}
 
-	from := value([]string{"--from"}, "a link the task comes from", func(a *commands.Args, v string) { a.Link = v })
-	from.metavar, from.complete = "LINK", nothing
 	news := cmd("new", "runs the intake step, which creates the task's folder", append([]*option{
-		from,
-		value([]string{"--type"}, "any text, such as coding; other by default", func(a *commands.Args, v string) { a.Type = v }).completes(nothing),
-		choice([]string{"--priority"}, []string{"low", "medium", "high"}, func(a *commands.Args, v string) { a.Priority = v }),
-		value([]string{"--due"}, "YYYY-MM-DD", func(a *commands.Args, v string) { a.Due = v }).completes(nothing),
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
 		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--folder"}, "folder the session starts in, with --start", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
@@ -195,9 +189,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		}})
 	removed := taskArg()
 	removed.complete = taskFolders
-	cmd("rm", "deletes a task from to do or done", []*option{
-		flag([]string{"-f", "--force"}, "", func(a *commands.Args) { a.Force = true }),
-	}, removed)
+	cmd("rm", "deletes a task from to do or done", []*option{}, removed)
 	starts := cmd("start", "to do → in progress: steps choose, launch, setup, prompt; launches; then open", append([]*option{
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--folder"}, "folder the session starts in", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),

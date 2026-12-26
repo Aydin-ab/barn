@@ -1,18 +1,13 @@
 # Tasks
 
-Use a task's `TASK.md` to describe the work and tell Barn what it needs to know, such as its priority or the tasks it waits on. A task is a folder with a `TASK.md`: Markdown with a YAML header.
+Use a task's `TASK.md` to describe the work. Its agent reads it, and your recipes can match its keys. A task is a folder with a `TASK.md`: Markdown with a YAML header.
 
 `barn new` writes it, and you can edit it any time:
 
 ```markdown
 ---
-type: coding              # written by barn new
-created: 2026-12-26
-priority: high
-source: typed by user
-due: 2026-12-31           # added by you
-depends_on: [fix-api]
-repo: ~/code/web
+created: 2026-12-26    # written by barn new
+repo: ~/code/web       # added by you
 ---
 # fix-login
 
@@ -21,15 +16,11 @@ Fix the login redirect
 
 ## Keys
 
+Barn reads two keys:
+
 | Key | Holds |
 |---|---|
-| `type` | Any text, such as `coding` |
-| `created` | The day the task was made, `YYYY-MM-DD` |
-| `priority` | `low`, `medium` (the default) or `high` |
-| `source` | Where the task came from: text or a list |
-| `due` | `YYYY-MM-DD` |
-| `depends_on` | A list of task names that must be done first |
+| `created` | The day the task was made, `YYYY-MM-DD`. Tasks to do are listed oldest first |
 | `folder` | Where sessions start |
-| `repo`, `branch`, `branches`, `worktree` | For recipes to read and match |
 
-`barn new` writes `type`, `created`, `priority` and `source`. You can add any other key, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) it.
+Every other key is yours, such as `repo` above. Barn keeps it, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) it.

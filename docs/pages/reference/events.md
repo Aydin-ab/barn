@@ -34,7 +34,6 @@ Every `task.*` event's `data` has `path` and `session`. `path` is the task's fol
 | `task.started` | `barn start` | `folder`, `session` |
 | `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session` (the new one), `previous_session` (the one switched from, or null) |
 | `task.finished` | `barn finish` | `session`, `stopped` (whether Barn stopped the session), `folder` (where it ran, or null) |
-| `task.ready` | `barn finish`, for each task *to do* that now waits on nothing | `after`: the task that finished |
 | `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
 | `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
 | `task.stopped` | `barn watch`, when a session stops on its own on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
@@ -67,7 +66,7 @@ A step's shell handler reads an event made for it, which Barn never logs. This o
 
 | Step | `data` adds |
 |---|---|
-| `intake` | `text`, `link`, `type`, `priority` and `due` |
+| `intake` | `text` |
 | `prompt`, `handoff` | `folder` |
 | `launch` | `command`: the launching command, such as `start` |
 | `open` | `folder` and `attach`. `attach` is the command that attaches to the session |

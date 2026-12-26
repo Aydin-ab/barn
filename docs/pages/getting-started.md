@@ -62,7 +62,7 @@ Fix each `fail`, then run `barn doctor` again until every line says `ok`.
 ## 4. Create a task
 
 ```sh
-barn new fix-login "Fix the login redirect loop" --priority high
+barn new fix-login "Fix the login redirect loop"
 ```
 
 ```text
@@ -73,10 +73,7 @@ Open `fix-login/TASK.md` in your tasks folder. It holds your text under a short 
 
 ```markdown
 ---
-type: other
 created: 2026-12-20
-priority: high
-source: typed by user
 ---
 # fix-login
 

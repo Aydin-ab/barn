@@ -186,16 +186,6 @@ func cleanPath(p string) string {
 
 // The helpers below are for Board, the dashboard, in internal/board.
 
-func date(value any) string {
-	switch v := value.(type) {
-	case nil:
-		return ""
-	case model.Date:
-		return v.IsoFormat()
-	}
-	return model.PyStr(value)
-}
-
 // finished is when a task finished, as Barn writes dates: Fri 17:10 within the last week
 // of now, 2026-12-10 before that; ~ marks an estimate.
 func finished(at, estimate, now time.Time) string {

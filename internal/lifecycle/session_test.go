@@ -33,7 +33,7 @@ func TestRemovedCarriesTheLastSession(t *testing.T) {
 	b := f.make("", nil)
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
-	task := must[*model.Task](t)(Remove(b, "fix-auth", false))
+	task := must[*model.Task](t)(Remove(b, "fix-auth"))
 	eq(t, lastKind(t, b), event("task.removed", "fix-auth", "", "path", task.Path, "session", "f0001", "folder", task.Path))
 }
 

@@ -52,24 +52,6 @@ func ParseOn(text string) (string, string, error) {
 	return harness, account, nil
 }
 
-// DependsOnNames is depends_on as names: a string is one name, list entries compare as strings; false when
-// it's neither.
-func DependsOnNames(meta *Dict) ([]string, bool) {
-	switch v := meta.Get("depends_on").(type) {
-	case nil:
-		return []string{}, true
-	case string:
-		return []string{v}, true
-	case []any:
-		names := make([]string, len(v))
-		for i, x := range v {
-			names[i] = PyStr(x)
-		}
-		return names, true
-	}
-	return nil, false
-}
-
 func isoOrNil(t time.Time) any {
 	if t.IsZero() {
 		return nil
@@ -408,33 +390,8 @@ type Task struct {
 	State  TaskState
 }
 
-// Type is the type key, whatever it holds.
-func (t *Task) Type() any { return t.Meta.Get("type") }
-
 // Created is the created key: a Date when well formed, else whatever it holds.
 func (t *Task) Created() any { return t.Meta.Get("created") }
-
-// Priority is low, medium or high; anything else reads as medium.
-func (t *Task) Priority() string {
-	if v, ok := t.Meta.Get("priority").(string); ok && (v == "low" || v == "medium" || v == "high") {
-		return v
-	}
-	return "medium"
-}
-
-// Due is the due key: a Date when well formed, else whatever it holds.
-func (t *Task) Due() any { return t.Meta.Get("due") }
-
-func (t *Task) DependsOn() []string {
-	names, ok := DependsOnNames(t.Meta)
-	if !ok {
-		return []string{}
-	}
-	return names
-}
-
-// Source is the source key: a string, a list, or nil.
-func (t *Task) Source() any { return t.Meta.Get("source") }
 
 // FolderKey is TASK.md's optional folder key, where sessions start, with ~ expanded; "" when unset.
 func (t *Task) FolderKey() string {
@@ -453,11 +410,7 @@ func (t *Task) ToJSON() *Dict {
 		"name", t.Name,
 		"status", string(t.Status),
 		"path", t.Path,
-		"type", t.Type(),
-		"priority", t.Priority(),
 		"created", iso(t.Created()),
-		"due", iso(t.Due()),
-		"depends_on", t.DependsOn(),
 		"account", strOrNil(t.State.On),
 		"folder", strOrNil(t.State.Folder),
 		"started_at", isoOrNil(t.State.StartedAt),

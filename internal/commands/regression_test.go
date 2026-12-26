@@ -31,9 +31,8 @@ func writeTaskMD(t *testing.T, b *app.Barn, status, name, text string) string {
 }
 
 var badValues = []string{
-	"due: next week\n",
 	"created: \"2026-12-01\"\n",
-	"priority: [high]\n",
+	"created: next week\n",
 	"folder: 123\n",
 	"folder: ''\n",
 }
@@ -62,23 +61,18 @@ func TestBadValuesListShowRm(t *testing.T) {
 func TestBadValuesAsPlainText(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	writeTaskMD(t, b, "todo", "a", "---\ntype: coding\ndue: next week\ncreated: soon\npriority: [high]\n---\n")
-	writeTaskMD(t, b, "todo", "b", "---\ntype: coding\ndue: 2026-12-20\n---\n")
+	writeTaskMD(t, b, "todo", "b", "---\ntype: coding\ncreated: 2026-12-20\n---\n")
 	out := lines(func() string { _, out, _ := barn(t, "list"); return out }())
-	if !reflect.DeepEqual(strings.Fields(out[1]), []string{"b", "to", "do", "medium", "2026-12-20"}) ||
-		!reflect.DeepEqual(strings.Fields(out[2]), []string{"a", "to", "do", "medium", "next", "week"}) {
+	if !reflect.DeepEqual(strings.Fields(out[1]), []string{"b", "to", "do"}) ||
+		!reflect.DeepEqual(strings.Fields(out[2]), []string{"a", "to", "do"}) {
 		t.Errorf("list: %q", out)
 	}
 	_, data := runJSON(t, "show", "a")
-	task := data.Get("task").(*model.Dict)
-	if task.Get("due") != "next week" || task.Get("created") != "soon" || task.Get("priority") != "medium" {
+	if task := data.Get("task").(*model.Dict); task.Get("created") != "soon" {
 		t.Errorf("show: %s", model.Dumps(task))
 	}
 	_, got, _ := barn(t, "validate", "a")
-	want := []string{
-		"a: error: priority ['high'] isn't one of low, medium, high",
-		"a: error: created 'soon' isn't a date (YYYY-MM-DD)",
-		"a: error: due 'next week' isn't a date (YYYY-MM-DD)",
-	}
+	want := []string{"a: error: created 'soon' isn't a date (YYYY-MM-DD)"}
 	if !reflect.DeepEqual(lines(got), want) {
 		t.Errorf("validate: %q", got)
 	}
@@ -90,7 +84,7 @@ func TestRmRepliesBeforeItDeletes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	path := writeTaskMD(t, b, "todo", "a", "---\ntype: coding\npriority: high\n---\n")
 	code, data := runJSON(t, "rm", "a")
-	if code != 0 || dig(data, "task", "type") != "coding" || dig(data, "task", "priority") != "high" || exists(path) {
+	if code != 0 || dig(data, "task", "name") != "a" || exists(path) {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
 }
@@ -99,7 +93,7 @@ func TestBomIsIgnored(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	writeTaskMD(t, b, "todo", "a", "\ufeff---\ntype: coding\ncreated: 2026-12-01\npriority: high\n---\n# a\n")
 	task, err := b.Store.Find("a")
-	if err != nil || task.Priority() != "high" || task.Body != "# a\n" {
+	if err != nil || task.Meta.Get("priority") != "high" || task.Body != "# a\n" {
 		t.Errorf("got %+v %v", task, err)
 	}
 	if code, out, errOut := barn(t, "validate", "a"); code != 0 || out != "a is valid.\n" || errOut != "" {

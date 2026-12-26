@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -53,7 +52,7 @@ func hasCode(err error, code string) bool {
 // New is the intake step, then task.created. A nil task when a prompt intake launched a session that will
 // write it. A zero due means none. With no intake handler, a name that isn't a valid one but holds two or more
 // words is the start of the text, and the task is named from the text.
-func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*model.Task, error) {
+func New(b *app.Barn, name, text string) (*model.Task, error) {
 	var task *model.Task
 	restore, err := useRecipes(b, nil)
 	if err != nil {
@@ -65,18 +64,8 @@ func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*
 		if err != nil {
 			return nil, err
 		}
-		given := func(s string) any {
-			if s == "" {
-				return nil
-			}
-			return s
-		}
-		var dueValue any
-		if due != (model.Date{}) {
-			dueValue = due.IsoFormat()
-		}
 		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
-			Data: model.NewDict("text", text, "link", given(link), "type", given(typ), "priority", given(priority), "due", dueValue, "path", path)}
+			Data: model.NewDict("text", text, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
 		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
 			b.Store.KeepFailedIntake(path)
@@ -92,26 +81,8 @@ func New(b *app.Barn, name, text, link, typ, priority string, due model.Date) (*
 		}
 		task = b.Store.Load(path)
 	} else {
-		if typ == "" {
-			typ = "other"
-		}
-		if priority == "" {
-			priority = "medium"
-		}
-		source := link
-		if source == "" {
-			source = "typed by user"
-		}
 		now := clock.Now()
-		meta := model.NewDict(
-			"type", typ,
-			"created", model.Date{Year: now.Year(), Month: now.Month(), Day: now.Day()},
-			"priority", priority,
-			"source", source,
-		)
-		if due != (model.Date{}) {
-			meta.Set("due", due)
-		}
+		meta := model.NewDict("created", model.Date{Year: now.Year(), Month: now.Month(), Day: now.Day()})
 		if task, err = create(b, name, text, meta); err != nil {
 			return nil, err
 		}
@@ -224,7 +195,7 @@ func shorten(name string, max int) string {
 	return name
 }
 
-func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
+func Remove(b *app.Barn, name string) (*model.Task, error) {
 	task, err := b.Store.FindExact(name)
 	if err != nil {
 		return nil, err
@@ -240,15 +211,6 @@ func Remove(b *app.Barn, name string, force bool) (*model.Task, error) {
 		return nil, err
 	}
 	defer restore()
-	if !force {
-		dependents, err := b.Store.Dependents(task.Name)
-		if err != nil {
-			return nil, err
-		}
-		if len(dependents) > 0 {
-			return nil, errs.New("E012", task.Name)
-		}
-	}
 	if err := b.Store.Remove(task); err != nil {
 		return nil, err
 	}
@@ -456,32 +418,7 @@ func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, err
 	data := withFolder(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), task.State.Folder)
 	b.Hooks.Emit(model.Event{Kind: "task.finished", Source: "barn", At: clock.Now(), Task: task.Name,
 		Account: task.State.On, Data: data})
-	ready(b, task.Name)
 	return task, nil
-}
-
-// ready raises task.ready for each task to do that waited on name and now waits on nothing. Each event runs the
-// handlers of its own task's recipes, not those of the task that finished or of the command.
-func ready(b *app.Barn, name string) {
-	dependents, err := b.Store.Dependents(name)
-	if err != nil {
-		warn("can't tell which tasks wait on %s: %v", name, err)
-		return
-	}
-	recipes, picks, drops := b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops
-	b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = nil, nil, nil
-	defer func() { b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = recipes, picks, drops }()
-	for _, dependent := range dependents {
-		task, err := b.Store.FindExact(dependent)
-		if err != nil || task.Status != model.Todo || !slices.Contains(task.DependsOn(), name) {
-			continue
-		}
-		if waiting, err := b.Store.WaitingOn(task); err != nil || len(waiting) > 0 {
-			continue
-		}
-		b.Hooks.Emit(model.Event{Kind: "task.ready", Source: "barn", At: clock.Now(), Task: task.Name,
-			Data: withSession(model.NewDict("path", task.Path, "after", name), task)})
-	}
 }
 
 func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.Task, error) {

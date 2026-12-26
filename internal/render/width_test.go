@@ -19,8 +19,7 @@ func wideBoard(home string) board.Board {
 				"folder", filepath.Join(home, "Coding", "some", "deeply", "nested", "barn", "feature1"), "since", 7500),
 		},
 		Todo: []*model.Dict{
-			model.NewDict("name", "write-the-quarterly-planning-post", "priority", "medium", "due", model.Date{Year: 2027, Month: 1, Day: 5},
-				"waiting_on", []string{"fix-the-login-redirect-loop", "review-the-onboarding-guide"}),
+			model.NewDict("name", "write-the-quarterly-planning-post", "created", model.Date{Year: 2026, Month: 12, Day: 1}),
 		},
 	}
 }
@@ -33,7 +32,7 @@ func widest(text string) int {
 	return n
 }
 
-// At 80 columns the folder loses its start and Waiting on its end; Task, On, Since and the headers stay whole.
+// At 80 columns the folder loses its start; Task, On, Since and the headers stay whole.
 func TestBoardFitsEighty(t *testing.T) {
 	home := testutil.Isolated(t)
 	got := FitBoard(wideBoard(home), 80, false)
@@ -42,8 +41,8 @@ func TestBoardFitsEighty(t *testing.T) {
 		"  fix-the-login-redirect-loop  claude-code:work  …y/nested/barn/feature1  2h 05m\n" +
 		"\n" +
 		"To do\n" +
-		"  Task                               Priority  Due         Waiting on\n" +
-		"  write-the-quarterly-planning-post  medium    2027-01-05  fix-the-login-redire…\n" +
+		"  Task\n" +
+		"  write-the-quarterly-planning-post\n" +
 		"\n" +
 		"Done\n  Nothing done yet.\n\nAccounts\n  No accounts in config."
 	check(t, got, want)
@@ -52,8 +51,8 @@ func TestBoardFitsEighty(t *testing.T) {
 	}
 }
 
-// At 40 columns Folder and Waiting on reach their least (8 characters, or the header's width); Task is
-// never cut, so the tables still don't fit and wrap as before.
+// At 40 columns Folder reaches its least (8 characters, or the header's width); Task is never cut, so the
+// tables still don't fit and wrap as before.
 func TestBoardAtFortyCutsToTheLeast(t *testing.T) {
 	home := testutil.Isolated(t)
 	want := "In progress\n" +
@@ -61,8 +60,8 @@ func TestBoardAtFortyCutsToTheLeast(t *testing.T) {
 		"  fix-the-login-redirect-loop  claude-code:work  …eature1  2h 05m\n" +
 		"\n" +
 		"To do\n" +
-		"  Task                               Priority  Due         Waiting on\n" +
-		"  write-the-quarterly-planning-post  medium    2027-01-05  fix-the-l…\n" +
+		"  Task\n" +
+		"  write-the-quarterly-planning-post\n" +
 		"\n" +
 		"Done\n  Nothing done yet.\n\nAccounts\n  No accounts in config."
 	check(t, FitBoard(wideBoard(home), 40, false), want)
@@ -143,23 +142,6 @@ func TestWideFolderFits(t *testing.T) {
 	if got := FitBoard(cjkFolderBoard(home), 33, false); !strings.HasPrefix(got, want) {
 		t.Fatalf("got\n%s", got)
 	}
-}
-
-func TestWideWaitingOnFits(t *testing.T) {
-	b := board.Board{At: testutil.FixedNow, Todo: []*model.Dict{
-		model.NewDict("name", "t", "priority", "high", "due", nil, "waiting_on", []string{"日本語のタスク名前と説明", "別のタスク"}),
-	}}
-	todo := func(width int) string { return strings.Split(FitBoard(b, width, false), "\n\n")[1] }
-	got := todo(52)
-	check(t, got, "To do\n"+
-		"  Task  Priority  Due  Waiting on\n"+
-		"  t     high           日本語のタスク名前と説明, 別…")
-	if widest(got) != 52 {
-		t.Fatalf("widest line %d", widest(got))
-	}
-	check(t, todo(32), "To do\n"+
-		"  Task  Priority  Due  Waiting on\n"+
-		"  t     high           日本語の…")
 }
 
 // The column after a wide or combined cell lines up.

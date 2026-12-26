@@ -21,7 +21,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 | Step | Trigger | Default |
 |---|---|---|
-| `intake` | `barn new` | Writes `TASK.md` from the command's text and flags |
+| `intake` | `barn new` | Writes `TASK.md` from the command's text |
 | `choose` | `barn start` without `--account` | `default_account` |
 | `launch` | Before anything changes in each launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch` | No check, so every launch goes ahead |
 | `setup` | `barn start`, and `switch`, `reopen` and `restore` when the session's folder is gone | `--folder`, else the task's `folder` key, else the task folder |

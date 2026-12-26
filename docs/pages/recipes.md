@@ -72,16 +72,10 @@ List the recipe in your config. Without a `match`, it applies to every task:
 recipes = ["repo-folder", "notify"]
 ```
 
-A `match` can ask for several keys, and each can take a list. This one matches a coding or research task with a repo:
+A `match` reads the keys you put in `TASK.md`. It can ask for several, and each can take a list. This one matches a coding or research task with a repo:
 
 ```toml
 match = { type = ["coding", "research"], repo = "*" }
-```
-
-Your own `TASK.md` keys work too, since Barn keeps every key. This one matches each task with a `customer:` key:
-
-```toml
-match = { customer = "*" }
 ```
 
 Pick or drop a recipe for one task:

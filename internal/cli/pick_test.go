@@ -89,7 +89,7 @@ func TestPick(t *testing.T) {
 		{[]string{"show"}, "ship", "barn show> "},
 		{[]string{"cd"}, "ship", "barn cd> "},
 		{[]string{"attach"}, "fix", "barn attach> "},
-		{[]string{"rm", "-f"}, "ship", "barn rm> "},
+		{[]string{"rm"}, "ship", "barn rm> "},
 		{[]string{"start", "--no-open", "--var", "a=b"}, "write", "barn start> "},
 		{[]string{"finish"}, "fix", "barn finish> "},
 		{[]string{"reopen"}, "ship", "barn reopen> "},
@@ -111,10 +111,6 @@ func TestPick(t *testing.T) {
 			case "start":
 				if !a.NoOpen || a.Vars.Get("a") != "b" || a.Vars.Len() != 1 {
 					t.Errorf("options %+v", a)
-				}
-			case "rm":
-				if !a.Force {
-					t.Error("no --force")
 				}
 			}
 		})

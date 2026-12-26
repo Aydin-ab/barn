@@ -30,10 +30,6 @@ type Args struct {
 
 	Name        string
 	Text        string
-	Link        string
-	Type        string
-	Priority    string
-	Due         string
 	All         bool
 	Status      string
 	Task        string

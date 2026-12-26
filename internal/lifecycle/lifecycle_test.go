@@ -623,17 +623,12 @@ func TestShlexJoin(t *testing.T) {
 func TestNewDefaultIntake(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
-	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login", "", "coding", "", model.Date{Year: 2027, Month: 1, Day: 5}))
+	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login"))
 	eq(t, task.Name, "fix-auth")
 	text := string(must[[]byte](t)(os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))))
-	eq(t, text, "---\ntype: coding\ncreated: 2026-12-18\npriority: medium\nsource: typed by user\ndue: 2027-01-05\n---\n"+
-		"# fix-auth\n\nFix the login\n")
+	eq(t, text, "---\ncreated: 2026-12-18\n---\n# fix-auth\n\nFix the login\n")
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-auth", "", "path", task.Path, "session", nil)})
-	task = must[*model.Task](t)(New(b, "read-paper", "", "https://example.com/p", "", "high", model.Date{}))
-	eq(t, task.Type(), any("other"))
-	eq(t, task.Priority(), "high")
-	eq(t, task.Source(), any("https://example.com/p"))
-	eq(t, task.Due(), nil)
+	task = must[*model.Task](t)(New(b, "read-paper", ""))
 	eq(t, task.Body, "# read-paper\n")
 }
 
@@ -661,7 +656,7 @@ func TestNameFrom(t *testing.T) {
 func TestIntakeHandlerKeepsTheNameGiven(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", nil)
-	_, err := New(b, "fix the typo", "", "", "", "", model.Date{})
+	_, err := New(b, "fix the typo", "")
 	code(t, err, "E011")
 	eq(t, len(calls(b)), 0)
 }
@@ -670,15 +665,15 @@ func TestIntakeHandlerKeepsTheNameGiven(t *testing.T) {
 func TestNewNamesATaskFromItsText(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
-	task := must[*model.Task](t)(New(b, "Fix the typo", "in README", "", "", "", model.Date{}))
+	task := must[*model.Task](t)(New(b, "Fix the typo", "in README"))
 	eq(t, task.Name, "fix-the-typo-in-readme")
 	eq(t, task.Body, "# fix-the-typo-in-readme\n\nFix the typo in README\n")
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-the-typo-in-readme", "", "path", task.Path, "session", nil)})
-	eq(t, must[*model.Task](t)(New(b, "fix the typo in README", "", "", "", "", model.Date{})).Name, "fix-the-typo-in-readme-2")
-	eq(t, must[*model.Task](t)(New(b, "Fix the typo in README!", "", "", "", "", model.Date{})).Name, "fix-the-typo-in-readme-3")
-	_, err := New(b, "fix-the-typo-in-readme", "", "", "", "", model.Date{})
+	eq(t, must[*model.Task](t)(New(b, "fix the typo in README", "")).Name, "fix-the-typo-in-readme-2")
+	eq(t, must[*model.Task](t)(New(b, "Fix the typo in README!", "")).Name, "fix-the-typo-in-readme-3")
+	_, err := New(b, "fix-the-typo-in-readme", "")
 	code(t, err, "E003")
-	_, err = New(b, "?! ??", "", "", "", "", model.Date{})
+	_, err = New(b, "?! ??", "")
 	eq(t, strings.Contains(code(t, err, "E011").Message, "a task name is lowercase letters, digits and dashes"), true)
 }
 
@@ -687,7 +682,7 @@ func TestNewKeepsASingleBadTokenE011(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
 	for name, text := range map[string]string{"Bad_Name": "", "../x": "", "Fix_it": "the typo in README"} {
-		_, err := New(b, name, text, "", "", "", model.Date{})
+		_, err := New(b, name, text)
 		code(t, err, "E011")
 	}
 	eq(t, len(kinds(t, b)), 0)
@@ -698,20 +693,20 @@ func TestDerivedNameWithSuffixIsAtMost40(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
 	text := "internationalization localization of the app"
-	eq(t, must[*model.Task](t)(New(b, text, "", "", "", "", model.Date{})).Name, "internationalization-localization-of-the")
-	eq(t, must[*model.Task](t)(New(b, text, "", "", "", "", model.Date{})).Name, "internationalization-localization-of-t-2")
-	eq(t, must[*model.Task](t)(New(b, text, "", "", "", "", model.Date{})).Name, "internationalization-localization-of-t-3")
+	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-the")
+	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-t-2")
+	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-t-3")
 	long := "abcdefghijabcdefghijabcdefghijabcdefghijklm more"
-	eq(t, must[*model.Task](t)(New(b, long, "", "", "", "", model.Date{})).Name, "abcdefghijabcdefghijabcdefghijabcdefghij")
-	eq(t, must[*model.Task](t)(New(b, long, "", "", "", "", model.Date{})).Name, "abcdefghijabcdefghijabcdefghijabcdefgh-2")
+	eq(t, must[*model.Task](t)(New(b, long, "")).Name, "abcdefghijabcdefghijabcdefghijabcdefghij")
+	eq(t, must[*model.Task](t)(New(b, long, "")).Name, "abcdefghijabcdefghijabcdefghijabcdefgh-2")
 	keep := "re-run the flaky tests"
-	eq(t, must[*model.Task](t)(New(b, keep, "", "", "", "", model.Date{})).Name, "re-run-the-flaky-tests")
+	eq(t, must[*model.Task](t)(New(b, keep, "")).Name, "re-run-the-flaky-tests")
 }
 
 func TestNewWithAnIntakeHandler(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
-	task, err := New(b, "later", "Some idea", "", "", "", model.Date{})
+	task, err := New(b, "later", "Some idea")
 	if err != nil || task != nil {
 		t.Fatal(task, err)
 	}
@@ -719,7 +714,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
 	eq(t, ev.Get("kind"), any("step.intake"))
 	eq(t, ev.Get("task"), any("later"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "link", nil, "type", nil, "priority", nil, "due", nil, "path", path)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "path", path)))
 	eq(t, isDir(path), true)
 	eq(t, isDir(filepath.Join(path, "refs")), false)
 	eq(t, isFile(filepath.Join(path, "TASK.md")), false)
@@ -729,13 +724,13 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("[steps]\nintake = { shell = \"false\" }\n", map[string][]run.Completed{sh("false"): fails(1, "")})
-	_, err := New(b, "later", "", "", "", "", model.Date{})
+	_, err := New(b, "later", "")
 	e := code(t, err, "E009")
 	eq(t, strings.HasPrefix(e.Message, "step intake failed: "), true)
 	eq(t, strings.HasSuffix(e.Message, "; barn rm later clears it"), true)
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
 	eqList(t, kinds(t, b), []string{})
-	must[*model.Task](t)(Remove(b, "later", false))
+	must[*model.Task](t)(Remove(b, "later"))
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), false)
 }
 
@@ -748,29 +743,10 @@ func TestRmRefusals(t *testing.T) {
 	}
 	must[*model.Task](t)(b.Store.Create("ui", model.NewDict("type", "coding", "depends_on", []any{"api", "base"}), ""))
 	move(t, b, "api", model.InProgress)
-	_, err := Remove(b, "api", true)
+	_, err := Remove(b, "api")
 	eq(t, code(t, err, "E004").Message, "api is in progress; this needs to do or done")
-	_, err = Remove(b, "base", false)
-	code(t, err, "E012")
-	_, err = Remove(b, "bas", true)
+	_, err = Remove(b, "bas")
 	code(t, err, "E001")
-	task := must[*model.Task](t)(Remove(b, "base", true))
+	task := must[*model.Task](t)(Remove(b, "base"))
 	eqList(t, kinds(t, b), []string{event("task.removed", "base", "", "path", task.Path, "session", nil, "folder", nil)})
-}
-
-// barn new's --type, --priority and --due reach an intake handler as values and in its event's data.
-func TestAnIntakeHandlerGetsTheNewFlags(t *testing.T) {
-	f := newFixture(t)
-	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
-	if _, err := New(b, "later", "Some idea", "", "coding", "high", model.Date{Year: 2027, Month: 1, Day: 15}); err != nil {
-		t.Fatal(err)
-	}
-	call := calls(b)[0]
-	for name, want := range map[string]string{"BARN_TYPE": "coding", "BARN_PRIORITY": "high", "BARN_DUE": "2027-01-15"} {
-		if got := call.Env[name]; got == nil || *got != want {
-			t.Errorf("%s = %v, want %q", name, got, want)
-		}
-	}
-	data := must[*model.Dict](t)(model.LoadsDict(*call.Stdin)).Get("data").(*model.Dict)
-	eq(t, model.Dumps([]any{data.Get("type"), data.Get("priority"), data.Get("due")}), model.Dumps([]any{"coding", "high", "2027-01-15"}))
 }
