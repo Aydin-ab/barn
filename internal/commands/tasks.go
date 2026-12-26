@@ -147,7 +147,9 @@ func List(args *Args) (int, error) {
 	items := []any{}
 	var rows [][]string
 	for _, t := range tasks {
-		items = append(items, t.ToJSON())
+		item := t.ToJSON()
+		item.Set("meta", jsonable(t.Meta))
+		items = append(items, item)
 		rows = append(rows, []string{t.Name, t.Status.Label()})
 	}
 	data := model.NewDict("tasks", items)
