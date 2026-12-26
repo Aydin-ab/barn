@@ -1103,6 +1103,87 @@ func TestAParkedSidecarCountsOnlyForItsOwnFolder(t *testing.T) {
 	}
 }
 
+// A parked sidecar belongs to the one folder Barn made. A folder put in its place isn't Barn's, so barn rm never
+// deletes it, and a task there doesn't inherit the parked time or picks.
+func TestAParkedSidecarDiesWithItsFolder(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("foo"))
+	task := s.Load(path)
+	task.State.Recipes = []string{"r"}
+	if err := s.Park(task); err != nil {
+		t.Fatal(err)
+	}
+	mine := filepath.Join(filepath.Dir(s.Root), "mine")
+	mkdir(t, mine)
+	writeFile(t, filepath.Join(mine, "notes.txt"), "mine")
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(mine, path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.FindExact("foo"); code(err) != "E001" {
+		t.Fatal("a folder put in its place counts as Barn's:", err)
+	}
+	writeFile(t, filepath.Join(path, TaskFile), "# foo\n")
+	if got := s.Load(path).State; !got.CreatedAt.IsZero() || len(got.Recipes) != 0 {
+		t.Fatal("a task in its place inherits the parked sidecar:", got)
+	}
+}
+
+// A task made with the name of a parked intake's lost folder starts clean.
+func TestCreateDropsAStaleParkedSidecar(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("foo"))
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+	must(s.Create("foo", todoMeta(), ""))
+	if got := dirNames(t, s.Parked); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+// Park, after barn rm, writes nothing; after barn start, it saves the picks in the sidecar, keeping the status.
+func TestParkAfterTheTaskMovedOn(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("gone"))
+	late := s.Load(path)
+	if err := s.Remove(must(s.FindExact("gone"))); err != nil {
+		t.Fatal(err)
+	}
+	late.State.Recipes = []string{"r"}
+	if err := s.Park(late); err != nil || len(dirNames(t, s.Parked)) != 0 {
+		t.Fatal(err, dirNames(t, s.Parked))
+	}
+	path = must(s.MakeFolder("started"))
+	late = s.Load(path)
+	writeFile(t, filepath.Join(path, TaskFile), "# started\n")
+	must(s.SetStatus(must(s.FindExact("started")), model.InProgress))
+	late.State.Recipes = []string{"r"}
+	if err := s.Park(late); err != nil {
+		t.Fatal(err)
+	}
+	got := s.Load(path)
+	if got.Status != model.InProgress || !slices.Equal(got.State.Recipes, []string{"r"}) || len(dirNames(t, s.Parked)) != 0 {
+		t.Fatal(got.Status, got.State.Recipes, dirNames(t, s.Parked))
+	}
+}
+
+// Two tasks folders that share a state folder keep their own parked sidecars, even for the same task name.
+func TestStoresSharingAStateFolderKeepTheirOwnParkedSidecars(t *testing.T) {
+	s := newStore(t)
+	other := NewTaskStore(filepath.Join(t.TempDir(), "Other"), filepath.Dir(s.Parked))
+	mine, theirs := must(s.MakeFolder("x")), must(other.MakeFolder("x"))
+	writeFile(t, filepath.Join(theirs, TaskFile), "# x\n")
+	if err := other.Made(theirs); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Load(mine).State; !got.CreatedAt.Equal(clock.Now()) {
+		t.Fatal("the other store's intake took this one's parked sidecar:", got)
+	}
+}
+
 // An intake that swapped its folder for a link gets no sidecar written through it.
 func TestMadeNeverWritesThroughALink(t *testing.T) {
 	s := newStore(t)
