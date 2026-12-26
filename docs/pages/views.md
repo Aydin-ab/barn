@@ -1,8 +1,6 @@
 # Make your own dashboard
 
-Make your own dashboard when Barn's [board](tasks.md#view-the-dashboard) doesn't show what you care about, such as your own `priority` key. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
-
-Barn runs it in place of its own board.
+Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can customize with views. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
 
 ## Make a view
 
@@ -39,14 +37,19 @@ jq -r '
 '
 ```
 
-To see the JSON it reads, set `shell = "jq ."` and show the view.
+Set `shell = "jq ."` to see the JSON it reads.
 
-### 4. Show it
+!!! note
 
-Make the script executable, then show the view:
+    Make the script executable:
+
+    ```sh
+    chmod +x ~/.config/barn/views/focus/focus.sh
+    ```
+
+### 4. Print it
 
 ```sh
-chmod +x ~/.config/barn/views/focus/focus.sh
 barn status --view focus
 ```
 
@@ -61,43 +64,39 @@ Next
   write-changelog  low
 ```
 
-If the script fails, Barn says why and shows its own board instead:
+## Make it the default
 
-```text
-barn: warning: view focus failed: exit 126: sh: ./focus.sh: Permission denied
-```
-
-## Show it every time
-
-Name it in your config, and `barn` shows it:
+You can set the default view in your config:
 
 ```toml
 default_view = "focus"
 ```
 
-`barn status --view` still shows another view for one run.
+You can still print another view with `barn status --view`.
 
 ## Keep it on screen
 
-Add `--live` to redraw it whenever it changes, until you press Ctrl-C:
+Add `--live` to keep the dashboard up:
 
 ```sh
 barn status --live
 ```
 
-It checks every 30 seconds. Set `interval` in its `view.toml` to change that, or use `--interval` for one run:
+By default, Barn checks every 30 seconds. You can change the interval in the view's `view.toml`:
+
+```toml
+description = "What's running, and what's next by priority"
+shell = "./focus.sh"
+interval = "10s"
+```
+
+Or with the `--interval` flag:
 
 ```sh
 barn status --interval 10s
 ```
 
-Each check reuses the accounts' last [usage reads](explanation/usage-and-limits.md#how-usage-is-read), so watching costs no more usage than running `barn`.
-
-To watch several views at once, run each in its own terminal pane:
-
-```sh
-tmux split-window -h 'barn status --view team --live'
-```
+Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](explanation/usage-and-limits.md#how-usage-is-read).
 
 ## Give it inputs
 
@@ -125,15 +124,9 @@ Set the value in your config:
 owner = "sam"
 ```
 
-Until you do, Barn refuses the view and says how to fix it:
-
-```text
-barn: E005 config: view mine needs input "owner" (whose tasks to show): add  owner = "…"  under [view."mine"] in your config (in ~/.config/barn/config.toml)
-```
-
 ## Share it in a cookbook
 
-Put the view in a `views/` folder in [your cookbook](cookbooks.md#write-a-cookbook), next to `recipes/`:
+Put the view in a `views/` folder next to `recipes/` in [your cookbook](cookbooks.md#write-a-cookbook):
 
 ```text
 my-cookbook/

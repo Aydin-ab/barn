@@ -52,6 +52,8 @@ func TestDuration(t *testing.T) {
 
 func TestUsageCell(t *testing.T) {
 	berlin(t)
+	clock.Set(testutil.FixedNow)
+	t.Cleanup(func() { clock.Set(time.Time{}) })
 	at := iso(t, "2026-12-19T10:00:00+00:00")
 	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 80.6, ResetsAt: at, Status: "allowed"}), "80% · Sat 11:00")
 	check(t, UsageCell(model.UsageWindow{Name: "weekly", UsedPct: 99.6, Status: "allowed"}), "99%")
