@@ -280,7 +280,7 @@ func (l *line) tasks(statuses []model.Status, withFile bool) []candidate {
 	if cfg == nil {
 		return nil
 	}
-	st := store.NewTaskStore(cfg.TasksDir)
+	st := store.NewTaskStore(cfg.TasksDir, cfg.StateDir)
 	paths, err := st.Folders(statuses)
 	if err != nil {
 		l.err = err
@@ -305,7 +305,7 @@ func taskSessions(l *line) ([]candidate, directive) {
 	if len(l.args) == 0 || cfg == nil {
 		return nil, 0
 	}
-	task, err := store.NewTaskStore(cfg.TasksDir).Find(l.args[0])
+	task, err := store.NewTaskStore(cfg.TasksDir, cfg.StateDir).Find(l.args[0])
 	if err != nil {
 		return nil, 0
 	}

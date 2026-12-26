@@ -60,31 +60,29 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 	}
 	defer restore()
 	if b.Hooks.HasHandler("intake") {
-		made := clock.Now()
 		path, err := b.Store.MakeFolder(name)
 		if err != nil {
 			return nil, err
 		}
-		event := model.Event{Kind: "step.intake", Source: "barn", At: made, Task: name,
+		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
 			Data: model.NewDict("text", text, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
-		_, stepErr := b.Hooks.RunStepUntil("intake", event, "", none, written)
-		recorded := b.Store.Made(path, made)
-		if stepErr != nil {
-			e, ok := barnError(stepErr)
+		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
+			b.Store.Made(path)
+			e, ok := barnError(err)
 			if !ok || e.Code != "E009" {
-				return nil, stepErr
+				return nil, err
 			}
 			reason := strings.TrimPrefix(e.Message, "step intake failed: ")
 			return nil, errs.New("E009", "intake", reason+"; barn rm "+name+" clears it")
 		}
-		if recorded != nil {
-			return nil, recorded
+		if !isFile(filepath.Join(path, store.TaskFile)) {
+			return nil, park(b, b.Store.Load(path))
+		}
+		if err := b.Store.Made(path); err != nil {
+			return nil, err
 		}
 		task = b.Store.Load(path)
-		if !isFile(filepath.Join(path, store.TaskFile)) {
-			return nil, remember(b, task)
-		}
 	} else {
 		if task, err = create(b, name, text, model.NewDict()); err != nil {
 			return nil, err
@@ -709,6 +707,15 @@ func useRecipes(b *app.Barn, task *model.Task) (func(), error) {
 }
 
 // remember saves the command's picks and drops in task's sidecar, as new does; nothing when there are none.
+// park keeps the picks for a task whose intake is still running in its parked sidecar, so its folder stays empty.
+func park(b *app.Barn, task *model.Task) error {
+	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
+		return nil
+	}
+	b.Remember(task)
+	return b.Store.Park(task)
+}
+
 func remember(b *app.Barn, task *model.Task) error {
 	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
 		return nil
