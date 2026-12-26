@@ -1,6 +1,6 @@
 # CLI
 
-Look up a command for its exact options and what it prints. Each action is a subcommand of `barn`, such as `barn start`.
+Each action is a subcommand of `barn`, such as `barn start`.
 
 ## Commands
 
@@ -37,8 +37,8 @@ Look up a command for its exact options and what it prints. Each action is a sub
 
 | Option | Does |
 |---|---|
-| `--json` | Prints JSON: one object, or one event per line for `barn events --follow` and `barn watch` |
-| `--config <file>` | Reads that file as [your config](../files.md), instead of `BARN_CONFIG` or the default path |
+| `--json` | Prints one JSON object, or one JSON event per line for `barn events --follow` and `barn watch` |
+| `--config <file>` | Reads [your config](../files.md) from that file instead of `BARN_CONFIG` or the default path |
 
 Both can go before or after the command, so these are the same:
 
@@ -61,7 +61,7 @@ You can give `--recipe`, `--no-recipe` and `--var` several times.
 
 ## Giving a task
 
-A `<task>` is a task's name, or a unique start of it. Leave it out to pick from a list:
+A `<task>` is a task's name or a unique start of it. You can leave it out to pick from a list:
 
 ```sh
 barn start fix-login
@@ -73,11 +73,11 @@ barn start            # pick it from a list
 
 ## Picking from a list
 
-When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
+When you leave out a required `<task>`, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). You can also pick the account for `barn switch` and the name for `barn recipe show`. The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
 
-Each task shows its `barn show` beside the list. `barn switch` alone asks for the task, then the account.
+Each task's `barn show` output appears beside the list. Without arguments, `barn switch` asks for the task and then the account.
 
-The picker needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
+The picker needs `fzf` and a terminal. It also works inside `cd "$(barn cd)"` but never opens with `--json`.
 
 ## Output styling
 
@@ -88,6 +88,6 @@ Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TE
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | An error, as `barn: E### <message>` on stderr. See [Errors](../errors.md) |
+| 1 | An error, printed on stderr as `barn: E### <message>`. See [Errors](../errors.md) |
 | 2 | Bad arguments |
 | 130 | Escape or Ctrl-C in the [picker](#picking-from-a-list) |

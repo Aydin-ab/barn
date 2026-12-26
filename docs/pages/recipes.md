@@ -1,8 +1,8 @@
 # Write a recipe
 
-Write a recipe to reuse a setup across tasks, such as a git worktree for each task with a repo. A recipe is a folder of [handlers](handlers.md) with a `recipe.toml`.
+A recipe is a folder with a `recipe.toml` that sets [handlers](handlers.md) you can reuse across tasks.
 
-Your config lists the recipes that apply to the tasks they match. `--recipe` picks one for a single task.
+You can list recipes in your config to apply them to every task they match, or pick one for a single task with `--recipe`.
 
 ## Write the recipe
 
@@ -31,11 +31,9 @@ git -C "$repo" worktree add "$dir" >&2
 echo "$dir"
 ```
 
-Refer to a script as `"$BARN_RECIPE/make-folder.sh"`. `BARN_RECIPE` is the recipe's own folder, so its scripts travel with it.
+Refer to a script as `"$BARN_RECIPE/make-folder.sh"` so it still works when you share the recipe. `BARN_RECIPE` is the recipe's own folder.
 
-A recipe can also clean up after itself. `barn rm` deletes the task's folder.
-
-Its `task.removed` event gives the folder the session ran in. This handler removes the worktree there:
+A recipe can also clean up after itself. `barn rm` deletes the task's folder and raises a `task.removed` event with the folder the session ran in. This handler uses it to remove the worktree:
 
 ```toml
 [events]
@@ -58,7 +56,7 @@ Print a recipe's steps and events with its inputs filled in, without running any
 barn recipe show repo-folder
 ```
 
-Check all your recipes, with the rest of your setup:
+Check all your recipes along with the rest of your setup:
 
 ```sh
 barn doctor
@@ -85,7 +83,7 @@ barn start fix-login --recipe repo-folder
 barn start fix-login --no-recipe notify
 ```
 
-See the recipes a task gets, each with its reason:
+See which recipes a task gets and why:
 
 ```sh
 barn show fix-login
@@ -95,7 +93,7 @@ See [how long a pick lasts](explanation/steps-and-recipes.md#which-recipes-a-tas
 
 ## Ship a prompt with it
 
-Keep a prompt in a file in the recipe's folder, and name it in the step's [message](reference/config/handlers.md#messages):
+You can keep a prompt file in the recipe's folder and point to it in the step's [message](reference/config/handlers.md#messages):
 
 ```toml
 [steps]
@@ -106,9 +104,7 @@ handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_IN
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-The file's contents are sent as written.
-
-`text`, the `file` path and a `shell` command take [variables](reference/config/variables.md), such as `$BARN_TASK`.
+You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and in a `shell` command. Barn sends the file's contents as written, without filling in variables.
 
 ## Give it inputs
 
@@ -137,7 +133,7 @@ Barn refuses the command when a required input has no value.
 
 ## Pass a value for one command
 
-Pass a value to one command's handlers with `--var`. Unlike an [input](#give-it-inputs), a var lasts for one command only.
+A var is like an [input](#give-it-inputs) that lasts for one command only. You pass it with `--var`.
 
 `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler whose file declares `confirm`:
 
@@ -157,19 +153,19 @@ confirm = { description = "the environment to allow" }
 launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
 ```
 
-So `barn switch`, `reopen` and `restore` need the var too. `barn watch` takes no `--var`, so it can't switch the task at a limit.
+`barn switch`, `reopen` and `restore` need the var too because they also launch the task. `barn watch` can't switch the task at a limit because it takes no `--var`.
 
-Only the handlers of a file that declares a var get it. Your config declares its own vars under `[vars]` the same way.
+Your config can declare its own vars under `[vars]` the same way.
 
-Barn never logs a var or keeps it on disk. So a var can carry a secret, as long as no prompt or message fills it in.
+A var can carry a secret because Barn never logs it or keeps it on disk. Keep such a var out of prompts and messages so it never reaches a session.
 
-`barn new --start` is one command. So a var given to it also reaches the start's handlers, such as the guard's check:
+A var you give to `barn new --start` also reaches the handlers that run when the task starts:
 
 ```sh
 barn new fix-login --recipe guard --start --var confirm=staging
 ```
 
-## Skip your usual steps for a small fix
+## Put steps back to their defaults
 
 A recipe can put steps back to Barn's defaults with `false`:
 
@@ -189,13 +185,13 @@ Leave it out of `recipes` and pick it when you want it:
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-`--start` creates and starts the task in one go. The recipe's `intake` applies as the task is created, then its `prompt` and `open` as it starts.
+With `--start`, Barn creates and starts the task in one go, so the recipe's `intake`, `prompt` and `open` all apply.
 
 [barn-cookbook](cookbooks.md#use-barn-cookbook) has this recipe as `barn-cookbook/quick`.
 
-## Put a whole setup together
+## Combine recipes
 
-Combine your own recipes with a cookbook's into one setup. This one uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
+You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Write the recipe](#write-the-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
@@ -212,13 +208,13 @@ account = "claude-code:work"
 
 | Recipe | What it does |
 |---|---|
-| `barn-cookbook/write-task` | Has an agent write each new task's `TASK.md` from what you type, on the account in `account` |
+| `barn-cookbook/write-task` | Has an agent on the account in `account` write each new task's `TASK.md` from what you type |
 | `repo-folder` | Starts each task that has a `repo` in a worktree of its own |
 | `barn-cookbook/tmux-window` | Opens each session in a new tmux window |
 | `barn-cookbook/auto-switch` | Moves tasks to the account in `to` at a usage limit |
-| `barn-cookbook/finish-summary` | Writes a short summary in the task's folder once it's done, on the account in `account` |
+| `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
-You can still pick a recipe for one task, such as `quick` and `guard`. `quick` puts Barn's own intake back, so `--start` can start the task at once:
+You can still pick a recipe such as `quick` or `guard` for one task. The `quick` recipe brings back Barn's own intake so that `--start` can start the task at once:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start

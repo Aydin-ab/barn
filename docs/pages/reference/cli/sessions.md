@@ -1,6 +1,6 @@
 # Session commands
 
-Use these to start a task's agent, move it to another account and finish it. They start, open and stop the task's [session](../../explanation/tasks-and-sessions.md#barn-starts-sessions-and-the-harness-runs-them).
+These commands start, open and stop a task's [session](../../explanation/tasks-and-sessions.md#barn-starts-sessions-and-the-harness-runs-them).
 
 | Command | Status change | Event |
 |---|---|---|
@@ -16,19 +16,19 @@ See [Shared options](index.md#shared-options) for `--recipe`, `--var`, `--no-ope
 
 ## `barn start`
 
-Run it to put an agent to work on a task.
+`barn start` puts an agent to work on a task.
 
 ```text
 barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose` → `launch` → `setup` → `prompt`, starts the session, then runs `open`.
+It runs the steps `choose` → `launch` → `setup` → `prompt` before it starts the session and the `open` step after.
 
 `--account` skips `choose`, and `--work-dir` skips `setup`.
 
 ## `barn attach`
 
-Run it to talk to a task's agent in this terminal.
+`barn attach` opens a task's session in this terminal so you can talk to its agent.
 
 ```text
 barn attach <task> [--session ID]
@@ -36,9 +36,9 @@ barn attach <task> [--session ID]
 
 The session opens in the folder it works in. A stopped Claude Code session resumes when you attach.
 
-It works on any task that has been started, even a *done* one.
+You can attach to any task that has been started, even a *done* one.
 
-To open an earlier session, give its id from `barn show`. The start of the id is enough:
+You can open an earlier session with its id from `barn show` or just the start of that id:
 
 ```sh
 barn attach fix-login --session 4645
@@ -52,13 +52,13 @@ With `--json`, it prints the command it would run and its folder instead of atta
 
 ## `barn switch`
 
-Run it to move a task to another account, such as one with usage left.
+`barn switch` moves a task to another account, such as one that still has usage left.
 
 ```text
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-It runs `launch` and `handoff`, then stops the current session if the harness can. It starts the new session on the other account in the same folder:
+It runs `launch` and `handoff` and stops the current session if the harness can. The new session then starts on the other account in the same folder:
 
 ```sh
 barn switch fix-login claude-code:personal
@@ -68,15 +68,15 @@ If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn finish`
 
-Run it when a task's work is complete.
+`barn finish` marks a task *done* when its work is complete.
 
 ```text
 barn finish <task> [--force] [--keep-session]
 ```
 
-It runs the `finish` step and stops the current session if the harness can. Then it marks the task *done*.
+It first runs the `finish` step and stops the current session if the harness can.
 
-A `finish` handler that exits non-zero stops the finish, unless you add `--force`. `--keep-session` leaves the session running.
+A `finish` handler that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
 
 It then says what happened to the session:
 
@@ -85,29 +85,29 @@ Finished fix-login; session 46457969 stopped.
 Finished fix-login. Session 46457969 on claude-code:work is still running.
 ```
 
-The second line comes with `--keep-session`, or when the session couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
+It prints the second line with `--keep-session` or when the session couldn't be stopped. If the harness can't stop sessions, Barn warns you and still finishes the task.
 
 ## `barn reopen`
 
-Run it when a *done* task needs more work.
+`barn reopen` takes a *done* task back to *in progress* when it needs more work.
 
 ```text
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It runs `launch`, then resumes the task's last session with the `handoff` prompt. It starts a new session instead with `--fresh`, or when the harness can't resume the last one.
+It runs `launch` and then resumes the task's last session with the `handoff` prompt. If you add `--fresh` or the harness can't resume the last session, it starts a new one instead.
 
 If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn restore`
 
-Run it after a reboot, or whenever a session stopped on its own.
+`barn restore` brings back sessions that stopped on their own, such as after a reboot.
 
 ```text
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-It brings back the sessions that stopped:
+You can restore every stopped session or only the tasks you name:
 
 ```sh
 barn restore              # every task in progress whose session stopped
@@ -120,7 +120,7 @@ For each task, it:
 2. runs `setup` to pick a new folder, if the session's folder is gone.
 3. resumes the session with the `handoff` prompt, or starts a new one when the harness can't resume it.
 
-It leaves the sessions in the background, for `barn attach` to open. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
+The sessions stay in the background until you open them with `barn attach`. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
 
 It prints one line per restored task, or `Nothing to restore.`:
 
@@ -128,13 +128,13 @@ It prints one line per restored task, or `Nothing to restore.`:
 Restored fix-login on claude-code:work (session 46457969).
 ```
 
-If a task fails, Barn prints its error and goes on with the others. It exits 1 at the end.
+If a task fails, Barn prints its error, continues with the others and exits 1 at the end.
 
 With `--json`, it lists the tasks under `restored`, `running` and `failed`.
 
 ## `barn reset`
 
-Run it to set a task aside, back in *to do*.
+`barn reset` sets a task aside by putting it back in *to do*.
 
 ```text
 barn reset <task> [--keep-session]

@@ -1,12 +1,10 @@
 # Status and usage commands
 
-Use these to see what's running, how close each account is to its limits, and what has happened.
 
-`barn watch` also acts on the limits it finds.
 
 ## `barn status` (`barn`)
 
-Run it to see where your tasks and accounts stand. It prints the dashboard: Barn's board, or the [view](../config/views.md) that `default_view` names.
+`barn status` prints the dashboard. It shows Barn's board unless `default_view` names a [view](../config/views.md) to show instead.
 
 ```text
 barn status [--view NAME] [--live] [--interval DURATION]
@@ -16,24 +14,24 @@ barn status [--view NAME] [--live] [--interval DURATION]
 |---|---|
 | *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped |
 | *To do* | Each task, oldest first |
-| *Done* | The last few: `recent_done` in your config, 5 by default |
-| Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when it's at one |
+| *Done* | The last 5 tasks, or as many as `recent_done` sets in your config |
+| Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
 
-With `--json`, each task *in progress* has `running`: whether its session still runs, or `null` when the harness can't tell.
+With `--json`, each task *in progress* has a `running` key that says whether its session still runs. It's `null` when the harness can't tell.
 
 On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
 
 | Option | Does |
 |---|---|
-| `--view NAME` | Shows that view instead, for this run |
-| `--live` | Redraws whenever what it shows changes, until Ctrl-C. It checks every 30 seconds, or at the [interval](../config/views.md#viewtoml) the view sets |
+| `--view NAME` | Shows that view for this run |
+| `--live` | Redraws the dashboard whenever it changes until you press Ctrl-C. It checks every 30 seconds unless the view sets another [interval](../config/views.md#viewtoml) |
 | `--interval DURATION` | Turns on `--live` and checks this often instead |
 
-`--json` always prints Barn's board, so it takes none of them.
+`--json` always prints Barn's board, so you can't combine it with these options.
 
 ## `barn accounts`
 
-Run it to see how close each account is to its limits.
+`barn accounts` shows how close each account is to its limits.
 
 ```text
 barn accounts [--refresh]
@@ -59,18 +57,17 @@ Percentages round down, so only a window at its limit reads `100%`. `--json` kee
 
 ## `barn events`
 
-Run it to look back at what happened.
+`barn events` prints [the event log](../events.md) with the newest event last.
 
 ```text
 barn events [--tail N] [--since WHEN] [--until WHEN] [--kind K] [--task T] [--follow]
 ```
 
-It prints [the event log](../events.md), newest last.
 
 - `--tail N` prints the last N events, 20 by default.
 - `--since WHEN` prints the events from then on, and `--until WHEN` the ones before then. With either, it prints every match unless you give `--tail`.
 - `--kind K` prints the events of one kind.
-- `--task T` prints one task's events, a removed task's included.
+- `--task T` prints one task's events, even if the task was removed.
 - `--follow` prints those events, then new ones as they come. `--tail 0 --follow` prints only new ones.
 
 `WHEN` is a time or a [duration](../config/index.md#durations). A duration such as `3d` means that long ago.
@@ -95,7 +92,7 @@ Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs o
 barn watch [--once] [--interval DURATION]
 ```
 
-It watches accounts for usage limits, and runs until you stop it. Each event it logs runs its handlers:
+It watches accounts for usage limits until you stop it. Each event it logs also runs the handlers for that event:
 
 | When | It |
 |---|---|

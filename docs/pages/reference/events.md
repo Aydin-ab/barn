@@ -1,8 +1,7 @@
 # Events
 
-Use events to react to what happens, such as a task finishing or an account hitting its limit. You can also look back at them later.
+An event is a record of one change, such as a task finishing or an account hitting its limit. You can react to events as they happen or look back at them later.
 
-An event is a record of one change.
 
 Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](config/steps.md#events) run on them.
 
@@ -24,9 +23,9 @@ Each event is one line of JSON:
 | `time` | string | ISO 8601 time with its offset |
 | `task` | string or null | The task's name |
 | `account` | string or null | `harness:account` |
-| `data` | object | Per kind, below. `{}` when none |
+| `data` | object | The data for the event's kind, or `{}` when it has none |
 
-Every `task.*` event's `data` has `path` and `session_id`: the task's folder, and its current session's id or null.
+Every `task.*` event's `data` has the task's folder in `path` and its current session's id or null in `session_id`.
 
 ## Kinds
 
@@ -45,7 +44,7 @@ Every `task.*` event's `data` has `path` and `session_id`: the task's folder, an
 | `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's set, such as `events."task.finished"[0] (shell)`), `step` or `event`, and `exit`. Never the handler's text or output |
 
-A harness can add kinds of its own. A `"*"` handler gets every kind, those included.
+A harness can add kinds of its own, and a `"*"` handler gets every kind including those.
 
 ## What a handler receives
 
@@ -55,7 +54,7 @@ The JSON adds a `vars` key with the `--var` values its file declares. Barn never
 
 ## Step events
 
-A step's shell handler reads an event made for it, which Barn never logs. This one is for `setup`:
+A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup` reads this one:
 
 ```json
 {"schema_version": 2, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",

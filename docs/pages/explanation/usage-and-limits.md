@@ -1,20 +1,16 @@
 # Usage and limits
 
-Barn reads each account's usage to know when it nears its limit. Each harness [reports usage](../reference/harnesses.md) its own way.
+Barn reads each account's usage to know when it nears its limit.
 
 ## How usage is read
 
-Claude Code reports its limits only alongside a model reply, so Barn makes the smallest call it can by asking Haiku to reply "ok".
+Each harness reports usage its own way, and [Supported harnesses](../reference/harnesses.md#how-barn-reads-usage) shows how Barn reads it from each one. A read can cost a little of the account's usage, so the dashboard, `barn accounts` and `barn watch` share one read per account and reuse it for 15 minutes or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
 
-Each read costs a little of the account's own usage. That's why the dashboard, `barn accounts` and `barn watch` share one read per account and reuse it for 15 minutes or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
-
-A fixed 15 minutes could miss a limit that's close. When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes.
-
-It judges this by the faster of the recent rise and the window's average so that it catches a burst as well as a steady climb.
+A fixed 15 minutes could miss a limit that's close. When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes. It judges this by the faster of the recent rise and the window's average so that it catches a burst as well as a steady climb.
 
 ## The background watcher
 
-`barn watch` checks usage and sessions while you're away so that no limit or stopped session goes unseen. Because it costs reads, Barn runs it only while a task [needs it](../reference/config/watch.md#watch).
+Barn acts only when you run a command, so `barn watch` runs in the background to notice a limit or a stopped session while you're away. Barn starts it itself whenever a task [needs it](../reference/config/watch.md#watch).
 
 Only one watcher runs at a time, so no limit is handled twice. It checks whether a read is due every `[watch] interval`, which defaults to 60 seconds.
 

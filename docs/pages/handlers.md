@@ -1,27 +1,24 @@
 # Replace steps with handlers
 
-Replace a step when Barn's default doesn't fit how you work, such as opening each session in tmux. A [step](reference/config/steps.md#steps) is one decision or action in a command, and each has a default.
+A [step](reference/config/steps.md#steps) is one decision or action in a command, such as opening a new session. Each step has a default that you can replace with a handler.
 
-A [handler](reference/config/handlers.md) is your own shell command or prompt, run at a step of a task's life or after an [event](events.md). Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them.
+A [handler](reference/config/handlers.md) is your own shell command or prompt that runs at a step or after an [event](events.md). You can put handlers in [your config](reference/files.md) or in a [recipe](recipes.md) to reuse and share them.
 
 ## Replace a step
 
-Replace a step under `[steps]`. This one opens every session in a new tmux window:
+You can replace a step under `[steps]`. For example, this handler opens every session in a new tmux window instead of your terminal:
 
 ```toml
 [steps]
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-The next `barn start` opens a tmux window instead of your terminal.
 
 Barn sets [variables](reference/config/variables.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` in the command's environment.
 
 ## Choose the account or the folder
 
-A shell command on `choose` picks each task's account, and one on `setup` picks its folder. Barn uses what the command prints.
-
-Here both run scripts of yours:
+Barn starts each task on the account that your `choose` command prints and in the folder that your `setup` command prints:
 
 ```toml
 [steps]
@@ -29,13 +26,13 @@ choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
 setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default.
+Print only the answer on stdout and send everything else to stderr. If the command prints nothing, Barn uses its default.
 
 A `setup` script can also [make a worktree for each task](recipes.md#write-the-recipe).
 
 ## Refuse a launch or a finish
 
-The `launch` step runs before every launch, and `finish` before `barn finish`. A command that exits non-zero refuses it, with the reason on stderr:
+The `launch` step runs before every launch and the `finish` step runs before `barn finish`. Your command can refuse either one by exiting non-zero and printing the reason on stderr:
 
 ```toml
 [steps]
@@ -43,7 +40,7 @@ launch = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncom
 finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unchecked boxes" >&2; exit 1; }' }
 ```
 
-Each command runs in the task's folder, next to its `TASK.md`.
+Each command runs in the task's folder, where its `TASK.md` is.
 
 Barn shows the reason and changes nothing, so a failed `finish` keeps the task *in progress*. You can still [force the finish](tasks.md#finish-a-task).
 
@@ -55,7 +52,7 @@ Barn shows the reason and changes nothing, so a failed `finish` keeps the task *
 git -C ~/src/api diff --quiet || { echo "~/src/api has uncommitted changes" >&2; exit 1; }
 ```
 
-Save it as `~/.config/barn/scripts/check-api.sh`, then make it your `launch` handler:
+Save it as `~/.config/barn/scripts/check-api.sh` and set it as your `launch` handler:
 
 ```toml
 [steps]
@@ -64,7 +61,7 @@ launch = { shell = '~/.config/barn/scripts/check-api.sh' }
 
 ## Set your own prompt
 
-Set what a new session is told with `prompt`. Set what it's told after a switch, a reopen or a restore with `handoff`:
+The `prompt` step sets what a new session is told and the `handoff` step sets what a session is told after a switch, a reopen or a restore:
 
 ```toml
 [steps]
@@ -72,7 +69,7 @@ prompt = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
 handoff = { file = "~/prompts/handoff.md" }
 ```
 
-`barn start` now sends `/work-on-task <task folder>`, and a switch sends the file's contents.
+With this config, `barn start` sends `/work-on-task <task folder>` and a switch sends the contents of `handoff.md`.
 
 A [message](reference/config/handlers.md#messages) can also take its text from a command:
 
@@ -81,7 +78,7 @@ A [message](reference/config/handlers.md#messages) can also take its text from a
 prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
 ```
 
-Use a `skill`, a text source, or both. The text source is one of `text`, `file` or `shell`.
+A message can have a `skill`, a text source or both. The text source is one of `text`, `file` or `shell`.
 
 ## Have an agent handle a step
 
@@ -99,11 +96,11 @@ on_limit = { prompt = "Write where the task in $BARN_TASK_PATH/TASK.md stands in
 
 ## Go back to a default
 
-`false` in a recipe puts a step back to Barn's default, whatever handlers came before it:
+Set a step to `false` in a recipe to go back to Barn's default and ignore any handlers set before it:
 
 ```toml
 [steps]
 open = false
 ```
 
-The [fast-track recipe](recipes.md#skip-your-usual-steps-for-a-small-fix) does this for three steps.
+The [fast-track recipe](recipes.md#put-steps-back-to-their-defaults) does this for three steps.

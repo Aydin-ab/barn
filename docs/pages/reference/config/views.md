@@ -1,12 +1,12 @@
 # Views
 
-Use a view to show your own dashboard in place of Barn's board. A view is a folder with a `view.toml` and the script it runs.
+A view shows your own dashboard in place of Barn's board. It's a folder with a `view.toml` and the script it runs.
 
 `barn` shows the view that `default_view` names in [your config](index.md#top-level-keys). To write one, see [Make your own dashboard](../../views.md).
 
 ## `[view."<name>"]`
 
-Set a view's inputs in your config, in one table per view:
+Each view's inputs go in their own table in your config:
 
 ```toml
 [view."alice/standup"]
@@ -15,7 +15,7 @@ team = "web"
 
 ## `view.toml`
 
-It lives in the view's [folder](../files.md#your-views-folder), with the script it runs.
+This file lives in the view's [folder](../files.md#your-views-folder) with the script the view runs.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -26,7 +26,7 @@ It lives in the view's [folder](../files.md#your-views-folder), with the script 
 
 ## What a view reads
 
-Its command reads one JSON object on stdin:
+A view's command reads one JSON object on stdin:
 
 ```json
 {
@@ -73,7 +73,7 @@ Its command reads one JSON object on stdin:
 | Key | Holds |
 |---|---|
 | `tasks` | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list-barn-ls), with `running` added |
-| `running` | Whether the task's session still runs. `null` when the task isn't *in progress* or its harness can't tell |
+| `running` | Whether the task's session still runs. It's `null` when the task isn't *in progress* or its harness can't tell |
 | `accounts` | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts) |
 | `generated_at` | When Barn read them |
 
@@ -88,6 +88,6 @@ Its command reads one JSON object on stdin:
 
 ## What Barn shows
 
-Barn prints what the command prints, as it is.
+Barn prints the command's output unchanged.
 
-When the command fails or runs longer than 10 seconds, Barn shows its own board instead. A warning above it says why.
+When the command fails or runs longer than 10 seconds, Barn shows its own board under a warning that says why.

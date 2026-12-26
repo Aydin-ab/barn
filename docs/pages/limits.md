@@ -1,12 +1,10 @@
 # Handle usage limits
 
-Handle usage limits so a task doesn't stall for hours when its account runs out. A usage limit caps how much an account can use a harness over a window, such as 5 hours or a week.
-
-Barn reads each account's usage, shows how close each one is, and can move a task to another account at a limit.
+A usage limit caps how much an account can use a harness over a window such as 5 hours or a week. Barn shows how close each account is to its limits and can move a task to another account when its own hits one.
 
 ## Check each account's usage
 
-See each account's usage per window, when each window resets and whether it's `at limit`:
+See how much of each window an account has used, when the window resets and whether the account is `at limit`:
 
 ```sh
 barn accounts
@@ -18,7 +16,7 @@ The dashboard shows the same usage. Add `--refresh` to read usage now instead of
 barn accounts --refresh
 ```
 
-A read on Claude Code costs a little of the account's usage, and a read on Codex costs nothing. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
+A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
 
 ## Move one task by hand
 
@@ -39,7 +37,7 @@ To have Barn move tasks off an account that hits a limit, set the `on_limit` ste
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal`, as with `barn switch`. Barn [watches for limits](explanation/usage-and-limits.md#the-background-watcher) in the background while such a task is *in progress*.
+Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](explanation/usage-and-limits.md#the-background-watcher) in the background while a task with an `on_limit` is *in progress*.
 
 ## Move only some tasks
 
@@ -63,27 +61,19 @@ A task with no `on_limit` stays where it is.
 
 ## Get notified at a limit
 
-A handler for the `harness.limit` event runs once per limit, however many tasks are on the account. Here it runs a script of yours:
+A handler for the `harness.limit` event runs once per limit no matter how many tasks are on the account. A handler for `harness.reset` runs once the limit's reset time passes:
 
 ```toml
 [events]
 "harness.limit" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT"' }
-```
-
-Barn runs the [watcher](explanation/usage-and-limits.md#the-background-watcher) in the background while a task is *in progress*. So the handler fires while you're away.
-
-## Get notified when a limit resets
-
-A handler for `harness.reset` runs once a limit's reset time passes:
-
-```toml
-[events]
 "harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
 ```
 
+Both run even while you're away because Barn keeps the [watcher](explanation/usage-and-limits.md#the-background-watcher) running in the background while a task is *in progress*.
+
 ## Run the watcher yourself
 
-Run the watcher in a terminal to see each limit as it finds one, until you stop it:
+Run the watcher in a terminal to see limits as it finds them:
 
 ```sh
 barn watch
@@ -95,13 +85,13 @@ Add `--once` to check once and stop:
 barn watch --once
 ```
 
-Add `--interval 5m` to check every 5 minutes instead of every minute:
+By default, the watcher checks every minute. You can change the interval with the `--interval` flag:
 
 ```sh
 barn watch --interval 5m
 ```
 
-Or set it in your config:
+Or in your config:
 
 ```toml
 [watch]
@@ -112,7 +102,7 @@ Only one watcher runs at a time.
 
 !!! note
 
-    A watcher keeps the config it started with, so restart yours after a config change. The one Barn starts picks up the change the next time it starts.
+    A watcher keeps the config it started with, so restart yours after a config change. Barn's own watcher picks up the change the next time it starts.
 
 ## Stop Barn from starting the watcher
 
@@ -127,20 +117,19 @@ Barn then raises `harness.limit`, `harness.reset` and `task.stopped` only while 
 
 ## Read usage more or less often
 
-Set how long a harness's usage read is reused:
+By default, Barn reuses a usage read for 15 minutes. You can change that for each harness:
 
 ```toml
 [harness.claude-code]
 usage_interval = "10m"
 ```
 
-A read is then reused for 10 minutes instead of 15.
 
-Stop a harness's usage reads:
+You can also turn off a harness's usage reads:
 
 ```toml
 [harness.claude-code]
 usage = "off"
 ```
 
-Barn then sees no limit on that harness.
+Barn then can't see or react to limits on that harness.

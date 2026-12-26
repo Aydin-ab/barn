@@ -1,8 +1,8 @@
 # Tasks
 
-Use a task's `TASK.md` to describe the work. Its agent reads it, and your [recipes](recipes.md) can match its keys.
+A task's `TASK.md` describes the work for its agent, and your [recipes](recipes.md) can match its keys.
 
-A task is a folder with a `TASK.md`: Markdown with a YAML header. `barn new` writes it, and you can edit it any time:
+A task is a folder with a `TASK.md`, which is a Markdown file with a YAML header. `barn new` writes it and you can edit it any time:
 
 ```markdown
 ---
@@ -23,4 +23,4 @@ Barn reads two keys:
 | `created` | The day the task was made. Tasks *to do* are listed oldest first |
 | `work_dir` | Where sessions start |
 
-Every other key is yours, such as `repo` above. Barn keeps it, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) it.
+Every other key is yours to choose. Barn keeps keys such as `repo` above, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) them.

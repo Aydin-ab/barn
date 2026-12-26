@@ -1,8 +1,8 @@
 # Configuration
 
-Configure Barn to fit how you work: your accounts, what runs at each step of a task, and the recipes your tasks get. Barn's settings live in [one file](../files.md#your-config), `~/.config/barn/config.toml`.
+Barn's settings live in [one file](../files.md#your-config) at `~/.config/barn/config.toml`. They cover your accounts, what runs at each step of a task and which recipes your tasks get.
 
-Barn reads it each time you run a command, so a change applies from the next one.
+Barn reads the file each time you run a command, so a change applies from the next one.
 
 | Page | Covers |
 |---|---|
@@ -17,7 +17,7 @@ Barn reads it each time you run a command, so a change applies from the next one
 
 ## See and check your config
 
-`barn config` prints the config Barn uses, defaults included. `--edit` opens the file:
+`barn config` prints the config Barn uses with its defaults included, and `--edit` opens the file:
 
 ```sh
 barn config
@@ -67,7 +67,7 @@ interval = "60s"
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [Cache folder](../files.md#the-cache-folder) for each account's last usage read |
 | `default_account` | none, but `barn init` sets it | The `harness:account` that `barn start` uses without `--account` |
 | `recent_done` | `5` | How many *done* tasks the dashboard shows |
-| `recipes` | `[]` | Recipes that [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it), in order, such as `["repo-folder"]` |
+| `recipes` | `[]` | Recipes to [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it) in order, such as `["repo-folder"]` |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
 | `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |
 | `default_view` | none, so Barn's own board | The [view](views.md) `barn` shows, such as `"focus"` |
@@ -75,7 +75,7 @@ interval = "60s"
 
 ## Variable expansion in paths
 
-A `$VAR` or `${VAR}` in a path is filled in from your environment, or stays as written when it isn't set.
+Barn fills in a `$VAR` or `${VAR}` in a path from your environment and leaves it as written when it isn't set.
 
 ## Durations
 

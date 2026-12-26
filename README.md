@@ -11,21 +11,19 @@
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Use it to run coding agents on several tasks at once, across your accounts and harnesses.
+Barn runs coding agents on several tasks at once across your accounts and harnesses. It starts each agent in the background and keeps track of every task for you.
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
-
-Barn starts each agent in the background and keeps track of every task for you.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](docs/pages/assets/demo.gif)
 
 ## What you can do
 
-- Keep each task in its own folder, with a `TASK.md` that you and your agents can edit.
-- See what's running, where and for how long, how close each account is to its limits, and every event in a log.
-- Switch a task to another account or harness mid-task, by hand or automatically when an account hits its limit.
+- Keep each task in its own folder with a `TASK.md` that you and your agents can edit.
+- See where each task runs and for how long, how close each account is to its limits and every event in a log.
+- Switch a running task to another account or harness by hand or automatically when an account hits its limit.
 - Customize each step of a task's life with your own shell commands or prompts.
-- Package them as recipes you can share, and plug them in or out per task.
+- Package those commands and prompts as recipes that you can share and turn on or off for each task.
 
 ## Install
 
@@ -40,7 +38,7 @@ brew install Aydin-ab/tap/barn
 go install github.com/Aydin-ab/barn/cmd/barn@latest
 ```
 
-Needs Go 1.27 or later.
+You need Go 1.27 or later.
 
 </details>
 
@@ -62,7 +60,7 @@ barn doctor    # checks the config, accounts and tasks
 
 ## Get started
 
-Create a task, start it, then follow it to the end:
+Create a task, start it and follow it to the end:
 
 ```sh
 barn new fix-login "Fix the login redirect loop"   # a task in to do
@@ -78,13 +76,13 @@ barn finish fix-login                                               # mark it do
 
 ## Dashboard
 
-`barn` shows each task with its account, how long it has run, and how close each account is to its limits:
+`barn` shows each task with its account and running time, along with how close each account is to its limits:
 
 ![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
 
-To show something else, write a [view](https://aydin-ab.github.io/barn/views/): a script that reads your tasks as JSON and prints your own dashboard.
+You can customize the dashboard with a [view](https://aydin-ab.github.io/barn/views/), which is a script that reads your tasks as JSON and prints your own dashboard.
 
-`barn events` lists what happened, such as tasks started, switched or finished and limits hit. Add `--follow` to keep watching.
+`barn events` lists what happened, including when tasks started, switched or finished and when accounts hit a limit. Add `--follow` to keep watching.
 
 ## Task lifecycle
 
@@ -95,16 +93,16 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 | `barn new <name> "<text>"` | Creates it in *to do* |
 | `barn start <task>` | Marks it *in progress* and starts its session |
 | `barn attach <task>` | Opens its session, or an earlier one with `--session` |
-| `barn switch <task> <account>` | Moves it to another account, where a new session carries on |
+| `barn switch <task> <account>` | Moves it to a new session on another account |
 | `barn reset <task>` | Puts it back in *to do* and stops its session |
 | `barn finish <task>` | Marks it *done* and stops its session |
 | `barn reopen <task>` | Puts it back *in progress* |
-| `barn restore` | Resumes the sessions that stopped, such as after a reboot |
+| `barn restore` | Resumes sessions that stopped after a reboot or a crash |
 | `barn rm <task>` | Deletes it |
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life, or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
+A handler is a shell command or a prompt that Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]
@@ -124,13 +122,13 @@ on_limit = { switch_to = "claude-code:personal" }
 
 > [!TIP]
 > Barn runs `barn watch` in the background while a task with an `on_limit` is *in progress*.\
-> It reads usage every 15 minutes, or every 2 minutes near a limit.
+> It reads usage every 15 minutes by default and every 2 minutes near a limit.
 
 ## Recipes
 
-A recipe bundles [handlers](#handlers) into a folder: a `recipe.toml` and any scripts it needs.
+A recipe is a folder that bundles [handlers](#handlers) in a `recipe.toml` with any scripts they need.
 
-This one moves tasks at a limit, to an account each user picks:
+This recipe moves tasks at a limit to an account that each user picks:
 
 ```toml
 # auto-switch/recipe.toml, in your recipes folder
@@ -143,7 +141,7 @@ to = { description = "the account to move tasks to at a limit" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-List the recipes every task gets at the top of your config, with their inputs:
+At the top of your config, list the recipes that every task gets. Then set their inputs:
 
 ```toml
 recipes = ["auto-switch"]
@@ -152,7 +150,7 @@ recipes = ["auto-switch"]
 to = "claude-code:personal"
 ```
 
-Or plug one in or out for a single task:
+You can also add or drop a recipe for a single task:
 
 ```sh
 barn recipe show auto-switch                    # what it would run, without running it
@@ -160,9 +158,9 @@ barn start fix-login --recipe auto-switch       # add it to this task
 barn start fix-login --no-recipe auto-switch    # or leave it out
 ```
 
-Recipes apply in order, and one can include others.
+Recipes apply in order and can include other recipes.
 
-To share yours, put them in a git repo as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).\
+To share yours, publish them as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).\
 You can contribute your recipes to [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
 
 ## Task folders
@@ -183,7 +181,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
-With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) when you leave it out.
+With [fzf](https://github.com/junegunn/fzf) installed, you can leave the task out of a command and [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) instead.
 
 ## License
 

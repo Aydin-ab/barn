@@ -9,9 +9,9 @@ People disagree on how to name a task, where a session should start and what to 
 | Step | A decision or action inside a command that has a plain default |
 | Handler | Your shell command or prompt that replaces a step's default or runs after an [event](../reference/events.md) |
 | Recipe | A named folder of handlers that you turn on or off for each task |
-| Cookbook | A git repo of recipes |
+| Cookbook | A collection of recipes, shared in a repository for example |
 
-Barn clones and updates a cookbook only when you ask and leaves installing what its recipes need to you. Nothing someone else wrote runs until you choose it.
+Barn clones or updates a cookbook only when you run `barn cookbook add` or `barn cookbook update`. It never installs what the recipes need, and it runs no recipe until you list it in your config or pick it with `--recipe`.
 
 ## Steps that answer and steps that act
 
