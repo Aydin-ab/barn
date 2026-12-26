@@ -52,6 +52,10 @@ A recipe declares its inputs under `[inputs]` and uses each one as the [variable
 [inputs]
 to = { description = "the account to move tasks to at a limit" }
 window = { description = "the tmux window name", default = "barn" }
+
+[steps]
+on_limit = { switch_to = "$BARN_INPUT_TO" }
+open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 ```
 
 `to` has no `default`, so it's required. Barn refuses any command that uses the recipe until you [set it in your config](#recipename).

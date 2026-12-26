@@ -101,7 +101,7 @@ my-cookbook/
       focus.sh
 ```
 
-Its users show it by its full name:
+Its users pick it by its full name:
 
 ```toml
 default_view = "my-cookbook/focus"
