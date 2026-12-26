@@ -2,7 +2,7 @@
 
 Variables tell a handler which task it runs for and anything else it needs. Their names start with `BARN_`, such as `BARN_TASK` for the task's name.
 
-Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#where-you-can-use-them).
+Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#scope).
 
 ## Built-in variables
 
@@ -37,7 +37,7 @@ ticket = { description = "the ticket the task is for" }
 
 A handler gets only the vars its own file declares. A var has no default, so it's empty when the command didn't get it.
 
-## Where you can use them
+## Scope
 
 | Where | Variables |
 |---|---|

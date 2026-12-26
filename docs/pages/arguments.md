@@ -2,7 +2,7 @@
 
 Arguments give a session the harness options that Barn doesn't set, such as `--model`.
 
-Barn adds them in a [fixed order](reference/config/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#what-barn-runs), such as Claude Code's `--resume`.
+Barn adds them in a [fixed order](reference/config/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#commands), such as Claude Code's `--resume`.
 
 ## Set arguments for every session
 

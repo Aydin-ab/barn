@@ -24,7 +24,7 @@ barn config
 barn config --edit
 ```
 
-Barn [checks your config](../errors.md#how-errors-show) automatically and tells you what to fix before a command changes anything. You can also check it yourself with `barn doctor`.
+Barn [checks your config](../errors.md#format) automatically and tells you what to fix before a command changes anything. You can also check it yourself with `barn doctor`.
 
 ## Example
 

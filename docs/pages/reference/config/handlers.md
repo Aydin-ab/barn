@@ -4,7 +4,7 @@ A handler runs your own command or prompt in place of a step's default or after 
 
 | Form | Runs |
 |---|---|
-| `{ shell = "cmd" }` | A shell command, run by `sh` in the task's folder. It gets the [event](../events.md#what-a-handler-receives) on stdin |
+| `{ shell = "cmd" }` | A shell command, run by `sh` in the task's folder. It gets the [event](../events.md#handler-input) on stdin |
 | `{ prompt = "…" }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
 | `{ switch_to = "claude-code:personal" }` | Switches the task to that account, on `on_limit` only |
 

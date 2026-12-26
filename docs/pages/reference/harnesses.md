@@ -16,7 +16,7 @@ Barn can start, stop and resume sessions in each of these:
 - Usage and limits let Barn see when an account hits its limit.
 - Restore lets `barn restore` and the dashboard find [sessions that stopped](cli/sessions.md#barn-restore).
 
-## How Barn reads usage
+## Usage reads
 
 | Harness | How Barn reads it | Cost |
 |---|---|---|
@@ -24,7 +24,7 @@ Barn can start, stop and resume sessions in each of these:
 | Codex | Asks `codex app-server` for the account's rate limits | None |
 | Grok Build | Barn can't read its usage | None |
 
-## What Barn runs
+## Commands
 
 | Harness | To start | To open | Flags `args` can't set |
 |---|---|---|---|
