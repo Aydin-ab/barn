@@ -158,7 +158,7 @@
       "properties": {
         "prompt": {"type": "string", "description": "The prompt, with values such as $BARN_TASK filled in."},
         "session": {
-          "enum": ["new", "task", "fork"],
+          "enum": ["new", "task"],
           "default": "new",
           "description": "\"new\" starts a session in the task's folder. \"task\" sends the prompt to the task's current session. \"fork\" starts a copy of that session with the prompt."
         },

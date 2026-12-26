@@ -1,6 +1,7 @@
 package grok
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -136,6 +137,12 @@ func launchRunner(alive ...bool) *run.ScriptedRunner {
 		Detaches: []run.Detached{{Pid: pid, StartedAt: started}},
 		Running:  map[int][]bool{pid: alive},
 	}
+}
+
+// ended ends the run Barn launched, so its session can resume, and gives the resume a process of its own.
+func ended(r *run.ScriptedRunner) {
+	r.Running[pid], r.Running[pid+1] = []bool{false}, []bool{true}
+	r.Detaches = []run.Detached{{Pid: pid + 1, StartedAt: started}}
 }
 
 func spec(e env, prompt string) model.LaunchSpec {
@@ -431,6 +438,24 @@ func TestStopWithNoPidIsAlreadyStopped(t *testing.T) {
 	}
 }
 
+// Resume never copies a session or doubles up on one: a session whose process still runs is refused before
+// anything starts.
+func TestResumeRefusesASessionThatStillRuns(t *testing.T) {
+	e := setup(t)
+	r := logged(launchRunner(true), "", "")
+	g := adapter(e, r)
+	ref, err := g.Launch(spec(e, "first"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Resume(roundTrip(t, ref), spec(e, "go on")); !errors.Is(err, harness.ErrRunning) {
+		t.Fatal(err)
+	}
+	if d := detaches(r.ScriptedRunner); len(d) != 1 {
+		t.Fatalf("%d sessions started", len(d))
+	}
+}
+
 func TestResumeKeepsTheIDAndUsesANewRunFolder(t *testing.T) {
 	e := setup(t)
 	r := logged(launchRunner(true), "", "")
@@ -441,6 +466,7 @@ func TestResumeKeepsTheIDAndUsesANewRunFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.Running[pid] = []bool{false}
 	s := spec(e, "Continue where the last session stopped.")
 	s.Args = []string{"--model", "grok-4.7"}
 	resumed, err := g.Resume(roundTrip(t, ref), s)
@@ -523,7 +549,7 @@ func TestJSONFrom(t *testing.T) {
 func TestGrokIsAHarnessWithStopAndResume(t *testing.T) {
 	var h harness.Harness = New(nil, &run.ScriptedRunner{}, t.TempDir())
 	p := &model.Probe{Capabilities: map[string]bool{"stop": true, "resume": true}}
-	if h.Name() != "grok" || !harness.Can(h, "stop", p) || !harness.Can(h, "resume", p) || harness.Can(h, "fork", nil) || harness.Can(h, "usage", nil) || harness.Can(h, "events", nil) {
+	if h.Name() != "grok" || !harness.Can(h, "stop", p) || !harness.Can(h, "resume", p) || harness.Can(h, "send", nil) || harness.Can(h, "usage", nil) || harness.Can(h, "events", nil) {
 		t.Fatal("capabilities")
 	}
 }

@@ -26,6 +26,7 @@ var Catalog = map[string]string{
 	"E015": "event log: {problem}",
 	"E016": "barn watch is already running ({holder})",
 	"E018": "cookbook {name}: {problem}",
+	"E019": "sending to session {id} failed: {reason}",
 }
 
 // Error is a Barn error: a catalog code and its message.

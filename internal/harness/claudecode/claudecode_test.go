@@ -216,7 +216,7 @@ func TestProbe(t *testing.T) {
 	if p.Version != "2.1.352" || p.Detail != "Example Org" {
 		t.Errorf("version %q detail %q", p.Version, p.Detail)
 	}
-	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "usage", "status")) || !sameSet(p.EventKinds, set("harness.limit", "harness.reset")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "send", "usage", "status")) || !sameSet(p.EventKinds, set("harness.limit", "harness.reset")) {
 		t.Errorf("capabilities %v kinds %v", p.Capabilities, p.EventKinds)
 	}
 	env := dirEnv(e.second.ConfigDir)
@@ -269,7 +269,7 @@ func TestProbeUsageOffDropsUsage(t *testing.T) {
 		"claude auth status": ok(fixture(t, "auth_status_json")),
 	}}
 	p, _ := New(map[string]any{"usage": "off"}, runner, filepath.Join(e.tmp, "state")).Probe(e.second)
-	if !sameSet(p.Capabilities, set("stop", "resume", "fork", "status")) {
+	if !sameSet(p.Capabilities, set("stop", "resume", "send", "status")) {
 		t.Errorf("capabilities %v", p.Capabilities)
 	}
 }
@@ -611,72 +611,122 @@ func TestStopFails(t *testing.T) {
 }
 
 // Resume drops the launch args, since any flag on --resume starts a copy of the session.
-func TestResumeRunningRecordsCopy(t *testing.T) {
-	e := setup(t)
-	script := launchScript(t, "bg_resume_running_stdout")
-	agents := fixtures(t).Get("agents_json").([]any)
-	agents = append(agents, model.NewDict("id", "68c6a4d0", "sessionId", copySessionID))
-	script["claude agents --json"] = ok(model.Dumps(agents))
-	cc, runner := adapter(script, e)
-	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
-	w := filepath.Join(e.tmp, "w")
-	ref, err := cc.Resume(old, model.LaunchSpec{
-		Account: e.second, Folder: w, Prompt: "Continue.", Name: "fix-auth",
-		Args: []string{"--model", "opus"}, Env: map[string]string{"X": "1"},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkRef(t, ref, model.SessionRef{
-		Harness: "claude-code", Account: "second", ID: "68c6a4d0",
-		Extra:     model.NewDict("config_dir", e.second.ConfigDir, "session_id", copySessionID),
-		StartedAt: clock.Now(),
-	})
-	checkCalls(t, runner,
-		callIn([]string{"claude", "--bg", "--resume", sessionID}, w,
-			dirEnv(e.second.ConfigDir, "X", "1"), 120*time.Second, "Continue."),
-		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
-	)
-}
-
-func TestForkCopiesTheSessionWithItsOwnNameAndArgs(t *testing.T) {
+// Resume never copies a session: one the live list shows running is refused before anything starts.
+func TestResumeRefusesARunningSession(t *testing.T) {
 	e := setup(t)
 	script := launchScript(t, "bg_launch_stdout")
-	script["claude --bg"] = ok("backgrounded · 68c6a4d0\n")
-	script["claude agents --json"] = ok(model.Dumps([]any{model.NewDict("id", "68c6a4d0", "sessionId", copySessionID)}))
+	script["ps -o lstart= -p 69349"] = ok("Fri Dec 18 22:00:00 2026\n")
 	cc, runner := adapter(script, e)
 	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
-	ref, err := cc.Fork(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "Review it.", Name: "fix-auth-event", Args: []string{"--model", "opus"}})
-	if err != nil {
+	if _, err := cc.Resume(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"}); !errors.Is(err, harness.ErrRunning) {
 		t.Fatal(err)
 	}
-	if ref.ID != "68c6a4d0" || ref.Extra.Get("session_id") != copySessionID {
-		t.Errorf("got %s", model.Dumps(ref.ToDict()))
-	}
-	checkCalls(t, runner,
-		callIn([]string{"claude", "--bg", "--resume", sessionID, "--fork-session", "-n", "fix-auth-event", "--model", "opus"}, e.tmp,
-			dirEnv(e.second.ConfigDir), 120*time.Second, "Review it."),
-		call([]string{"claude", "agents", "--json"}, "", dirEnv(e.second.ConfigDir), 30*time.Second),
-	)
-	for _, extra := range []*model.Dict{model.NewDict(), model.NewDict("session_id", "../../etc")} {
-		old.Extra = extra
-		_, err = cc.Fork(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
-		barnError(t, err, "E010", "claude-code can't fork this session")
+	for _, c := range runner.Calls {
+		if slices.Contains(c.Argv, "--bg") {
+			t.Fatal("started a session:", c.Argv)
+		}
 	}
 }
 
-func TestResumeCopyNotListedHasNoSessionID(t *testing.T) {
+// A session that starts running between the check and the resume makes Claude Code start a copy, which Barn
+// stops at once and refuses, so no copy goes on running the prompt.
+func TestResumeStopsACopyItDidntAskFor(t *testing.T) {
 	e := setup(t)
-	cc, _ := adapter(launchScript(t, "bg_resume_running_stdout"), e)
-	ref, err := cc.Resume(
-		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
-		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"},
-	)
+	script := launchScript(t, "bg_resume_running_stdout")
+	script["claude agents --json"] = ok("[]")
+	script["claude stop"] = ok("")
+	cc, runner := adapter(script, e)
+	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+	if _, err := cc.Resume(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"}); !errors.Is(err, harness.ErrRunning) {
+		t.Fatal(err)
+	}
+	stopped := slices.ContainsFunc(runner.Calls, func(c run.Call) bool { return slices.Equal(c.Argv, []string{"claude", "stop", "68c6a4d0"}) })
+	if !stopped {
+		t.Fatal("the copy runs on:", runner.Calls)
+	}
+}
+
+// Send hands a running session a prompt through Barn's mod, which makes the SendMessage tool's delivery with no
+// model turn. The sender takes only the session's permission flags from its args, and the flags after them keep a
+// mod that didn't load from doing more than one cheap turn with no tools and no MCP servers.
+func TestSendDeliversThroughBarnsMod(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(map[string][]run.Completed{"claude -p": ok(`{"type": "result", "result": "barn-send: delivered"}`)}, e)
+	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+	w := filepath.Join(e.tmp, "w")
+	err := cc.Send(old, model.LaunchSpec{Account: e.second, Folder: w, Prompt: "Sum up.\nThanks.", Name: "fix-auth-event",
+		Args: []string{"--model", "opus", "--dangerously-skip-permissions", "--add-dir", "/x"}, Env: map[string]string{"X": "1"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ref.ID != "68c6a4d0" || ref.Extra.Has("session_id") {
-		t.Errorf("got %s", model.Dumps(ref.ToDict()))
+	mod := filepath.Join(e.tmp, "state", "barn-send")
+	checkCalls(t, runner, call([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", mod, "-n", "barn",
+		"--output-format", "json", "--dangerously-skip-permissions", "--tools", "", "--strict-mcp-config", "--model", "haiku",
+		"--", "/barn-send " + sessionID + " Sum up.\nThanks."}, w, dirEnv(e.second.ConfigDir, "X", "1"), bgTimeout))
+	for _, file := range []string{".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/register.ts"} {
+		if _, err := os.Stat(filepath.Join(mod, file)); err != nil {
+			t.Error(err)
+		}
+	}
+}
+
+// Claude Code holds a message from a sender in another permission mode for approval, and a session keeps the mode it
+// started in when it resumes, so Send uses the mode its launch recorded rather than the args it's given.
+func TestSendUsesTheModeTheSessionStartedIn(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude agents --json"] = append(ok(fixture(t, "agents_json")), ok("[]")...)
+	script["claude -p"] = ok(`{"result": "barn-send: delivered"}`)
+	cc, runner := adapter(script, e)
+	ref, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "Do it.", Name: "fix-auth",
+		Args: []string{"--permission-mode", "acceptEdits", "--model", "opus", "--settings=s.json"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := model.LoadsDict(model.Dumps(ref.ToDict()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref, err = model.SessionRefFromDict(d); err != nil {
+		t.Fatal(err)
+	}
+	resumed, err := cc.Resume(ref, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "go on", Args: []string{"--dangerously-skip-permissions"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cc.Send(resumed, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Args: []string{"--dangerously-skip-permissions"}}); err != nil {
+		t.Fatal(err)
+	}
+	argv := runner.Calls[len(runner.Calls)-1].Argv
+	got := argv[slices.Index(argv, "json")+1 : slices.Index(argv, "--tools")]
+	if !slices.Equal(got, []string{"--permission-mode", "acceptEdits", "--settings=s.json"}) {
+		t.Errorf("%q", argv)
+	}
+}
+
+// Send says why nothing was delivered, and never takes a run that didn't go through the mod for a delivery.
+func TestSendSaysWhyNothingWasDelivered(t *testing.T) {
+	for _, c := range []struct {
+		done []run.Completed
+		want string
+	}{
+		{ok(`{"result": "barn-send: not delivered: no session with that id"}`), "no session with that id"},
+		{ok(`{"result": "That command isn't installed."}`), "Claude Code didn't run Barn's mod, so it sent nothing"},
+		{ok(""), "Claude Code didn't run Barn's mod, so it sent nothing"},
+		{fail("", "error: unknown option '--strict-mcp-config'\n", 1), "error: unknown option '--strict-mcp-config'"},
+	} {
+		e := setup(t)
+		cc, _ := adapter(map[string][]run.Completed{"claude -p": c.done}, e)
+		old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+		err := cc.Send(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+		barnError(t, err, "E019", "sending to session 46457969 failed: "+c.want)
+	}
+	e := setup(t)
+	cc, runner := adapter(nil, e)
+	err := cc.Send(model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: &model.Dict{}}, model.LaunchSpec{Account: e.second, Prompt: "p"})
+	barnError(t, err, "E010", "claude-code can't send to this session")
+	if len(runner.Calls) != 0 {
+		t.Error(runner.Calls)
 	}
 }
 

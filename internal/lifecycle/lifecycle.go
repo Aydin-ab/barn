@@ -1056,6 +1056,12 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 			warnMissing(h, "resume this session")
 		} else if ref, err := h.(harness.Resumer).Resume(*current, spec); err == nil {
 			return at, ref, nil
+		} else if errors.Is(err, harness.ErrRunning) {
+			// A session kept running at finish takes the handoff as a message.
+			if !harness.Can(h, "send", &probe) {
+				return "", model.SessionRef{}, errs.New("E010", h.Name(), "send a prompt to a session that's still running")
+			}
+			return at, *current, h.(harness.Sender).Send(*current, spec)
 		} else if e, ok := barnError(err); ok && e.Code == "E010" {
 			warn("%s %s", e.Code, e.Message)
 		} else {

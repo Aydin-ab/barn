@@ -183,6 +183,7 @@ var handlerProblems = []string{
 	"[steps]\nopen = { prompt = \"x\", args = [1] }",
 	"[steps]\nopen = { prompt = \"x\", colour = 1 }",
 	"[steps]\nopen = { prompt = \"x\", session = \"other\" }",
+	"[steps]\nopen = { prompt = \"x\", session = \"fork\" }",
 	"[steps]\nopen = { prompt = \"x\", session = 1 }",
 	"[steps]\nopen = { shell = \"x\", session = \"new\" }",
 	"[steps]\nopen = { prompt = \"x\", session = \"task\", account = \"a:b\" }",

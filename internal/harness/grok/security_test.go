@@ -29,6 +29,7 @@ func TestNoPromptOrTranscriptIsKept(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if err == nil {
+			ended(r.ScriptedRunner)
 			if _, err := g.Resume(roundTrip(t, ref), spec(e, marker)); err != nil {
 				t.Fatalf("%s: resume: %v", name, err)
 			}
@@ -84,7 +85,9 @@ func TestASidecarIdThatIsntAUUIDIsNotUsed(t *testing.T) {
 // A ref recorded before the logs went, with "log" in its extra, still resumes.
 func TestAnOldRefWithALogStillResumes(t *testing.T) {
 	e := setup(t)
-	g := adapter(e, logged(launchRunner(true), "", ""))
+	r := launchRunner(true)
+	ended(r)
+	g := adapter(e, logged(r, "", ""))
 	ref := model.SessionRef{Harness: "grok", Account: "work", ID: sessionID,
 		Extra: model.NewDict("config_dir", "~/.grok-work", "pid", pid, "started", started, "log", "/x/stdout.log")}
 	resumed, err := g.Resume(ref, spec(e, "again"))

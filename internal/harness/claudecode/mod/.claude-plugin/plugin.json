@@ -1,0 +1,1 @@
+{ "name": "barn-send", "version": "0.1.0", "description": "Barn's messenger: /barn-send <session id> <text> delivers the text to another session, with no model turn" }

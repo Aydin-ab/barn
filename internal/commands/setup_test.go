@@ -235,7 +235,7 @@ a = "~/fa"
 setup = { shell = "make-tree" }
 intake = { prompt = "do $BARN_TEXT", account = "fake:a" }
 [events]
-"task.finished" = [{ shell = "log-it" }, { prompt = "tell me", session = "fork" }]
+"task.finished" = [{ shell = "log-it" }, { prompt = "tell me", session = "task" }]
 [watch]
 interval = "2m"
 `
@@ -255,7 +255,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		`accounts.fake.a = "~/fa"`,
 		`steps.setup = { shell = "make-tree" }`,
 		`steps.intake = { prompt = "do $BARN_TEXT", account = "fake:a" }`,
-		`events."task.finished" = [{ shell = "log-it" }, { prompt = "tell me", session = "fork" }]`,
+		`events."task.finished" = [{ shell = "log-it" }, { prompt = "tell me", session = "task" }]`,
 		`watch.interval = "120s"`,
 		`watch.auto = true`,
 	} {

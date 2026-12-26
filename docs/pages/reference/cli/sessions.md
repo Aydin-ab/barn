@@ -95,7 +95,7 @@ It prints the second line with `--keep-session` or when the session couldn't be 
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It runs `launch` and then resumes the task's last session with the `handoff` prompt. If you add `--fresh` or the harness can't resume the last session, it starts a new one instead.
+It runs `launch` and then resumes the task's last session with the `handoff` prompt. A Claude Code session you kept running at `barn finish` gets the prompt as a message. A Codex or Grok Build one fails with `E010` until its run ends. If you add `--fresh` or the harness can't resume the last session, it starts a new one instead.
 
 If the session's folder is gone, `setup` picks a new one first.
 

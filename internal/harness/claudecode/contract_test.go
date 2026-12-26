@@ -1,6 +1,7 @@
 package claudecode
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -284,8 +285,7 @@ func TestContractResume(t *testing.T) {
 	})
 }
 
-// TestContractResumeRunning resumes a session that still runs: the harness may continue it or start a
-// copy under a new id, which Barn records.
+// TestContractResumeRunning resumes a session that still runs: the adapter refuses it rather than copy it.
 func TestContractResumeRunning(t *testing.T) {
 	eachSubject(t, func(t *testing.T, s subject) {
 		p := probe(t, s)
@@ -293,12 +293,9 @@ func TestContractResumeRunning(t *testing.T) {
 			t.Skip("no resume")
 		}
 		ref := launch(t, s, "Count slowly to twenty, one number per line.")
-		resumed, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok."))
-		if err != nil {
+		if _, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok.")); !errors.Is(err, harness.ErrRunning) {
 			t.Fatal(err)
 		}
-		keep(s, resumed)
-		checkContractRef(t, s, resumed)
 	})
 }
 
@@ -332,7 +329,8 @@ func TestContractEvents(t *testing.T) {
 	})
 }
 
-// TestContractCleansUp: a case's launch and the copy its resume started are both stopped, then removed.
+// TestContractCleansUp: a case's launch is stopped, then removed, and refusing to resume it while it runs leaves no
+// copy to clean up.
 func TestContractCleansUp(t *testing.T) {
 	var s subject
 	t.Run("recorded", func(t *testing.T) {
@@ -340,13 +338,8 @@ func TestContractCleansUp(t *testing.T) {
 		s.sessions = &[]model.SessionRef{}
 		t.Cleanup(func() { cleanUp(t, s) })
 		ref := launch(t, s, "Count slowly to twenty, one number per line.")
-		resumed, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok."))
-		if err != nil {
+		if _, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok.")); !errors.Is(err, harness.ErrRunning) {
 			t.Fatal(err)
-		}
-		keep(s, resumed)
-		if resumed.ID == ref.ID {
-			t.Fatalf("resumed a running session as %s, want a copy", resumed.ID)
 		}
 	})
 	got := []string{}
@@ -356,7 +349,7 @@ func TestContractCleansUp(t *testing.T) {
 		}
 	}
 	refs := *s.sessions
-	want := []string{"claude stop " + refs[1].ID, "claude stop " + refs[0].ID, "claude rm " + refs[0].ID, "claude rm " + refs[1].ID}
+	want := []string{"claude stop " + refs[0].ID, "claude rm " + refs[0].ID}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %q, want %q", got, want)
 	}

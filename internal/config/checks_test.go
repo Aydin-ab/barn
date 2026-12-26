@@ -180,7 +180,7 @@ func TestAPromptHandlersSession(t *testing.T) {
 			t.Errorf("recipe %s\ngot  %s\nwant %s", text, got, want)
 		}
 	}
-	for _, session := range []string{"task", "fork"} {
+	for _, session := range []string{"task"} {
 		handler := "{ prompt = \"p\", session = \"" + session + "\" }"
 		const why = ": there's no task session there; write session = \"new\""
 		both("[steps]\nintake = "+handler+"\n", `steps.intake can't take session = "`+session+`"`+why)
@@ -192,9 +192,10 @@ func TestAPromptHandlersSession(t *testing.T) {
 			`a prompt handler with session = "`+session+`" takes no account: it runs on the task's account`)
 	}
 	both("[steps]\nintake = { prompt = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { prompt = \"p\", session = \"new\" }\n", "")
-	both("[steps]\nopen = { prompt = \"p\", session = \"other\" }\n", `a prompt handler's session is "other": write "new", "task" or "fork"`)
+	both("[steps]\nopen = { prompt = \"p\", session = \"other\" }\n", `a prompt handler's session is "other": write "new" or "task"`)
+	both("[steps]\nopen = { prompt = \"p\", session = \"fork\" }\n", `a prompt handler's session is "fork": write "new" or "task"`)
 	// The task's session can be on any harness, so default_account's flags don't matter.
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[steps]\nopen = { prompt = \"p\", session = \"fork\", args = [\"--json\"] }\n"); got != "" {
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[steps]\nopen = { prompt = \"p\", session = \"task\", args = [\"--json\"] }\n"); got != "" {
 		t.Error(got)
 	}
 }

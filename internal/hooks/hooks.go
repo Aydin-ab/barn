@@ -549,9 +549,8 @@ func withSkill(skill, text string) string {
 	return skill + " " + text
 }
 
-// prompt launches the handler's session: a new one, or for session "task" or "fork" the task's current session,
-// continued or copied. A "task" session the harness refuses to continue is copied when it can fork. The session
-// it starts isn't recorded as the task's.
+// prompt runs the handler's prompt: in a new session, which isn't recorded as the task's, or for session "task" in
+// the task's current session.
 func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[string]string, step, label string) error {
 	var task *model.Task
 	if h.Task != nil && event.Task != "" {
@@ -603,31 +602,28 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 	}
 	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: fill(spec, values), Name: name + "-" + stepName,
 		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
-	switch spec.Session {
-	case "task":
-		if !harness.Can(adapter, "resume", nil) {
-			return errs.New("E010", harnessName, "send a prompt to a task's session")
-		}
+	if spec.Session == "task" {
 		out.Folder = h.sessionFolder(task, event)
-		_, err = adapter.(harness.Resumer).Resume(*current, out)
-		// Claude Code can't continue a session in place while it's running, but it can copy it.
-		// A resume that wasn't refused may have sent the prompt, so a copy could run it twice.
-		var maybeSent *harness.MaybeSentError
-		if err != nil && !errors.As(err, &maybeSent) && harness.Can(adapter, "fork", nil) {
-			if _, err = adapter.(harness.Forker).Fork(*current, out); err == nil {
-				fmt.Fprintf(h.stderr(), "barn: warning: %s: couldn't continue its session in place, so Barn forked it\n", event.Task)
-			}
-		}
-	case "fork":
-		if !harness.Can(adapter, "fork", nil) {
-			return errs.New("E010", harnessName, "fork a task's session")
-		}
-		out.Folder = h.sessionFolder(task, event)
-		_, err = adapter.(harness.Forker).Fork(*current, out)
-	default:
-		_, err = adapter.Launch(out)
+		return toTask(adapter, harnessName, *current, out)
 	}
+	_, err = adapter.Launch(out)
 	return err
+}
+
+// toTask gives the task's own session the prompt, and never a copy of it: it continues a session that has stopped,
+// and delivers into one that still runs when the harness can.
+func toTask(adapter harness.Harness, harnessName string, current model.SessionRef, out model.LaunchSpec) error {
+	if !harness.Can(adapter, "resume", nil) {
+		return errs.New("E010", harnessName, "send a prompt to a task's session")
+	}
+	_, err := adapter.(harness.Resumer).Resume(current, out)
+	if !errors.Is(err, harness.ErrRunning) {
+		return err
+	}
+	if !harness.Can(adapter, "send", nil) {
+		return errs.New("E010", harnessName, "send a prompt to a session that's still running")
+	}
+	return adapter.(harness.Sender).Send(current, out)
 }
 
 // promptAccount is the account a prompt handler runs on: the one of the session it continues or copies, else its own,

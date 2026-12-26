@@ -33,9 +33,9 @@ A step handler times out after 600 seconds, and an event handler after 60.
 | Key | Meaning |
 |---|---|
 | `prompt` | The prompt. Required |
-| `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"` |
+| `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default) or `"task"` |
 | `account` | The account a new session runs on. It defaults to the task's account, but on `on_limit` or for a task without an account it defaults to `default_account` |
-| `args` | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them when `"task"` continues a session |
+| `args` | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them with `"task"` |
 
 The `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` steps refuse a prompt handler because they need an answer or an exit status.
 
@@ -44,11 +44,17 @@ The `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` steps refuse a
 | `session` | Where the prompt goes |
 |---|---|
 | `"new"` | A new background session in the task's folder (the default) |
-| `"task"` | The task's own session. Barn continues it when it has stopped and forks it when it can't be continued, such as while it's running |
-| `"fork"` | A copy of the task's current session, which stays untouched. Fails on a harness that [can't fork](../harnesses.md) |
+| `"task"` | The task's own session, which Barn continues if it has stopped |
 
-- `"task"` and `"fork"` run on the task's account in its session's folder, so they take no `account`.
-- They fail on a task without a session, and Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`.
+- `"task"` runs on the task's account in its session's folder, so it takes no `account`.
+- It fails on a task without a session, and Barn refuses it on `intake`, `task.created`, `task.removed` and `harness.limit`.
+
+A Claude Code session that's still running gets the prompt as a message from another session, live in its terminal. The session's own permission prompts and rules still apply to what the message asks.
+
+Codex and Grok Build can't take a prompt while a session runs, so there the handler fails with `E010`. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep`.
+
+> [!NOTE]
+> To reach a running Codex or Grok Build session anyway, wait for its run to end and then continue it, or stop it and continue it at once, which interrupts the agent mid-step. A shell handler can do either with the harness's own commands and `$BARN_SESSION`.
 
 ## Messages
 

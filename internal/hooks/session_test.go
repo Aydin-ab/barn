@@ -45,12 +45,11 @@ func TestSessionArgvOnClaudeCode(t *testing.T) {
 	for session, want := range map[string][]string{
 		"new":  {"claude", "--bg", "-n", "fix-auth-event", "--verbose", "--model", "haiku"},
 		"task": {"claude", "--bg", "--resume", claudeID},
-		"fork": {"claude", "--bg", "--resume", claudeID, "--fork-session", "-n", "fix-auth-event", "--verbose", "--model", "haiku"},
 	} {
 		t.Run(session, func(t *testing.T) {
 			f := setup(t)
 			runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
-				"claude --bg":          {{Stdout: "backgrounded · 68c6a4d0\n"}},
+				"claude --bg":          {{Stdout: "backgrounded · 46457969\n"}},
 				"claude agents --json": {{Stdout: "[]"}},
 			}}
 			h := f.make(accounts+"[harness.claude-code]\nargs = [\"--verbose\"]\n[events]\n\"task.finished\" = { prompt = \"Sum up $BARN_TASK\", session = \""+session+
@@ -68,7 +67,11 @@ func TestSessionArgvOnClaudeCode(t *testing.T) {
 			if session == "new" {
 				folder = event.Data.Get("path").(string)
 			}
-			call := runner.Calls[0]
+			i := slices.IndexFunc(runner.Calls, func(c run.Call) bool { return slices.Contains(c.Argv, "--bg") })
+			if i < 0 {
+				t.Fatal(runner.Calls)
+			}
+			call := runner.Calls[i]
 			if !reflect.DeepEqual(call.Argv, want) || *call.Stdin != "Sum up fix-auth" || call.Cwd != folder {
 				t.Errorf("argv %q stdin %q in %s", call.Argv, *call.Stdin, call.Cwd)
 			}
@@ -79,8 +82,32 @@ func TestSessionArgvOnClaudeCode(t *testing.T) {
 	}
 }
 
+// A task prompt reaches a Claude Code session that's still running as a message, live in its terminal, and
+// starts no session of its own.
+func TestATaskPromptReachesARunningClaudeCodeSession(t *testing.T) {
+	f := setup(t)
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
+		"claude agents --json":   {{Stdout: `[{"id": "46457969", "sessionId": "` + claudeID + `", "pid": 69349}]`}},
+		"ps -o lstart= -p 69349": {{Stdout: "Fri Dec 18 22:00:00 2026\n"}},
+		"claude -p":              {{Stdout: `{"result": "barn-send: delivered"}`}},
+	}}
+	h := f.make(accounts, runner)
+	h.realHarnesses(t.TempDir())
+	h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
+	if _, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "Sum up.", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
+		t.Fatal(err)
+	}
+	last := runner.Calls[len(runner.Calls)-1].Argv
+	if last[1] != "-p" || last[len(last)-1] != "/barn-send "+claudeID+" Sum up." {
+		t.Errorf("%q", last)
+	}
+	if slices.ContainsFunc(runner.Calls, func(c run.Call) bool { return slices.Contains(c.Argv, "--bg") }) {
+		t.Error("started a session:", runner.Calls)
+	}
+}
+
 func TestATaskSessionThatIsntThereFails(t *testing.T) {
-	for _, session := range []string{"task", "fork"} {
+	for _, session := range []string{"task"} {
 		f := setup(t)
 		h := f.make("default_account = 'fake:a'\n[events]\n'*' = { prompt = 'p', session = '"+session+"' }\n", nil)
 		h.onTask("fake:a")
@@ -106,11 +133,15 @@ func TestAHarnessThatCantIsE010(t *testing.T) {
 	runner := &run.ScriptedRunner{}
 	h := f.make(accounts, runner)
 	h.realHarnesses(t.TempDir())
-	h.onTask("grok:work", model.SessionRef{Harness: "grok", Account: "work", ID: claudeID})
-	_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "fork"}, f.taskEvent("task.finished"), EventTimeout, "")
-	if e := barnErr(t, err, "E010"); e.Message != "grok can't fork a task's session" {
+	runner.Script = map[string][]run.Completed{"ps": {{Stdout: "Fri Dec 18 22:00:00 2026\n"}}}
+	runner.Running = map[int][]bool{4242: {true}}
+	h.onTask("grok:work", model.SessionRef{Harness: "grok", Account: "work", ID: claudeID,
+		Extra: model.NewDict("pid", 4242, "started", "Fri Dec 18 22:00:00 2026")})
+	_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	if e := barnErr(t, err, "E010"); e.Message != "grok can't send a prompt to a session that's still running" {
 		t.Error(e.Message)
 	}
+	runner.Calls, runner.Script = nil, nil
 	// The stub harness has neither capability.
 	h = f.make("", runner)
 	h.onTask("fake:a", model.SessionRef{Harness: "fake", Account: "a", ID: "1"})
@@ -167,66 +198,27 @@ func TestAFlagReservedOnTheTasksHarnessFails(t *testing.T) {
 	}
 }
 
-func TestATaskSessionThatCantContinueIsForked(t *testing.T) {
-	const warning = "barn: warning: fix-auth: couldn't continue its session in place, so Barn forked it\n"
-	resume := []string{"claude", "--bg", "--resume", claudeID}
-	fork := append(slices.Clone(resume), "--fork-session", "-n", "fix-auth-event", "--model", "haiku")
-	for name, c := range map[string]struct {
-		forked run.Completed
-		reason string // the fork's error, "" when it works
-	}{
-		"the fork works":     {forked: run.Completed{Stdout: "backgrounded · 68c6a4d0\n"}},
-		"the fork fails too": {forked: run.Completed{Returncode: 1, Stderr: "no such conversation\n"}, reason: "no such conversation"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			f := setup(t)
-			runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
-				strings.Join(resume, " "):                     {{Returncode: 1, Stderr: "Workspace not trusted\n"}},
-				strings.Join(resume, " ") + " --fork-session": {c.forked},
-				"claude agents --json":                        {{Stdout: "[]"}},
-			}}
-			h := f.make(accounts, runner)
-			h.realHarnesses(t.TempDir())
-			h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
-			spec := config.HandlerSpec{Kind: "prompt", Value: "Sum up.", Session: "task", Args: []string{"--model", "haiku"}}
-			_, err := h.RunHandler(spec, f.taskEvent("task.finished"), EventTimeout, "")
-			if c.reason == "" {
-				if err != nil || f.stderr.String() != warning {
-					t.Errorf("err %v, stderr %q", err, f.stderr.String())
-				}
-			} else if e := barnErr(t, err, "E014"); !strings.Contains(e.Message, c.reason) || strings.Contains(e.Message, "trust") || f.stderr.Len() > 0 {
-				t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
-			}
-			if len(runner.Calls) < 2 {
-				t.Fatal(runner.Calls)
-			}
-			for i, want := range [][]string{resume, fork} {
-				if call := runner.Calls[i]; !reflect.DeepEqual(call.Argv, want) || *call.Stdin != "Sum up." {
-					t.Errorf("call %d: argv %q stdin %q", i, call.Argv, *call.Stdin)
-				}
-			}
-		})
-	}
-}
-
-func TestATaskSessionThatCantContinueFailsWithoutFork(t *testing.T) {
+// A task session that won't continue fails the handler: Barn never runs the prompt in a copy instead.
+func TestATaskSessionThatWontContinueIsntCopied(t *testing.T) {
 	f := setup(t)
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{
+		"claude --bg":          {{Returncode: 1, Stderr: "Workspace not trusted\n"}},
+		"claude agents --json": {{Stdout: "[]"}},
+	}}
 	h := f.make(accounts, runner)
 	h.realHarnesses(t.TempDir())
-	h.onTask("grok:work", model.SessionRef{Harness: "grok", Account: "work", ID: claudeID})
-	_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
-	e := barnErr(t, err, "E014")
-	if !strings.Contains(e.Message, "no scripted detach") || f.stderr.Len() > 0 {
+	h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
+	_, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "Sum up.", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	if e := barnErr(t, err, "E014"); !strings.Contains(e.Message, "trust") || f.stderr.Len() > 0 {
 		t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
 	}
-	if len(runner.Calls) != 1 || !slices.Contains(runner.Calls[0].Argv, "-r") {
-		t.Errorf("calls %v", runner.Calls)
+	if n := len(slices.DeleteFunc(slices.Clone(runner.Calls), func(c run.Call) bool { return !slices.Contains(c.Argv, "--bg") })); n != 1 {
+		t.Errorf("%d sessions started: %v", n, runner.Calls)
 	}
 }
 
-// The prompt may have gone through, so a fork could run it twice.
-func TestATaskSessionThatMayHaveThePromptIsntForked(t *testing.T) {
+// The prompt may have gone through, so Barn doesn't send it again.
+func TestATaskSessionThatMayHaveThePromptIsntResent(t *testing.T) {
 	for name, c := range map[string]struct {
 		resumed run.Completed
 		reason  string
@@ -247,7 +239,7 @@ func TestATaskSessionThatMayHaveThePromptIsntForked(t *testing.T) {
 			if e := barnErr(t, err, "E014"); e.Message != "launch on claude-code:work failed: "+c.reason || f.stderr.Len() > 0 {
 				t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
 			}
-			if len(runner.Calls) != 1 {
+			if n := len(slices.DeleteFunc(slices.Clone(runner.Calls), func(c run.Call) bool { return !slices.Contains(c.Argv, "--bg") })); n != 1 {
 				t.Errorf("calls %v", runner.Calls)
 			}
 		})

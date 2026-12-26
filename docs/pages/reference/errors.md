@@ -30,10 +30,11 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E007` | An account your config doesn't list | Add it under `[accounts]` |
 | `E008` | The harness isn't installed, or the account isn't signed in | Install it, or sign in |
 | `E009` | A step's handler failed or timed out | Read the reason in the message |
-| `E010` | The harness can't do what the command needs, such as forking a session | Use another harness |
+| `E010` | The harness can't do what the command needs, such as taking a prompt while a session runs | Use another harness |
 | `E011` | A bad or missing `TASK.md` | Fix the file, then run `barn validate` |
 | `E013` | The task has no matching session, such as when you run `barn attach` before `barn start` | Start the task, or fix the `--session` id |
 | `E014` | The harness refused or crashed at launch | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | Barn can't write the event log | Check the space and permissions of the [state folder](files.md#the-state-folder) |
 | `E016` | Another `barn watch` is running | Stop it, or read its log |
 | `E018` | `barn cookbook` couldn't add, update or remove a cookbook | Do what the message says |
+| `E019` | Barn couldn't send a prompt into a running session | Read the reason. If Claude Code didn't run Barn's mod, update Claude Code |

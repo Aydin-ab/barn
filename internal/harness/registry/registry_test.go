@@ -200,7 +200,7 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 		if err != nil {
 			t.Fatal(name, err)
 		}
-		caps := map[string]bool{"stop": true, "resume": true, "fork": m[3] == "✅", "usage": m[4] == "✅", "status": m[5] == "✅"}
+		caps := map[string]bool{"stop": true, "resume": true, "send": m[3] == "✅", "usage": m[4] == "✅", "status": m[5] == "✅"}
 		for capability, can := range caps {
 			if harness.Can(h, capability, nil) != can {
 				t.Errorf("the harnesses page says %s %s: %v", name, capability, can)
