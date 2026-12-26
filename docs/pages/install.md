@@ -1,6 +1,6 @@
 # Install Barn
 
-Install Barn on each machine where you run coding agents, on macOS or Linux. It's a single `barn` program that works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
+Barn is a single program for macOS and Linux that works with [Claude Code, Codex and Grok Build](reference/harnesses.md). Install it on each machine where you run coding agents.
 
 ## Install the binary
 
@@ -40,7 +40,7 @@ Next, [run your first task](getting-started.md) to set up your config and accoun
 
 !!! tip
 
-    With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](reference/cli/index.md#picking-from-a-list) when you leave it out.
+    With [fzf](https://github.com/junegunn/fzf) installed, you can leave the task out of a command and [pick one from a list](reference/cli/index.md#picking-from-a-list) instead.
 
 ### fish
 
@@ -111,7 +111,7 @@ barn() {
 
 Claude Code starts only in a folder the account trusts.
 
-Run `claude` in [your tasks folder](reference/files.md#your-tasks-folder) once for each account in `[accounts.claude-code]`, and accept its prompt:
+Run `claude` in [your tasks folder](reference/files.md#your-tasks-folder) once for each account in `[accounts.claude-code]` and accept its prompt:
 
 ```sh
 cd ~/barn-tasks
@@ -119,7 +119,7 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-Also trust any folder where sessions start with `--work-dir` or a `setup` step, or a parent of it.
+If `--work-dir` or a `setup` step starts sessions in another folder, trust that folder or one of its parents too.
 
 ## Uninstall Barn
 
@@ -127,4 +127,4 @@ Also trust any folder where sessions start with `--work-dir` or a `setup` step, 
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
 3. Optionally, remove [Barn's files](reference/files.md): your config, its two schema files, your recipes, views and cookbooks folders, and the state and cache folders.
 
-Your task folders stay, and so can the `.barn.json` in each.
+You can keep your task folders and the `.barn.json` in each.

@@ -1,6 +1,6 @@
 # Run your first task
 
-Once Barn is [installed](install.md), start here to run one task from beginning to end.
+Once Barn is [installed](install.md), you can run a task from beginning to end.
 
 A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
 
@@ -37,7 +37,7 @@ personal = "~/.claude-personal"
 
 For a harness other than Claude Code, use its name and folder from [Supported harnesses](reference/harnesses.md).
 
-Save it and run `barn config`, which prints the accounts you listed.
+Save the file and run `barn config` to print the accounts you listed.
 
 ## 3. Check your setup
 
@@ -88,7 +88,7 @@ barn start fix-login
 Started fix-login on claude-code:work in ~/barn-tasks/fix-login (session 46457969).
 ```
 
-The agent's session opens in your terminal. It keeps running when you detach.
+The agent's session opens in your terminal and keeps running when you detach.
 
 ## 6. Watch it
 
@@ -96,7 +96,7 @@ The agent's session opens in your terminal. It keeps running when you detach.
 barn
 ```
 
-The dashboard shows `fix-login` *in progress*, with its account and how long it has run. Open its session again:
+The dashboard shows `fix-login` *in progress* with its account and running time. You can open its session again with `barn attach`:
 
 ```sh
 barn attach fix-login
@@ -112,11 +112,11 @@ barn finish fix-login
 Finished fix-login; session 46457969 stopped.
 ```
 
-Run `barn` once more: the task is under *Done*.
+Run `barn` once more to see the task under *Done*.
 
 ## Next
 
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
 - [Handle usage limits](limits.md): move tasks to another account when theirs hits a limit.
-- [Write a recipe](recipes.md): start each task in a fresh worktree, for example.
+- [Write a recipe](recipes.md): bundle your own setup to reuse it across tasks.
 - [How Barn works](explanation/tasks-and-sessions.md): the ideas behind the commands.

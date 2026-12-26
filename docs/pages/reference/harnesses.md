@@ -1,6 +1,6 @@
 # Supported harnesses
 
-Check here which harnesses Barn works with, and what it can do in each. A harness is the program a coding agent runs in, such as Claude Code.
+A harness is the program a coding agent runs in, such as Claude Code.
 
 Barn can start, stop and resume sessions in each of these:
 
@@ -13,8 +13,16 @@ Barn can start, stop and resume sessions in each of these:
 - The name goes in accounts and [config](config/index.md) tables, as in `claude-code:work` and `[accounts.claude-code]`.
 - Barn sets the sign-in variable to each account's folder, so each account keeps its own sign-in.
 - Fork lets a [prompt handler](config/handlers.md#a-prompt-handlers-session) copy a task's session with `session = "fork"`.
-- Usage and limits let Barn see an account hit its limit.
+- Usage and limits let Barn see when an account hits its limit.
 - Restore lets `barn restore` and the dashboard find [sessions that stopped](cli/sessions.md#barn-restore).
+
+## How Barn reads usage
+
+| Harness | How Barn reads it | Cost |
+|---|---|---|
+| Claude Code | Asks Haiku to reply "ok", since Claude Code reports its limits only alongside a model reply | A little of the account's usage |
+| Codex | Asks `codex app-server` for the account's rate limits | None |
+| Grok Build | Barn can't read its usage | None |
 
 ## What Barn runs
 

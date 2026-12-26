@@ -1,8 +1,8 @@
 # Accounts and harnesses
 
-Use several accounts to keep tasks running when one hits its usage limit, or to keep work and personal tasks apart. An account is one sign-in to a harness, such as your work account on Claude Code.
+An account is one sign-in to a harness, such as your work account on Claude Code. You can use several to keep tasks running when one hits its usage limit or to keep work and personal tasks apart.
 
-Your accounts go in your config. Each harness also takes settings for its usage reads and the arguments its sessions get.
+Your config lists your accounts and can also set how Barn reads each harness's usage and which arguments its sessions get.
 
 ## `[accounts.<harness>]`
 
@@ -24,13 +24,13 @@ An account whose folder is empty shows as signed out.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `usage` | `"probe"` | Whether Barn reads each account's usage. With `"off"`, Barn reads none and can't see or react to limits |
-| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). Only 2 minutes when a window would reach its limit within 30 minutes |
+| `usage` | `"probe"` | Whether Barn reads each account's usage. Barn can't see or react to limits when this is `"off"` |
+| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). It drops to 2 minutes when a window would reach its limit within 30 minutes |
 | `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
 
 ### Usage reads
 
-The dashboard, `barn accounts` and `barn watch` share each account's usage read, and reuse it for `usage_interval`.
+The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_interval`.
 
 An account that isn't installed or signed in is checked every time.
 

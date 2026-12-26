@@ -1,10 +1,8 @@
 # Manage tasks
 
-Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done.
+A task is a folder with a `TASK.md` that describes a piece of work for an agent. Its status is *to do*, *in progress* or *done*.
 
-A task is a folder with a `TASK.md`. Its status is *to do*, *in progress* or *done*.
-
-Barn's commands move a task through those statuses. On the way, they start, switch or stop its agent's session.
+Barn's commands change that status and start, switch or stop the agent's session along the way.
 
 ## Create a task
 
@@ -20,7 +18,7 @@ Leave out the name and Barn names the task from its text:
 barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
-Add your own keys to its `TASK.md`, such as a priority or a link. A recipe can [match](recipes.md#choose-which-tasks-get-it) them.
+You can add your own keys to its `TASK.md`, such as a priority or a link, and have a recipe [match](recipes.md#choose-which-tasks-get-it) them.
 
 ## Find and check tasks
 
@@ -36,7 +34,7 @@ Add `--all` to include the *done* ones:
 barn list --all
 ```
 
-Show a task's `TASK.md`, with its status, account and sessions:
+Show a task's `TASK.md` along with its status, account and sessions:
 
 ```sh
 barn show fix-login
@@ -72,7 +70,7 @@ barn start fix-login --account claude-code:work
 
 Barn opens the session in this terminal. It keeps running in the background when you detach.
 
-An account is one sign-in to a [harness](reference/harnesses.md). It's written `harness:name`, such as `claude-code:work`.
+An account is one sign-in to a [harness](reference/harnesses.md) and is written as `harness:name`, such as `claude-code:work`.
 
 Without `--account`, Barn uses the default account from your config:
 
@@ -100,13 +98,13 @@ barn start fix-login -- --model opus
 
 ## View the dashboard
 
-The dashboard shows your tasks by status, and each account's usage:
+The dashboard shows your tasks by status and each account's usage:
 
 ```sh
 barn
 ```
 
-`barn status` is the same. To show something else, [make your own dashboard](views.md).
+`barn status` does the same. You can customize the dashboard with [views](views.md).
 
 To see [the accounts alone](limits.md#check-each-accounts-usage):
 
@@ -122,7 +120,7 @@ Open a task's current session in this terminal:
 barn attach fix-login
 ```
 
-Or an earlier one, even on a task that's *done*:
+You can also open an earlier session, even on a task that's *done*:
 
 ```sh
 barn attach fix-login --session 4a3f21
@@ -136,9 +134,9 @@ barn show fix-login
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session. Their tasks stay *in progress*.
+A reboot or a crash stops every session but leaves the tasks *in progress*.
 
-On a harness that [can restore](reference/harnesses.md), the dashboard marks those tasks `(stopped)`. Resume each one where it stopped:
+On a harness that [can restore](reference/harnesses.md), the dashboard marks those tasks `(stopped)`. You can resume them all where they stopped:
 
 ```sh
 barn restore
@@ -156,7 +154,7 @@ A Codex or Grok Build session ends after each turn, so Barn leaves its task alon
 barn attach fix-login
 ```
 
-Barn's [watcher](explanation/usage-and-limits.md#the-background-watcher) runs in the background and notices when a session stops. Add a handler for `task.stopped` to hear about it:
+Add a handler for `task.stopped` to have Barn's background [watcher](explanation/usage-and-limits.md#the-background-watcher) tell you when a session stops:
 
 ```toml
 [events]
@@ -171,9 +169,9 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder. It continues where the last one stopped.
+Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder to continue where the old one stopped.
 
-It works across harnesses too:
+You can also switch to another harness:
 
 ```sh
 barn switch fix-login codex:work

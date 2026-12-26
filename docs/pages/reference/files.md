@@ -1,12 +1,12 @@
 # Files and folders
 
-Look here to find, back up or move Barn's files. Barn keeps everything in plain files and folders that you can read, with no database.
+Barn has no database and keeps everything in plain files and folders that you can read, back up or move.
 
-Each folder has a default path, which a [config key](config/index.md#top-level-keys) can change.
+You can change each folder's default path with a [config key](config/index.md#top-level-keys).
 
 ## What goes where
 
-Everything you write for Barn sits in your config's folder. Your tasks sit in your home folder:
+Everything you write for Barn sits in your config's folder, and your tasks sit in your home folder:
 
 ```text
 ~/.config/barn/
@@ -37,7 +37,7 @@ When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.c
 
 ## Your config
 
-It's `~/.config/barn/config.toml`, unless you name another file with `--config` or `BARN_CONFIG`. `barn init` writes it with two schemas:
+Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. `barn init` writes it with two schemas:
 
 | File | Holds |
 |---|---|
@@ -49,7 +49,7 @@ With no file at the default path, Barn uses the defaults. A file you name with `
 
 ## Your recipes folder
 
-It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one folder per recipe:
+Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`. Each recipe has its own folder:
 
 | Path | Holds |
 |---|---|
@@ -58,7 +58,7 @@ It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one 
 
 ## Your views folder
 
-It's `views/` next to your config, unless you set `views_dir`. It holds one folder per view:
+Your views sit in `views/` next to your config unless you set `views_dir`. Each view has its own folder:
 
 | Path | Holds |
 |---|---|
@@ -67,18 +67,18 @@ It's `views/` next to your config, unless you set `views_dir`. It holds one fold
 
 ## Your cookbooks folder
 
-It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds one folder per cookbook:
+Your cookbooks sit in `cookbooks/` next to your config unless you set `cookbooks_dir`. Each cookbook has its own folder:
 
 | Path | Holds |
 |---|---|
 | `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
 | `<cookbook>/views/<view>/view.toml` | The view named `<cookbook>/<view>`, such as `alice/standup` |
 
-Barn reads the folders in a cookbook's `recipes/` and `views/`. It ignores the rest, such as its `README.md`.
+Barn reads the folders in a cookbook's `recipes/` and `views/` and ignores everything else, such as its `README.md`.
 
 ## Your tasks folder
 
-It's `~/barn-tasks/`, unless you set `tasks_dir`. It holds one folder per task, named after the task.
+Your tasks sit in `~/barn-tasks/` unless you set `tasks_dir`. Each task has its own folder named after it.
 
 Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
@@ -93,18 +93,18 @@ Anything else in the folder is yours, and Barn never reads it.
 
 ## The state folder
 
-It's `~/.local/state/barn/`, unless you set `state_dir`. Barn keeps its own records here:
+Barn keeps its own records in `~/.local/state/barn/` unless you set `state_dir`:
 
 | File | Holds |
 |---|---|
 | `events.jsonl` | The event log, [one JSON event per line](events.md) |
 | `watch.json` | When `barn watch` last polled each account, and the events it already raised |
-| `watch.lock` | The lock of the `barn watch` that runs, with its process id and its log |
+| `watch.lock` | The lock that the running `barn watch` holds, with its process id and its log |
 | `watch.log` | The output of the watcher Barn started, reset for each new one |
 
 ## The cache folder
 
-It's `~/.cache/barn/`, unless you set `cache_dir`. Barn keeps its working files here:
+Barn keeps its working files in `~/.cache/barn/` unless you set `cache_dir`:
 
 | Path | Holds |
 |---|---|

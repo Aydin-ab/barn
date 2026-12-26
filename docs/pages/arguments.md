@@ -1,10 +1,10 @@
 # Pass arguments to a harness
 
-Pass arguments when a session needs a harness option that Barn doesn't set, such as a model. An argument is one item on the harness's command line, such as `--model`.
+Arguments give a session the harness options that Barn doesn't set, such as `--model`.
 
 Barn adds them in a [fixed order](reference/config/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#what-barn-runs), such as Claude Code's `--resume`.
 
-## Set them for every session
+## Set arguments for every session
 
 Give a harness `args` in your config:
 
@@ -13,7 +13,7 @@ Give a harness `args` in your config:
 args = ["--model", "opus"]
 ```
 
-## Add them in a recipe
+## Add arguments in a recipe
 
 A recipe's `args` reach the task's sessions while the recipe is in effect:
 
@@ -22,17 +22,17 @@ A recipe's `args` reach the task's sessions while the recipe is in effect:
 args = ["--add-dir", "$BARN_RECIPE/notes"]
 ```
 
-## Pass them for one launch
+## Pass arguments for one launch
 
-Put them after `--`:
+Put the arguments after `--`:
 
 ```sh
 barn start fix-login -- --model haiku
 ```
 
-## Give a prompt handler its own
+## Give a prompt handler its own arguments
 
-The `args` of a [prompt handler](reference/config/handlers.md#prompt-handlers) are for its session only:
+The `args` of a [prompt handler](reference/config/handlers.md#prompt-handlers) apply only to its own session:
 
 ```toml
 [events]
