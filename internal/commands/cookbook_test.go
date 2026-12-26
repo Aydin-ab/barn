@@ -298,6 +298,23 @@ func TestCookbookRmRemovesOnlyALink(t *testing.T) {
 	}
 }
 
+func TestCookbookRmJSONNamesWhatItRemoved(t *testing.T) {
+	b := bookBarn(t, "")
+	barnOK(t, "cookbook", "add", upstream(t, "community", "quick"))
+	mine := upstream(t, "mine", "own")
+	link := filepath.Join(b.Config.CookbooksDir, "mine")
+	if err := os.Symlink(mine, link); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(b.Config.CookbooksDir, "community")
+	if _, data := runJSON(t, "cookbook", "rm", "community"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "community", "path", dir)) {
+		t.Errorf("%s", model.Dumps(data))
+	}
+	if _, data := runJSON(t, "cookbook", "rm", "mine"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "mine", "path", link, "target", mine)) {
+		t.Errorf("%s", model.Dumps(data))
+	}
+}
+
 // update only fast-forwards: a cookbook with commits of its own is never merged or rebased, even when its git
 // would rebase on pull.
 func TestCookbookUpdateNeverMergesOrRebases(t *testing.T) {

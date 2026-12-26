@@ -204,7 +204,7 @@ func limits(account model.Account, usage *model.Usage, now time.Time) []model.Ev
 			Source:  account.Harness,
 			At:      now,
 			Account: account.On(),
-			Data:    model.NewDict("window", w.Name, "used_pct", w.UsedPct, "resets_at", resetsAt, "status", w.Status),
+			Data:    model.NewDict("window", w.Name, "used_percent", w.UsedPct, "resets_at", resetsAt, "status", w.Status),
 		})
 	}
 	return events
@@ -393,7 +393,7 @@ func stopped(b *app.Barn, s *state, probes map[string]model.Probe) ([]model.Even
 				s.drop(func(k *model.Dict) bool { return same(k, seen) })
 				s.raised = append(s.raised, raised)
 				events = append(events, model.Event{Kind: Stopped, Source: "barn", At: clock.Now(), Task: task.Name,
-					Account: on, Data: model.NewDict("path", task.Path, "session", refs[i].ID)})
+					Account: on, Data: model.NewDict("path", task.Path, "session_id", refs[i].ID)})
 			default:
 				s.raised = append(s.raised, seen)
 			}
@@ -554,7 +554,7 @@ func Line(event model.Event) string {
 	if truthy(data.Get("resets_at")) {
 		resetsAt, hasReset = parse(data.Get("resets_at"))
 	}
-	used, isNumber := number(data.Get("used_pct"))
+	used, isNumber := number(data.Get("used_percent"))
 	if event.Kind == Limit && truthy(data.Get("window")) && isNumber && hasReset {
 		return fmt.Sprintf("%s %s %s %s %.0f%%, resets %s", at, event.Kind, who, model.PyStr(data.Get("window")), math.Floor(used),
 			resetsAt.Local().Format("Mon 15:04"))

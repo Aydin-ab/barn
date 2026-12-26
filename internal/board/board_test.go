@@ -176,20 +176,20 @@ func TestInProgress(t *testing.T) {
 	same(t, jsonable(rows["a"]), model.NewDict(
 		"name", "a",
 		"account", "fake:work",
-		"folder", filepath.Join(tmp, "w"),
+		"work_dir", filepath.Join(tmp, "w"),
 		"started_at", model.IsoFormat(now.Add(-2*time.Hour-5*time.Minute)),
-		"since", 7500,
-		"session", "s1",
+		"elapsed_seconds", 7500,
+		"session_id", "s1",
 		"running", nil,
 	))
 	sameTime(t, rows["a"].Get("started_at"), now.Add(-2*time.Hour-5*time.Minute))
-	if rows["b"].Get("folder") != b.Store.PathFor("b") {
+	if rows["b"].Get("work_dir") != b.Store.PathFor("b") {
 		t.Fatal(rows["b"])
 	}
-	if rows["b"].Get("since") != 180 || rows["b"].Get("session") != nil {
+	if rows["b"].Get("elapsed_seconds") != 180 || rows["b"].Get("session_id") != nil {
 		t.Fatal(rows["b"])
 	}
-	if rows["c"].Get("since") != nil || rows["c"].Get("started_at") != nil || rows["c"].Get("account") != nil {
+	if rows["c"].Get("elapsed_seconds") != nil || rows["c"].Get("started_at") != nil || rows["c"].Get("account") != nil {
 		t.Fatal(rows["c"])
 	}
 }
@@ -229,10 +229,10 @@ func TestDoneNewestFirstWithMtimeFallback(t *testing.T) {
 	done := build(t, b, false).Done
 	same(t, names(done), []any{"new", "by-mtime", "old"})
 	sameTime(t, done[0].Get("finished_at"), now.Add(-time.Hour))
-	if done[0].Get("finished_estimate") != nil || done[1].Get("finished_at") != nil {
+	if done[0].Get("modified_at") != nil || done[1].Get("finished_at") != nil {
 		t.Fatal(done)
 	}
-	sameTime(t, done[1].Get("finished_estimate"), at)
+	sameTime(t, done[1].Get("modified_at"), at)
 }
 
 func TestDoneWithoutFinishedAtIsNullInJSONWithAnEstimate(t *testing.T) {
@@ -241,7 +241,7 @@ func TestDoneWithoutFinishedAtIsNullInJSONWithAnEstimate(t *testing.T) {
 	task := make_(t, b, "by-mtime", model.Done)
 	touch(t, task.Path, now.Add(-24*time.Hour))
 	same(t, build(t, b, false).ToJSON().Get("done"), []any{
-		model.NewDict("name", "by-mtime", "finished_at", nil, "finished_estimate", "2026-12-17T23:00:00+01:00"),
+		model.NewDict("name", "by-mtime", "finished_at", nil, "modified_at", "2026-12-17T23:00:00+01:00"),
 	})
 }
 
@@ -275,24 +275,24 @@ func TestToJSON(t *testing.T) {
 	make_(t, b, "b", model.Todo)
 	finished(t, b, make_(t, b, "c", model.Done), now.Add(-time.Hour))
 	data := build(t, b, false).ToJSON()
-	same(t, data.Keys(), []any{"at", "in_progress", "todo", "done", "accounts"})
-	if data.Get("at") != "2026-12-18T23:00:00+01:00" {
-		t.Fatal(data.Get("at"))
+	same(t, data.Keys(), []any{"generated_at", "in_progress", "todo", "done", "accounts"})
+	if data.Get("generated_at") != "2026-12-18T23:00:00+01:00" {
+		t.Fatal(data.Get("generated_at"))
 	}
 	same(t, data.Get("in_progress"), []any{model.NewDict(
 		"name", "a",
 		"account", "fake:work",
-		"folder", filepath.Join(tmp, "w"),
+		"work_dir", filepath.Join(tmp, "w"),
 		"started_at", "2026-12-18T22:55:00+01:00",
-		"since", 300,
-		"session", "s1",
+		"elapsed_seconds", 300,
+		"session_id", "s1",
 		"running", nil,
 	)})
 	same(t, data.Get("todo"), []any{
 		model.NewDict("name", "b", "created", "2026-12-01"),
 	})
 	same(t, data.Get("done"), []any{
-		model.NewDict("name", "c", "finished_at", "2026-12-18T22:00:00+01:00", "finished_estimate", nil),
+		model.NewDict("name", "c", "finished_at", "2026-12-18T22:00:00+01:00", "modified_at", nil),
 	})
 	same(t, data.Get("accounts"), []any{stubView.ToJSON()})
 }
@@ -311,7 +311,7 @@ func TestAccountsThroughTheRealViews(t *testing.T) {
 
 func TestBoardDefaults(t *testing.T) {
 	same(t, Board{At: now}.ToJSON(), model.NewDict(
-		"at", model.IsoFormat(now),
+		"generated_at", model.IsoFormat(now),
 		"in_progress", []any{},
 		"todo", []any{},
 		"done", []any{},

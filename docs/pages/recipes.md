@@ -43,7 +43,7 @@ A recipe can also clean up after itself. `barn rm` deletes the task's folder. It
 ```sh
 #!/bin/sh
 # repo-folder/remove-folder.sh, in your recipes folder
-folder=$(jq -r '.data.folder // empty')
+folder=$(jq -r '.data.work_dir // empty')
 [ -n "$folder" ] && [ -d "$folder" ] || exit 0
 git -C "$folder" worktree remove "$folder"
 ```

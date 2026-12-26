@@ -38,7 +38,7 @@ func fakeSubject(t *testing.T) subject {
 	usage := model.Usage{Windows: []model.UsageWindow{{Name: "weekly", UsedPct: 81, ResetsAt: clock.Now(), Status: "allowed_warning"}}, ReadAt: clock.Now()}
 	event := model.Event{Kind: "harness.limit", Source: "fake", At: clock.Now().Add(time.Minute), Account: account.On()}
 	for name, text := range map[string]string{
-		"usage-work.json":   model.Dumps(usage.ToJSON()),
+		"usage-work.json":   model.Dumps(usage.CacheJSON()),
 		"events-work.jsonl": model.Dumps(event.ToDict()) + "\n",
 	} {
 		if err := os.WriteFile(filepath.Join(folder, name), []byte(text), 0o644); err != nil {

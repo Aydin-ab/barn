@@ -215,7 +215,7 @@ func Remove(b *app.Barn, name string) (*model.Task, error) {
 		return nil, err
 	}
 	b.Hooks.Emit(model.Event{Kind: "task.removed", Source: "barn", At: clock.Now(), Task: task.Name,
-		Data: withFolder(withSession(where(task), task), task.State.Folder)})
+		Data: withWorkDir(withSession(where(task), task), task.State.Folder)})
 	return task, nil
 }
 
@@ -268,7 +268,7 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 		if err != nil {
 			return "", model.SessionRef{}, err
 		}
-		prompt, err := b.Hooks.RunStep("prompt", stepEvent("prompt", task, on, "folder", at), none)
+		prompt, err := b.Hooks.RunStep("prompt", stepEvent("prompt", task, on, "work_dir", at), none)
 		if err != nil {
 			return "", model.SessionRef{}, err
 		}
@@ -290,7 +290,7 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 	if err := b.Store.SaveState(task); err != nil {
 		return nil, err
 	}
-	data := model.NewDict("folder", at, "session", ref.ID, "path", task.Path)
+	data := model.NewDict("work_dir", at, "session_id", ref.ID, "path", task.Path)
 	b.Hooks.Emit(model.Event{Kind: "task.started", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
 	if b.Started != nil {
 		b.Started()
@@ -415,7 +415,7 @@ func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, err
 	if err := b.Store.SaveState(task); err != nil {
 		return nil, err
 	}
-	data := withFolder(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), task.State.Folder)
+	data := withWorkDir(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), task.State.Folder)
 	b.Hooks.Emit(model.Event{Kind: "task.finished", Source: "barn", At: clock.Now(), Task: task.Name,
 		Account: task.State.On, Data: data})
 	return task, nil
@@ -538,7 +538,7 @@ func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
 		return nil, err
 	}
 	b.Hooks.Emit(model.Event{Kind: "task.reset", Source: "barn", At: clock.Now(), Task: task.Name, Account: on,
-		Data: withFolder(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), folder)})
+		Data: withWorkDir(withSession(model.NewDict("path", task.Path, "stopped", stopped), task), folder)})
 	return task, nil
 }
 
@@ -617,7 +617,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 			return nil, false, err
 		}
 	}
-	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, to, "folder", at), oldID, none)
+	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, to, "work_dir", at), oldID, none)
 	if err != nil {
 		return nil, false, err
 	}
@@ -661,7 +661,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 	if fromOn != "" {
 		from = fromOn
 	}
-	data := model.NewDict("from", from, "to", to, "session", ref.ID, "previous_session", previous, "path", task.Path)
+	data := model.NewDict("from", from, "to", to, "session_id", ref.ID, "previous_session_id", previous, "path", task.Path)
 	b.Hooks.Emit(model.Event{Kind: "task.switched", Source: "barn", At: clock.Now(), Task: task.Name, Account: to,
 		Data: data})
 	if b.Started != nil {
@@ -730,17 +730,17 @@ func where(task *model.Task) *model.Dict {
 	return model.NewDict("path", task.Path)
 }
 
-// withFolder adds folder to the data of an event that ends a task's run: where its session ran, or null.
-func withFolder(data *model.Dict, folder string) *model.Dict {
+// withWorkDir adds work_dir to the data of an event that ends a task's run: where its session ran, or null.
+func withWorkDir(data *model.Dict, folder string) *model.Dict {
 	var at any
 	if folder != "" {
 		at = folder
 	}
-	data.Set("folder", at)
+	data.Set("work_dir", at)
 	return data
 }
 
-// withSession adds session to a task.* event's data: the task's current session, or null.
+// withSession adds session_id to a task.* event's data: the task's current session, or null.
 func withSession(data *model.Dict, task *model.Task) *model.Dict {
 	var session any
 	if task != nil {
@@ -748,7 +748,7 @@ func withSession(data *model.Dict, task *model.Task) *model.Dict {
 			session = id
 		}
 	}
-	data.Set("session", session)
+	data.Set("session_id", session)
 	return data
 }
 
@@ -851,7 +851,7 @@ func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (stri
 		}
 	}
 	at := folder
-	for _, next := range []string{def, task.FolderKey(), task.Path} {
+	for _, next := range []string{def, task.WorkDirKey(), task.Path} {
 		if at == "" {
 			at = next
 		}
@@ -893,7 +893,7 @@ func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.Sessio
 	if folder == "" {
 		folder = task.Path
 	}
-	event := stepEvent("open", task, ref.On(), "folder", folder, "attach", shlexJoin(argv))
+	event := stepEvent("open", task, ref.On(), "work_dir", folder, "attach", shlexJoin(argv))
 	for _, err := range b.Hooks.RunActs("open", event, ref.ID, true) {
 		e, ok := barnError(err)
 		if !ok {
@@ -1027,7 +1027,7 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 	}
 	at := task.State.Folder
 	if at == "" {
-		at = task.FolderKey()
+		at = task.WorkDirKey()
 	}
 	if at == "" || !isDir(at) {
 		var err error
@@ -1035,7 +1035,7 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 			return "", model.SessionRef{}, err
 		}
 	}
-	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "folder", at), previous, none)
+	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "work_dir", at), previous, none)
 	if err != nil {
 		return "", model.SessionRef{}, err
 	}
@@ -1173,7 +1173,7 @@ func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
 		return task, "failed", err
 	}
 	data := withSession(where(task), task)
-	data.Set("previous_session", previous.ID)
+	data.Set("previous_session_id", previous.ID)
 	b.Hooks.Emit(model.Event{Kind: "task.restored", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
 	return task, "restored", nil
 }

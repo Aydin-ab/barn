@@ -13,10 +13,10 @@ func TestReopenedCarriesTheResumedSession(t *testing.T) {
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	task := must[*model.Task](t)(Reopen(b, "fix-auth", false, false, nil))
-	eq(t, lastKind(t, b), event("task.reopened", "fix-auth", "fake:work", "path", task.Path, "session", "f0001"))
+	eq(t, lastKind(t, b), event("task.reopened", "fix-auth", "fake:work", "path", task.Path, "session_id", "f0001"))
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	task = must[*model.Task](t)(Reopen(b, "fix-auth", true, false, nil))
-	eq(t, lastKind(t, b), event("task.reopened", "fix-auth", "fake:work", "path", task.Path, "session", "f0002"))
+	eq(t, lastKind(t, b), event("task.reopened", "fix-auth", "fake:work", "path", task.Path, "session_id", "f0002"))
 }
 
 func TestSwitchedWithoutASessionHasNoPreviousSession(t *testing.T) {
@@ -25,7 +25,7 @@ func TestSwitchedWithoutASessionHasNoPreviousSession(t *testing.T) {
 	move(t, b, "fix-auth", model.InProgress)
 	task := must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", false, nil))
 	eq(t, lastKind(t, b), event("task.switched", "fix-auth", "fake:other",
-		"from", nil, "to", "fake:other", "session", "f0001", "previous_session", nil, "path", task.Path))
+		"from", nil, "to", "fake:other", "session_id", "f0001", "previous_session_id", nil, "path", task.Path))
 }
 
 func TestRemovedCarriesTheLastSession(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRemovedCarriesTheLastSession(t *testing.T) {
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	task := must[*model.Task](t)(Remove(b, "fix-auth"))
-	eq(t, lastKind(t, b), event("task.removed", "fix-auth", "", "path", task.Path, "session", "f0001", "folder", task.Path))
+	eq(t, lastKind(t, b), event("task.removed", "fix-auth", "", "path", task.Path, "session_id", "f0001", "work_dir", task.Path))
 }
 
 // Each step's BARN_SESSION: none before start launches, the new one for open, the current one for finish, and

@@ -37,7 +37,7 @@ type Args struct {
 	Tasks       []string
 	Force       bool
 	Account     string // harness:account, for start, switch and new --start
-	Folder      string
+	WorkDir     string
 	NoOpen      bool
 	KeepSession bool
 	Fresh       bool

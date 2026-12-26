@@ -53,7 +53,7 @@ func limit(account string, at time.Time, resetsAt time.Time, window string) mode
 		Source:  "fake",
 		At:      at,
 		Account: "fake:" + account,
-		Data: model.NewDict("window", window, "used_pct", 100.0, "resets_at", model.IsoFormat(resetsAt),
+		Data: model.NewDict("window", window, "used_percent", 100.0, "resets_at", model.IsoFormat(resetsAt),
 			"status", "rejected"),
 	}
 }
@@ -564,7 +564,7 @@ func TestPollingKeepsTheCachedUsage(t *testing.T) {
 	}
 	usage := model.Usage{Windows: []model.UsageWindow{{Name: "5-hour", UsedPct: 81.0, ResetsAt: reset5h, Status: "allowed"}},
 		ReadAt: fixedNow}
-	if err := os.WriteFile(filepath.Join(folder, "usage-work.json"), []byte(model.Dumps(usage.ToJSON())), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "usage-work.json"), []byte(model.Dumps(usage.CacheJSON())), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	account, err := b.Account("fake:work")
@@ -671,7 +671,7 @@ func TestAnInterruptedOnLimitRaisesAgainOnTheNextPoll(t *testing.T) {
 func TestLineRoundsUsageDown(t *testing.T) {
 	for used, want := range map[float64]string{99.6: "99%", 100: "100%"} {
 		e := model.Event{Kind: Limit, Source: "fake", At: fixedNow, Account: "fake:work",
-			Data: model.NewDict("window", "5-hour", "used_pct", used, "resets_at", model.IsoFormat(reset5h))}
+			Data: model.NewDict("window", "5-hour", "used_percent", used, "resets_at", model.IsoFormat(reset5h))}
 		if line := Line(e); !strings.Contains(line, " 5-hour "+want+", resets ") {
 			t.Errorf("%v: %q", used, line)
 		}
@@ -730,8 +730,8 @@ func TestLimitsComeFromEachWindowAtItsLimit(t *testing.T) {
 		model.UsageWindow{Name: "weekly", UsedPct: 40, ResetsAt: resetLater, Status: "allowed"},
 		model.UsageWindow{Name: "spend limit", UsedPct: 80, Status: "rejected"})
 	want := []*model.Dict{
-		model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
-		model.NewDict("window", "spend limit", "used_pct", 80.0, "resets_at", nil, "status", "rejected"),
+		model.NewDict("window", "5-hour", "used_percent", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
+		model.NewDict("window", "spend limit", "used_percent", 80.0, "resets_at", nil, "status", "rejected"),
 	}
 	found := poll(t, b)
 	if len(found) != len(want) {

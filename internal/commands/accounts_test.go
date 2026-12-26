@@ -36,7 +36,7 @@ func writeUsage(t *testing.T, b *app.Barn, account string, weeklyPct float64, we
 		{Name: "5-hour", UsedPct: 2.4, ResetsAt: reset5h, Status: "allowed"},
 		{Name: "weekly", UsedPct: weeklyPct, ResetsAt: resetWeek, Status: weeklyStatus},
 	}, ReadAt: clock.Now()}
-	write(t, filepath.Join(fakeFolder(t, b), "usage-"+account+".json"), model.Dumps(usage.ToJSON()))
+	write(t, filepath.Join(fakeFolder(t, b), "usage-"+account+".json"), model.Dumps(usage.CacheJSON()))
 	return usage
 }
 
@@ -211,7 +211,7 @@ func TestAccountsJSON(t *testing.T) {
 	b := accountsBarn(t)
 	usage := writeUsage(t, b, "work", 100, "allowed_warning")
 	code, data := runJSON(t, "accounts")
-	if code != 0 || dig(data, "accounts", 0, "account") != "fake:second" || dig(data, "accounts", 1, "account") != "fake:work" {
+	if code != 0 || dig(data, "accounts", 0, "id") != "fake:second" || dig(data, "accounts", 1, "id") != "fake:work" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
 	}
 	if len(data.Get("accounts").([]any)) != 2 {

@@ -9,7 +9,7 @@ A task is a folder with a [`TASK.md`](../config/tasks.md), in your tasks folder.
 Creates a task.
 
 ```text
-barn new <name> ["<text>"] [--start [--account H:A] [--folder DIR] [--no-open] [-- <args>]]
+barn new <name> ["<text>"] [--start [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]]
 ```
 
 It runs the `intake` step, which makes `<name>/` in your tasks folder with a `TASK.md`. The text goes in quotes:
@@ -24,7 +24,7 @@ Given only a sentence, Barn names the task from its first words. It adds `-2` wh
 barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 ```
 
-- `--start` starts the task in the same command, and allows `start`'s `--account`, `--folder`, `--no-open` and `-- <args>`.
+- `--start` starts the task in the same command, and allows `start`'s `--account`, `--work-dir`, `--no-open` and `-- <args>`.
 - See [Shared options](index.md#shared-options) for `--recipe` and `--var`.
 
 An `intake` handler writes `TASK.md` instead. It gets the text as [`$BARN_TEXT`](../config/variables.md).
@@ -36,10 +36,10 @@ Event: `task.created`.
 Lists tasks.
 
 ```text
-barn list [--all] [--status todo|in-progress|done]
+barn list [--all] [--status todo|in_progress|done]
 ```
 
-It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, then oldest first. With `--json`, each task also has `meta`, the keys in its `TASK.md`.
+It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, then oldest first. With `--json`, each task also has `frontmatter`, the keys in its `TASK.md`.
 
 ## `barn show`
 
@@ -66,7 +66,7 @@ Use it as `cd "$(barn cd fix-login)"`, or add [a small shell function](../../ins
 Checks tasks' `TASK.md` files.
 
 ```text
-barn validate [<task> | --all | --status todo|in-progress|done]
+barn validate [<task> | --all | --status todo|in_progress|done]
 ```
 
 With no argument, it checks the tasks *to do* and *in progress*. `--status` checks one status and `--all` every task. A task name checks only that task.

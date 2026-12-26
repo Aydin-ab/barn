@@ -544,12 +544,12 @@ func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
 	tasks := filepath.Join(t.TempDir(), "T")
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
 	writeTask(t, tasks, "todo", "a", "type: 3\ncreated: 3\n")
-	writeTask(t, tasks, "todo", "b", "created: 2026-12-01\nfodler: 1\nfolder: 5\n")
+	writeTask(t, tasks, "todo", "b", "created: 2026-12-01\nworkdir: 1\nwork_dir: 5\n")
 	writeTask(t, tasks, "done", "c", "created: [x]\n")
 	writeTask(t, tasks, "in-progress", "d", "type: other\ncreated: soon\n")
 	code, _, list := checksOf(t, "doctor")
 	want := model.Dumps(model.NewDict("name", "tasks valid", "ok", false, "detail",
-		"4 errors: a: created 3 isn't a date (YYYY-MM-DD); b: folder 5 isn't a path; "+
+		"4 errors: a: created 3 isn't a date (YYYY-MM-DD); b: work_dir 5 isn't a path; "+
 			"c: created ['x'] isn't a date (YYYY-MM-DD); … (4 tasks, 1 warning)"))
 	if got := model.Dumps(list[len(list)-1]); code != 1 || got != want {
 		t.Errorf("got %d %s", code, got)
@@ -688,7 +688,7 @@ func TestACommandMovesTheEarlierLayoutOnceAndSaysSo(t *testing.T) {
 	for _, task := range data.Get("tasks").([]any) {
 		statuses[task.(*model.Dict).Get("name").(string)] = task.(*model.Dict).Get("status")
 	}
-	if !reflect.DeepEqual(statuses, map[string]any{"a": "todo", "b": "in-progress", "c": "done"}) {
+	if !reflect.DeepEqual(statuses, map[string]any{"a": "todo", "b": "in_progress", "c": "done"}) {
 		t.Fatal(statuses)
 	}
 	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"a", "b", "c"}) {

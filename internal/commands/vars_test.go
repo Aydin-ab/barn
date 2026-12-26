@@ -116,7 +116,7 @@ func TestABadVarIsAUsageError(t *testing.T) {
 func TestNewStartCreatesAndStarts(t *testing.T) {
 	b := varsBarn(t, filepath.Join(t.TempDir(), "out"))
 	folder := t.TempDir()
-	code, stdout, stderr := barn(t, "new", "fix-auth", "Fix it", "--start", "--account", "fake:other", "--folder", folder, "--json", "--", "--model", "x")
+	code, stdout, stderr := barn(t, "new", "fix-auth", "Fix it", "--start", "--account", "fake:other", "--work-dir", folder, "--json", "--", "--model", "x")
 	if code != 0 || strings.Count(stdout, "\n") != 1 {
 		t.Fatal(code, stdout, stderr)
 	}
@@ -124,8 +124,8 @@ func TestNewStartCreatesAndStarts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dig(data, "task", "name") != "fix-auth" || dig(data, "task", "status") != "in-progress" || dig(data, "task", "account") != "fake:other" ||
-		dig(data, "task", "session") != "f0001" || data.Len() != 2 {
+	if dig(data, "task", "name") != "fix-auth" || dig(data, "task", "status") != "in_progress" || dig(data, "task", "account") != "fake:other" ||
+		dig(data, "task", "session_id") != "f0001" || data.Len() != 2 {
 		t.Fatalf("%s", model.Dumps(data))
 	}
 	got := []string{}
@@ -162,7 +162,7 @@ func TestNewStartText(t *testing.T) {
 // The start options and harness args need --start on barn new.
 func TestNewStartOptionsNeedStart(t *testing.T) {
 	tasksBarn(t, nil, "")
-	for _, argv := range [][]string{{"--account", "fake:a"}, {"--folder", "/tmp"}, {"--no-open"}} {
+	for _, argv := range [][]string{{"--account", "fake:a"}, {"--work-dir", "/tmp"}, {"--no-open"}} {
 		code, _, stderr := barn(t, append([]string{"new", "x"}, argv...)...)
 		if code != 2 || !strings.Contains(stderr, "argument "+argv[0]+": not allowed without argument --start") {
 			t.Errorf("%v: %d %s", argv, code, stderr)

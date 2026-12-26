@@ -58,8 +58,8 @@ func TestRestoreResumesAStoppedSessionInPlace(t *testing.T) {
 	eq(t, prompts[len(prompts)-1], "Do the task in TASK.md at "+task.Path+". Continue where the last session stopped.")
 	e := lastEvent(t, b)
 	eq(t, e.Kind+" "+e.Task+" "+e.Account, "task.restored fix-auth fake:work")
-	eq(t, e.Data.Get("session"), any("f0001"))
-	eq(t, e.Data.Get("previous_session"), any("f0001"))
+	eq(t, e.Data.Get("session_id"), any("f0001"))
+	eq(t, e.Data.Get("previous_session_id"), any("f0001"))
 	eq(t, e.Data.Get("path"), any(task.Path))
 }
 

@@ -18,9 +18,9 @@ func TestBoardText(t *testing.T) {
 	b := board.Board{
 		At: now,
 		InProgress: []*model.Dict{
-			model.NewDict("name", "fix-auth", "account", "claude-code:work", "folder", filepath.Join(home, "src", "app"),
-				"started_at", now, "since", 7500, "session", "s1"),
-			model.NewDict("name", "x", "account", nil, "folder", "/srv/x", "started_at", nil, "since", nil, "session", nil),
+			model.NewDict("name", "fix-auth", "account", "claude-code:work", "work_dir", filepath.Join(home, "src", "app"),
+				"started_at", now, "elapsed_seconds", 7500, "session_id", "s1"),
+			model.NewDict("name", "x", "account", nil, "work_dir", "/srv/x", "started_at", nil, "elapsed_seconds", nil, "session_id", nil),
 		},
 		Todo: []*model.Dict{
 			model.NewDict("name", "write-post", "created", model.Date{Year: 2026, Month: 12, Day: 1}),
@@ -28,7 +28,7 @@ func TestBoardText(t *testing.T) {
 		},
 		Done: []*model.Dict{
 			model.NewDict("name", "old", "finished_at", iso(t, "2026-12-17T09:30:00+01:00")),
-			model.NewDict("name", "est", "finished_at", nil, "finished_estimate", iso(t, "2026-12-18T14:02:00+01:00")),
+			model.NewDict("name", "est", "finished_at", nil, "modified_at", iso(t, "2026-12-18T14:02:00+01:00")),
 			model.NewDict("name", "z", "finished_at", nil),
 			model.NewDict("name", "older", "finished_at", iso(t, "2026-12-10T09:30:00+01:00")),
 		},
@@ -73,7 +73,7 @@ func TestEmptyBoard(t *testing.T) {
 
 func TestHomeItselfIsATilde(t *testing.T) {
 	home := testutil.Isolated(t)
-	row := model.NewDict("name", "h", "account", "fake:a", "folder", home, "started_at", nil, "since", 60, "session", nil)
+	row := model.NewDict("name", "h", "account", "fake:a", "work_dir", home, "started_at", nil, "elapsed_seconds", 60, "session_id", nil)
 	out := Board(board.Board{At: testutil.FixedNow, InProgress: []*model.Dict{row}})
 	if !strings.Contains(out, "h     fake:a   ~       1m") {
 		t.Fatal(out)
@@ -84,7 +84,7 @@ func TestHomeItselfIsATilde(t *testing.T) {
 func TestAStoppedSessionIsMarked(t *testing.T) {
 	testutil.Isolated(t)
 	row := func(name string, running any) *model.Dict {
-		return model.NewDict("name", name, "account", "fake:work", "folder", "/w", "started_at", nil, "since", nil, "session", "s", "running", running)
+		return model.NewDict("name", name, "account", "fake:work", "work_dir", "/w", "started_at", nil, "elapsed_seconds", nil, "session_id", "s", "running", running)
 	}
 	out := Board(board.Board{At: testutil.FixedNow, InProgress: []*model.Dict{row("a", false), row("b", true), row("c", nil)}})
 	if !strings.Contains(out, "\n  a (stopped)  fake:work") || strings.Count(out, "(stopped)") != 1 {

@@ -21,7 +21,7 @@ func TestShellHandlerGetsEachValueAsAVariable(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
 	h.Vars = model.NewDict("ticket", "AB 12; touch PWNED $(touch PWNED2)", "empty", "")
-	event := f.taskEvent("task.switched", "session", "s-2")
+	event := f.taskEvent("task.switched", "session_id", "s-2")
 	spec := config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TASK" "$BARN_TASK_PATH" "$BARN_ACCOUNT" "$BARN_SESSION" "$BARN_VAR_TICKET" "$BARN_VAR_EMPTY" "$BARN_VAR_UNSET"; ` + printArgs,
 		Vars: []string{"ticket", "empty", "unset"}}
 	got, err := h.RunHandler(spec, event, 5*time.Second, "")
@@ -45,7 +45,7 @@ func TestAValueNeverRunsAsCode(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
 	pwned := filepath.Join(t.TempDir(), "PWNED")
-	event := f.taskEvent("task.switched", "session", "s-2")
+	event := f.taskEvent("task.switched", "session_id", "s-2")
 	for _, value := range []string{
 		"x $(touch " + pwned + ") 'q' \"d\" \\e ;",
 		"a`b`touch " + pwned + "`c",
@@ -149,7 +149,7 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 	if err != nil || got != "" {
 		t.Fatalf("no session should give an empty BARN_SESSION: %q %v", got, err)
 	}
-	got, err = h.RunStep("prompt", f.taskEvent("step.prompt", "session", "s-3"), none)
+	got, err = h.RunStep("prompt", f.taskEvent("step.prompt", "session_id", "s-3"), none)
 	if err != nil || got != "s-3" {
 		t.Fatal(got, err)
 	}
@@ -208,7 +208,7 @@ func TestEmitNeverLogsVars(t *testing.T) {
 	out := filepath.Join(f.dir, "handler.out")
 	h := f.make("[vars]\ntoken = { description = \"t\" }\n[events]\n\"task.started\" = [{ shell = 'cat > "+out+"; echo \"$BARN_VAR_TOKEN\" >> "+out+"' }]\n", nil)
 	h.Vars = model.NewDict("token", "s3cret-value")
-	h.Emit(f.taskEvent("task.started", "session", "s-1"))
+	h.Emit(f.taskEvent("task.started", "session_id", "s-1"))
 	if got := lines(t, out); strings.Count(got, "s3cret-value") != 2 {
 		t.Fatalf("the handler should get the var in its payload and environment: %s", got)
 	}

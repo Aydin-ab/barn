@@ -19,7 +19,7 @@ func fill(t *testing.T, b *app.Barn) {
 	at := clock.Now()
 	for _, e := range []model.Event{
 		{Kind: "task.created", Source: "barn", At: at, Task: "fix-auth", Data: model.NewDict()},
-		{Kind: "task.started", Source: "barn", At: at.Add(5 * time.Minute), Task: "fix-auth", Account: "fake:a", Data: model.NewDict("folder", "/w", "session", "7")},
+		{Kind: "task.started", Source: "barn", At: at.Add(5 * time.Minute), Task: "fix-auth", Account: "fake:a", Data: model.NewDict("work_dir", "/w", "session_id", "7")},
 		{Kind: "harness.limit", Source: "fake", At: at.Add(70 * time.Minute), Account: "fake:a", Data: model.NewDict("window", "weekly")},
 	} {
 		if err := b.Log.Append(e); err != nil {
@@ -34,7 +34,7 @@ func TestTextIsOneLinePerEvent(t *testing.T) {
 	code, out, _ := barn(t, "events")
 	want := []string{
 		"2026-12-18 23:00  task.created   fix-auth",
-		"2026-12-18 23:05  task.started   fix-auth  fake:a  folder=/w session=7",
+		"2026-12-18 23:05  task.started   fix-auth  fake:a  work_dir=/w session_id=7",
 		"2026-12-19 00:10  harness.limit            fake:a  window=weekly",
 	}
 	if code != 0 || !reflect.DeepEqual(lines(out), want) {
@@ -49,7 +49,7 @@ func TestFiltersAndCount(t *testing.T) {
 		t.Errorf("--tail 1: %q", out)
 	}
 	_, out, _ := barn(t, "events", "--task", "fix-auth", "--kind", "task.started")
-	if !reflect.DeepEqual(lines(out), []string{"2026-12-18 23:05  task.started  fix-auth  fake:a  folder=/w session=7"}) {
+	if !reflect.DeepEqual(lines(out), []string{"2026-12-18 23:05  task.started  fix-auth  fake:a  work_dir=/w session_id=7"}) {
 		t.Errorf("filtered: %q", out)
 	}
 }
@@ -61,13 +61,13 @@ func TestTextFollowsW26(t *testing.T) {
 	at := clock.Now()
 	for _, e := range []model.Event{
 		{Kind: "task.started", Source: "barn", At: at, Task: "fix-auth", Account: "claude-code:work",
-			Data: model.NewDict("folder", filepath.Join(home, "Coding", "api"), "detached", true, "dry", false, "n", int64(2), "from", nil)},
+			Data: model.NewDict("work_dir", filepath.Join(home, "Coding", "api"), "detached", true, "dry", false, "n", int64(2), "from", nil)},
 		{Kind: "harness.limit", Source: "fake", At: at.Add(32 * time.Minute), Account: "claude-code:second",
-			Data: model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", "2026-12-19T04:00:00+01:00")},
+			Data: model.NewDict("window", "5-hour", "used_percent", 100.0, "resets_at", "2026-12-19T04:00:00+01:00")},
 		{Kind: "harness.limit", Source: "fake", At: at.Add(32 * time.Minute), Account: "claude-code:work",
-			Data: model.NewDict("window", "weekly", "used_pct", 99.6)},
+			Data: model.NewDict("window", "weekly", "used_percent", 99.6)},
 		{Kind: "task.switched", Source: "barn", At: at.Add(32 * time.Minute), Task: "big-refactor", Account: "claude-code:work",
-			Data: model.NewDict("from", "claude-code:second", "to", "claude-code:work", "session", "7", "path", "/x")},
+			Data: model.NewDict("from", "claude-code:second", "to", "claude-code:work", "session_id", "7", "path", "/x")},
 	} {
 		if err := b.Log.Append(e); err != nil {
 			t.Fatal(err)
@@ -75,7 +75,7 @@ func TestTextFollowsW26(t *testing.T) {
 	}
 	code, out, _ := barn(t, "events", "--tail", "4")
 	want := []string{
-		"2026-12-18 23:00  task.started   fix-auth      claude-code:work    folder=~/Coding/api detached=true dry=false n=2 from=null",
+		"2026-12-18 23:00  task.started   fix-auth      claude-code:work    work_dir=~/Coding/api detached=true dry=false n=2 from=null",
 		"2026-12-18 23:32  harness.limit                claude-code:second  5-hour 100%",
 		"2026-12-18 23:32  harness.limit                claude-code:work    weekly 99%",
 		"2026-12-18 23:32  task.switched  big-refactor  claude-code:work    from claude-code:second",
@@ -96,7 +96,7 @@ func TestJSON(t *testing.T) {
 	if code != 0 || !reflect.DeepEqual(got, []string{"task.created", "task.started"}) {
 		t.Errorf("got %d %v", code, got)
 	}
-	if d := model.Dumps(dig(data, "events", 1, "data")); d != `{"folder": "/w", "session": "7"}` {
+	if d := model.Dumps(dig(data, "events", 1, "data")); d != `{"work_dir": "/w", "session_id": "7"}` {
 		t.Errorf("data: %s", d)
 	}
 }
@@ -143,7 +143,7 @@ func TestFollowPrintsTheTailThenNewEventsAsJSONLines(t *testing.T) {
 func TestASwitchFromNoAccountHasNoDetail(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	e := model.Event{Kind: "task.switched", Source: "barn", At: clock.Now(), Task: "fix-auth", Account: "fake:a",
-		Data: model.NewDict("from", nil, "to", "fake:a", "session", "7")}
+		Data: model.NewDict("from", nil, "to", "fake:a", "session_id", "7")}
 	if err := b.Log.Append(e); err != nil {
 		t.Fatal(err)
 	}

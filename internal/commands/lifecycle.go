@@ -74,8 +74,8 @@ func Start(args *Args) (int, error) {
 func start(args *Args, barn *app.Barn, name string) (*model.Task, string, error) {
 	picks(barn, args)
 	folder := ""
-	if args.Folder != "" {
-		folder = absolute(args.Folder)
+	if args.WorkDir != "" {
+		folder = absolute(args.WorkDir)
 	}
 	task, err := lifecycle.Start(barn, name, args.Account, folder, harnessArgs(args), opens(args))
 	if err != nil {
@@ -111,7 +111,7 @@ func attachJSON(args *Args, b *app.Barn) (int, error) {
 	for _, a := range command {
 		argv = append(argv, a)
 	}
-	return Reply(args, model.NewDict("task", task.ToJSON(), "attach", argv, "folder", folder), ""), nil
+	return Reply(args, model.NewDict("task", task.ToJSON(), "attach", argv, "work_dir", folder), ""), nil
 }
 
 func Finish(args *Args) (int, error) {

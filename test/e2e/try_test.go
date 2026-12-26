@@ -64,7 +64,7 @@ func readJSON(t *testing.T, path string) map[string]any {
 func ended(sidecar map[string]any) []any {
 	out := []any{}
 	for _, s := range sidecar["sessions"].([]any) {
-		out = append(out, s.(map[string]any)["ended"])
+		out = append(out, s.(map[string]any)["end_reason"])
 	}
 	return out
 }
@@ -88,8 +88,8 @@ func TestTryCheckPasses(t *testing.T) {
 		t.Fatal(got, finished["status"])
 	}
 	sidecar := readJSON(t, filepath.Join(folder, "Tasks", "write-notes", ".barn.json"))
-	if sidecar["on"] != "fake:second" {
-		t.Fatal(sidecar["on"])
+	if sidecar["account"] != "fake:second" {
+		t.Fatal(sidecar["account"])
 	}
 	if got := ended(sidecar); !reflect.DeepEqual(got, []any{"switched", nil}) {
 		t.Fatal(got)

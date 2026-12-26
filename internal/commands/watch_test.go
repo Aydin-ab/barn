@@ -30,7 +30,7 @@ func watchBarn(t *testing.T) *app.Barn {
 		Source:  "fake",
 		At:      testutil.FixedNow.Add(-time.Minute),
 		Account: "fake:work",
-		Data:    model.NewDict("window", "5-hour", "used_pct", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
+		Data:    model.NewDict("window", "5-hour", "used_percent", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
 	}
 	write(t, filepath.Join(fakeFolder(t, b), "events-work.jsonl"), model.Dumps(event.ToDict())+"\n")
 	return b

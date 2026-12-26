@@ -90,7 +90,7 @@ func TestCompleteValues(t *testing.T) {
 	doingTask := []string{"fix" + doing}
 	accounts := []string{"claude-code:work\t/a/work (default)", "fake:demo\t/a/demo"}
 	recipes := []string{"bad\t", "quick\tSmall fixes: fast", "alice/daily\t"}
-	statuses := []string{"todo\t", "in-progress\t", "done\t"}
+	statuses := []string{"todo\t", "in_progress\t", "done\t"}
 	var kinds []string
 	for _, k := range config.EventKinds() {
 		kinds = append(kinds, k+"\t")
@@ -131,12 +131,12 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"events", "--kind", ""}, kinds, ":0"},
 		{[]string{"list", "--status", ""}, statuses, ":0"},
 		{[]string{"ls", "--status", ""}, statuses, ":0"},
-		{[]string{"ls", "--status="}, []string{"--status=todo\t", "--status=in-progress\t", "--status=done\t"}, ":0"},
+		{[]string{"ls", "--status="}, []string{"--status=todo\t", "--status=in_progress\t", "--status=done\t"}, ":0"},
 		{[]string{"completion", ""}, []string{"fish\tfor fish", "zsh\tfor zsh"}, ":0"},
 
-		{[]string{"start", "--folder", ""}, nil, ":2"},
-		{[]string{"start", "--folder=/t"}, nil, ":2"},
-		{[]string{"new", "x", "--folder", ""}, nil, ":2"},
+		{[]string{"start", "--work-dir", ""}, nil, ":2"},
+		{[]string{"start", "--work-dir=/t"}, nil, ":2"},
+		{[]string{"new", "x", "--work-dir", ""}, nil, ":2"},
 		{[]string{"--config", ""}, nil, ":1"},
 		{[]string{"--config="}, nil, ":1"},
 		{[]string{"show", "--config", ""}, nil, ":1"},
@@ -203,7 +203,7 @@ func TestCompleteOptions(t *testing.T) {
 		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit", "--schema"}},
 		{[]string{"rm", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
 		{[]string{"start", "x", "--var", "a=b", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
-			[]string{"-h", "--help", "--json", "--config", "--folder", "--no-open", "--var", "--recipe", "--no-recipe"}},
+			[]string{"-h", "--help", "--json", "--config", "--work-dir", "--no-open", "--var", "--recipe", "--no-recipe"}},
 	} {
 		if got := tabValues(t, c.words...); !slices.Equal(got, c.want) {
 			t.Errorf("%q: got %q, want %q", c.words, got, c.want)

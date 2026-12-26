@@ -30,12 +30,12 @@ It reads [the JSON](reference/config/views.md#what-a-view-reads) on stdin and pr
 ```sh
 #!/bin/sh
 jq -r '
-  def rank: {"high": 0, "low": 2}[.meta.priority // ""] // 1;
+  def rank: {"high": 0, "low": 2}[.frontmatter.priority // ""] // 1;
   "Running",
-  (.tasks[] | select(.status == "in-progress") | "  \(.name)  on \(.account)"),
+  (.tasks[] | select(.status == "in_progress") | "  \(.name)  on \(.account)"),
   "",
   "Next",
-  (.tasks | map(select(.status == "todo")) | sort_by(rank)[] | "  " + ([.name, .meta.priority // empty] | join("  ")))
+  (.tasks | map(select(.status == "todo")) | sort_by(rank)[] | "  " + ([.name, .frontmatter.priority // empty] | join("  ")))
 '
 ```
 
@@ -115,7 +115,7 @@ Its script reads the value as `$BARN_INPUT_OWNER`:
 
 ```sh
 #!/bin/sh
-jq -r --arg owner "$BARN_INPUT_OWNER" '.tasks[] | select(.meta.owner == $owner) | .name'
+jq -r --arg owner "$BARN_INPUT_OWNER" '.tasks[] | select(.frontmatter.owner == $owner) | .name'
 ```
 
 Set the value in your config:

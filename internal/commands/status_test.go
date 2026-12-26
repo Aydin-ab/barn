@@ -100,7 +100,7 @@ func fillBoard(t *testing.T, b *app.Barn) {
 		t.Fatal(err)
 	}
 	usage := model.Usage{Windows: []model.UsageWindow{{Name: "5-hour", UsedPct: 40, ResetsAt: clock.Now().Add(2 * time.Hour), Status: "allowed"}}, ReadAt: clock.Now()}
-	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), model.Dumps(usage.ToJSON()))
+	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), model.Dumps(usage.CacheJSON()))
 }
 
 func TestStatusText(t *testing.T) {
@@ -153,26 +153,26 @@ func TestStatusJSON(t *testing.T) {
 	b := statusBarn(t)
 	fillBoard(t, b)
 	code, data := runJSON(t, "status")
-	if keys := []any{"api_version", "at", "in_progress", "todo", "done", "accounts"}; code != 0 || !reflect.DeepEqual(data.Keys(), keys) {
+	if keys := []any{"api_version", "generated_at", "in_progress", "todo", "done", "accounts"}; code != 0 || !reflect.DeepEqual(data.Keys(), keys) {
 		t.Fatalf("got %d %v", code, data.Keys())
 	}
-	if data.Get("at") != "2026-12-18T23:00:00+01:00" {
-		t.Errorf("at: %v", data.Get("at"))
+	if data.Get("generated_at") != "2026-12-18T23:00:00+01:00" {
+		t.Errorf("generated_at: %v", data.Get("generated_at"))
 	}
 	inProgress := data.Get("in_progress").([]any)
 	if len(inProgress) != 1 || dig(inProgress, 0, "name") != "running" {
 		t.Errorf("in_progress: %s", model.Dumps(inProgress))
 	}
-	if dig(inProgress, 0, "since") != 2700 || dig(inProgress, 0, "session") != "f0001" {
+	if dig(inProgress, 0, "elapsed_seconds") != 2700 || dig(inProgress, 0, "session_id") != "f0001" {
 		t.Errorf("in_progress: %s", model.Dumps(inProgress))
 	}
 	if next := dig(data, "todo", 0).(*model.Dict); next.Get("name") != "next" || !reflect.DeepEqual(next.Keys(), []any{"name", "created"}) {
 		t.Errorf("todo: %s", model.Dumps(next))
 	}
-	if got := model.Dumps(data.Get("done")); got != `[{"name": "shipped", "finished_at": "2026-12-17T23:00:00+01:00", "finished_estimate": null}]` {
+	if got := model.Dumps(data.Get("done")); got != `[{"name": "shipped", "finished_at": "2026-12-17T23:00:00+01:00", "modified_at": null}]` {
 		t.Errorf("done: %s", got)
 	}
-	if dig(data, "accounts", 0, "account") != "fake:work" || dig(data, "accounts", 0, "usage", "windows", 0, "used_pct") != 40.0 {
+	if dig(data, "accounts", 0, "id") != "fake:work" || dig(data, "accounts", 0, "usage", "windows", 0, "used_percent") != 40.0 {
 		t.Errorf("accounts: %s", model.Dumps(data.Get("accounts")))
 	}
 }
@@ -198,7 +198,7 @@ func TestStatusShowsAnAccountWhoseUsageReadFailsAsUnknown(t *testing.T) {
 		t.Fatalf("stderr %q", errOut)
 	}
 	code, data := runJSON(t, "status")
-	if code != 0 || dig(data, "accounts", 0, "account") != "fake:work" || dig(data, "accounts", 0, "usage") != nil {
+	if code != 0 || dig(data, "accounts", 0, "id") != "fake:work" || dig(data, "accounts", 0, "usage") != nil {
 		t.Fatalf("got %d %s", code, model.Dumps(data.Get("accounts")))
 	}
 }

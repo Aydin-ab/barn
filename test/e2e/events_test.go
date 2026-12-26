@@ -28,19 +28,19 @@ func TestEndEventsCarryTheSessionFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.ok("new", name)
-		w.ok("start", name, "--folder", folders[name])
-		folders[name] = obj(w.events("kind", "task.started", "task", name)[0]["data"])["folder"].(string)
+		w.ok("start", name, "--work-dir", folders[name])
+		folders[name] = obj(w.events("kind", "task.started", "task", name)[0]["data"])["work_dir"].(string)
 	}
 	w.ok("finish", "a")
-	equal(t, w.lastData("task.finished")["folder"], folders["a"])
+	equal(t, w.lastData("task.finished")["work_dir"], folders["a"])
 	w.ok("reset", "b")
-	equal(t, w.lastData("task.reset")["folder"], folders["b"])
+	equal(t, w.lastData("task.reset")["work_dir"], folders["b"])
 	w.ok("finish", "c")
 	w.ok("rm", "c")
-	equal(t, w.lastData("task.removed")["folder"], folders["c"])
+	equal(t, w.lastData("task.removed")["work_dir"], folders["c"])
 	w.ok("new", "d")
 	w.ok("rm", "d")
-	equal(t, w.lastData("task.removed")["folder"], nil)
+	equal(t, w.lastData("task.removed")["work_dir"], nil)
 }
 
 // The watcher raises task.stopped once it finds a session stopped on two polls in a row, once for each stop: again
@@ -58,7 +58,7 @@ func TestTheWatcherRaisesTaskStoppedOncePerStop(t *testing.T) {
 	w.ok("watch", "--once")
 	stops := w.events("kind", "task.stopped")
 	equal(t, len(stops), 1)
-	equal(t, []any{stops[0]["task"], stops[0]["account"], obj(stops[0]["data"])["session"]}, []any{"fix-auth", "fake:work", "f0001"})
+	equal(t, []any{stops[0]["task"], stops[0]["account"], obj(stops[0]["data"])["session_id"]}, []any{"fix-auth", "fake:work", "f0001"})
 	if code, _, errOut := w.run("restore"); code != 0 {
 		t.Fatal(errOut)
 	}
