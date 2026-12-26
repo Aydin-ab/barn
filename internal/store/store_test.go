@@ -1184,6 +1184,55 @@ func TestStoresSharingAStateFolderKeepTheirOwnParkedSidecars(t *testing.T) {
 	}
 }
 
+// A parked sidecar names its folder by inode alone: a device number can change across a reboot or a remount, and
+// the file's name already ties it to one tasks folder.
+func TestAParkedSidecarNamesItsFolderByInode(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("x"))
+	info, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := must(model.LoadsDict(readFile(t, s.parkedFile(path))))
+	if want := fmt.Sprint(info.Sys().(*syscall.Stat_t).Ino); record.Get("folder") != want {
+		t.Fatal(record.Get("folder"), want)
+	}
+}
+
+// A late Park writes only to its own intake's record: after barn rm, a new intake of the same name keeps its own
+// time and picks.
+func TestParkLeavesANewIntakeOfTheSameNameAlone(t *testing.T) {
+	s := newStore(t)
+	late := s.Load(must(s.MakeFolder("x")))
+	if err := s.Remove(must(s.FindExact("x"))); err != nil {
+		t.Fatal(err)
+	}
+	later := testutil.FixedNow.Add(time.Minute)
+	clock.Set(later)
+	path := must(s.MakeFolder("x"))
+	late.State.Recipes = []string{"old"}
+	if err := s.Park(late); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Load(path).State; len(got.Recipes) != 0 || !got.CreatedAt.Equal(later) {
+		t.Fatal(got)
+	}
+}
+
+// The tasks folder reached through a link finds the same parked sidecars.
+func TestALinkedTasksFolderFindsItsParkedSidecars(t *testing.T) {
+	s := newStore(t)
+	must(s.MakeFolder("x"))
+	link := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(s.Root, link); err != nil {
+		t.Fatal(err)
+	}
+	via := NewTaskStore(link, filepath.Dir(s.Parked))
+	if got := via.Load(filepath.Join(link, "x")).State; !got.CreatedAt.Equal(clock.Now()) {
+		t.Fatal(got)
+	}
+}
+
 // An intake that swapped its folder for a link gets no sidecar written through it.
 func TestMadeNeverWritesThroughALink(t *testing.T) {
 	s := newStore(t)

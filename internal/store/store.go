@@ -138,16 +138,20 @@ func (s *TaskStore) isTaskFolder(path string) bool {
 	return ok
 }
 
-// parkedFile is where Barn parks the sidecar for the folder at path: one file per tasks folder and name, so stores
-// that share a state folder keep their own.
+// parkedFile is where Barn parks the sidecar for the folder at path: one file per tasks folder, however its path is
+// spelled, and name, so stores that share a state folder keep their own.
 func (s *TaskStore) parkedFile(path string) string {
 	name := filepath.Base(path)
-	sum := sha256.Sum256([]byte(filepath.Clean(s.PathFor(name))))
+	root := filepath.Clean(s.Root)
+	if real, err := resolve(s.Root); err == nil {
+		root = real
+	}
+	sum := sha256.Sum256([]byte(filepath.Join(root, name)))
 	return filepath.Join(s.Parked, name+"-"+hex.EncodeToString(sum[:6])+".json")
 }
 
-// folderID names the folder at path itself, by its device and inode, so a folder put in its place doesn't match.
-// A link isn't a folder.
+// folderID names the folder at path itself, by its inode, so a folder put in its place doesn't match. Not by its
+// device too, which can change across a reboot or a remount. A link isn't a folder.
 func folderID(path string) (string, bool) {
 	info, err := os.Lstat(path)
 	if err != nil || !info.IsDir() {
@@ -157,7 +161,7 @@ func folderID(path string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	return fmt.Sprintf("%d:%d", uint64(st.Dev), uint64(st.Ino)), true
+	return fmt.Sprint(uint64(st.Ino)), true
 }
 
 // parked is the sidecar parked for the intake of the folder at path, if it has one. One whose folder is gone or was
@@ -213,7 +217,8 @@ func (s *TaskStore) unpark(path string) {
 }
 
 // Park saves the picks of a task whose intake was still running: in its parked sidecar, or in its sidecar once a
-// command has written one. It writes nothing for a task that's gone or a folder put in its place.
+// command has written one. It writes only to the same intake's record, matched by its creation time, so nothing for
+// a task that's gone, a folder put in its place or a new intake of the same name.
 func (s *TaskStore) Park(task *model.Task) error {
 	if s.Parked == "" {
 		return s.SaveState(task)
@@ -227,13 +232,13 @@ func (s *TaskStore) Park(task *model.Task) error {
 	}
 	defer unlock()
 	if !exists(filepath.Join(task.Path, Sidecar)) {
-		if _, ok := s.parked(task.Path); !ok {
+		if parked, ok := s.parked(task.Path); !ok || !parked.CreatedAt.Equal(task.State.CreatedAt) {
 			return nil
 		}
 		return s.park(task.Path, task.State)
 	}
 	state, err := readState(task.Path)
-	if err != nil {
+	if err != nil || !state.CreatedAt.Equal(task.State.CreatedAt) {
 		return nil
 	}
 	if len(state.Recipes) == 0 && len(state.NoRecipes) == 0 {
