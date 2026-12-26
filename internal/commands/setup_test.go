@@ -546,7 +546,7 @@ func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
 	writeTask(t, tasks, "todo", "a", "type: 3\ncreated: 3\n")
 	writeTask(t, tasks, "todo", "b", "created: 2026-12-01\nworkdir: 1\nwork_dir: 5\n")
 	writeTask(t, tasks, "done", "c", "created: [x]\n")
-	writeTask(t, tasks, "in-progress", "d", "type: other\ncreated: soon\n")
+	writeTask(t, tasks, "in_progress", "d", "type: other\ncreated: soon\n")
 	code, _, list := checksOf(t, "doctor")
 	want := model.Dumps(model.NewDict("name", "tasks valid", "ok", false, "detail",
 		"4 errors: a: created 3 isn't a date (YYYY-MM-DD); b: work_dir 5 isn't a path; "+
@@ -660,53 +660,5 @@ setup = { shell = "printf 'a\tb\n'" }
 	handlers, _ := got["events"].(map[string]any)[`odd."x"`].([]any)
 	if len(handlers) != 1 || handlers[0].(map[string]any)["shell"] != `echo "hi"` {
 		t.Errorf("events: %#v\n%s", got["events"], out)
-	}
-}
-
-func earlierLayout(t *testing.T) string {
-	t.Helper()
-	path, _ := configFile(t)
-	tasks := filepath.Join(t.TempDir(), "T")
-	write(t, path, fmt.Sprintf("tasks_dir = %q\n", tasks))
-	for status, name := range map[string]string{"todo": "a", "in-progress": "b", "done": "c"} {
-		write(t, filepath.Join(tasks, status, name, "TASK.md"), "---\ntype: other\n---\n")
-	}
-	return tasks
-}
-
-func TestACommandMovesTheEarlierLayoutOnceAndSaysSo(t *testing.T) {
-	tasks := earlierLayout(t)
-	code, out, errOut := barn(t, "list", "--all", "--json")
-	if code != 0 || errOut != "barn: moved 3 tasks out of todo/, in-progress/ and done/ in "+tasks+"\n" {
-		t.Fatalf("got %d %q", code, errOut)
-	}
-	data, err := model.LoadsDict(out)
-	if err != nil {
-		t.Fatal(err)
-	}
-	statuses := map[string]any{}
-	for _, task := range data.Get("tasks").([]any) {
-		statuses[task.(*model.Dict).Get("name").(string)] = task.(*model.Dict).Get("status")
-	}
-	if !reflect.DeepEqual(statuses, map[string]any{"a": "todo", "b": "in_progress", "c": "done"}) {
-		t.Fatal(statuses)
-	}
-	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"a", "b", "c"}) {
-		t.Fatal(got)
-	}
-	if code, _, errOut := barn(t, "list"); code != 0 || errOut != "" {
-		t.Fatalf("a second command: %d %q", code, errOut)
-	}
-}
-
-func TestACommandRefusesTheEarlierLayoutWhenNamesClash(t *testing.T) {
-	tasks := earlierLayout(t)
-	write(t, filepath.Join(tasks, "done", "a", "TASK.md"), "---\ntype: other\n---\n")
-	code, _, errOut := barn(t, "list")
-	if code != 1 || !strings.HasPrefix(errOut, "barn: E017 tasks folder: can't move the tasks out of todo/, in-progress/ and done/: a is in both todo/ and done/") {
-		t.Fatalf("got %d %q", code, errOut)
-	}
-	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"done", "in-progress", "todo"}) {
-		t.Fatal(got)
 	}
 }

@@ -68,7 +68,7 @@ func TestStateRoundTrips(t *testing.T) {
 	}
 	sameState(t, again, state)
 	want := `{
-  "schema_version": 2,
+  "schema_version": 1,
   "status": "todo",
   "account": "claude-code:work",
   "work_dir": "/w",
@@ -96,7 +96,7 @@ func TestStateRoundTrips(t *testing.T) {
 }
 
 func TestStateFromDictDefaultsAndErrors(t *testing.T) {
-	s, err := TaskStateFromDict(NewDict("folder", "/w//x/", "sessions", nil))
+	s, err := TaskStateFromDict(NewDict("work_dir", "/w//x/", "sessions", nil))
 	if err != nil || s.Folder != "/w/x" || s.On != "" || len(s.Sessions) != 0 {
 		t.Fatalf("got %+v %v", s, err)
 	}
@@ -165,18 +165,18 @@ func TestEventRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if Dumps(again.ToDict()) != Dumps(e.ToDict()) || e.ToDict().Get("schema_version") != 2 {
+	if Dumps(again.ToDict()) != Dumps(e.ToDict()) || e.ToDict().Get("schema_version") != 1 {
 		t.Fatalf("got %s", Dumps(again.ToDict()))
 	}
-	if Dumps(e.ToDict()) != `{"schema_version": 2, "kind": "harness.limit", "source": "claude-code", "time": "2026-12-18T23:00:00+01:00", "task": null, "account": "claude-code:work", "data": {"window": "weekly"}}` {
+	if Dumps(e.ToDict()) != `{"schema_version": 1, "kind": "harness.limit", "source": "claude-code", "time": "2026-12-18T23:00:00+01:00", "task": null, "account": "claude-code:work", "data": {"window": "weekly"}}` {
 		t.Fatalf("got %s", Dumps(e.ToDict()))
 	}
-	d, _ := LoadsDict(`{"kind": "task.created", "at": "2026-12-18T22:00:00Z"}`)
+	d, _ := LoadsDict(`{"kind": "task.created", "time": "2026-12-18T22:00:00Z"}`)
 	e, err = EventFromDict(d)
 	if err != nil || e.Source != "barn" || e.Data.Len() != 0 || IsoFormat(e.At) != "2026-12-18T22:00:00+00:00" {
 		t.Fatalf("got %+v %v", e, err)
 	}
-	for _, bad := range []string{`{"at": "2026-12-18"}`, `{"kind": "k"}`, `{"kind": "k", "at": "x"}`, `{"kind": "k", "at": "2026-12-18", "data": 1}`} {
+	for _, bad := range []string{`{"time": "2026-12-18"}`, `{"kind": "k"}`, `{"kind": "k", "time": "x"}`, `{"kind": "k", "time": "2026-12-18", "data": 1}`} {
 		d, _ := LoadsDict(bad)
 		if _, err := EventFromDict(d); err == nil {
 			t.Errorf("%s: no error", bad)
@@ -208,11 +208,11 @@ func TestUsageLimit(t *testing.T) {
 	if err != nil || again.Windows[0].Minutes != 10080 || Dumps(again.ToJSON()) != want {
 		t.Fatalf("got %+v %v", again, err)
 	}
-	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_pct": 5, "minutes": "x"}], "read_at": "2026-12-18T23:00:00+01:00"}`)
+	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_percent": 5, "minutes": "x"}], "read_at": "2026-12-18T23:00:00+01:00"}`)
 	if _, err := UsageFromJSON(d); err == nil {
 		t.Fatal("minutes: no error")
 	}
-	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_pct": 5}], "read_at": "2026-12-18T23:00:00+01:00"}`)
+	d, _ = LoadsDict(`{"windows": [{"name": "weekly", "used_percent": 5}], "read_at": "2026-12-18T23:00:00+01:00"}`)
 	again, err = UsageFromJSON(d)
 	if err != nil || again.Windows[0].Status != "unknown" || again.Windows[0].UsedPct != 5 {
 		t.Fatalf("got %+v %v", again, err)
@@ -366,7 +366,7 @@ func TestJSONMatchesPython(t *testing.T) {
 
 func TestSessionExtraThatIsEmptyOrFalseReadsAsEmpty(t *testing.T) {
 	for _, extra := range []string{`[]`, `0`, `""`, `false`, `null`, `{}`} {
-		d, err := LoadsDict(`{"harness": "fake", "account": "a", "id": "s1", "extra": ` + extra + `}`)
+		d, err := LoadsDict(`{"harness": "fake", "account": "fake:a", "id": "s1", "extra": ` + extra + `}`)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -376,7 +376,7 @@ func TestSessionExtraThatIsEmptyOrFalseReadsAsEmpty(t *testing.T) {
 		}
 	}
 	for _, extra := range []string{`[["a", "b"]]`, `5`, `"x"`} {
-		d, _ := LoadsDict(`{"harness": "fake", "account": "a", "id": "s1", "extra": ` + extra + `}`)
+		d, _ := LoadsDict(`{"harness": "fake", "account": "fake:a", "id": "s1", "extra": ` + extra + `}`)
 		if _, err := SessionRefFromDict(d); err == nil {
 			t.Errorf("%s: read", extra)
 		}

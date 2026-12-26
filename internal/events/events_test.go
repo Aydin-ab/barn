@@ -67,7 +67,7 @@ func TestAppendCreatesTheFolderAndWritesOneLineEach(t *testing.T) {
 	if len(lines) != 2 {
 		t.Fatal(lines)
 	}
-	want := `{"schema_version": 2, "kind": "task.started", "source": "barn", "time": "2026-12-18T23:00:00+01:00", ` +
+	want := `{"schema_version": 1, "kind": "task.started", "source": "barn", "time": "2026-12-18T23:00:00+01:00", ` +
 		`"task": "a", "account": null, "data": {"work_dir": "/w", "session_id": "1"}}`
 	if lines[1] != want {
 		t.Fatalf("got  %s\nwant %s", lines[1], want)

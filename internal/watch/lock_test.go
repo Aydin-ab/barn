@@ -54,7 +54,7 @@ func TestALockNamesTheFormatsItsWatcherReads(t *testing.T) {
 	}
 	for text, older := range map[string]bool{
 		`{"pid": 4242, "log": null}`:                                          true,
-		`{"pid": 4242, "log": null, "schemas": {"sidecar": 1, "event": 2}}`:   true,
+		`{"pid": 4242, "log": null, "schemas": {"sidecar": 0, "event": 1}}`:   true,
 		`{"pid": 4242, "log": null, "schemas": {"sidecar": 99, "event": 99}}`: false,
 		`{"pid": 4242, "log": null, "schem`:                                   false,
 	} {

@@ -60,10 +60,8 @@ func homeWorld(t *testing.T) *world {
 	w := newWorld(t)
 	w.tasks = filepath.Join(w.home, "Tasks")
 	w.writeConfig("")
-	for _, status := range []string{"todo", "in-progress", "done"} {
-		if err := os.MkdirAll(filepath.Join(w.tasks, status), 0o755); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.MkdirAll(w.tasks, 0o755); err != nil {
+		t.Fatal(err)
 	}
 	return w
 }

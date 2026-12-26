@@ -203,9 +203,9 @@ func SessionRefFromDict(d *Dict) (SessionRef, error) {
 	if !ok1 || !ok2 {
 		return s, errors.New("harness and account must be strings")
 	}
-	// A sidecar from before schema_version 2 gives the account's name alone.
-	if name, full := strings.CutPrefix(a, h+":"); full {
-		a = name
+	name, full := strings.CutPrefix(a, h+":")
+	if !full {
+		return s, errors.New("account: not " + h + ":<account>")
 	}
 	extra := &Dict{}
 	if x := d.Get("extra"); truthy(x) {
@@ -221,16 +221,11 @@ func SessionRefFromDict(d *Dict) (SessionRef, error) {
 	if err != nil {
 		return s, err
 	}
-	if ended == "" {
-		if ended, err = optString(d, "ended"); err != nil {
-			return s, err
-		}
-	}
-	return SessionRef{h, a, PyStr(id), extra, started, ended}, nil
+	return SessionRef{h, name, PyStr(id), extra, started, ended}, nil
 }
 
 // TaskStateSchemaVersion is the schema_version of the .barn.json sidecar.
-const TaskStateSchemaVersion = 2
+const TaskStateSchemaVersion = 1
 
 // TaskState is Barn's own state for a task, kept in the task's .barn.json sidecar. Recipes and NoRecipes are
 // the recipes picked and dropped by new or start, kept until the task is done.
@@ -318,10 +313,6 @@ func TaskStateFromDict(d *Dict) (TaskState, error) {
 	if err != nil {
 		return t, err
 	}
-	// schema_version 1 wrote in-progress, on and folder.
-	if status == "in-progress" {
-		status = string(InProgress)
-	}
 	if status != "" && !slices.Contains(Statuses, Status(status)) {
 		return t, errors.New("status: not one of todo, in_progress, done")
 	}
@@ -329,15 +320,7 @@ func TaskStateFromDict(d *Dict) (TaskState, error) {
 	if t.On, err = optString(d, "account"); err != nil {
 		return t, err
 	}
-	if t.On == "" {
-		if t.On, err = optString(d, "on"); err != nil {
-			return t, err
-		}
-	}
 	key := "work_dir"
-	if !d.Has(key) {
-		key = "folder"
-	}
 	if folder := d.Get(key); truthy(folder) {
 		s, ok := folder.(string)
 		if !ok {
@@ -575,12 +558,9 @@ func UsageWindowFromJSON(d *Dict) (UsageWindow, error) {
 	if !ok {
 		return w, errors.New("name: not a string")
 	}
-	// A usage read cached before the rename has used_pct.
-	pct, has := d.Lookup("used_percent")
-	if !has {
-		if pct, err = need(d, "used_pct"); err != nil {
-			return w, err
-		}
+	pct, err := need(d, "used_percent")
+	if err != nil {
+		return w, err
 	}
 	used, err := toFloat(pct)
 	if err != nil {
@@ -692,7 +672,7 @@ func UsageFromJSON(d *Dict) (Usage, error) {
 }
 
 // EventSchemaVersion is the schema_version of each event.
-const EventSchemaVersion = 2
+const EventSchemaVersion = 1
 
 // Event is one line of the event log. Kind is an open set: task.*, harness.*, barn.*.
 type Event struct {
@@ -734,13 +714,7 @@ func EventFromDict(d *Dict) (Event, error) {
 		}
 		source = s
 	}
-	// An event logged before schema_version 2 has at, and its data uses the names of then.
-	earlier := !d.Has("time") && d.Has("at")
-	timeKey := "time"
-	if earlier {
-		timeKey = "at"
-	}
-	at, err := need(d, timeKey)
+	at, err := need(d, "time")
 	if err != nil {
 		return e, err
 	}
@@ -760,25 +734,5 @@ func EventFromDict(d *Dict) (Event, error) {
 	if err != nil {
 		return e, err
 	}
-	if earlier {
-		data = renamed(data, earlierDataNames)
-	}
 	return Event{k, source, when, task, account, data}, nil
-}
-
-// earlierDataNames are the event data keys schema_version 1 used, with today's names.
-var earlierDataNames = map[string]string{"folder": "work_dir", "session": "session_id", "previous_session": "previous_session_id",
-	"used_pct": "used_percent"}
-
-// renamed is d with each key in names renamed, in d's order.
-func renamed(d *Dict, names map[string]string) *Dict {
-	out := NewDict()
-	for _, item := range d.Items() {
-		key := item.Key
-		if name, ok := names[PyStr(key)]; ok {
-			key = name
-		}
-		out.Set(key, item.Value)
-	}
-	return out
 }

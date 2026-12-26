@@ -3,7 +3,6 @@ package store
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -195,7 +194,7 @@ func TestMakeFolder(t *testing.T) {
 func TestFindExactThenPrefix(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "todo", "fix", fm())
-	writeTask(t, s.Root, "in-progress", "fix-auth", fm())
+	writeTask(t, s.Root, "in_progress", "fix-auth", fm())
 	writeTask(t, s.Root, "done", "write-docs", fm())
 	if must(s.Find("fix")).Name != "fix" {
 		t.Fatal("fix")
@@ -230,7 +229,7 @@ func TestFindSkipsFoldersWithNoTaskFile(t *testing.T) {
 func TestFindNeverTakesAnIntakeFolderAsAPrefix(t *testing.T) {
 	s := newStore(t)
 	must(s.MakeFolder("foo"))
-	writeTask(t, s.Root, "in-progress", "foo-bar", fm())
+	writeTask(t, s.Root, "in_progress", "foo-bar", fm())
 	if got, err := s.Find("foo"); code(err) != "E001" {
 		t.Fatalf("Find(foo) gave %v %v, not E001", got, err)
 	}
@@ -258,7 +257,7 @@ func TestListSortingAndSkips(t *testing.T) {
 	writeTask(t, s.Root, "todo", "old", fm("created", "2026-11-01", "priority", "low"))
 	writeTask(t, s.Root, "todo", "same-day-b", fm())
 	writeTask(t, s.Root, "todo", "same-day-a", fm())
-	writeTask(t, s.Root, "in-progress", "working", fm())
+	writeTask(t, s.Root, "in_progress", "working", fm())
 	writeTask(t, s.Root, "done", "finished", fm())
 	mkdir(t, filepath.Join(s.Root, "no-task-md"))
 	mkdir(t, filepath.Join(s.Root, ".hidden"))
@@ -285,7 +284,7 @@ func TestListToleratesBadValues(t *testing.T) {
 func TestList300TasksFast(t *testing.T) {
 	s := newStore(t)
 	for i := range 300 {
-		writeTask(t, s.Root, []string{"todo", "in-progress", "done"}[i%3], fmt.Sprintf("task-%03d", i),
+		writeTask(t, s.Root, []string{"todo", "in_progress", "done"}[i%3], fmt.Sprintf("task-%03d", i),
 			fm("created", fmt.Sprintf("2026-12-%02d", i%28+1)),
 			fmt.Sprintf("# task %d\n\n", i)+strings.Repeat("Some text.\n", 20))
 	}
@@ -398,7 +397,7 @@ func TestSidecarRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := must(model.LoadsDict(readFile(t, filepath.Join(task.Path, Sidecar))))
-	if !model.Equal(data.Get("schema_version"), 2) || data.Get("started_at") != "2026-12-18T23:00:00+01:00" {
+	if !model.Equal(data.Get("schema_version"), 1) || data.Get("started_at") != "2026-12-18T23:00:00+01:00" {
 		t.Fatal(data)
 	}
 	want := task.State.ToDict()
@@ -945,10 +944,10 @@ func localZone(t *testing.T) *time.Location {
 func TestNaiveSidecarTimesReadAsLocalTime(t *testing.T) {
 	local := localZone(t)
 	s := newStore(t)
-	path := writeTask(t, s.Root, "in-progress", "fix-auth", fm())
+	path := writeTask(t, s.Root, "in_progress", "fix-auth", fm())
 	writeFile(t, filepath.Join(path, Sidecar), `{"started_at": "2026-12-18T20:55:00", "finished_at": "2026-12-18T21:00:00",`+
-		` "sessions": [{"harness": "fake", "account": "a", "id": "s1", "started_at": "2026-12-18T20:55:00"},`+
-		` {"harness": "fake", "account": "a", "id": "s2", "started_at": "2026-12-18T20:56:00+01:00"}]}`)
+		` "sessions": [{"harness": "fake", "account": "fake:a", "id": "s1", "started_at": "2026-12-18T20:55:00"},`+
+		` {"harness": "fake", "account": "fake:a", "id": "s2", "started_at": "2026-12-18T20:56:00+01:00"}]}`)
 	state := s.Load(path).State
 	want := time.Date(2026, 12, 18, 20, 55, 0, 0, local)
 	if !state.StartedAt.Equal(want) || state.StartedAt.Location() != local || !state.FinishedAt.Equal(want.Add(5*time.Minute)) {
@@ -1017,97 +1016,6 @@ func TestALongNameFromBeforeTheCapStillMovesAndDeletes(t *testing.T) {
 	}
 }
 
-func oldLayout(t *testing.T, root string) {
-	t.Helper()
-	for _, f := range []struct{ status, name string }{{"todo", "a"}, {"in-progress", "b"}, {"done", "c"}} {
-		mkdir(t, filepath.Join(root, f.status, f.name))
-		writeFile(t, filepath.Join(root, f.status, f.name, "TASK.md"), "---\ntype: other\n---\n")
-	}
-	writeFile(t, filepath.Join(root, "in-progress", "b", Sidecar), `{"schema_version": 1, "on": "fake:a"}`)
-}
-
-func TestMigrateMovesEachTaskUpAndKeepsItsStatus(t *testing.T) {
-	s := newStore(t)
-	oldLayout(t, s.Root)
-	if moved := must(s.Migrate()); moved != 3 {
-		t.Fatal(moved)
-	}
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "b", "c"}) {
-		t.Fatal(got)
-	}
-	for name, want := range map[string]model.Status{"a": model.Todo, "b": model.InProgress, "c": model.Done} {
-		if got := must(s.Find(name)); got.Status != want {
-			t.Fatal(name, got.Status)
-		}
-	}
-	if got := s.Load(filepath.Join(s.Root, "b")).State.On; got != "fake:a" {
-		t.Fatal(got)
-	}
-	if moved := must(s.Migrate()); moved != 0 {
-		t.Fatal("a second run moved", moved)
-	}
-}
-
-func TestMigrateMovesNothingWhenANameClashes(t *testing.T) {
-	s := newStore(t)
-	oldLayout(t, s.Root)
-	mkdir(t, filepath.Join(s.Root, "done", "a"))
-	writeFile(t, filepath.Join(s.Root, "done", "a", "TASK.md"), "---\ntype: other\n---\n")
-	moved, err := s.Migrate()
-	if code(err) != "E017" || moved != 0 || !strings.Contains(message(err), "a is in both todo/ and done/") {
-		t.Fatal(moved, err)
-	}
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "in-progress", "todo"}) {
-		t.Fatal(got)
-	}
-}
-
-func TestMigrateLeavesFoldersThatArentTasks(t *testing.T) {
-	s := newStore(t)
-	oldLayout(t, s.Root)
-	mkdir(t, filepath.Join(s.Root, "todo", "notes"))
-	writeFile(t, filepath.Join(s.Root, "todo", "notes", "readme.txt"), "mine")
-	must(s.Migrate())
-	if !isDirPath(filepath.Join(s.Root, "todo", "notes")) || exists(filepath.Join(s.Root, "notes")) {
-		t.Fatal(dirNames(t, s.Root))
-	}
-}
-
-func TestMigrateLeavesATaskNamedLikeAStatus(t *testing.T) {
-	s := newStore(t)
-	writeTask(t, s.Root, "in-progress", "done", fm())
-	mkdir(t, filepath.Join(s.Root, "done", "sub"))
-	writeFile(t, filepath.Join(s.Root, "done", "sub", "TASK.md"), "---\ntype: other\n---\n")
-	if moved := must(s.Migrate()); moved != 0 || !exists(filepath.Join(s.Root, "done", "sub", "TASK.md")) {
-		t.Fatal(moved)
-	}
-}
-
-func TestMigrateCutShortPicksUpWhereItStopped(t *testing.T) {
-	s := newStore(t)
-	oldLayout(t, s.Root)
-	calls := 0
-	rename = func(src, dst string) error {
-		if calls++; calls == 2 {
-			return syscall.EIO
-		}
-		return os.Rename(src, dst)
-	}
-	t.Cleanup(func() { rename = os.Rename })
-	if moved, err := s.Migrate(); err == nil || moved != 1 {
-		t.Fatal(moved, err)
-	}
-	rename = os.Rename
-	if moved := must(s.Migrate()); moved != 2 {
-		t.Fatal(moved)
-	}
-	for name, want := range map[string]model.Status{"a": model.Todo, "b": model.InProgress, "c": model.Done} {
-		if got := must(s.Find(name)); got.Status != want {
-			t.Fatal(name, got.Status)
-		}
-	}
-}
-
 func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 	s := newStore(t)
 	mkdir(t, filepath.Join(s.Root, "archive"))
@@ -1143,109 +1051,14 @@ func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
 	}
 }
 
-func TestNewNamesCantBeAStatus(t *testing.T) {
+func TestAStatusIsAnOrdinaryTaskName(t *testing.T) {
 	s := newStore(t)
 	for _, name := range []string{"todo", "in-progress", "done"} {
-		if _, err := s.Create(name, todoMeta(), ""); code(err) != "E011" || !strings.Contains(message(err), "can't be todo, in-progress or done") {
-			t.Fatal(name, err)
-		}
-		if _, err := s.MakeFolder(name); code(err) != "E011" {
+		if _, err := s.Create(name, todoMeta(), ""); err != nil {
 			t.Fatal(name, err)
 		}
 	}
-}
-
-func TestMigrateRemovesEmptyStatusFolders(t *testing.T) {
-	s := newStore(t)
-	for _, status := range []string{"todo", "in-progress", "done"} {
-		mkdir(t, filepath.Join(s.Root, status))
-	}
-	if moved := must(s.Migrate()); moved != 0 {
-		t.Fatal(moved)
-	}
-	if got := dirNames(t, s.Root); len(got) != 0 {
-		t.Fatal(got)
-	}
-}
-
-func TestMigrateLeavesTasksNamedLikeAStatus(t *testing.T) {
-	s := newStore(t)
-	mkdir(t, filepath.Join(s.Root, "todo", "a"))
-	writeFile(t, filepath.Join(s.Root, "todo", "a", "TASK.md"), "---\ntype: other\n---\n")
-	elsewhere := filepath.Join(t.TempDir(), "done")
-	mkdir(t, elsewhere)
-	writeFile(t, filepath.Join(elsewhere, "TASK.md"), "---\ntype: other\n---\n")
-	if err := os.Symlink(elsewhere, filepath.Join(s.Root, "done")); err != nil {
-		t.Fatal(err)
-	}
-	writeTask(t, s.Root, "todo", "in-progress", fm())
-	if moved := must(s.Migrate()); moved != 1 {
-		t.Fatal(moved)
-	}
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "done", "in-progress"}) {
-		t.Fatal(got)
-	}
-	if info, err := os.Lstat(filepath.Join(s.Root, "done")); err != nil || info.Mode()&fs.ModeSymlink == 0 {
-		t.Fatal("the linked task named done is gone")
-	}
-	if !exists(filepath.Join(s.Root, "in-progress", "TASK.md")) {
-		t.Fatal("the task named in-progress is gone")
-	}
-}
-
-func TestMigrateMovesTheRecordedFolderToo(t *testing.T) {
-	s := newStore(t)
-	old := filepath.Join(s.Root, "in-progress", "b")
-	mkdir(t, filepath.Join(old, "sub"))
-	writeFile(t, filepath.Join(old, "TASK.md"), "---\ntype: other\n---\n")
-	writeFile(t, filepath.Join(old, Sidecar), `{"schema_version": 1, "folder": "`+filepath.Join(old, "sub")+`"}`)
-	must(s.Migrate())
-	if got := s.Load(filepath.Join(s.Root, "b")).State.Folder; got != filepath.Join(s.Root, "b", "sub") {
-		t.Fatal(got)
-	}
-}
-
-func TestMigrateRefusesNamesThatDifferOnlyInCase(t *testing.T) {
-	s := newStore(t)
-	for _, p := range []string{"todo/foo", "done/Foo"} {
-		mkdir(t, filepath.Join(s.Root, p))
-		writeFile(t, filepath.Join(s.Root, p, "TASK.md"), "---\ntype: other\n---\n")
-	}
-	moved, err := s.Migrate()
-	if code(err) != "E017" || moved != 0 || !strings.Contains(message(err), "foo in todo/ and Foo in done/ differ only in case") {
-		t.Fatal(moved, err)
-	}
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"done", "todo"}) {
-		t.Fatal(got)
-	}
-}
-
-func TestConcurrentMigrationsMoveEachTaskOnce(t *testing.T) {
-	s := newStore(t)
-	oldLayout(t, s.Root)
-	var wg sync.WaitGroup
-	moved := make(chan int, 4)
-	for range 4 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			n, err := NewTaskStore(s.Root).Migrate()
-			if err != nil {
-				t.Error(err)
-			}
-			moved <- n
-		}()
-	}
-	wg.Wait()
-	close(moved)
-	total := 0
-	for n := range moved {
-		total += n
-	}
-	if total != 3 {
-		t.Fatal(total)
-	}
-	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"a", "b", "c"}) {
-		t.Fatal(got)
+	if _, err := s.MakeFolder("in_progress"); err == nil {
+		t.Fatal("in_progress isn't a task name")
 	}
 }

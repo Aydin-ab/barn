@@ -25,7 +25,6 @@ var Catalog = map[string]string{
 	"E014": "launch on {account} failed: {reason}",
 	"E015": "event log: {problem}",
 	"E016": "barn watch is already running ({holder})",
-	"E017": "tasks folder: {problem}",
 	"E018": "cookbook {name}: {problem}",
 }
 

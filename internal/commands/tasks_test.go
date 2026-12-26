@@ -459,7 +459,7 @@ func TestValidate(t *testing.T) {
 // task's name is found in any.
 func TestValidateScopes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
-	for status, name := range map[string]string{"todo": "a", "in-progress": "b", "done": "c"} {
+	for status, name := range map[string]string{"todo": "a", "in_progress": "b", "done": "c"} {
 		write(t, filepath.Join(b.Store.Root, name, "TASK.md"), "---\ntype: coding\n---\n")
 		write(t, filepath.Join(b.Store.Root, name, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
 	}
@@ -569,8 +569,8 @@ func TestShowReadsANaiveStartedAtAsLocalTime(t *testing.T) {
 	t.Cleanup(func() { time.Local = old })
 	b := populated(t)
 	api, _ := b.Store.Find("api")
-	write(t, filepath.Join(api.Path, ".barn.json"), `{"on": "fake:a", "started_at": "2026-12-18T20:55:00",`+
-		` "sessions": [{"harness": "fake", "account": "a", "id": "s1", "started_at": "2026-12-18T20:55:00"}]}`)
+	write(t, filepath.Join(api.Path, ".barn.json"), `{"account": "fake:a", "started_at": "2026-12-18T20:55:00",`+
+		` "sessions": [{"harness": "fake", "account": "fake:a", "id": "s1", "started_at": "2026-12-18T20:55:00"}]}`)
 	code, out, errOut := barn(t, "show", "api")
 	got := lines(out)
 	want := []string{"Since     2h 05m", "Sessions  2026-12-18 20:55  fake:a  s1"}

@@ -27,7 +27,7 @@ func TestTaskStateWritesTheStandardNames(t *testing.T) {
 	state := TaskState{Status: InProgress, On: "claude-code:work", Folder: "/w",
 		Sessions: []SessionRef{{Harness: "claude-code", Account: "work", ID: "a1", Extra: &Dict{}, StartedAt: named, Ended: "switched"}}}
 	got := Dumps(state.ToDict())
-	want := `{"schema_version": 2, "status": "in_progress", "account": "claude-code:work", "work_dir": "/w", ` +
+	want := `{"schema_version": 1, "status": "in_progress", "account": "claude-code:work", "work_dir": "/w", ` +
 		`"started_at": null, "finished_at": null, "sessions": [{"harness": "claude-code", "account": "claude-code:work", ` +
 		`"id": "a1", "extra": {}, "started_at": "2026-12-26T09:30:00+00:00", "end_reason": "switched"}]}`
 	if got != want {
@@ -40,30 +40,32 @@ func TestTaskStateWritesTheStandardNames(t *testing.T) {
 	}
 }
 
-// A sidecar Barn wrote before the names changed still reads.
-func TestTaskStateReadsTheEarlierNames(t *testing.T) {
-	state, err := TaskStateFromDict(dictFrom(t, `{"schema_version": 1, "status": "in-progress", "on": "claude-code:work", "folder": "/w", `+
-		`"sessions": [{"harness": "claude-code", "account": "work", "id": "a1", "ended": "stopped"}]}`))
-	if err != nil || state.Status != InProgress || state.On != "claude-code:work" || state.Folder != "/w" ||
-		state.Sessions[0].On() != "claude-code:work" || state.Sessions[0].Ended != "stopped" {
+// Barn reads only the names it writes.
+func TestTaskStateReadsOnlyTheStandardNames(t *testing.T) {
+	for _, status := range []string{"in-progress", "doing"} {
+		if _, err := TaskStateFromDict(dictFrom(t, `{"status": "`+status+`"}`)); err == nil {
+			t.Errorf("%s: no error", status)
+		}
+	}
+	state, err := TaskStateFromDict(dictFrom(t, `{"on": "claude-code:work", "folder": "/w", `+
+		`"sessions": [{"harness": "claude-code", "account": "claude-code:work", "id": "a1", "ended": "stopped"}]}`))
+	if err != nil || state.On != "" || state.Folder != "" || state.Sessions[0].Ended != "" {
 		t.Errorf("%v %+v", err, state)
 	}
-	if _, err := TaskStateFromDict(dictFrom(t, `{"status": "doing"}`)); err == nil {
-		t.Error("no error")
+	if _, err := TaskStateFromDict(dictFrom(t, `{"sessions": [{"harness": "claude-code", "account": "work", "id": "a1"}]}`)); err == nil {
+		t.Error("an account without its harness: no error")
 	}
-	// An account's name may hold a colon, in either form.
-	for _, account := range []string{"a:b", "fake:a:b"} {
-		state, err := TaskStateFromDict(dictFrom(t, `{"sessions": [{"harness": "fake", "account": "`+account+`", "id": "a1"}]}`))
-		if err != nil || state.Sessions[0].Account != "a:b" {
-			t.Errorf("%s: %v %+v", account, err, state)
-		}
+	// An account's name may hold a colon.
+	state, err = TaskStateFromDict(dictFrom(t, `{"sessions": [{"harness": "fake", "account": "fake:a:b", "id": "a1"}]}`))
+	if err != nil || state.Sessions[0].Account != "a:b" {
+		t.Errorf("%v %+v", err, state)
 	}
 }
 
 func TestEventsWriteTime(t *testing.T) {
 	e := Event{Kind: "task.started", Source: "barn", At: named, Task: "fix-login", Data: NewDict("work_dir", "/w", "session_id", "a1")}
 	got := Dumps(e.ToDict())
-	want := `{"schema_version": 2, "kind": "task.started", "source": "barn", "time": "2026-12-26T09:30:00+00:00", ` +
+	want := `{"schema_version": 1, "kind": "task.started", "source": "barn", "time": "2026-12-26T09:30:00+00:00", ` +
 		`"task": "fix-login", "account": null, "data": {"work_dir": "/w", "session_id": "a1"}}`
 	if got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
@@ -74,21 +76,10 @@ func TestEventsWriteTime(t *testing.T) {
 	}
 }
 
-// An event logged before the names changed reads with today's names, so the log reads the same throughout.
 func TestAnEventWithNoTimeSaysSo(t *testing.T) {
-	if _, err := EventFromDict(dictFrom(t, `{"kind": "task.created"}`)); err == nil || !strings.Contains(err.Error(), "time") {
-		t.Errorf("%v", err)
-	}
-}
-
-func TestEventsReadTheEarlierNames(t *testing.T) {
-	for text, want := range map[string]string{
-		`{"schema_version": 1, "kind": "task.switched", "at": "2026-12-26T09:30:00+00:00", "data": {"folder": "/w", "session": "s2", "previous_session": "s1"}}`: `{"work_dir": "/w", "session_id": "s2", "previous_session_id": "s1"}`,
-		`{"schema_version": 1, "kind": "harness.limit", "at": "2026-12-26T09:30:00+00:00", "data": {"window": "5-hour", "used_pct": 100}}`:                       `{"window": "5-hour", "used_percent": 100}`,
-	} {
-		e, err := EventFromDict(dictFrom(t, text))
-		if err != nil || !e.At.Equal(named) || Dumps(e.Data) != want {
-			t.Errorf("%v %s %s", err, e.At, Dumps(e.Data))
+	for _, text := range []string{`{"kind": "task.created"}`, `{"kind": "task.created", "at": "2026-12-26T09:30:00+00:00"}`} {
+		if _, err := EventFromDict(dictFrom(t, text)); err == nil || !strings.Contains(err.Error(), "time") {
+			t.Errorf("%s: %v", text, err)
 		}
 	}
 }
@@ -109,11 +100,10 @@ func TestUsageOutputHoldsOnlyItsWindows(t *testing.T) {
 	}
 }
 
-// A usage read cached before the names changed still reads.
-func TestUsageReadsTheEarlierName(t *testing.T) {
-	u, err := UsageFromJSON(dictFrom(t, `{"windows": [{"name": "5-hour", "used_pct": 40, "resets_at": null}], "read_at": "2026-12-26T09:30:00+00:00"}`))
-	if err != nil || u.Windows[0].UsedPct != 40 {
-		t.Errorf("%v %+v", err, u)
+func TestAUsageWindowNeedsUsedPercent(t *testing.T) {
+	_, err := UsageFromJSON(dictFrom(t, `{"windows": [{"name": "5-hour", "used_pct": 40, "resets_at": null}], "read_at": "2026-12-26T09:30:00+00:00"}`))
+	if err == nil || !strings.Contains(err.Error(), "used_percent") {
+		t.Errorf("%v", err)
 	}
 }
 

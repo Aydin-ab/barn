@@ -59,7 +59,7 @@ func (w *world) closedPipe(more func(), argv ...string) (string, string) {
 func (w *world) logEvents(n int) {
 	var b strings.Builder
 	for i := range n {
-		fmt.Fprintf(&b, `{"kind": "task.created", "source": "barn", "at": "%s", "task": "t%05d", "account": null, "data": {}}`+"\n", iso(fixedNow), i)
+		fmt.Fprintf(&b, `{"kind": "task.created", "source": "barn", "time": "%s", "task": "t%05d", "account": null, "data": {}}`+"\n", iso(fixedNow), i)
 	}
 	w.write(filepath.Join(w.home, ".local", "state", "barn", "events.jsonl"), b.String())
 }

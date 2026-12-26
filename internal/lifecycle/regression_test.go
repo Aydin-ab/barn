@@ -69,10 +69,10 @@ func TestUnreadableSidecarChangesNothing(t *testing.T) {
 		call   func(*app.Barn) error
 	}{
 		{"todo", func(b *app.Barn) error { _, err := Start(b, "a", "", "", nil, false); return err }},
-		{"in-progress", func(b *app.Barn) error { _, err := Finish(b, "a", false, false); return err }},
+		{"in_progress", func(b *app.Barn) error { _, err := Finish(b, "a", false, false); return err }},
 		{"done", func(b *app.Barn) error { _, err := Reopen(b, "a", false, false, nil); return err }},
-		{"in-progress", func(b *app.Barn) error { _, err := Reset(b, "a", false); return err }},
-		{"in-progress", func(b *app.Barn) error { _, err := Switch(b, "a", "fake:other", false, nil); return err }},
+		{"in_progress", func(b *app.Barn) error { _, err := Reset(b, "a", false); return err }},
+		{"in_progress", func(b *app.Barn) error { _, err := Switch(b, "a", "fake:other", false, nil); return err }},
 	} {
 		t.Run(c.status, func(t *testing.T) {
 			f := newFixture(t)
@@ -129,7 +129,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 func TestEventHandlersRunInTheTaskFolder(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("[events]\n\"task.finished\" = { shell = \"pwd\" }\n", nil)
-	write(t, b, "in-progress", "a", "---\ntype: coding\n---\n")
+	write(t, b, "in_progress", "a", "---\ntype: coding\n---\n")
 	must[*model.Task](t)(Finish(b, "a", false, false))
 	var found []string
 	done := filepath.Join(b.Store.Root, "a")

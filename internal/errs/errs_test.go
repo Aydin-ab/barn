@@ -20,9 +20,10 @@ func TestErrorsComeFromTheCatalog(t *testing.T) {
 	}
 }
 
-// The catalog runs from E000 to E018. A retired code is never reused: E012 went with depends_on.
+// The catalog runs from E000 to E018. A retired code is never reused: E012 went with depends_on, and E017 with the
+// move out of the earlier status folders.
 func TestCatalogIsE000ToE018(t *testing.T) {
-	retired := map[string]bool{"E012": true}
+	retired := map[string]bool{"E012": true, "E017": true}
 	for i := 0; i <= 18; i++ {
 		code := fmt.Sprintf("E%03d", i)
 		if _, ok := Catalog[code]; ok == retired[code] {

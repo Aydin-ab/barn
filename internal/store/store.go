@@ -35,18 +35,6 @@ var (
 	keyOrder    = []string{"created", "work_dir"}
 )
 
-// layoutFolder is a status folder of Barn's earlier layout, which kept each task in todo/, in-progress/ or done/.
-type layoutFolder struct {
-	name   string
-	status model.Status
-}
-
-var earlierLayout = []layoutFolder{{"todo", model.Todo}, {"in-progress", model.InProgress}, {"done", model.Done}}
-
-func isLayoutFolder(name string) bool {
-	return slices.ContainsFunc(earlierLayout, func(l layoutFolder) bool { return l.name == name })
-}
-
 // Tests replace these to see or break the rename and the write.
 var (
 	rename      = os.Rename
@@ -176,9 +164,6 @@ func (s *TaskStore) checkNew(name string) error {
 	}
 	if len(name) > MaxName {
 		return errs.New("E011", name[:MaxName]+"…", fmt.Sprintf("a task name is at most %d characters", MaxName))
-	}
-	if isLayoutFolder(name) {
-		return errs.New("E011", name, "a task name can't be todo, in-progress or done")
 	}
 	if s.taken(name) {
 		return errs.New("E003", name)
@@ -719,95 +704,6 @@ func NearKey(k string) string {
 		return ""
 	}
 	return errs.Near(k, keyOrder, 1)
-}
-
-// Migrate moves the tasks of Barn's earlier layout, which kept each one in a todo/, in-progress/ or done/
-// folder, up into the root, under a lock on the root. Each task's status goes into its sidecar, with its
-// recorded folder moved too, before its folder moves, so a run cut short picks up where it stopped. Nothing
-// moves when a name, in any case, is in two places or a sidecar can't be read (E017). Folders that hold other
-// files but neither TASK.md nor a sidecar stay where they are, and so does a status folder that still holds
-// anything; an empty one goes, since no new task can take its name. It gives how many tasks moved.
-func (s *TaskStore) Migrate() (int, error) {
-	if !slices.ContainsFunc(earlierLayout, func(l layoutFolder) bool { return isDirPath(filepath.Join(s.Root, l.name)) }) {
-		return 0, nil
-	}
-	unlock, err := lockPath(s.Root)
-	if err != nil {
-		return 0, err
-	}
-	defer unlock()
-	type move struct {
-		name, from, to, folder string
-		status                 model.Status
-	}
-	type place struct {
-		name, folder string
-	}
-	var moves []move
-	var problems []string
-	first := map[string]place{}
-	for _, layout := range earlierLayout {
-		status, folder := layout.status, layout.name
-		dir := filepath.Join(s.Root, folder)
-		if isTaskFolder(dir) {
-			continue
-		}
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			path := filepath.Join(dir, e.Name())
-			if strings.HasPrefix(e.Name(), ".") || !isDir(e, path) || !isTaskFolder(path) {
-				continue
-			}
-			name := e.Name()
-			if other, ok := first[strings.ToLower(name)]; ok {
-				if other.name == name {
-					problems = append(problems, fmt.Sprintf("%s is in both %s/ and %s/", name, other.folder, folder))
-				} else {
-					problems = append(problems, fmt.Sprintf("%s in %s/ and %s in %s/ differ only in case", other.name, other.folder, name, folder))
-				}
-			} else if exists(s.PathFor(name)) {
-				problems = append(problems, fmt.Sprintf("%s is in %s/ and in the tasks folder itself", name, folder))
-			}
-			if exists(filepath.Join(path, Sidecar)) {
-				if _, err := readState(path); err != nil {
-					problems = append(problems, fmt.Sprintf("%s/%s/%s is unreadable", folder, name, Sidecar))
-				}
-			}
-			first[strings.ToLower(name)] = place{name, folder}
-			moves = append(moves, move{name, path, s.PathFor(name), folder, status})
-		}
-	}
-	if len(problems) > 0 {
-		return 0, errs.New("E017", "can't move the tasks out of todo/, in-progress/ and done/: "+
-			strings.Join(problems, "; ")+". Rename, fix or remove these, then run the command again")
-	}
-	for i, m := range moves {
-		state, err := readState(m.from)
-		if err != nil {
-			state = model.TaskState{}
-		}
-		state.Status = m.status
-		if state.Folder == m.from || strings.HasPrefix(state.Folder, m.from+string(filepath.Separator)) {
-			state.Folder = m.to + strings.TrimPrefix(state.Folder, m.from)
-		}
-		if err := writeState(m.from, state); err != nil {
-			return i, errs.New("E017", fmt.Sprintf("can't record the status of %s/%s: %s", m.folder, m.name, osError(err)))
-		}
-		if err := rename(m.from, m.to); err != nil {
-			return i, errs.New("E017", fmt.Sprintf("can't move %s out of %s/: %s", m.name, m.folder, osError(err)))
-		}
-	}
-	for _, layout := range earlierLayout {
-		dir := filepath.Join(s.Root, layout.name)
-		info, err := os.Lstat(dir)
-		if err == nil && info.IsDir() && !isFile(filepath.Join(dir, TaskFile)) && !exists(filepath.Join(dir, Sidecar)) {
-			os.Remove(dir)
-		}
-	}
-	return len(moves), nil
 }
 
 func isDirPath(path string) bool {

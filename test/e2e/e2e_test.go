@@ -133,10 +133,8 @@ func newWorld(t *testing.T) *world {
 func readyWorld(t *testing.T) *world {
 	w := newWorld(t)
 	w.writeConfig("")
-	for _, status := range []string{"todo", "in-progress", "done"} {
-		if err := os.MkdirAll(filepath.Join(w.tasks, status), 0o755); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.MkdirAll(w.tasks, 0o755); err != nil {
+		t.Fatal(err)
 	}
 	return w
 }
@@ -271,10 +269,10 @@ func (w *world) writeLimit(account string) {
 		"schema_version": 1,
 		"kind":           "harness.limit",
 		"source":         "fake",
-		"at":             iso(w.now.Add(-time.Minute)),
+		"time":           iso(w.now.Add(-time.Minute)),
 		"task":           nil,
 		"account":        "fake:" + account,
-		"data":           map[string]any{"window": "5-hour", "used_pct": 100.0, "resets_at": iso(reset5h), "status": "rejected"},
+		"data":           map[string]any{"window": "5-hour", "used_percent": 100.0, "resets_at": iso(reset5h), "status": "rejected"},
 	}
 	w.write(filepath.Join(w.fake, "events-"+account+".jsonl"), dumps(w.t, event)+"\n")
 }
