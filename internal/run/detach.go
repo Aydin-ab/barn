@@ -236,6 +236,11 @@ func StartTime(r Runner, pid int) string {
 	return started
 }
 
+// ProcessStart is pid's start time as StartTime gives it, or the error when ps can't tell.
+func ProcessStart(r Runner, pid int) (string, error) {
+	return startTime(r, pid)
+}
+
 // Runs tells whether pid runs, from ps, or an error when ps can't tell.
 func Runs(r Runner, pid int) (bool, error) {
 	started, err := startTime(r, pid)

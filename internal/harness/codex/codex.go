@@ -163,7 +163,9 @@ func (c *Codex) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.Sessi
 	if err := c.usable(ref, "resume this session"); err != nil {
 		return model.SessionRef{}, err
 	}
-	if c.running(ref) {
+	if running, err := c.running(ref); err != nil {
+		return model.SessionRef{}, errs.New("E008", ref.On(), "can't tell whether the session still runs: "+err.Error())
+	} else if running {
 		return model.SessionRef{}, harness.ErrRunning
 	}
 	argv := append([]string{"codex", "exec", "resume", ref.ID, "--json", "--skip-git-repo-check"}, spec.Args...)
@@ -183,10 +185,14 @@ func (c *Codex) usable(ref model.SessionRef, action string) error {
 
 // running tells whether the ref's recorded process still runs, its start time unchanged. A Codex session has one
 // writer, so Resume refuses a running one.
-func (c *Codex) running(ref model.SessionRef) bool {
+func (c *Codex) running(ref model.SessionRef) (bool, error) {
 	pid, ok := intOf(ref.Extra.Get("pid"))
 	started, _ := ref.Extra.Get("started").(string)
-	return ok && started != "" && run.StartTime(c.Runner, pid) == started
+	if !ok || started == "" {
+		return false, nil
+	}
+	now, err := run.ProcessStart(c.Runner, pid)
+	return now == started, err
 }
 
 // detach starts argv in the background with the prompt on stdin and waits for the thread.started line.

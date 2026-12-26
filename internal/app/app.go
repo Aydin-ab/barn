@@ -38,6 +38,7 @@ func NewBarn(cfg *config.Config, st *store.TaskStore, log *events.EventLog, runn
 	b.Hooks = hooks.NewHooks(cfg, runner, log, b.Harness)
 	b.Hooks.Resolve = b.resolve
 	b.Hooks.Task = b.task
+	b.Hooks.Resumed = b.resumed
 	return b
 }
 
@@ -120,6 +121,21 @@ func nilIfEmpty(names []string) []string {
 }
 
 // task is the task named name as it is on disk now, or nil.
+// resumed records ref, the session a prompt handler resumed, in place of the task's current one, so the task follows
+// the process that runs it now.
+func (b *Barn) resumed(name string, ref model.SessionRef) error {
+	task, err := b.Store.FindExact(name)
+	if err != nil {
+		return err
+	}
+	current := task.State.Current()
+	if current == nil || current.ID != ref.ID {
+		return nil
+	}
+	*current = ref
+	return b.Store.SaveState(task)
+}
+
 func (b *Barn) task(name string) *model.Task {
 	if name == "" {
 		return nil

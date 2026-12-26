@@ -97,9 +97,9 @@ func TestATaskPromptReachesARunningClaudeCodeSession(t *testing.T) {
 	if _, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "Sum up.", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
 		t.Fatal(err)
 	}
-	last := runner.Calls[len(runner.Calls)-1].Argv
-	if last[1] != "-p" || last[len(last)-1] != "/barn-send "+claudeID+" Sum up." {
-		t.Errorf("%q", last)
+	last := runner.Calls[len(runner.Calls)-1]
+	if last.Argv[1] != "-p" || last.Stdin == nil || *last.Stdin != "/barn-send "+claudeID+" Sum up." {
+		t.Errorf("%q stdin %v", last.Argv, last.Stdin)
 	}
 	if slices.ContainsFunc(runner.Calls, func(c run.Call) bool { return slices.Contains(c.Argv, "--bg") }) {
 		t.Error("started a session:", runner.Calls)
@@ -195,6 +195,37 @@ func TestAFlagReservedOnTheTasksHarnessFails(t *testing.T) {
 	h.Emit(f.taskEvent("task.finished"))
 	if !strings.Contains(f.stderr.String(), "failed: args: --json is set by Barn; remove it\n") || len(runner.Calls) != 0 {
 		t.Error(f.stderr.String(), runner.Calls)
+	}
+}
+
+// resumer resumes a session under a new process, as Codex and Grok Build do.
+type resumer struct{ stubHarness }
+
+func (*resumer) Resume(ref model.SessionRef, _ model.LaunchSpec) (model.SessionRef, error) {
+	ref.Extra = model.NewDict("pid", 4343)
+	return ref, nil
+}
+
+// The task records the session a prompt resumed, so the next check looks at the process that runs it now and a
+// second prompt can't resume it again under that process.
+func TestATaskSessionItResumesIsRecorded(t *testing.T) {
+	f := setup(t)
+	h := f.make("default_account = 'fake:a'\n", nil)
+	h.HarnessFor = func(string) (harness.Harness, error) { return &resumer{}, nil }
+	h.onTask("fake:a", model.SessionRef{Harness: "fake", Account: "a", ID: "1", Extra: model.NewDict("pid", 4242)})
+	var got []model.SessionRef
+	h.Resumed = func(task string, ref model.SessionRef) error {
+		if task != "fix-auth" {
+			t.Error(task)
+		}
+		got = append(got, ref)
+		return nil
+	}
+	if _, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != "1" || got[0].Extra.Get("pid") != 4343 {
+		t.Fatal(got)
 	}
 }
 

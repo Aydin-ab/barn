@@ -55,6 +55,8 @@ type Hooks struct {
 
 	// Task is the task with this name as it is now, nil for none: its account and session are a prompt handler's.
 	Task func(name string) *model.Task
+	// Resumed records ref, the session a prompt handler resumed, as the task's current one.
+	Resumed func(task string, ref model.SessionRef) error
 }
 
 // Handler is a step's handler in effect, with where it is configured, as steps.open (shell).
@@ -604,19 +606,28 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
 	if spec.Session == "task" {
 		out.Folder = h.sessionFolder(task, event)
-		return toTask(adapter, harnessName, *current, out)
+		return h.toTask(adapter, harnessName, event.Task, *current, out)
 	}
 	_, err = adapter.Launch(out)
 	return err
 }
 
 // toTask gives the task's own session the prompt, and never a copy of it: it continues a session that has stopped,
-// and delivers into one that still runs when the harness can.
-func toTask(adapter harness.Harness, harnessName string, current model.SessionRef, out model.LaunchSpec) error {
+// and delivers into one that still runs when the harness can. A session it continues may run under a new process,
+// which the task records, so the next check finds it running.
+func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, current model.SessionRef, out model.LaunchSpec) error {
 	if !harness.Can(adapter, "resume", nil) {
 		return errs.New("E010", harnessName, "send a prompt to a task's session")
 	}
-	_, err := adapter.(harness.Resumer).Resume(current, out)
+	ref, err := adapter.(harness.Resumer).Resume(current, out)
+	if err == nil {
+		if h.Resumed != nil {
+			if err := h.Resumed(task, ref); err != nil {
+				fmt.Fprintf(h.stderr(), "barn: warning: %s: couldn't record the session it resumed: %v\n", task, err)
+			}
+		}
+		return nil
+	}
 	if !errors.Is(err, harness.ErrRunning) {
 		return err
 	}

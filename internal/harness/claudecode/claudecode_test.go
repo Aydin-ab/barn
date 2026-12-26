@@ -294,7 +294,7 @@ func TestLaunch(t *testing.T) {
 	}
 	checkRef(t, ref, model.SessionRef{
 		Harness: "claude-code", Account: "second", ID: "46457969",
-		Extra:     model.NewDict("config_dir", e.second.ConfigDir, "session_id", sessionID),
+		Extra:     model.NewDict("config_dir", e.second.ConfigDir, "session_id", sessionID, "mode", []string{}),
 		StartedAt: clock.Now(),
 	})
 	checkCalls(t, runner,
@@ -352,7 +352,8 @@ func TestLaunchUntrustedNamesTheFix(t *testing.T) {
 func TestResumeUntrustedNamesTheFix(t *testing.T) {
 	e := setup(t)
 	cc, _ := adapter(map[string][]run.Completed{
-		"claude --bg": fail(strings.ToUpper(fixture(t, "bg_untrusted_stderr")), "", 1),
+		"claude --bg":          fail(strings.ToUpper(fixture(t, "bg_untrusted_stderr")), "", 1),
+		"claude agents --json": ok("[]"),
 	}, e)
 	folder := filepath.Join(e.tmp, "demo")
 	_, err := cc.Resume(
@@ -628,8 +629,22 @@ func TestResumeRefusesARunningSession(t *testing.T) {
 	}
 }
 
-// A session that starts running between the check and the resume makes Claude Code start a copy, which Barn
-// stops at once and refuses, so no copy goes on running the prompt.
+// Resume refuses when it can't tell whether the session runs, since Claude Code would copy a running one.
+func TestResumeRefusesWhenItCantTell(t *testing.T) {
+	e := setup(t)
+	cc, runner := adapter(map[string][]run.Completed{"claude agents --json": fail("", "boom\n", 1)}, e)
+	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+	_, err := cc.Resume(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+	barnError(t, err, "E008", "")
+	for _, c := range runner.Calls {
+		if slices.Contains(c.Argv, "--bg") {
+			t.Fatal("started a session:", c.Argv)
+		}
+	}
+}
+
+// A session that starts running between the check and the resume makes Claude Code start a copy with the prompt.
+// Barn stops the copy at once, and the copy had the prompt, so nothing sends it again.
 func TestResumeStopsACopyItDidntAskFor(t *testing.T) {
 	e := setup(t)
 	script := launchScript(t, "bg_resume_running_stdout")
@@ -637,9 +652,12 @@ func TestResumeStopsACopyItDidntAskFor(t *testing.T) {
 	script["claude stop"] = ok("")
 	cc, runner := adapter(script, e)
 	old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
-	if _, err := cc.Resume(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"}); !errors.Is(err, harness.ErrRunning) {
+	_, err := cc.Resume(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
+	var maybeSent *harness.MaybeSentError
+	if !errors.As(err, &maybeSent) || errors.Is(err, harness.ErrRunning) {
 		t.Fatal(err)
 	}
+	barnError(t, err, "E014", "launch on claude-code:second failed: the session started running, so Claude Code gave the prompt to a copy, which Barn stopped")
 	stopped := slices.ContainsFunc(runner.Calls, func(c run.Call) bool { return slices.Equal(c.Argv, []string{"claude", "stop", "68c6a4d0"}) })
 	if !stopped {
 		t.Fatal("the copy runs on:", runner.Calls)
@@ -661,9 +679,9 @@ func TestSendDeliversThroughBarnsMod(t *testing.T) {
 		t.Fatal(err)
 	}
 	mod := filepath.Join(e.tmp, "state", "barn-send")
-	checkCalls(t, runner, call([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", mod, "-n", "barn",
-		"--output-format", "json", "--dangerously-skip-permissions", "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku",
-		"--", "/barn-send " + sessionID + " Sum up.\nThanks."}, w, dirEnv(e.second.ConfigDir, "X", "1"), bgTimeout))
+	checkCalls(t, runner, callIn([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", mod, "-n", "barn",
+		"--output-format", "json", "--dangerously-skip-permissions", "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku"},
+		w, dirEnv(e.second.ConfigDir, "X", "1"), bgTimeout, "/barn-send "+sessionID+" Sum up.\nThanks."))
 	for _, file := range []string{".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/register.ts"} {
 		if _, err := os.Stat(filepath.Join(mod, file)); err != nil {
 			t.Error(err)
@@ -702,6 +720,69 @@ func TestSendUsesTheModeTheSessionStartedIn(t *testing.T) {
 	got := argv[slices.Index(argv, "json")+1 : slices.Index(argv, "--tools")]
 	if !slices.Equal(got, []string{"--permission-mode", "acceptEdits", "--settings=s.json"}) {
 		t.Errorf("%q", argv)
+	}
+}
+
+// A session launched with no permission flags records that too, so a sender given other args still runs in its mode.
+func TestSendKeepsAModeOfNone(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude -p"] = ok(`{"result": "barn-send: delivered"}`)
+	cc, runner := adapter(script, e)
+	ref, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "Do it.", Name: "fix-auth"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := model.LoadsDict(model.Dumps(ref.ToDict()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref, err = model.SessionRefFromDict(d); err != nil {
+		t.Fatal(err)
+	}
+	if err := cc.Send(ref, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Args: []string{"--dangerously-skip-permissions"}}); err != nil {
+		t.Fatal(err)
+	}
+	argv := runner.Calls[len(runner.Calls)-1].Argv
+	if got := argv[slices.Index(argv, "json")+1 : slices.Index(argv, "--tools")]; len(got) != 0 {
+		t.Errorf("%q", argv)
+	}
+}
+
+// Barn writes its mod as whole files in place of whatever is there, never through a link, and never keeps a link
+// to a file that only looks like its own.
+func TestSendWritesTheModOverALink(t *testing.T) {
+	want, err := mod.ReadFile("mod/hooks/register.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, linked := range []string{"x", string(want)} {
+		e := setup(t)
+		cc, _ := adapter(map[string][]run.Completed{"claude -p": ok(`{"result": "barn-send: delivered"}`)}, e)
+		target := filepath.Join(e.tmp, "state", "barn-send", "hooks", "register.ts")
+		outside := filepath.Join(e.tmp, "outside.ts")
+		if err := os.WriteFile(outside, []byte(linked), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, target); err != nil {
+			t.Fatal(err)
+		}
+		old := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)}
+		if err := cc.Send(old, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p"}); err != nil {
+			t.Fatal(err)
+		}
+		if b, _ := os.ReadFile(outside); string(b) != linked {
+			t.Error("wrote through the link")
+		}
+		if b, err := os.ReadFile(target); err != nil || string(b) != string(want) {
+			t.Error("the mod isn't there", err)
+		}
+		if st, err := os.Lstat(target); err != nil || !st.Mode().IsRegular() {
+			t.Error("kept the link", st, err)
+		}
 	}
 }
 
@@ -764,7 +845,10 @@ func TestResumeNeedsSessionID(t *testing.T) {
 // The prompt goes on stdin, so ps never shows it; a prompt that starts with a dash is no option.
 func TestThePromptGoesOnStdinNeverInArgv(t *testing.T) {
 	e := setup(t)
-	cc, runner := adapter(launchScript(t, "bg_launch_stdout"), e)
+	script := launchScript(t, "bg_launch_stdout")
+	script["ps -o lstart= -p 69349"] = fail("", "", 1)
+	script["claude -p"] = ok(`{"result": "barn-send: delivered"}`)
+	cc, runner := adapter(script, e)
 	if _, err := cc.Launch(model.LaunchSpec{
 		Account: e.second, Folder: e.tmp, Prompt: "-p SECRET-PROMPT-MARKER", Name: "n", Args: []string{"--add-dir", "x"},
 	}); err != nil {
@@ -775,6 +859,15 @@ func TestThePromptGoesOnStdinNeverInArgv(t *testing.T) {
 		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "-p SECRET-PROMPT-MARKER", Name: "n"},
 	); err != nil {
 		t.Fatal(err)
+	}
+	if err := cc.Send(
+		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
+		model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "-p SECRET-PROMPT-MARKER"},
+	); err != nil {
+		t.Fatal(err)
+	}
+	if c := runner.Calls[len(runner.Calls)-1]; c.Stdin == nil || *c.Stdin != "/barn-send "+sessionID+" -p SECRET-PROMPT-MARKER" {
+		t.Errorf("send %q stdin %v", c.Argv, c.Stdin)
 	}
 	launches := 0
 	for _, c := range runner.Calls {

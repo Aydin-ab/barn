@@ -456,6 +456,25 @@ func TestResumeRefusesASessionThatStillRuns(t *testing.T) {
 	}
 }
 
+// Resume refuses when ps can't tell whether the session's process still runs.
+func TestResumeRefusesWhenPsFails(t *testing.T) {
+	e := setup(t)
+	r := logged(launchRunner(true), "", "")
+	g := adapter(e, r)
+	ref, err := g.Launch(spec(e, "first"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Script["ps"] = []run.Completed{{Returncode: 2, Stderr: "ps: boom"}}
+	_, err = g.Resume(roundTrip(t, ref), spec(e, "go on"))
+	if code(t, err) != "E008" {
+		t.Fatal(err)
+	}
+	if d := detaches(r.ScriptedRunner); len(d) != 1 {
+		t.Fatalf("%d sessions started", len(d))
+	}
+}
+
 func TestResumeKeepsTheIDAndUsesANewRunFolder(t *testing.T) {
 	e := setup(t)
 	r := logged(launchRunner(true), "", "")

@@ -44,8 +44,8 @@ func (e *MaybeSentError) Unwrap() error { return e.Err }
 var ErrRunning = errors.New("the session is still running")
 
 // Resumer is an adapter with the "resume" capability. Resume continues a session that has stopped, under its id,
-// with spec's prompt. It never copies a session: one that still runs is ErrRunning. Its error is a
-// *MaybeSentError when the harness didn't refuse the prompt.
+// with spec's prompt. A session that still runs is ErrRunning, never a copy. Its error is a *MaybeSentError when
+// the prompt may have gone through, such as to a copy the harness made anyway, so it mustn't be sent again.
 type Resumer interface {
 	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
 }

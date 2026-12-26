@@ -348,6 +348,24 @@ func TestResumeRefusesASessionThatStillRuns(t *testing.T) {
 	}
 }
 
+// Resume refuses when ps can't tell whether the session's process still runs.
+func TestResumeRefusesWhenPsFails(t *testing.T) {
+	e := setup(t)
+	r := newRecorder(nil)
+	r.outputs = []output{{stdout: lines(t, "exec_json_stdout")}}
+	h := e.adapter(r, nil)
+	ref, err := h.Launch(launchSpec(e, "ok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Script["ps -o lstart= -p"] = fail("", "ps: boom", 2)
+	_, err = h.Resume(stored(t, ref), launchSpec(e, "go on"))
+	checkErr(t, err, "E008", "codex:work: can't tell whether the session still runs: ps -o lstart= -p 4242 exited 2: ps: boom")
+	if n := len(r.calls("Detach")); n != 1 {
+		t.Errorf("%d sessions started", n)
+	}
+}
+
 func TestResumeWithoutAnIdIsE010(t *testing.T) {
 	e := setup(t)
 	r := newRecorder(nil)

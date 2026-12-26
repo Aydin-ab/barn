@@ -140,10 +140,14 @@ func (g *Grok) AttachArgv(ref model.SessionRef) []string {
 
 // running tells whether the ref's recorded process still runs, its start time unchanged, so Resume doesn't give
 // one session two writers.
-func (g *Grok) running(ref model.SessionRef) bool {
+func (g *Grok) running(ref model.SessionRef) (bool, error) {
 	pid, ok := intOf(ref.Extra.Get("pid"))
 	started, _ := ref.Extra.Get("started").(string)
-	return ok && pid > 0 && started != "" && g.Runner.Alive(pid) && run.StartTime(g.Runner, pid) == started
+	if !ok || pid <= 0 || started == "" || !g.Runner.Alive(pid) {
+		return false, nil
+	}
+	now, err := run.ProcessStart(g.Runner, pid)
+	return now == started, err
 }
 
 func (g *Grok) Stop(ref model.SessionRef) error {
@@ -171,7 +175,9 @@ func (g *Grok) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.Sessio
 		errs.Warn(unusable)
 		return model.SessionRef{}, errs.New("E010", g.Name(), "resume this session")
 	}
-	if g.running(ref) {
+	if running, err := g.running(ref); err != nil {
+		return model.SessionRef{}, errs.New("E008", ref.On(), "can't tell whether the session still runs: "+err.Error())
+	} else if running {
 		return model.SessionRef{}, harness.ErrRunning
 	}
 	return g.detach(ref.ID, spec, func(prompt string) []string {

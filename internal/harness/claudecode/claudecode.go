@@ -20,6 +20,7 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -427,17 +428,23 @@ func (c *ClaudeCode) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.
 	if err != nil {
 		return model.SessionRef{}, err
 	}
-	if running, err := c.Running(ref); err == nil && running[0] {
+	// Claude Code copies a session that runs, so Resume goes ahead only once it knows the session doesn't.
+	running, err := c.Running(ref)
+	if err != nil {
+		return model.SessionRef{}, err
+	}
+	if running[0] {
 		return model.SessionRef{}, harness.ErrRunning
 	}
 	// Each session keeps its saved args, and any flag on --resume starts a copy.
 	resumed, err := c.background([]string{"claude", "--bg", "--resume", sessionID}, spec, &ref)
 	if err == nil && resumed.ID != ref.ID {
-		// The session started running after the check, so Claude Code copied it: the copy stops at once.
+		// The session started running after the check. The copy has the prompt, so it's never sent again.
+		reason := "the session started running, so Claude Code gave the prompt to a copy, which Barn stopped"
 		if err := c.Stop(resumed); err != nil {
-			errs.Warn("session " + resumed.ID + " is a copy Barn didn't ask for and couldn't stop: " + err.Error())
+			reason = "the session started running, so Claude Code gave the prompt to copy " + resumed.ID + ", which Barn couldn't stop: " + err.Error()
 		}
-		return model.SessionRef{}, harness.ErrRunning
+		return model.SessionRef{}, &harness.MaybeSentError{Err: errs.New("E014", spec.Account.On(), reason)}
 	}
 	return resumed, err
 }
@@ -464,12 +471,14 @@ func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 		mode = modeFlags(spec.Args)
 	}
 	argv := append([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", dir, "-n", "barn", "--output-format", "json"}, mode...)
-	argv = append(argv, "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku", "--", "/barn-send "+sessionID+" "+spec.Prompt)
+	argv = append(argv, "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku")
+	// The prompt goes on stdin, as Launch's does, so ps never shows it.
+	message := "/barn-send " + sessionID + " " + spec.Prompt
 	env := c.EnvFor(spec.Account)
 	for k, v := range spec.Env {
 		env[k] = &v
 	}
-	done := c.Runner.Run(argv, run.Options{Cwd: spec.Folder, Env: env, Timeout: bgTimeout})
+	done := c.Runner.Run(argv, run.Options{Cwd: spec.Folder, Env: env, Stdin: &message, Timeout: bgTimeout})
 	result := ""
 	if d, err := model.LoadsDict(done.Stdout); err == nil {
 		result, _ = d.Get("result").(string)
@@ -519,7 +528,8 @@ func strList(v any) []string {
 	return nil
 }
 
-// writeMod puts Barn's mod, as this build has it, in the adapter's cache folder and gives its folder.
+// writeMod puts Barn's mod, as this build has it, in the adapter's cache folder and gives its folder. Each file
+// goes in whole, by a rename, so a claude loading the mod meanwhile never reads half of one.
 func (c *ClaudeCode) writeMod() (string, error) {
 	dir := filepath.Join(c.CacheDir, "barn-send")
 	err := fs.WalkDir(mod, "mod", func(path string, d fs.DirEntry, err error) error {
@@ -531,13 +541,15 @@ func (c *ClaudeCode) writeMod() (string, error) {
 			return err
 		}
 		target := filepath.Join(dir, filepath.FromSlash(strings.TrimPrefix(path, "mod/")))
-		if old, err := os.ReadFile(target); err == nil && bytes.Equal(old, data) {
-			return nil
+		if st, err := os.Lstat(target); err == nil && st.Mode().IsRegular() {
+			if old, err := os.ReadFile(target); err == nil && bytes.Equal(old, data) {
+				return nil
+			}
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+		if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(c.CacheDir)), filepath.Dir(target)); err != nil {
 			return err
 		}
-		return os.WriteFile(target, data, 0o600)
+		return frontmatter.WriteAtomic(target, data)
 	})
 	return dir, err
 }
@@ -598,8 +610,8 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 		if mode := old.Extra.Get("mode"); mode != nil {
 			extra.Set("mode", mode)
 		}
-	} else if mode := modeFlags(spec.Args); len(mode) > 0 {
-		extra.Set("mode", mode)
+	} else {
+		extra.Set("mode", append([]string{}, modeFlags(spec.Args)...))
 	}
 	return model.SessionRef{Harness: c.Name(), Account: account.Name, ID: last, Extra: extra, StartedAt: clock.Now()}, nil
 }
