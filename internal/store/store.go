@@ -49,12 +49,20 @@ type Problem struct {
 }
 
 type TaskStore struct {
-	Root        string
+	Root string
+	// Parked holds the sidecar of each task whose intake is still running, so the intake's folder stays empty.
+	Parked      string
 	badSidecars map[string]bool
 }
 
-func NewTaskStore(root string) *TaskStore {
-	return &TaskStore{Root: root}
+// NewTaskStore is the store of the tasks folder root. It parks intakes' sidecars in stateDir's intakes folder; an
+// empty stateDir parks none.
+func NewTaskStore(root, stateDir string) *TaskStore {
+	s := &TaskStore{Root: root}
+	if stateDir != "" {
+		s.Parked = filepath.Join(stateDir, "intakes")
+	}
+	return s
 }
 
 // EnsureLayout creates the root.
@@ -95,7 +103,7 @@ func (s *TaskStore) Folders(statuses []model.Status) ([]string, error) {
 	var found []folder
 	for _, e := range entries {
 		path := filepath.Join(s.Root, e.Name())
-		if strings.HasPrefix(e.Name(), ".") || !isDir(e, path) || !isTaskFolder(path) {
+		if strings.HasPrefix(e.Name(), ".") || !isDir(e, path) || !s.isTaskFolder(path) {
 			continue
 		}
 		if rank := slices.Index(order, statusAt(path)); rank >= 0 {
@@ -116,14 +124,82 @@ func (s *TaskStore) StatusOf(path string) model.Status {
 	return statusAt(path)
 }
 
-// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar, or it's empty, as an
-// intake's folder is until the intake writes it.
-func isTaskFolder(path string) bool {
+// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar, it's empty, or its intake
+// has a parked sidecar.
+func (s *TaskStore) isTaskFolder(path string) bool {
 	if isFile(filepath.Join(path, TaskFile)) || exists(filepath.Join(path, Sidecar)) {
 		return true
 	}
-	entries, err := os.ReadDir(path)
-	return err == nil && len(entries) == 0
+	if entries, err := os.ReadDir(path); err == nil && len(entries) == 0 {
+		return true
+	}
+	_, ok := s.parked(path)
+	return ok
+}
+
+func (s *TaskStore) parkedFile(path string) string {
+	return filepath.Join(s.Parked, filepath.Base(path)+".json")
+}
+
+// parked is the sidecar parked for the intake of the folder at path, if it has one.
+func (s *TaskStore) parked(path string) (model.TaskState, bool) {
+	if s.Parked == "" {
+		return model.TaskState{}, false
+	}
+	data, err := os.ReadFile(s.parkedFile(path))
+	if err != nil {
+		return model.TaskState{}, false
+	}
+	d, err := model.LoadsDict(string(data))
+	if err != nil {
+		return model.TaskState{}, false
+	}
+	at, _ := d.Get("path").(string)
+	stateDict, _ := d.Get("state").(*model.Dict)
+	if stateDict == nil || !samePath(at, path) {
+		return model.TaskState{}, false
+	}
+	state, err := model.TaskStateFromDict(stateDict)
+	if err != nil {
+		return model.TaskState{}, false
+	}
+	state.CreatedAt = local(state.CreatedAt)
+	return state, true
+}
+
+func (s *TaskStore) park(path string, state model.TaskState) error {
+	if s.Parked == "" {
+		return nil
+	}
+	if err := os.MkdirAll(s.Parked, 0o700); err != nil {
+		return err
+	}
+	text := model.DumpsIndent(model.NewDict("path", filepath.Clean(path), "state", state.ToDict()), 2) + "\n"
+	return writeAtomic(s.parkedFile(path), []byte(text))
+}
+
+func (s *TaskStore) unpark(path string) {
+	if _, ok := s.parked(path); ok {
+		os.Remove(s.parkedFile(path))
+	}
+}
+
+// Park updates the parked sidecar of a task whose intake is still running.
+func (s *TaskStore) Park(task *model.Task) error {
+	if s.Parked == "" {
+		return s.SaveState(task)
+	}
+	return s.park(task.Path, task.State)
+}
+
+// samePath is whether a and b name one folder, through any links in the paths leading to it.
+func samePath(a, b string) bool {
+	if filepath.Clean(a) == filepath.Clean(b) {
+		return true
+	}
+	ra, errA := resolve(a)
+	rb, errB := resolve(b)
+	return errA == nil && errB == nil && ra == rb
 }
 
 // statusAt is the status in the sidecar at path: to do when there is no sidecar, or one Barn can't read.
@@ -335,14 +411,22 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 		}
 		return "", err
 	}
+	if err := s.park(path, model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}); err != nil {
+		os.Remove(path)
+		return "", err
+	}
 	return path, nil
 }
 
-// Made records when Barn made the task at path, once its intake has returned, whatever the intake left there, so
-// the task sorts by that time and barn rm clears the folder. A time already recorded and a sidecar Barn can't read
-// stay as they are.
-func (s *TaskStore) Made(path string, at time.Time) error {
+// Made moves the parked sidecar of an intake's task into its folder once the intake is done, whatever the intake
+// left there. A time already recorded stays, and a sidecar Barn can't read keeps the parked one for later.
+func (s *TaskStore) Made(path string) error {
+	parked, ok := s.parked(path)
+	if !ok {
+		return nil
+	}
 	if info, err := os.Lstat(path); err != nil || !info.IsDir() {
+		s.unpark(path)
 		return nil
 	}
 	unlock, err := lockPath(path)
@@ -353,12 +437,20 @@ func (s *TaskStore) Made(path string, at time.Time) error {
 	state, err := readState(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
-		state = model.TaskState{Status: model.Todo}
-	case err != nil, !state.CreatedAt.IsZero():
+		state = parked
+	case err != nil:
 		return nil
+	case !state.CreatedAt.IsZero():
+		s.unpark(path)
+		return nil
+	default:
+		state.CreatedAt = parked.CreatedAt
 	}
-	state.CreatedAt = at
-	return writeState(path, state)
+	if err := writeState(path, state); err != nil {
+		return err
+	}
+	s.unpark(path)
+	return nil
 }
 
 // Load reads the task at path: TASK.md and the sidecar. An unreadable TASK.md or frontmatter reads as a body
@@ -386,6 +478,8 @@ func (s *TaskStore) Load(path string) *model.Task {
 		} else {
 			s.badSidecars[key] = true
 		}
+	} else if parked, ok := s.parked(path); ok {
+		state = parked
 	}
 	status := model.Todo
 	if state.Status != "" {
@@ -462,6 +556,7 @@ func (s *TaskStore) SetStatus(task *model.Task, to model.Status) (*model.Task, e
 	if err := writeState(current.Path, current.State); err != nil {
 		return nil, err
 	}
+	s.unpark(current.Path)
 	return s.Load(task.Path), nil
 }
 
@@ -535,7 +630,11 @@ func (s *TaskStore) SaveState(task *model.Task) error {
 		return errs.New("E011", task.Name, Sidecar+" is unreadable; fix or remove it")
 	}
 	task.Status, task.State.Status = status, status
-	return writeState(task.Path, task.State)
+	if err := writeState(task.Path, task.State); err != nil {
+		return err
+	}
+	s.unpark(task.Path)
+	return nil
 }
 
 func (s *TaskStore) Validate(task *model.Task) ([]Problem, error) {
@@ -645,10 +744,17 @@ func (s *TaskStore) Remove(task *model.Task) error {
 	if err != nil || actual != expected {
 		return errs.New("E001", task.Name)
 	}
-	if info, err := os.Lstat(expected); err != nil || !info.IsDir() || !isTaskFolder(expected) {
+	if info, err := os.Lstat(expected); err != nil || !info.IsDir() || !s.isTaskFolder(expected) {
 		return errs.New("E001", task.Name)
 	}
-	return os.RemoveAll(expected)
+	_, parked := s.parked(expected)
+	if err := os.RemoveAll(expected); err != nil {
+		return err
+	}
+	if parked {
+		os.Remove(s.parkedFile(expected))
+	}
+	return nil
 }
 
 func resolve(path string) (string, error) {

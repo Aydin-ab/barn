@@ -269,7 +269,11 @@ func TestNewPicksForARunningIntakeKeepWhenTheTaskWasMade(t *testing.T) {
 	if task, err := New(b, "later", "Some idea"); err != nil || task != nil {
 		t.Fatal(task, err)
 	}
-	state := b.Store.Load(filepath.Join(b.Store.Root, "later")).State
+	path := filepath.Join(b.Store.Root, "later")
+	if entries, err := os.ReadDir(path); err != nil || len(entries) != 0 {
+		t.Fatal("a running intake's folder stays empty:", entries, err)
+	}
+	state := b.Store.Load(path).State
 	eqList(t, state.Recipes, []string{"r"})
 	if !state.CreatedAt.Equal(clock.Now()) {
 		t.Fatal(state.CreatedAt)

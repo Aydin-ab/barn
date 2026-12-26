@@ -85,7 +85,7 @@ func fm(pairs ...string) string {
 func newStore(t *testing.T) *TaskStore {
 	t.Helper()
 	testutil.Isolated(t)
-	s := NewTaskStore(filepath.Join(t.TempDir(), "Tasks"))
+	s := NewTaskStore(filepath.Join(t.TempDir(), "Tasks"), filepath.Join(t.TempDir(), "state"))
 	if err := s.EnsureLayout(); err != nil {
 		t.Fatal(err)
 	}
@@ -359,7 +359,7 @@ func TestOnlyOneOfManyStatusChangesWins(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := NewTaskStore(s.Root).SetStatus(task, model.InProgress)
+			_, err := NewTaskStore(s.Root, "").SetStatus(task, model.InProgress)
 			results <- err
 		}()
 	}
@@ -740,7 +740,7 @@ func TestSetStatusTurnsOsErrorsIntoBarnErrors(t *testing.T) {
 
 func TestCheckWritable(t *testing.T) {
 	testutil.Isolated(t)
-	s := NewTaskStore(filepath.Join(t.TempDir(), "Tasks"))
+	s := NewTaskStore(filepath.Join(t.TempDir(), "Tasks"), "")
 	task := must(s.Create("a", todoMeta("type", "coding"), ""))
 	if err := s.CheckWritable(task); err != nil {
 		t.Fatal(err)
@@ -1031,27 +1031,75 @@ func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 	}
 }
 
-// An intake gets an empty folder, so it can clone into it. Made then records when Barn made the task, whatever the
-// intake left there, so the task sorts by that time and barn rm clears the folder.
-func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
+// An intake's folder stays empty while the intake runs: Barn parks the task's sidecar in its state folder, not in
+// the tasks folder. The parked sidecar makes the folder Barn's, so barn rm clears whatever an intake left there,
+// even one that Barn never heard back from.
+func TestAnIntakeFolderStaysEmptyAndIsBarns(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("half"))
 	if got := dirNames(t, path); len(got) != 0 {
 		t.Fatal(got)
 	}
-	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
-		t.Fatal(got)
+	if got := dirNames(t, s.Root); !slices.Equal(got, []string{"half"}) {
+		t.Fatal("the tasks folder holds only the task's folder:", got)
 	}
 	writeFile(t, filepath.Join(path, "partial.txt"), "x")
-	if _, err := s.FindExact("half"); code(err) != "E001" {
+	found := must(s.FindExact("half"))
+	if found.Path != path || found.Status != model.Todo || !found.State.CreatedAt.Equal(clock.Now()) {
+		t.Fatal(found)
+	}
+	if err := s.Remove(found); err != nil || exists(path) {
 		t.Fatal(err)
 	}
-	at := clock.Now().Add(-time.Minute)
-	if err := s.Made(path, at); err != nil {
+	if got := dirNames(t, s.Parked); len(got) != 0 {
+		t.Fatal("barn rm left the parked sidecar:", got)
+	}
+}
+
+// Once the intake is done, Made moves the parked sidecar into the folder.
+func TestMadeMovesTheParkedSidecarIn(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("x"))
+	writeFile(t, filepath.Join(path, TaskFile), "# x\n")
+	if err := s.Made(path); err != nil {
 		t.Fatal(err)
 	}
-	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo || !got.State.CreatedAt.Equal(at) {
+	if got := s.Load(path).State; !got.CreatedAt.Equal(clock.Now()) || !exists(filepath.Join(path, Sidecar)) {
 		t.Fatal(got)
+	}
+	if got := dirNames(t, s.Parked); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+// A prompt intake finishes after barn new has exited. The task keeps its parked time, without Barn writing into
+// its folder on a read, until its first write moves the sidecar in.
+func TestAFinishedIntakeKeepsItsTimeUntilItsFirstWrite(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("x"))
+	writeFile(t, filepath.Join(path, TaskFile), "# x\n")
+	task := must(s.Find("x"))
+	if !task.State.CreatedAt.Equal(clock.Now()) || exists(filepath.Join(path, Sidecar)) {
+		t.Fatal(task.State)
+	}
+	moved := must(s.SetStatus(task, model.InProgress))
+	if !moved.State.CreatedAt.Equal(clock.Now()) || !exists(filepath.Join(path, Sidecar)) {
+		t.Fatal(moved.State)
+	}
+	if got := dirNames(t, s.Parked); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+// A parked sidecar counts only for its own folder, not for one with the same name in another tasks folder.
+func TestAParkedSidecarCountsOnlyForItsOwnFolder(t *testing.T) {
+	s := newStore(t)
+	other := NewTaskStore(filepath.Join(t.TempDir(), "Other"), filepath.Dir(s.Parked))
+	must(other.MakeFolder("x"))
+	mkdir(t, filepath.Join(s.Root, "x"))
+	writeFile(t, filepath.Join(s.Root, "x", "notes.txt"), "mine")
+	if _, err := s.FindExact("x"); code(err) != "E001" {
+		t.Fatal(err)
 	}
 }
 
@@ -1066,19 +1114,19 @@ func TestMadeNeverWritesThroughALink(t *testing.T) {
 	if err := os.Symlink(elsewhere, path); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Made(path, clock.Now()); err != nil || exists(filepath.Join(elsewhere, Sidecar)) {
+	if err := s.Made(path); err != nil || exists(filepath.Join(elsewhere, Sidecar)) {
 		t.Fatal(err, dirNames(t, elsewhere))
 	}
 }
 
 // Made keeps a time already recorded and never rewrites a sidecar it can't read.
 func TestMadeKeepsWhatIsThere(t *testing.T) {
-	s := newStore(t)
-	task := must(s.Create("a", todoMeta(), ""))
-	sidecar := filepath.Join(task.Path, Sidecar)
-	for _, text := range []string{readFile(t, sidecar), "{not json"} {
+	for _, text := range []string{`{"schema_version": 1, "status": "todo", "created_at": "2026-12-01T09:00:00+00:00"}`, "{not json"} {
+		s := newStore(t)
+		path := must(s.MakeFolder("a"))
+		sidecar := filepath.Join(path, Sidecar)
 		writeFile(t, sidecar, text)
-		if err := s.Made(task.Path, clock.Now().Add(time.Hour)); err != nil || readFile(t, sidecar) != text {
+		if err := s.Made(path); err != nil || readFile(t, sidecar) != text {
 			t.Fatal(err, readFile(t, sidecar))
 		}
 	}
