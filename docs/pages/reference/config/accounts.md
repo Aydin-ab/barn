@@ -16,7 +16,7 @@ work = "~/.codex"
 work = "~/.grok"
 ```
 
-See the list of [supported harnesses](../harnesses.md).
+`<harness>` is the name of a [supported harness](../harnesses.md).
 
 An account whose folder is empty shows as signed out.
 
@@ -24,17 +24,13 @@ An account whose folder is empty shows as signed out.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `usage` | `"probe"` | Whether Barn reads each account's usage. Disable with `"off"` to stop the reads, making Barn unable to see or react to limits |
-| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again: a [duration](index.md#durations) of 5 minutes or more |
+| `usage` | `"probe"` | Whether Barn reads each account's usage. With `"off"`, Barn reads none and can't see or react to limits |
+| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). Only 2 minutes when a window would reach its limit within 30 minutes |
 | `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
 
 ### Usage reads
 
 The dashboard, `barn accounts` and `barn watch` share each account's usage read, and reuse it for `usage_interval`.
-
-!!! note
-
-    When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes. That keeps it accurate as the limit nears.
 
 An account that isn't installed or signed in is checked every time.
 
@@ -43,7 +39,7 @@ An account that isn't installed or signed in is checked every time.
 Barn adds a session's arguments in this order:
 
 1. Your config's `args` for the harness
-2. Each recipe's `args`, in the order the recipes apply, for a task's own session
+2. Each recipe's `args`, in the order the recipes apply. Only a task's own session gets them
 3. The command's `-- <args>`, or a prompt handler's own `args`
 
 See [Pass arguments to a harness](../../arguments.md) to set them.

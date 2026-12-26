@@ -1,6 +1,8 @@
 # Manage tasks
 
-Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done. A task is a folder with a `TASK.md`. Its status is *to do*, *in progress* or *done*.
+Keep each piece of agent work as a task, so you always know what's waiting, what's running and what's done.
+
+A task is a folder with a `TASK.md`. Its status is *to do*, *in progress* or *done*.
 
 Barn's commands move a task through those statuses. On the way, they start, switch or stop its agent's session.
 
@@ -18,7 +20,7 @@ Leave out the name and Barn names the task from its text:
 barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
-Add any other keys to its `TASK.md` yourself, such as a priority or a link. A recipe can [match](recipes.md#choose-which-tasks-get-it) them.
+Add your own keys to its `TASK.md`, such as a priority or a link. A recipe can [match](recipes.md#choose-which-tasks-get-it) them.
 
 ## Find and check tasks
 
@@ -70,7 +72,7 @@ barn start fix-login --account claude-code:work
 
 Barn opens the session in this terminal. It keeps running in the background when you detach.
 
-An account is written `harness:name`, such as `claude-code:work`. See the [supported harnesses](reference/harnesses.md).
+An account is one sign-in to a [harness](reference/harnesses.md). It's written `harness:name`, such as `claude-code:work`.
 
 Without `--account`, Barn uses the default account from your config:
 
@@ -134,7 +136,9 @@ barn show fix-login
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session. Its task stays *in progress*, marked `(stopped)` on the dashboard. Resume each one where it stopped:
+A reboot or a crash stops every session. Their tasks stay *in progress*.
+
+On a harness that [can restore](reference/harnesses.md), the dashboard marks those tasks `(stopped)`. Resume each one where it stopped:
 
 ```sh
 barn restore
@@ -146,13 +150,13 @@ Add a task's name to restore only that one:
 barn restore fix-login
 ```
 
-It works on harnesses that [can restore](reference/harnesses.md), such as Claude Code. On Codex and Grok Build, a session ends after each turn, so Barn leaves those tasks alone. Attach to one to continue it:
+A Codex or Grok Build session ends after each turn, so Barn leaves its task alone. Attach to the task to continue it:
 
 ```sh
 barn attach fix-login
 ```
 
-A handler for `task.stopped` tells you when a session stops. Barn runs the [watcher](explanation/usage-and-limits.md#the-background-watcher) in the background to catch it:
+Barn's [watcher](explanation/usage-and-limits.md#the-background-watcher) runs in the background and notices when a session stops. Add a handler for `task.stopped` to hear about it:
 
 ```toml
 [events]
@@ -167,7 +171,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts a new one in the same folder. The new session continues where the last one stopped. See [why a switch starts a fresh session](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session).
+Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder. It continues where the last one stopped.
 
 It works across harnesses too:
 
@@ -175,7 +179,7 @@ It works across harnesses too:
 barn switch fix-login codex:work
 ```
 
-Claude Code only starts in a folder the account trusts. [Trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each account you switch to.
+[Trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account you switch to.
 
 ## Finish a task
 
@@ -191,7 +195,7 @@ Add `--keep-session` to leave the session running:
 barn finish fix-login --keep-session
 ```
 
-If your [`finish` step](handlers.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish anyway:
+If your `finish` [handler](handlers.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish anyway:
 
 ```sh
 barn finish fix-login --force
@@ -233,4 +237,4 @@ Deleting a task removes its folder:
 barn rm fix-login
 ```
 
-Barn refuses a task *in progress*.
+Finish or reset a task *in progress* before you delete it.

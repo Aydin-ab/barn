@@ -2,8 +2,6 @@
 
 Install Barn on each machine where you run coding agents, on macOS or Linux. It's a single `barn` program that works with [Claude Code, Codex and Grok Build](reference/harnesses.md).
 
-Get it from Homebrew, `go install` or the source, then set up your shell and Claude Code to work with it.
-
 ## Install the binary
 
 ### Homebrew
@@ -111,9 +109,9 @@ barn() {
 
 ## Trust your tasks folder in Claude Code
 
-Claude Code refuses to launch in a folder it doesn't trust. Trust [your tasks folder](reference/files.md#your-tasks-folder) once for each Claude Code account.
+Claude Code starts only in a folder the account trusts.
 
-Run `claude` there once for each account in `[accounts.claude-code]`, and accept its prompt:
+Run `claude` in [your tasks folder](reference/files.md#your-tasks-folder) once for each account in `[accounts.claude-code]`, and accept its prompt:
 
 ```sh
 cd ~/barn-tasks
@@ -127,6 +125,6 @@ Also trust any folder where sessions start with `--work-dir` or a `setup` step, 
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
-3. Optionally, remove your config, its two schema files, your recipes and cookbooks folders, and the state and cache folders. See [Files and folders](reference/files.md) for where they are.
+3. Optionally, remove [Barn's files](reference/files.md): your config, its two schema files, your recipes, views and cookbooks folders, and the state and cache folders.
 
 Your task folders stay, and so can the `.barn.json` in each.

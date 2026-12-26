@@ -1,6 +1,6 @@
 # Install or share a cookbook
 
-Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes, and of [views](views.md) too.
+Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes and [views](views.md).
 
 Barn clones and updates cookbooks for you. Their recipes and views work like your own.
 
@@ -20,7 +20,9 @@ To call it something else, give a name after the repo:
 barn cookbook add <repo> alice
 ```
 
-Read its README and install what it lists. Barn installs nothing for you. A harness's plugins go on every account a task may run on.
+Read its README and install what it lists. Barn installs nothing for you.
+
+A harness's plugins go on every account a task may run on.
 
 ## Use barn-cookbook
 
@@ -36,7 +38,7 @@ Read its README and install what it lists. Barn installs nothing for you. A harn
 barn cookbook add https://github.com/Aydin-ab/barn-cookbook
 ```
 
-Its recipes are named `barn-cookbook/<recipe>`. Use them anywhere a recipe name goes, such as in your config:
+Use its recipes anywhere a recipe name goes, such as in your config:
 
 ```toml
 recipes = ["barn-cookbook/tmux-window"]
@@ -128,7 +130,7 @@ To stop using it, take it out of `recipes` in your config.
 
 ## Update your cookbooks
 
-Pull the new recipes of every cookbook:
+Cookbooks never update on their own. Pull the new recipes of every cookbook:
 
 ```sh
 barn cookbook update
@@ -142,7 +144,7 @@ barn cookbook update barn-cookbook
 
 Barn lists the recipes and views that changed. Their new versions run from your next command.
 
-It skips a cookbook you [linked in](#2-link-it-while-you-work-on-it). Cookbooks never update on their own.
+It skips a cookbook you [linked in](#2-link-it-while-you-work-on-it).
 
 ## Remove a cookbook
 
@@ -152,7 +154,9 @@ Remove a cookbook you no longer use:
 barn cookbook rm alice
 ```
 
-Barn refuses while your config, a recipe or a task still uses one of its recipes. It also refuses while your `default_view` is one of its views. Add `-f` to remove it anyway:
+Barn refuses while your config, a recipe or a task still uses one of its recipes. It also refuses while your `default_view` is one of its views.
+
+Add `-f` to remove it anyway:
 
 ```sh
 barn cookbook rm -f alice
@@ -170,7 +174,7 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-They apply first, in order, and the recipe itself last. So it can override them. See [How includes apply](explanation/steps-and-recipes.md#how-includes-apply) for the details.
+Its [includes](explanation/steps-and-recipes.md#how-includes-apply) apply first, in the listed order. The recipe applies last, so it can override them.
 
 A bare name such as `worktree` means a recipe next to this one, in the same cookbook or in your recipes folder. A full name such as `alice/worktree` means that cookbook's recipe.
 
@@ -178,7 +182,9 @@ A bare name such as `worktree` means a recipe next to this one, in the same cook
 
 ### 1. Make the repo
 
-Give each recipe a folder in `recipes/`, with its scripts and prompt files. Give each [view](views.md) a folder in `views/`. Barn reads only the folders there that hold a `recipe.toml` or a `view.toml`. Everything else is for people:
+Give each recipe a folder in `recipes/`, with its scripts and prompt files. Give each [view](views.md) a folder in `views/`.
+
+Barn reads only the folders there that hold a `recipe.toml` or a `view.toml`. Everything else is for people:
 
 ```text
 my-cookbook/
@@ -201,7 +207,7 @@ my-cookbook/
 
 ### 2. Link it while you work on it
 
-Link the repo into your cookbooks folder, under its own name. Its recipes are then named `my-cookbook/<recipe>`:
+Link the repo into your cookbooks folder, under its own name:
 
 ```sh
 ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
@@ -209,7 +215,7 @@ ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 
 ### 3. Write each recipe
 
-Ask for what differs between users with a required [input](recipes.md#ask-each-user-for-a-value), such as an account, a path or a profile. Give a default only when it's right for everyone:
+Use a required [input](recipes.md#ask-each-user-for-a-value) for what differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
 
 ```toml
 # recipes/auto-switch/recipe.toml
@@ -231,8 +237,6 @@ Check each dependency in the `launch` step, and say what's missing on stderr. Ba
 launch = { shell = '"$BARN_RECIPE/check.sh"' }
 ```
 
-Refer to scripts as `"$BARN_RECIPE/<script>"`, never by a full path. They then work wherever the cookbook is cloned.
-
 ### 5. Keep prompts in files
 
 A prompt file travels with the recipe, while a skill may exist only on your machine:
@@ -247,8 +251,6 @@ prompt = { file = "$BARN_RECIPE/prompt.md" }
 For each recipe, say what it does and what it needs.
 
 List the install steps for each command-line tool, plugin and MCP server a recipe uses.
-
-For example:
 
 ````markdown
 # my-cookbook

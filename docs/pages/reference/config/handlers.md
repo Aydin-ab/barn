@@ -5,10 +5,10 @@ Write a handler to run your own command or prompt in place of a step's default, 
 | Form | Runs |
 |---|---|
 | `{ shell = "cmd" }` | A shell command, run by `sh` in the task's folder. It gets the [event](../events.md#what-a-handler-receives) on stdin |
-| `{ prompt = "…", session = "new", account = "H:A", args = ["--model", "haiku"] }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
-| `{ switch_to = "H:A" }` | Switches the task to the account `H:A`, on `on_limit` only |
+| `{ prompt = "…" }` | A prompt, in a background session. See [Prompt handlers](#prompt-handlers) |
+| `{ switch_to = "claude-code:personal" }` | Switches the task to that account, on `on_limit` only |
 
-Handlers go under [`[steps]` and `[events]`](steps.md). Each gets [variables](variables.md), such as the task's name.
+Handlers go under [steps and events](steps.md). Each gets [variables](variables.md), such as the task's name.
 
 ## Answers
 
@@ -35,7 +35,7 @@ A step handler times out after 600 seconds, and an event handler after 60.
 | `prompt` | The prompt. Required |
 | `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default), `"task"` or `"fork"` |
 | `account` | The account a new session runs on. Defaults to the task's, or to `default_account` on `on_limit` or for a task without one |
-| `args` | Arguments for that session only, as a list of strings, after the harness's `args`. Claude Code ignores them when `"task"` continues a session |
+| `args` | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them when `"task"` continues a session |
 
 Steps that need an answer or an exit status refuse a prompt handler: `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish`.
 
@@ -48,7 +48,7 @@ Steps that need an answer or an exit status refuse a prompt handler: `choose`, `
 | `"fork"` | A copy of the task's current session, which stays untouched. Fails on a harness that [can't fork](../harnesses.md) |
 
 - `"task"` and `"fork"` run on the task's account in its session's folder. So they take no `account`.
-- They need a task with a session: Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`, and they fail on a task without one.
+- They need a task with a session, so they fail on a task without one. Barn refuses them on `intake`, `task.created`, `task.removed` and `harness.limit`.
 
 ## Messages
 

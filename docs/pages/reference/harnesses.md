@@ -11,10 +11,10 @@ Barn can start, stop and resume sessions in each of these:
 | Grok Build | `grok` | `GROK_HOME`, `~/.grok` by default | ❌ | ❌ | ❌ |
 
 - The name goes in accounts and [config](config/index.md) tables, as in `claude-code:work` and `[accounts.claude-code]`.
-- Barn sets the sign-in variable, such as `CLAUDE_CONFIG_DIR`, to each account's folder. So each account keeps its own sign-in.
-- Fork lets a prompt handler copy a task's session with [`session = "fork"`](config/handlers.md#a-prompt-handlers-session).
+- Barn sets the sign-in variable to each account's folder, so each account keeps its own sign-in.
+- Fork lets a [prompt handler](config/handlers.md#a-prompt-handlers-session) copy a task's session with `session = "fork"`.
 - Usage and limits let Barn see an account hit its limit.
-- Restore lets [`barn restore`](cli/sessions.md#barn-restore) and the dashboard find sessions that stopped.
+- Restore lets `barn restore` and the dashboard find [sessions that stopped](cli/sessions.md#barn-restore).
 
 ## What Barn runs
 

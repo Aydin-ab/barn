@@ -1,10 +1,8 @@
 # Replace steps with handlers
 
-Replace a step when Barn's default doesn't fit how you work, such as opening each session in tmux. A handler is your own shell command or prompt, run at a step of a task's life or after an [event](events.md).
+Replace a step when Barn's default doesn't fit how you work, such as opening each session in tmux. A [step](reference/config/steps.md#steps) is one decision or action in a command, and each has a default.
 
-Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them.
-
-See [Steps](reference/config/steps.md#steps) for each step and its default, and [Handlers](reference/config/handlers.md) for every way to write one.
+A [handler](reference/config/handlers.md) is your own shell command or prompt, run at a step of a task's life or after an [event](events.md). Handlers go in [your config](reference/files.md), or in a [recipe](recipes.md) to reuse and share them.
 
 ## Replace a step
 
@@ -21,7 +19,9 @@ Barn sets [variables](reference/config/variables.md) such as `BARN_TASK`, `BARN_
 
 ## Choose the account or the folder
 
-A command can pick each task's account with `choose`, or its folder with `setup`. Barn takes what it prints. Here they run your scripts from a `scripts` folder next to your config:
+A shell command on `choose` picks each task's account, and one on `setup` picks its folder. Barn uses what the command prints.
+
+Here both run scripts of yours:
 
 ```toml
 [steps]
@@ -29,7 +29,9 @@ choose = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"' }
 setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default. See [Write a recipe](recipes.md#write-the-recipe) for a `setup` that makes a worktree per task.
+Print only the answer on stdout, and anything else on stderr. Print nothing to keep Barn's default.
+
+A `setup` script can also [make a worktree for each task](recipes.md#write-the-recipe).
 
 ## Refuse a launch or a finish
 
@@ -41,11 +43,9 @@ launch = { shell = 'git -C ~/src/api diff --quiet || { echo "~/src/api has uncom
 finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unchecked boxes" >&2; exit 1; }' }
 ```
 
-Each command runs in the task's folder, next to its `TASK.md`. Barn shows the reason and changes nothing, so a failed `finish` keeps the task *in progress*. Add `--force` to finish anyway:
+Each command runs in the task's folder, next to its `TASK.md`.
 
-```sh
-barn finish fix-login --force
-```
+Barn shows the reason and changes nothing, so a failed `finish` keeps the task *in progress*. You can still [force the finish](tasks.md#finish-a-task).
 
 `$BARN_COMMAND` names the launching command: `start`, `switch`, `reopen`, `restore` or `watch`. This script checks only `barn start`, so switches, reopens and restores go through:
 
@@ -74,14 +74,14 @@ handoff = { file = "~/prompts/handoff.md" }
 
 `barn start` now sends `/work-on-task <task folder>`, and a switch sends the file's contents.
 
-A message can also take its text from a command:
+A [message](reference/config/handlers.md#messages) can also take its text from a command:
 
 ```toml
 [steps]
 prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
 ```
 
-Use a `skill`, a text source (`text`, `file` or `shell`), or both. See [Messages](reference/config/handlers.md#messages) for the rules.
+Use a `skill`, a text source, or both. The text source is one of `text`, `file` or `shell`.
 
 ## Have an agent handle a step
 
@@ -97,11 +97,9 @@ open = { prompt = "Review the plan in $BARN_TASK_PATH/TASK.md and list its risks
 on_limit = { prompt = "Write where the task in $BARN_TASK_PATH/TASK.md stands in $BARN_TASK_PATH/STATUS.md", account = "claude-code:personal" }
 ```
 
-The other steps need an answer or an exit status, which a prompt can't give.
-
 ## Go back to a default
 
-In a recipe, `false` puts a step back to Barn's default, whatever handlers came before it:
+`false` in a recipe puts a step back to Barn's default, whatever handlers came before it:
 
 ```toml
 [steps]

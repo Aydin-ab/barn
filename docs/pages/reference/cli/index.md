@@ -53,9 +53,9 @@ barn list --json
 |---|---|---|
 | `--recipe <name>` | `new`, `start`, `switch`, `reopen`, `finish`, `reset` | Picks a recipe, even one that doesn't match the task. `new` and `start` remember it until the task is done, and other commands use it once |
 | `--no-recipe <name>` | The same | Drops a recipe and its includes, wherever it comes from. It's remembered the same way, and a later drop removes an earlier pick |
-| `--var KEY=VALUE` | The same, and `restore` | Gives the value to each handler whose file declares `KEY` under [`[vars]`](../config/variables.md#vars). The last value wins for a repeated key |
-| `--no-open` | `start`, `switch`, `reopen`, `new --start` | Skips the [`open`](../config/steps.md#all-steps) step, as `--json` does |
-| `-- <args>` | `start`, `switch`, `reopen`, `new --start` | Passes the arguments to the harness, after your config's and recipes' [`args`](../config/accounts.md#harness-arguments). See [Pass arguments to a harness](../../arguments.md) |
+| `--var KEY=VALUE` | The same, and `restore` | Gives the value to each handler whose file [declares](../config/variables.md#vars) `KEY` under `[vars]`. The last value wins for a repeated key |
+| `--no-open` | `start`, `switch`, `reopen`, `new --start` | Skips the `open` [step](../config/steps.md#all-steps), as `--json` does |
+| `-- <args>` | `start`, `switch`, `reopen`, `new --start` | Passes the arguments to the harness, after the [arguments](../config/accounts.md#harness-arguments) your config and recipes set. See [Pass arguments to a harness](../../arguments.md) |
 
 You can give `--recipe`, `--no-recipe` and `--var` several times.
 
@@ -75,12 +75,13 @@ barn start            # pick it from a list
 
 When you leave out a required `<task>`, `barn switch`'s account or `barn recipe show`'s name, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
 
-- `barn switch` alone asks for the task, then the account. Each task shows its `barn show` beside the list.
-- It needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
+Each task shows its `barn show` beside the list. `barn switch` alone asks for the task, then the account.
+
+The picker needs `fzf` and a terminal, and works inside `cd "$(barn cd)"`. It never opens with `--json`.
 
 ## Output styling
 
-Output is plain, with no bold or dim text, when it doesn't go to a terminal. `--json`, [`NO_COLOR`](https://no-color.org) and `TERM=dumb` make it plain too.
+Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TERM=dumb` and the `NO_COLOR` [variable](https://no-color.org) drop it too.
 
 ## Exit codes
 

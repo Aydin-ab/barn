@@ -1,8 +1,8 @@
 # Run your first task
 
-Start here once Barn is [installed](install.md), to see the whole loop on one task. A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
+Once Barn is [installed](install.md), start here to run one task from beginning to end.
 
-You'll set up your accounts, write down a task, start an agent on it, follow it and finish it.
+A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
 
 ## 1. Initialize
 
@@ -41,13 +41,11 @@ Save it and run `barn config`, which prints the accounts you listed.
 
 ## 3. Check your setup
 
-First, [trust your tasks folder in Claude Code](install.md#trust-your-tasks-folder-in-claude-code), once per account. Then:
+First, [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account. Then run:
 
 ```sh
 barn doctor
 ```
-
-Each line starts with `ok` or `fail`:
 
 ```text
 ok   config: /home/you/.config/barn/config.toml
@@ -69,7 +67,7 @@ barn new fix-login "Fix the login redirect loop"
 Created fix-login.
 ```
 
-Open `fix-login/TASK.md` in your tasks folder. It holds your text under a short YAML header. You can add detail:
+Open `fix-login/TASK.md` in your tasks folder to add detail:
 
 ```markdown
 ---

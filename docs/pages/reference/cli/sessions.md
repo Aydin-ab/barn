@@ -16,23 +16,25 @@ See [Shared options](index.md#shared-options) for `--recipe`, `--var`, `--no-ope
 
 ## `barn start`
 
-Starts a task.
+Run it to put an agent to work on a task.
 
 ```text
 barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose` → `launch` → `setup` → `prompt`. Then it launches the session and runs `open`. `--account` skips `choose`, and `--work-dir` skips `setup`.
+It runs the steps `choose` → `launch` → `setup` → `prompt`, starts the session, then runs `open`.
+
+`--account` skips `choose`, and `--work-dir` skips `setup`.
 
 ## `barn attach`
 
-Opens a task's session in this terminal.
+Run it to talk to a task's agent in this terminal.
 
 ```text
 barn attach <task> [--session ID]
 ```
 
-The session opens in the task's folder. A stopped Claude Code session resumes when you attach.
+The session opens in the folder it works in. A stopped Claude Code session resumes when you attach.
 
 It works on any task that has been started, even a *done* one.
 
@@ -50,7 +52,7 @@ With `--json`, it prints the command it would run and its folder instead of atta
 
 ## `barn switch`
 
-Moves a task to another account.
+Run it to move a task to another account, such as one with usage left.
 
 ```text
 barn switch <task> <account> [--no-open] [-- <args>]
@@ -66,13 +68,15 @@ If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn finish`
 
-Marks a task *done*.
+Run it when a task's work is complete.
 
 ```text
 barn finish <task> [--force] [--keep-session]
 ```
 
-It runs the `finish` step and stops the current session if the harness can. Then it marks the task *done*. A `finish` handler that exits non-zero stops the finish, unless `--force`. `--keep-session` leaves the session running.
+It runs the `finish` step and stops the current session if the harness can. Then it marks the task *done*.
+
+A `finish` handler that exits non-zero stops the finish, unless you add `--force`. `--keep-session` leaves the session running.
 
 It then says what happened to the session:
 
@@ -83,11 +87,9 @@ Finished fix-login. Session 46457969 on claude-code:work is still running.
 
 The second line comes with `--keep-session`, or when the session couldn't be stopped. On a harness that can't stop sessions, Barn warns and the finish goes on.
 
-Event: `task.finished`.
-
 ## `barn reopen`
 
-Takes a *done* task back to *in progress*.
+Run it when a *done* task needs more work.
 
 ```text
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
@@ -99,13 +101,13 @@ If the session's folder is gone, `setup` picks a new one first.
 
 ## `barn restore`
 
-Brings back sessions that stopped.
+Run it after a reboot, or whenever a session stopped on its own.
 
 ```text
 barn restore [<task> ...] [--var KEY=VALUE]
 ```
 
-Run it after a reboot, or whenever a session stopped on its own:
+It brings back the sessions that stopped:
 
 ```sh
 barn restore              # every task in progress whose session stopped
@@ -118,7 +120,7 @@ For each task, it:
 2. runs `setup` to pick a new folder, if the session's folder is gone.
 3. resumes the session with the `handoff` prompt, or starts a new one when the harness can't resume it.
 
-It doesn't open the sessions, so use `barn attach` for that. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
+It leaves the sessions in the background, for `barn attach` to open. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
 
 It prints one line per restored task, or `Nothing to restore.`:
 
@@ -126,13 +128,13 @@ It prints one line per restored task, or `Nothing to restore.`:
 Restored fix-login on claude-code:work (session 46457969).
 ```
 
-If a task fails, Barn prints its error and goes on with the others. It exits 1 at the end. With `--json`, it lists the tasks under `restored`, `running` and `failed`.
+If a task fails, Barn prints its error and goes on with the others. It exits 1 at the end.
 
-Event: `task.restored`.
+With `--json`, it lists the tasks under `restored`, `running` and `failed`.
 
 ## `barn reset`
 
-Puts a task back in *to do*.
+Run it to set a task aside, back in *to do*.
 
 ```text
 barn reset <task> [--keep-session]

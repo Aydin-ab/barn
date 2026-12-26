@@ -2,7 +2,7 @@
 
 Use a view to show your own dashboard in place of Barn's board. A view is a folder with a `view.toml` and the script it runs.
 
-[`default_view`](index.md#top-level-keys) names the view `barn` shows. To write one, see [Make your own dashboard](../../views.md).
+`barn` shows the view that `default_view` names in [your config](index.md#top-level-keys). To write one, see [Make your own dashboard](../../views.md).
 
 ## `[view."<name>"]`
 
@@ -19,9 +19,9 @@ It lives in the view's [folder](../files.md#your-views-folder), with the script 
 
 | Key | Default | Meaning |
 |---|---|---|
-| `description` | none | One line, shown by `barn config` and tab completion |
+| `description` | none | A short summary of what the view shows |
 | `shell` | required | The command that prints the dashboard. It runs in the view's folder |
-| `interval` | `"30s"` | How often [`barn status --live`](../cli/status.md#barn-status-barn) checks for changes, as a [duration](index.md#durations) |
+| `interval` | `"30s"` | How often `barn status --live` [checks for changes](../cli/status.md#barn-status-barn), as a [duration](index.md#durations) |
 | `[inputs]` | none | One line per input: `name = { description = "…", default = "…" }`, as in [a recipe](recipes.md#inputs) |
 
 ## What a view reads
@@ -72,9 +72,9 @@ Its command reads one JSON object on stdin:
 
 | Key | Holds |
 |---|---|
-| `tasks` | Every task as [`barn list --all --json`](../cli/tasks.md#barn-list-barn-ls) gives it, with `running` added |
+| `tasks` | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list-barn-ls), with `running` added |
 | `running` | Whether the task's session still runs. `null` when the task isn't *in progress* or its harness can't tell |
-| `accounts` | Every account, as [`barn accounts --json`](../cli/status.md#barn-accounts) gives it |
+| `accounts` | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts) |
 | `generated_at` | When Barn read them |
 
 ## What a view gets
@@ -83,8 +83,8 @@ Its command reads one JSON object on stdin:
 |---|---|
 | `BARN_VIEW` | The view's folder |
 | `BARN_INPUT_<NAME>` | Each input's value |
-| `COLUMNS` | The terminal's width, when Barn prints to a terminal |
-| `NO_COLOR` | `1` when Barn's output is plain, such as through a pipe |
+| `COLUMNS` | The width to fit, when Barn prints to a terminal |
+| `NO_COLOR` | `1` when Barn's output is [plain](../cli/index.md#output-styling), such as through a pipe |
 
 ## What Barn shows
 

@@ -6,7 +6,7 @@ Run `barn doctor` to check your whole setup before a command trips on it.
 
 ## How errors show
 
-An error prints its code and message, and the command exits 1. The message says what to fix, and names the file for a config or recipe problem:
+An error prints its code and message. The message says what to fix, and names the file for a config or recipe problem:
 
 ```text
 barn: E005 config: watch.auto = "yes": write true or false (in /home/you/.config/barn/config.toml)
@@ -14,7 +14,7 @@ barn: E005 config: watch.auto = "yes": write true or false (in /home/you/.config
 
 A config or recipe problem stops the command before it changes anything. With `--json`, the code and message also go to stdout as JSON.
 
-A warning prints `barn: warning: …`, and the command still succeeds. Bad arguments print the command's usage and exit 2.
+A warning prints `barn: warning: …` on stderr, and the command still succeeds. Bad arguments print the command's usage.
 
 ## Codes
 
@@ -34,7 +34,7 @@ A warning prints `barn: warning: …`, and the command still succeeds. Bad argum
 | `E011` | A bad or missing `TASK.md` | Fix the file, then run `barn validate` |
 | `E013` | The task has no matching session, as for `barn attach` before `barn start` | Start the task, or fix the `--session` id |
 | `E014` | The harness refused or crashed at launch | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
-| `E015` | Barn can't write the event log | Check the state folder's space and permissions |
+| `E015` | Barn can't write the event log | Check the space and permissions of the [state folder](files.md#the-state-folder) |
 | `E016` | Another `barn watch` is running | Stop it, or read its log |
 | `E017` | Barn couldn't move tasks out of its earlier folder layout | Fix what the message names, then try again |
 | `E018` | `barn cookbook` couldn't add, update or remove a cookbook | Do what the message says |

@@ -21,7 +21,9 @@ Barn clones and updates a cookbook when you ask, but you install what its recipe
 
 `launch`, `open` and `finish` act. Several actions can follow each other, so each takes a list.
 
-A prompt handler starts a background session and returns nothing. So [the steps that need an answer or an exit status](../reference/config/handlers.md#prompt-handlers) refuse it. To wrap up a task with a prompt, use the `task.finished` event.
+A prompt handler starts a background session and returns nothing. So [the steps that need an answer or an exit status](../reference/config/handlers.md#prompt-handlers) refuse it.
+
+To wrap up a task with a prompt, use the `task.finished` event.
 
 ## Which recipes a task gets
 
@@ -31,13 +33,13 @@ The `recipes` list in your config holds the defaults. A default with a `match` a
 
 `--recipe` picks a recipe for one task, even one that doesn't match it. `--no-recipe` drops one.
 
-A pick on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On `switch`, `reopen`, `finish` and `reset`, a pick holds for that command only. A later `--no-recipe` drops an earlier pick.
+A pick on `barn new` or `barn start` describes the task, so Barn remembers it until the task is done. On [other commands](../reference/cli/index.md#shared-options), a pick holds for that command only.
 
-`barn show` gives each recipe's reason: `default`, `match: repo`, `picked`, `dropped` or `included by <name>`.
+`barn show` lists the recipes a task gets, each with its [reason](../reference/cli/tasks.md#barn-show).
 
 ## How layers combine
 
-Your config comes first. Then come the defaults that apply, in order. The recipes you picked come last. A later layer is more specific to the task, so it wins:
+A task's layers come in this order: your config → the defaults that apply, in order → the recipes you picked. A later layer is more specific to the task, so it wins:
 
 | Kind | What happens |
 |---|---|
@@ -47,7 +49,9 @@ Your config comes first. Then come the defaults that apply, in order. The recipe
 
 So a recipe can handle the cases it knows and leave the others to the layers before it.
 
-`false` on a step means Barn's own default. For a step that answers, it ignores every layer before it. For `open`, it drops the earlier handlers and opens the session in this terminal.
+`false` on a step means Barn's own default. For a step that answers, it ignores every layer before it.
+
+For `open`, it drops the earlier handlers and opens the session in this terminal.
 
 ## How includes apply
 
@@ -57,6 +61,6 @@ Its includes apply before it, and theirs before them. So a recipe can override w
 
 Each recipe applies only once, at its first place in that order.
 
-An included recipe keeps its own `match`, so a worktree recipe still skips a task without a repo. Picking a recipe bypasses only its own `match`. A recipe that doesn't apply brings none of its includes.
+An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task without a repo. Picking a recipe bypasses only its own `match`.
 
-`--no-recipe X` removes `X` and its includes, wherever `X` comes from. An include cycle or a missing recipe is an error that names the chain.
+A recipe brings its includes only when it applies.

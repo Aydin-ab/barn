@@ -1,8 +1,8 @@
 # Recipes
 
-Use a recipe to reuse a set of handlers across tasks, or to share it. A recipe is a folder with a `recipe.toml`. Its inputs are the values each user sets for it, such as an account.
+Use a recipe to reuse a set of [handlers](handlers.md) across tasks, or to share it. A recipe is a folder with a `recipe.toml`.
 
-Barn applies the recipes your config lists to the tasks they match, with the inputs you set there.
+A recipe's inputs are the values each user sets for it, such as an account. Barn applies the recipes your config lists to the tasks they match, with the inputs you set there.
 
 ## `[recipe."<name>"]`
 
@@ -22,16 +22,16 @@ It lives in the recipe's [folder](../files.md#your-recipes-folder), with any scr
 
 | Key | Meaning |
 |---|---|
-| `description` | One line, shown by `barn config` and `barn recipe show` |
-| `match` | `TASK.md` keys the task must match. See [`match`](#match) |
+| `description` | A short summary of what the recipe does |
+| `match` | `TASK.md` keys the task must [match](#match) |
 | `includes` | Recipes to apply first. A bare name such as `worktree` is one next to this recipe, and `alice/worktree` is from that cookbook |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
-| `[vars]` | One line per var its handlers take: `name = { description = "…" }`. See [`[vars]`](variables.md#vars) |
+| `[vars]` | One line per [var](variables.md#vars) its handlers take: `name = { description = "…" }` |
 | `[harness]` | A table per harness that takes only `args`, such as `[harness.claude-code]` |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
-See [How Barn works](../../explanation/steps-and-recipes.md#which-recipes-a-task-gets) for which recipes a task gets and how they combine.
+See [which recipes a task gets](../../explanation/steps-and-recipes.md#which-recipes-a-task-gets), and how they combine.
 
 ### `match`
 
@@ -46,7 +46,7 @@ A task must match every key, and a key its `TASK.md` lacks never matches.
 
 ### Inputs
 
-A recipe declares its inputs under `[inputs]`, and uses each one as [`$BARN_INPUT_<NAME>`](variables.md#your-own-variables):
+A recipe declares its inputs under `[inputs]`, and uses each one as the [variable](variables.md#your-own-variables) `$BARN_INPUT_<NAME>`:
 
 ```toml
 [inputs]
@@ -54,7 +54,7 @@ to = { description = "the account to move tasks to at a limit" }
 window = { description = "the tmux window name", default = "barn" }
 ```
 
-An input without a `default`, like `to`, is required. Until you [set it in your config](#recipename), Barn refuses any command that uses the recipe.
+An input without a `default` is required, like `to`. Until you [set it in your config](#recipename), Barn refuses any command that uses the recipe.
 
 !!! note
 

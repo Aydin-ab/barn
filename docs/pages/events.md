@@ -2,11 +2,11 @@
 
 React to events when something should happen after a change, such as logging each finished task or posting it to a webhook. An event is a record of one change, such as a task finishing.
 
-Event handlers go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
+Event [handlers](handlers.md) go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
 
 ## Run a command on an event
 
-Key a handler by the event's kind, or `"*"` for every kind. These add each finished task to a log and post every event to a webhook:
+Set a handler for an event's [kind](reference/events.md), or for `"*"` to run on every event. These add each finished task to a log and post every event to a webhook:
 
 ```toml
 [events]
@@ -14,7 +14,9 @@ Key a handler by the event's kind, or `"*"` for every kind. These add each finis
 "*" = { shell = 'curl -s -d @- https://example.com/barn-hook' }
 ```
 
-It gets the event as JSON on stdin. If it fails, Barn warns and the command still succeeds. See [Events](reference/events.md) for every kind.
+Each handler reads the event as JSON on stdin.
+
+If one fails, Barn warns and the command still succeeds.
 
 ## Run a prompt on an event
 
@@ -47,11 +49,11 @@ The copy leaves the task's session untouched. Not every harness [can fork](refer
 
 Barn forks instead when it can't continue in place, such as while the session runs.
 
-See [A prompt handler's session](reference/config/handlers.md#a-prompt-handlers-session) for where each one works.
+See [where each one works](reference/config/handlers.md#a-prompt-handlers-session).
 
 ## Look through the event log
 
-Read what Barn logged, whether or not a handler ran:
+Look back at what changed, such as which tasks finished:
 
 ```sh
 barn events
