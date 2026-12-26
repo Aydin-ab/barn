@@ -1,6 +1,6 @@
 # Make your own dashboard
 
-Barn comes with a default [dashboard](tasks.md#view-the-dashboard), and views let you make your own. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
+Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can customize with views. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
 
 ## Make a view
 
@@ -37,14 +37,19 @@ jq -r '
 '
 ```
 
-To see the JSON it reads, set `shell = "jq ."` and show the view.
+Set `shell = "jq ."` to see the JSON it reads.
 
-### 4. Show it
+!!! note
 
-Make the script executable, then show the view:
+    Make the script executable:
+
+    ```sh
+    chmod +x ~/.config/barn/views/focus/focus.sh
+    ```
+
+### 4. Print it
 
 ```sh
-chmod +x ~/.config/barn/views/focus/focus.sh
 barn status --view focus
 ```
 
@@ -59,21 +64,19 @@ Next
   write-changelog  low
 ```
 
-If the script fails, Barn says why and shows its default dashboard instead.
+## Make it the default
 
-## Show it every time
-
-Name it in your config, and `barn` shows it:
+You can set the default view in your config:
 
 ```toml
 default_view = "focus"
 ```
 
-`barn status --view` still shows another view for one run.
+You can still print another view with `barn status --view`.
 
 ## Keep it on screen
 
-Add `--live` to redraw it whenever it changes, until you press Ctrl-C:
+Add `--live` to keep the dashboard up:
 
 ```sh
 barn status --live
@@ -123,7 +126,7 @@ owner = "sam"
 
 ## Share it in a cookbook
 
-Put the view in a `views/` folder in [your cookbook](cookbooks.md#write-a-cookbook), next to `recipes/`:
+Put the view in a `views/` folder next to `recipes/` in [your cookbook](cookbooks.md#write-a-cookbook):
 
 ```text
 my-cookbook/
