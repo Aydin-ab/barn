@@ -104,7 +104,9 @@ The dashboard shows your tasks by status, and each account's usage:
 barn
 ```
 
-`barn status` is the same. To see [the accounts alone](limits.md#check-each-accounts-usage):
+`barn status` is the same. To show something else, [make your own dashboard](views.md).
+
+To see [the accounts alone](limits.md#check-each-accounts-usage):
 
 ```sh
 barn accounts

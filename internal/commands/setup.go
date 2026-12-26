@@ -232,7 +232,62 @@ func configData(cfg *config.Config) *model.Dict {
 		"cookbooks_dir", cfg.CookbooksDir,
 		"recipes", names(cfg.Recipes),
 		"recipe", inputValues(cfg),
+		"default_view", shownName(cfg),
+		"views_dir", cfg.ViewsDir,
+		"view", viewValues(cfg),
 	)
+}
+
+func shownName(cfg *config.Config) any {
+	if cfg.DefaultView == "" {
+		return nil
+	}
+	return cfg.DefaultView
+}
+
+// viewValues are the config's [view."<name>"] tables, the values the user gives views' inputs.
+func viewValues(cfg *config.Config) *model.Dict {
+	if d, ok := cfg.Raw.Get("view").(*model.Dict); ok {
+		return d
+	}
+	return model.NewDict()
+}
+
+// foundViews are the views there are, and default_view's when it has no folder, each with its description, or
+// the error that stops it loading.
+func foundViews(cfg *config.Config) []*model.Dict {
+	all := cfg.FoundViews()
+	if cfg.DefaultView != "" && !slices.Contains(all, cfg.DefaultView) {
+		all = append(all, cfg.DefaultView)
+	}
+	out := []*model.Dict{}
+	for _, name := range all {
+		v, err := cfg.LoadView(name, "default_view")
+		if err != nil {
+			out = append(out, model.NewDict("name", name, "description", nil, "error", errMessage(err)))
+			continue
+		}
+		var description any
+		if v.Description != "" {
+			description = v.Description
+		}
+		out = append(out, model.NewDict("name", name, "description", description, "error", nil))
+	}
+	return out
+}
+
+func viewLines(found []*model.Dict) []string {
+	var lines []string
+	for _, v := range found {
+		line := fmt.Sprintf("# view %s", v.Get("name"))
+		if e, ok := v.Get("error").(string); ok {
+			line += ": can't load it: " + e
+		} else if d, ok := v.Get("description").(string); ok {
+			line += ": " + d
+		}
+		lines = append(lines, line)
+	}
+	return lines
 }
 
 // inputValues are the config's [recipe."<name>"] tables, the values the user gives recipes' inputs.
@@ -365,6 +420,10 @@ func configText(path string, cfg *config.Config) string {
 	if cfg.DefaultOn != "" {
 		defaultOn = "default_account = " + config.Repr(cfg.DefaultOn)
 	}
+	shownLine := "# default_view is unset"
+	if cfg.DefaultView != "" {
+		shownLine = "default_view = " + config.Repr(cfg.DefaultView)
+	}
 	lines := []string{
 		head,
 		"tasks_dir = " + config.Repr(render.Tilde(cfg.TasksDir)),
@@ -377,6 +436,8 @@ func configText(path string, cfg *config.Config) string {
 		"recipes_dir = " + config.Repr(render.Tilde(cfg.RecipesDir)),
 		"cookbooks_dir = " + config.Repr(render.Tilde(cfg.CookbooksDir)),
 		"recipes = " + tomlValue(names(cfg.Recipes)),
+		shownLine,
+		"views_dir = " + config.Repr(render.Tilde(cfg.ViewsDir)),
 	}
 	for _, account := range cfg.AllAccounts() {
 		lines = append(lines, fmt.Sprintf("accounts.%s.%s = %s", tomlKey(account.Harness), tomlKey(account.Name), config.Repr(render.Tilde(account.ConfigDir))))
@@ -405,7 +466,13 @@ func configText(path string, cfg *config.Config) string {
 			lines = append(lines, fmt.Sprintf("recipe.%s.%s = %s", tomlKey(model.PyStr(table.Key)), tomlKey(model.PyStr(item.Key)), tomlValue(item.Value)))
 		}
 	}
+	for _, table := range viewValues(cfg).Items() {
+		for _, item := range table.Value.(*model.Dict).Items() {
+			lines = append(lines, fmt.Sprintf("view.%s.%s = %s", tomlKey(model.PyStr(table.Key)), tomlKey(model.PyStr(item.Key)), tomlValue(item.Value)))
+		}
+	}
 	lines = append(lines, recipeLines(foundRecipes(cfg))...)
+	lines = append(lines, viewLines(foundViews(cfg))...)
 	return strings.Join(lines, "\n")
 }
 
@@ -449,7 +516,11 @@ func Config(args *Args) (int, error) {
 	for _, r := range foundRecipes(barn.Config) {
 		recipes = append(recipes, r)
 	}
-	data := model.NewDict("path", path, "config", configData(barn.Config), "recipes", recipes)
+	views := []any{}
+	for _, v := range foundViews(barn.Config) {
+		views = append(views, v)
+	}
+	data := model.NewDict("path", path, "config", configData(barn.Config), "recipes", recipes, "views", views)
 	return Reply(args, data, configText(path, barn.Config)), nil
 }
 
@@ -476,7 +547,13 @@ func shellCheck(name string, spec config.HandlerSpec) *model.Dict {
 	for _, ref := range unknownNames(command, spec.Env != nil) {
 		errs.Warn(fmt.Sprintf("%s uses $%s, which Barn doesn't set; the names are %s", name, ref, run.ValueList(spec.Env != nil)))
 	}
-	if problem := quoting(command, spec.Env); problem != "" {
+	return commandCheck(name, command, spec.Env, "")
+}
+
+// commandCheck checks that command's program exists once the BARN_ values in env are filled in, a relative path
+// starting from dir when dir isn't "".
+func commandCheck(name, command string, env map[string]string, dir string) *model.Dict {
+	if problem := quoting(command, env); problem != "" {
 		return check(name, false, problem)
 	}
 	for _, mark := range shellSyntax {
@@ -496,7 +573,7 @@ func shellCheck(name string, spec config.HandlerSpec) *model.Dict {
 	}
 	first := barnRef.ReplaceAllStringFunc(words[0], func(ref string) string {
 		m := barnRef.FindStringSubmatch(ref)
-		if value, ok := spec.Env[m[1]+m[2]]; ok {
+		if value, ok := env[m[1]+m[2]]; ok {
 			return value
 		}
 		return ref
@@ -506,6 +583,9 @@ func shellCheck(name string, spec config.HandlerSpec) *model.Dict {
 	}
 	first = expandUser(expandVars(first))
 	if strings.Contains(first, "/") {
+		if dir != "" && !filepath.IsAbs(first) {
+			first = filepath.Join(dir, first)
+		}
 		info, err := os.Stat(first)
 		switch {
 		case err != nil:
@@ -763,6 +843,38 @@ func inputChecks(cfg *config.Config) []*model.Dict {
 	return checks
 }
 
+// viewChecks checks each view there is and default_view's: it loads, its shell's program exists, from the view's
+// folder once BARN_VIEW and its inputs are filled in, and each input it declares has a value.
+func viewChecks(cfg *config.Config) []*model.Dict {
+	names := cfg.FoundViews()
+	if cfg.DefaultView != "" && !slices.Contains(names, cfg.DefaultView) {
+		names = append(names, cfg.DefaultView)
+	}
+	var checks []*model.Dict
+	for _, name := range names {
+		v, err := cfg.LoadView(name, "default_view")
+		if err != nil {
+			checks = append(checks, check("view "+name, false, errMessage(err)))
+			continue
+		}
+		checks = append(checks, check("view "+name, true, filepath.Join(v.Dir, config.ViewFile)))
+		env := map[string]string{"BARN_VIEW": v.Dir}
+		for _, in := range v.Inputs {
+			env["BARN_INPUT_"+strings.ToUpper(in.Name)] = in.Value
+		}
+		checks = append(checks, commandCheck("view "+name+" shell", v.Shell, env, v.Dir))
+		if len(v.Inputs) == 0 {
+			continue
+		}
+		if err := cfg.MissingViewInput(v); err != nil {
+			checks = append(checks, check("view "+name+" inputs", false, errMessage(err)))
+		} else {
+			checks = append(checks, check("view "+name+" inputs", true, fmt.Sprintf("%d set", len(v.Inputs))))
+		}
+	}
+	return checks
+}
+
 func errMessage(err error) string {
 	var e *errs.Error
 	if errors.As(err, &e) {
@@ -915,6 +1027,7 @@ func Doctor(args *Args) (int, error) {
 		checks = append(checks, handlerChecks(cfg)...)
 		checks = append(checks, recipeChecks(cfg)...)
 		checks = append(checks, inputChecks(cfg)...)
+		checks = append(checks, viewChecks(cfg)...)
 		accountFailures, accountWarnings := accountProblems(cfg)
 		checks = append(checks, accountFailures...)
 		warnings := slices.Concat(cfg.Warnings(), cfg.RecipeWarnings(), accountWarnings)

@@ -1,8 +1,8 @@
 # Install or share a cookbook
 
-Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes.
+Install a cookbook to use recipes someone else wrote, or write one to share your own. A cookbook is a git repo of recipes, and of [views](views.md) too.
 
-Barn clones and updates cookbooks for you. Their recipes work like your own.
+Barn clones and updates cookbooks for you. Their recipes and views work like your own.
 
 ## Install a cookbook
 
@@ -12,7 +12,7 @@ Add it by its repo:
 barn cookbook add <repo>
 ```
 
-Barn clones it into [your cookbooks folder](reference/files.md#your-cookbooks-folder) and names it after the repo. Its recipes are then named `<cookbook>/<recipe>`.
+Barn clones it into [your cookbooks folder](reference/files.md#your-cookbooks-folder) and names it after the repo. Its recipes and views are then named `<cookbook>/<name>`, such as `alice/daily`.
 
 To call it something else, give a name after the repo:
 
@@ -140,7 +140,7 @@ Or of the ones you name:
 barn cookbook update barn-cookbook
 ```
 
-Barn lists the recipes that changed. Their new versions run from your next command.
+Barn lists the recipes and views that changed. Their new versions run from your next command.
 
 It skips a cookbook you [linked in](#2-link-it-while-you-work-on-it). Cookbooks never update on their own.
 
@@ -152,7 +152,7 @@ Remove a cookbook you no longer use:
 barn cookbook rm alice
 ```
 
-Barn refuses while your config, a recipe or a task still uses one of its recipes. Add `-f` to remove it anyway:
+Barn refuses while your config, a recipe or a task still uses one of its recipes. It also refuses while your `default_view` is one of its views. Add `-f` to remove it anyway:
 
 ```sh
 barn cookbook rm -f alice
@@ -178,11 +178,11 @@ A bare name such as `worktree` means a recipe next to this one, in the same cook
 
 ### 1. Make the repo
 
-Give each recipe a folder in `recipes/`, with its scripts and prompt files. Barn reads only the folders there that hold a `recipe.toml`. Everything else is for people:
+Give each recipe a folder in `recipes/`, with its scripts and prompt files. Give each [view](views.md) a folder in `views/`. Barn reads only the folders there that hold a `recipe.toml` or a `view.toml`. Everything else is for people:
 
 ```text
 my-cookbook/
-  README.md            # what each recipe does and needs
+  README.md            # what each recipe and view does and needs
   recipes/
     auto-switch/
       recipe.toml
@@ -193,6 +193,10 @@ my-cookbook/
     work-on-task/
       recipe.toml
       prompt.md        # the prompt each session starts with
+  views/
+    focus/
+      view.toml
+      focus.sh         # prints the dashboard
 ```
 
 ### 2. Link it while you work on it

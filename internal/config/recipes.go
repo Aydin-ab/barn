@@ -72,9 +72,15 @@ func cookbooksDir(raw *model.Dict, path string, env map[string]string) (string, 
 	return s, nil
 }
 
-// inputTables is the config's [recipe."<name>"] tables, each mapping an input to its string value.
-func inputTables(raw *model.Dict) (*model.Dict, error) {
-	tables, err := table(raw, "recipe")
+// inputTables is the config's [<key>."<name>"] tables, key being recipe or view, each mapping an input to its
+// string value.
+func inputTables(raw *model.Dict, key string) (*model.Dict, error) {
+	if v, ok := raw.Lookup(key); ok && key == "view" {
+		if _, isDict := v.(*model.Dict); !isDict {
+			return nil, problem(`view must be a table of view inputs, such as [view."focus"]; default_view picks the view barn shows`)
+		}
+	}
+	tables, err := table(raw, key)
 	if err != nil {
 		return nil, err
 	}
@@ -82,11 +88,11 @@ func inputTables(raw *model.Dict) (*model.Dict, error) {
 		name := fmt.Sprint(it.Key)
 		values, ok := it.Value.(*model.Dict)
 		if !ok {
-			return nil, problem(fmt.Sprintf("recipe.%s must be a table of input = \"value\"", tomlKey(name)))
+			return nil, problem(fmt.Sprintf("%s.%s must be a table of input = \"value\"", key, tomlKey(name)))
 		}
 		for _, v := range values.Items() {
 			if _, isStr := v.Value.(string); !isStr {
-				return nil, problem(fmt.Sprintf("recipe.%s.%s must be a string", tomlKey(name), tomlKey(fmt.Sprint(v.Key))))
+				return nil, problem(fmt.Sprintf("%s.%s.%s must be a string", key, tomlKey(name), tomlKey(fmt.Sprint(v.Key))))
 			}
 		}
 	}
@@ -329,7 +335,12 @@ func undeclaredInput(value any, r *Recipe) string {
 }
 
 func (r *Recipe) declares(input string) bool {
-	for _, in := range r.Inputs {
+	return declares(r.Inputs, input)
+}
+
+// declares reports whether inputs has the input named input.
+func declares(inputs []RecipeInput, input string) bool {
+	for _, in := range inputs {
 		if in.Name == input {
 			return true
 		}
@@ -884,8 +895,8 @@ func (c *Config) CookbookWarning(name string) string {
 	case !isDir(book):
 	case !IsCookbookName(name):
 		return fmt.Sprintf("cookbook %s isn't a cookbook name (lowercase letters, digits and -), so it's skipped", book)
-	case !isDir(filepath.Join(book, RecipesFolder)):
-		return fmt.Sprintf("cookbook %s has no recipes folder, so Barn finds no recipes in it", book)
+	case !isDir(filepath.Join(book, RecipesFolder)) && !isDir(filepath.Join(book, ViewsFolder)):
+		return fmt.Sprintf("cookbook %s has no recipes or views folder, so Barn finds nothing in it", book)
 	}
 	return ""
 }

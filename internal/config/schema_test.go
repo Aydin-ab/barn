@@ -67,14 +67,15 @@ func recipeInStep(t *testing.T, folder, text string) error {
 }
 
 type example struct {
-	where, text string
-	recipe      bool
+	where, text  string
+	recipe, view bool
 }
 
 var (
 	tomlBlock  = regexp.MustCompile("(?ms)^```toml\n(.*?)^```$")
 	tryConfig  = regexp.MustCompile(`(?ms)^cat >"\$BARN_CONFIG" <<EOF\n(.*?)^EOF$`)
 	recipeOnly = regexp.MustCompile(`(?m)^(description|match|includes) = |^\[(inputs|match)\]|BARN_RECIPE|BARN_INPUT_|recipe\.schema\.json`)
+	viewOnly   = regexp.MustCompile(`(?m)^shell = `)
 )
 
 // examples are the configs and recipes in the repo: every toml block in the docs, the config that
@@ -108,11 +109,12 @@ func examples(t *testing.T) []example {
 			return err
 		}
 		if blocks == nil {
-			out = append(out, example{rel, string(data), d.Name() == RecipeFile})
+			out = append(out, example{rel, string(data), d.Name() == RecipeFile, false})
 			return nil
 		}
 		for _, m := range blocks.FindAllStringSubmatch(string(data), -1) {
-			out = append(out, example{rel, m[1], recipeOnly.MatchString(m[1])})
+			isView := viewOnly.MatchString(m[1])
+			out = append(out, example{rel, m[1], !isView && recipeOnly.MatchString(m[1]), isView})
 		}
 		return nil
 	})
@@ -125,10 +127,15 @@ func examples(t *testing.T) []example {
 // Every example config and recipe in the repo loads, and its schema takes it.
 func TestEveryExampleLoadsAndFitsItsSchema(t *testing.T) {
 	testutil.Isolated(t)
-	configs, recipes, try := 0, 0, 0
+	configs, recipes, views, try := 0, 0, 0, 0
 	for _, e := range examples(t) {
 		var err error
-		if e.recipe {
+		if e.view {
+			views++
+			dir := t.TempDir()
+			view(t, dir, "v", e.text)
+			_, err = mustLoad(t, write(t, dir, "")).LoadView("v", e.where)
+		} else if e.recipe {
 			recipes++
 			dir := t.TempDir()
 			err = recipeInStep(t, recipe(t, dir, "r", e.text), e.text)
@@ -146,8 +153,8 @@ func TestEveryExampleLoadsAndFitsItsSchema(t *testing.T) {
 			try++
 		}
 	}
-	if configs < 10 || recipes < 5 || try != 1 {
-		t.Errorf("found %d configs, %d recipes, %d in try.sh", configs, recipes, try)
+	if configs < 10 || recipes < 5 || views < 2 || try != 1 {
+		t.Errorf("found %d configs, %d recipes, %d views, %d in try.sh", configs, recipes, views, try)
 	}
 }
 

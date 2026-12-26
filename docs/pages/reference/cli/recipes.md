@@ -49,7 +49,7 @@ barn cookbook add <repo> [<name>]
 
 It clones the repo into [`cookbooks_dir`](../config/index.md#top-level-keys) with your `git`.
 
-It prints the cookbook's recipes and warns when it has no `recipes/` folder. It installs nothing the recipes need and turns none on. With `--json`, it prints `name`, `path` and `recipes`.
+It prints the cookbook's recipes and views, and warns when it has neither a `recipes/` nor a `views/` folder. It installs nothing they need and turns none on. With `--json`, it prints `name`, `path`, `recipes` and `views`.
 
 ## `barn cookbook update`
 
@@ -63,7 +63,7 @@ It runs `git pull --ff-only` in every cookbook, or in the ones named. It prints 
 
 | When | Line | With `--json` |
 |---|---|---|
-| It pulled new commits | `updated`, with the recipes that changed | `updated`, with `recipes` |
+| It pulled new commits | `updated`, with the recipes and views that changed | `updated`, with `recipes` and `views` |
 | There was nothing new | `up to date` | `unchanged` |
 | It's a link to your own repo, or not a git repo | `skipped` | `skipped`, with a `reason` |
 | git can't update it | An error with git's reason. The others still update | `failed`, with an `error` |
@@ -76,6 +76,6 @@ Deletes a cookbook.
 barn cookbook rm [-f] <name>
 ```
 
-It refuses a cookbook while one of its recipes is in use, unless you add `-f`. A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`.
+It refuses a cookbook while one of its recipes is in use, unless you add `-f`. A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`. It also refuses while `default_view` names one of its views.
 
 It deletes the folder, edits included. For a link, it deletes only the link. With `--json`, it prints `removed` and `path`, plus `link` for a link.

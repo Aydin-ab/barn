@@ -46,6 +46,7 @@ It checks:
 - the handlers: each script must exist and be executable, and each bare command must be on your `PATH`.
 - each recipe: its folder, `recipe.toml`, scripts and `match`.
 - each listed recipe's inputs and accounts, with its includes.
+- each view: its folder, `view.toml`, script and inputs.
 - every `TASK.md`.
 
 ## `barn config`
@@ -56,7 +57,7 @@ Prints your config.
 barn config [--path] [--edit] [--schema]
 ```
 
-It prints the config Barn uses, defaults included. The output is TOML you could paste back. Comments after it list every recipe, with its description and `match`. Paths show as Barn uses them, with `~` for your home folder.
+It prints the config Barn uses, defaults included. The output is TOML you could paste back. Comments after it list every recipe with its description and `match`, then every view. Paths show as Barn uses them, with `~` for your home folder.
 
 - `--path` prints the config file's path.
 - `--edit` opens it in `$EDITOR`.

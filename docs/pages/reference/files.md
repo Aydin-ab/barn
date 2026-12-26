@@ -14,6 +14,10 @@ Everything you write for Barn sits in your config's folder. Your tasks sit in yo
   recipes/              # your own recipes, one folder each
     auto-switch/        # the recipe auto-switch
       recipe.toml
+  views/                # your own dashboards, one folder each
+    focus/              # the view focus
+      view.toml
+      focus.sh
   scripts/              # scripts your config's handlers run. Barn doesn't read this folder
   cookbooks/            # other people's recipes, one folder per cookbook
     barn-cookbook/      # the cookbook barn-cookbook, a git clone
@@ -52,6 +56,15 @@ It's `recipes/` next to your config, unless you set `recipes_dir`. It holds one 
 | `<name>/recipe.toml` | The [recipe](config/recipes.md#recipetoml) |
 | `<name>/` | Any scripts and prompt files it needs |
 
+## Your views folder
+
+It's `views/` next to your config, unless you set `views_dir`. It holds one folder per view:
+
+| Path | Holds |
+|---|---|
+| `<name>/view.toml` | The [view](config/views.md#viewtoml) |
+| `<name>/` | The script it runs |
+
 ## Your cookbooks folder
 
 It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds one folder per cookbook:
@@ -59,8 +72,9 @@ It's `cookbooks/` next to your config, unless you set `cookbooks_dir`. It holds 
 | Path | Holds |
 |---|---|
 | `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
+| `<cookbook>/views/<view>/view.toml` | The view named `<cookbook>/<view>`, such as `alice/standup` |
 
-Barn reads the folders in a cookbook's `recipes/` and ignores the rest, such as its `README.md`.
+Barn reads the folders in a cookbook's `recipes/` and `views/`. It ignores the rest, such as its `README.md`.
 
 ## Your tasks folder
 

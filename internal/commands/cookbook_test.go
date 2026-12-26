@@ -142,7 +142,7 @@ func TestCookbookAddRefusesATakenNameOrABadOne(t *testing.T) {
 func TestCookbookAddWarnsAboutARepoWithoutRecipes(t *testing.T) {
 	b := bookBarn(t, "")
 	code, out, errOut := barn(t, "cookbook", "add", upstream(t, "notes"))
-	warning := "barn: warning: cookbook " + filepath.Join(b.Config.CookbooksDir, "notes") + " has no recipes folder, so Barn finds no recipes in it\n"
+	warning := "barn: warning: cookbook " + filepath.Join(b.Config.CookbooksDir, "notes") + " has no recipes or views folder, so Barn finds nothing in it\n"
 	if code != 0 || out != "Added notes, which has no recipes.\n" || errOut != warning {
 		t.Errorf("%d %q %q", code, out, errOut)
 	}

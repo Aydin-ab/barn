@@ -63,13 +63,16 @@ func addCookbook(args *Args, b *app.Barn) (int, error) {
 	if warning := cfg.CookbookWarning(name); warning != "" {
 		errs.Warn(warning)
 	}
-	recipes := cfg.CookbookRecipes(name)
+	recipes, views := cfg.CookbookRecipes(name), cfg.CookbookViews(name)
 	text := "Added " + name + ", which has no recipes."
 	if len(recipes) > 0 {
 		text = fmt.Sprintf("Added %s: %s.\nRead its README and install what it needs. barn recipe show %s/<recipe> shows what a recipe runs.",
 			name, strings.Join(recipes, ", "), name)
 	}
-	return Reply(args, model.NewDict("name", name, "path", dir, "recipes", stringList(recipes)), text), nil
+	if len(views) > 0 {
+		text += "\nIts views: " + strings.Join(views, ", ") + "."
+	}
+	return Reply(args, model.NewDict("name", name, "path", dir, "recipes", stringList(recipes), "views", stringList(views)), text), nil
 }
 
 // repoName is the name a cookbook gets after its repo: the repo's last path part, without .git.
@@ -115,15 +118,24 @@ func updateCookbooks(args *Args, b *app.Barn) (int, error) {
 type pulled struct {
 	name, status, reason string
 	recipes              []string    // the recipes an update changed, added or removed
+	views                []string    // the views it changed, added or removed
 	err                  *errs.Error // why it failed
 }
 
 func (p pulled) line() string {
 	switch {
-	case p.status == "updated" && len(p.recipes) > 0:
-		return p.name + ": updated, recipes changed: " + strings.Join(p.recipes, ", ")
 	case p.status == "updated":
-		return p.name + ": updated"
+		var changed []string
+		if len(p.recipes) > 0 {
+			changed = append(changed, "recipes changed: "+strings.Join(p.recipes, ", "))
+		}
+		if len(p.views) > 0 {
+			changed = append(changed, "views changed: "+strings.Join(p.views, ", "))
+		}
+		if len(changed) == 0 {
+			return p.name + ": updated"
+		}
+		return p.name + ": updated, " + strings.Join(changed, "; ")
 	case p.status == "unchanged":
 		return p.name + ": up to date"
 	}
@@ -134,6 +146,7 @@ func (p pulled) data() *model.Dict {
 	d := model.NewDict("name", p.name, "status", p.status)
 	if p.status == "updated" {
 		d.Set("recipes", stringList(p.recipes))
+		d.Set("views", stringList(p.views))
 	}
 	if p.reason != "" {
 		d.Set("reason", p.reason)
@@ -177,19 +190,21 @@ func updateCookbook(b *app.Barn, name string) pulled {
 	if from == to {
 		return pulled{name: name, status: "unchanged"}
 	}
-	diff := git(b, dir, false, "diff", "--name-only", from, to, "--", config.RecipesFolder+"/")
+	diff := git(b, dir, false, "diff", "--name-only", from, to, "--", config.RecipesFolder+"/", config.ViewsFolder+"/")
 	if diff.Returncode != 0 {
 		return failed(diff)
 	}
-	var recipes []string
+	changed := map[string][]string{}
 	for _, path := range strings.Split(strings.TrimSpace(diff.Stdout), "\n") {
 		parts := strings.Split(path, "/")
-		if len(parts) > 2 && !slices.Contains(recipes, parts[1]) {
-			recipes = append(recipes, parts[1])
+		if len(parts) > 2 && !slices.Contains(changed[parts[0]], parts[1]) {
+			changed[parts[0]] = append(changed[parts[0]], parts[1])
 		}
 	}
+	recipes, views := changed[config.RecipesFolder], changed[config.ViewsFolder]
 	slices.Sort(recipes)
-	return pulled{name: name, status: "updated", recipes: recipes}
+	slices.Sort(views)
+	return pulled{name: name, status: "updated", recipes: recipes, views: views}
 }
 
 // removeCookbook deletes the cookbook args names as it is, edits in it included, or only the link when it's one.
@@ -235,6 +250,9 @@ func cookbookUsers(b *app.Barn, name string) ([]string, error) {
 		if strings.HasPrefix(r, prefix) {
 			out = append(out, "your config lists "+r)
 		}
+	}
+	if strings.HasPrefix(cfg.DefaultView, prefix) {
+		out = append(out, "your config's default_view is "+cfg.DefaultView)
 	}
 	for _, found := range cfg.FoundRecipes() {
 		if strings.HasPrefix(found, prefix) {

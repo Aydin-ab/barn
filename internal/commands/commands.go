@@ -60,12 +60,15 @@ type Args struct {
 	Shell       string      // barn completion's shell: fish or zsh
 	Recipes     []string    // --recipe, in the order given
 	NoRecipes   []string    // --no-recipe
+	View        string      // status --view
+	Live        bool        // status --live
 
 	Stdin  io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
 	Styled io.Writer // stdout as it is, for tables render has styled; nil when the output is plain
 	Width  int       // the terminal's width that human text fits, 0 when stdout isn't a terminal or with --json
+	Screen io.Writer // stdout as it is when it's a terminal, which barn status --live clears; nil otherwise
 }
 
 // Func is a command: it returns the exit code, or an error that the CLI prints.

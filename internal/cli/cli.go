@@ -211,7 +211,16 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", []*option{vars()},
 		&positional{name: "task", nargs: "*", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Tasks = vs }})
 	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession(), vars()}, recipe()...), taskArg())
-	cmd("status", "the dashboard: In progress, To do, Done, Accounts", nil)
+	view := value([]string{"--view"}, "show this view (default: default_view)", func(a *commands.Args, v string) { a.View = v })
+	view.metavar, view.complete = "NAME", viewNames
+	cmd("status", "the dashboard: In progress, To do, Done, Accounts", []*option{
+		view,
+		flag([]string{"--live"}, "redraw until Ctrl-C", func(a *commands.Args) { a.Live = true }),
+		checked([]string{"--interval"}, "redraw this often, as --live: 30s, 15m (default: the view's interval, or 30s)", func(v string) error {
+			_, err := config.ParseDuration(v)
+			return err
+		}, func(a *commands.Args, v string) { a.Interval = &v }).completes(nothing),
+	})
 	cmd("accounts", "each account: installed, signed in, usage and limits; --refresh skips the cache", []*option{
 		flag([]string{"--refresh"}, "read usage now instead of using the cache", func(a *commands.Args) { a.Refresh = true }),
 	})
@@ -250,7 +259,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("init", "writes a starter config and makes the tasks folder", []*option{
 		flag([]string{"--force"}, "overwrite an existing config", func(a *commands.Args) { a.Force = true }),
 	})
-	cmd("doctor", "checks config, tasks folder, accounts, handlers, recipes and every TASK.md", nil)
+	cmd("doctor", "checks config, tasks folder, accounts, handlers, recipes, views and every TASK.md", nil)
 	cmd("config", "prints the effective config, its path or its JSON Schema, or opens it in $EDITOR", []*option{
 		flag([]string{"--path"}, "print the config file's path", func(a *commands.Args) { a.Path = true }),
 		flag([]string{"--edit"}, "open the config in $EDITOR", func(a *commands.Args) { a.Edit = true }),
@@ -403,6 +412,16 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 					}
 				}
 			}
+			if a.Command == "status" && a.JSON {
+				for _, given := range []struct {
+					flag string
+					set  bool
+				}{{"--view", a.View != ""}, {"--live", a.Live}, {"--interval", a.Interval != nil}} {
+					if given.set {
+						sub.fail("argument %s: not allowed with argument --json", given.flag)
+					}
+				}
+			}
 			if a.Command == "cookbook" {
 				switch {
 				case a.Force && a.Action != "rm":
@@ -496,6 +515,9 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		a.Width = width(stdout)
 		if styled(stdout) {
 			a.Styled = &pipeGuard{w: stdout}
+		}
+		if isTerminal(stdout) && os.Getenv("TERM") != "dumb" {
+			a.Screen = &pipeGuard{w: stdout}
 		}
 	}
 	a.Command = command
