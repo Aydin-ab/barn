@@ -260,6 +260,26 @@ func names(tasks any) []string {
 	return out
 }
 
+// barn list --json carries each task's TASK.md keys as meta, as barn show does, so a script needs no YAML parser.
+func TestListJSONCarriesEachTasksFrontmatter(t *testing.T) {
+	b := populated(t)
+	writeTaskMD(t, b, "todo", "ui", "---\ntype: coding\ncreated: 2026-12-18\npriority: high\ndepends_on: [api]\n---\n# ui\n")
+	_, data := runJSON(t, "list", "--all")
+	metas := map[string]string{}
+	for _, task := range data.Get("tasks").([]any) {
+		d := task.(*model.Dict)
+		metas[d.Get("name").(string)] = model.Dumps(d.Get("meta"))
+	}
+	want := map[string]string{
+		"api":  `{"type": "coding", "created": "2026-12-18"}`,
+		"ui":   `{"type": "coding", "created": "2026-12-18", "priority": "high", "depends_on": ["api"]}`,
+		"base": `{"type": "coding", "created": "2026-12-18"}`,
+	}
+	if !reflect.DeepEqual(metas, want) {
+		t.Errorf("got %v", metas)
+	}
+}
+
 func TestListJSONAllAndStatus(t *testing.T) {
 	populated(t)
 	_, data := runJSON(t, "ls", "--all")

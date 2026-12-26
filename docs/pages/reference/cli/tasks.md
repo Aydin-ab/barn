@@ -39,7 +39,7 @@ Lists tasks.
 barn list [--all] [--status todo|in-progress|done]
 ```
 
-It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, then oldest first.
+It shows the tasks *to do* and *in progress*. `--all` adds *done*, and `--status` shows one status. Tasks sort by status, then oldest first. With `--json`, each task also has `meta`, the keys in its `TASK.md`.
 
 ## `barn show`
 

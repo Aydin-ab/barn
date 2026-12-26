@@ -14,6 +14,14 @@ barn status --json | jq '.in_progress[].name'
 
 `--json` prints one JSON object. This filter prints the name of each task *in progress*, one per line.
 
+## Read your own keys
+
+Each task's `meta` holds the keys in its `TASK.md`, yours included. This prints the tasks you marked `priority: high`:
+
+```sh
+barn list --json | jq -r '.tasks[] | select(.meta.priority == "high") | .name'
+```
+
 ## Handle errors
 
 Check the exit code: 0 is success, 1 an error and 2 bad arguments. On an error, the JSON object holds its code and message:
