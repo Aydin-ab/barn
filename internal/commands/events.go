@@ -49,7 +49,7 @@ func eventSummary(event model.Event) string {
 	switch event.Kind {
 	case "harness.limit":
 		window, isText := data.Get("window").(string)
-		if used, ok := eventNumber(data.Get("used_pct")); isText && window != "" && ok {
+		if used, ok := eventNumber(data.Get("used_percent")); isText && window != "" && ok {
 			return fmt.Sprintf("%s %.0f%%", window, math.Floor(used))
 		}
 	case "task.switched":

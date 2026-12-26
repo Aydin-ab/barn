@@ -28,7 +28,7 @@ func (b Board) ToJSON() *model.Dict {
 		accts[i] = a.ToJSON()
 	}
 	return model.NewDict(
-		"at", model.IsoFormat(b.At),
+		"generated_at", model.IsoFormat(b.At),
 		"in_progress", jsonRows(b.InProgress),
 		"todo", jsonRows(b.Todo),
 		"done", jsonRows(b.Done),
@@ -81,7 +81,7 @@ func doneRow(task *model.Task) *model.Dict {
 	} else {
 		estimate = mtime(task)
 	}
-	return model.NewDict("name", task.Name, "finished_at", finished, "finished_estimate", estimate)
+	return model.NewDict("name", task.Name, "finished_at", finished, "modified_at", estimate)
 }
 
 func inProgressRow(task *model.Task, now time.Time) *model.Dict {
@@ -104,10 +104,10 @@ func inProgressRow(task *model.Task, now time.Time) *model.Dict {
 	return model.NewDict(
 		"name", task.Name,
 		"account", on,
-		"folder", folder,
+		"work_dir", folder,
 		"started_at", started,
-		"since", since,
-		"session", session,
+		"elapsed_seconds", since,
+		"session_id", session,
 		"running", nil,
 	)
 }

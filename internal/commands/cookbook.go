@@ -232,13 +232,13 @@ func removeCookbook(args *Args, b *app.Barn) (int, error) {
 		if err := os.Remove(dir); err != nil {
 			return 1, errs.New("E018", name, err.Error())
 		}
-		return Reply(args, model.NewDict("removed", name, "path", dir, "link", target),
+		return Reply(args, model.NewDict("name", name, "path", dir, "target", target),
 			fmt.Sprintf("Removed the link %s. Its folder %s stays.", name, target)), nil
 	}
 	if err := os.RemoveAll(dir); err != nil {
 		return 1, errs.New("E018", name, err.Error())
 	}
-	return Reply(args, model.NewDict("removed", name, "path", dir), "Removed "+name+"."), nil
+	return Reply(args, model.NewDict("name", name, "path", dir), "Removed "+name+"."), nil
 }
 
 // cookbookUsers is what still uses the recipes of the cookbook name: the config's recipes, the includes of the

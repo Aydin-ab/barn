@@ -230,7 +230,7 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 // for launch, BARN_ATTACH only for open, and BARN_VAR_<KEY> for each --var given.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
-		session = dataText(event, "session")
+		session = dataText(event, "session_id")
 	}
 	values := map[string]string{
 		"BARN_EVENT":     event.Kind,
@@ -646,7 +646,7 @@ func (h *Hooks) promptAccount(spec config.HandlerSpec, step string, task *model.
 
 // sessionFolder is the folder task's session runs in, as reopen finds it, else the event's.
 func (h *Hooks) sessionFolder(task *model.Task, event model.Event) string {
-	for _, folder := range []string{task.State.Folder, task.FolderKey()} {
+	for _, folder := range []string{task.State.Folder, task.WorkDirKey()} {
 		if info, err := os.Stat(folder); folder != "" && err == nil && info.IsDir() {
 			return folder
 		}

@@ -256,7 +256,7 @@ func TestErrorsAreOneCodedLineOnStderr(t *testing.T) {
 	w.ok("new", "gone-harness")
 	w.ok("start", "gone-harness", "--no-open")
 	sidecar := filepath.Join(w.tasks, "gone-harness", ".barn.json")
-	w.write(sidecar, strings.ReplaceAll(w.read(sidecar), `"fake"`, `"nosuch"`))
+	w.write(sidecar, strings.NewReplacer(`"fake"`, `"nosuch"`, `"fake:`, `"nosuch:`).Replace(w.read(sidecar)))
 	w.writeConfig("[harness.fake]\nsigned_out = [\"second\"]\n")
 	cases := []struct {
 		code string

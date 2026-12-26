@@ -156,7 +156,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	news := cmd("new", "runs the intake step, which creates the task's folder", append([]*option{
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
 		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
-		value([]string{"--folder"}, "folder the session starts in, with --start", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
+		value([]string{"--work-dir"}, "folder the session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session, with --start"),
 		vars(),
 	}, recipe()...),
@@ -192,7 +192,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("rm", "deletes a task from to do or done", []*option{}, removed)
 	starts := cmd("start", "to do → in progress: steps choose, launch, setup, prompt; launches; then open", append([]*option{
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
-		value([]string{"--folder"}, "folder the session starts in", func(a *commands.Args, v string) { a.Folder = v }).completes(anyFolder),
+		value([]string{"--work-dir"}, "folder the session works in", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session after launching it"),
 		vars(),
 	}, recipe()...), taskArg())
@@ -406,7 +406,7 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 				for _, given := range []struct {
 					flag string
 					set  bool
-				}{{"--account", a.Account != ""}, {"--folder", a.Folder != ""}, {"--no-open", a.NoOpen}} {
+				}{{"--account", a.Account != ""}, {"--work-dir", a.WorkDir != ""}, {"--no-open", a.NoOpen}} {
 					if given.set {
 						sub.fail("argument %s: not allowed without argument --start", given.flag)
 					}

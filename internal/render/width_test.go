@@ -16,7 +16,7 @@ func wideBoard(home string) board.Board {
 		At: testutil.FixedNow,
 		InProgress: []*model.Dict{
 			model.NewDict("name", "fix-the-login-redirect-loop", "account", "claude-code:work",
-				"folder", filepath.Join(home, "Coding", "some", "deeply", "nested", "barn", "feature1"), "since", 7500),
+				"work_dir", filepath.Join(home, "Coding", "some", "deeply", "nested", "barn", "feature1"), "elapsed_seconds", 7500),
 		},
 		Todo: []*model.Dict{
 			model.NewDict("name", "write-the-quarterly-planning-post", "created", model.Date{Year: 2026, Month: 12, Day: 1}),
@@ -116,8 +116,8 @@ func TestColumns(t *testing.T) {
 
 func cjkFolderBoard(home string) board.Board {
 	return board.Board{At: testutil.FixedNow, InProgress: []*model.Dict{
-		model.NewDict("name", "fix-auth", "account", "fake:a", "folder",
-			filepath.Join(home, "プロジェクト", "ウェブサイト", "フロントエンド", "コンポーネント"), "since", 60),
+		model.NewDict("name", "fix-auth", "account", "fake:a", "work_dir",
+			filepath.Join(home, "プロジェクト", "ウェブサイト", "フロントエンド", "コンポーネント"), "elapsed_seconds", 60),
 	}}
 }
 

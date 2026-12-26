@@ -79,7 +79,7 @@ It prints [the event log](../events.md), newest last.
 |---|---|
 | `2026-12-20` | That day's midnight |
 | `2026-12-20T14:30` or `2026-12-20T14:30:15` | That time |
-| `2026-12-21T16:14:30.807341+01:00`, or with `Z` for UTC | A full timestamp, as `--json` prints in `at` |
+| `2026-12-21T16:14:30.807341+01:00`, or with `Z` for UTC | A full timestamp, as `--json` prints in `time` |
 
 With no zone, a time is local.
 

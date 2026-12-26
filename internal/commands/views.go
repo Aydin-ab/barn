@@ -132,7 +132,7 @@ func viewInput(b *app.Barn) (*model.Dict, error) {
 	for i, v := range views {
 		accts[i] = v.ToJSON()
 	}
-	return model.NewDict("api_version", ApiVersion, "at", model.IsoFormat(clock.Now()), "tasks", items, "accounts", accts), nil
+	return model.NewDict("api_version", ApiVersion, "generated_at", model.IsoFormat(clock.Now()), "tasks", items, "accounts", accts), nil
 }
 
 // show prints warning as Barn's warning, then text: as it is when the output is styled, else made printable.

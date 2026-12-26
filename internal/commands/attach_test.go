@@ -16,7 +16,7 @@ func TestAttachSessionJSONNamesTheCommandAndItsFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code != 0 || len(argv) == 0 || argv[len(argv)-1] != "print('attached f0001')" || data.Get("folder") != task.Path {
+	if code != 0 || len(argv) == 0 || argv[len(argv)-1] != "print('attached f0001')" || data.Get("work_dir") != task.Path {
 		t.Fatalf("%d %s", code, model.Dumps(data))
 	}
 }

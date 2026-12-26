@@ -27,7 +27,7 @@ func FitBoard(b board.Board, width int, styled bool) string {
 	var inProgress, todo, done, accts [][]string
 	for _, r := range b.InProgress {
 		since := ""
-		if s, ok := r.Get("since").(int); ok {
+		if s, ok := r.Get("elapsed_seconds").(int); ok {
 			since = Duration(time.Duration(s) * time.Second)
 		}
 		on, _ := r.Get("account").(string)
@@ -35,14 +35,14 @@ func FitBoard(b board.Board, width int, styled bool) string {
 		if r.Get("running") == false {
 			name += " (stopped)"
 		}
-		inProgress = append(inProgress, []string{name, on, Tilde(model.PyStr(r.Get("folder"))), since})
+		inProgress = append(inProgress, []string{name, on, Tilde(model.PyStr(r.Get("work_dir"))), since})
 	}
 	for _, r := range b.Todo {
 		todo = append(todo, []string{model.PyStr(r.Get("name"))})
 	}
 	for _, r := range b.Done {
 		at, _ := r.Get("finished_at").(time.Time)
-		estimate, _ := r.Get("finished_estimate").(time.Time)
+		estimate, _ := r.Get("modified_at").(time.Time)
 		done = append(done, []string{model.PyStr(r.Get("name")), finished(at, estimate, b.At)})
 	}
 	usage, usageCells := UsageColumns(b.Accounts)

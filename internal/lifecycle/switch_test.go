@@ -42,7 +42,7 @@ func TestSwitchStopsLaunchesAndLogs(t *testing.T) {
 		"Do the task in TASK.md at " + task.Path + ". Continue where the last session stopped.",
 	})
 	eq(t, lastKind(t, b), event("task.switched", "fix-auth", "fake:other",
-		"from", "fake:work", "to", "fake:other", "session", "f0002", "previous_session", "f0001", "path", task.Path))
+		"from", "fake:work", "to", "fake:other", "session_id", "f0002", "previous_session_id", "f0001", "path", task.Path))
 	sameExecs(t, b, attachArgv("f0002"))
 }
 
@@ -173,7 +173,7 @@ func TestHandoffHandler(t *testing.T) {
 	}
 	eq(t, ev.Get("kind"), any("step.handoff"))
 	eq(t, ev.Get("account"), any("fake:other"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "folder", task.Path)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path)))
 }
 
 // The commands package builds the --json reply; here, what it reads, with nothing opened.
@@ -183,7 +183,7 @@ func TestNoOpenAndJSON(t *testing.T) {
 	task := must[*model.Task](t)(Switch(b, "fix", "fake:other", false, nil))
 	data := task.ToJSON()
 	eq(t, data.Get("account"), any("fake:other"))
-	eq(t, data.Get("session"), any("f0002"))
+	eq(t, data.Get("session_id"), any("f0002"))
 	sameExecs(t, b)
 }
 

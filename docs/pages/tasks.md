@@ -81,7 +81,7 @@ default_account = "claude-code:work"
 Start the session in another folder, such as the repo the task is about:
 
 ```sh
-barn start fix-login --folder ~/src/api
+barn start fix-login --work-dir ~/src/api
 ```
 
 Start it without opening it:

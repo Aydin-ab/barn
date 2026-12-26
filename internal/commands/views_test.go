@@ -103,7 +103,7 @@ func TestAViewReadsEveryTaskAndAccountOnStdin(t *testing.T) {
 	}
 	var input struct {
 		APIVersion int              `json:"api_version"`
-		At         string           `json:"at"`
+		At         string           `json:"generated_at"`
 		Tasks      []map[string]any `json:"tasks"`
 		Accounts   []map[string]any `json:"accounts"`
 	}

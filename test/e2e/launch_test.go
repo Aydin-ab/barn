@@ -38,7 +38,7 @@ func TestARefusedLaunchChangesNothing(t *testing.T) {
 
 	equal(t, w.fails("E009", "switch", "fix-auth", "fake:second", "--no-open"), refused)
 	task := w.taskOf("fix-auth")
-	equal(t, []any{task["status"], task["account"], task["session"]}, []any{"in-progress", "fake:work", "f0001"})
+	equal(t, []any{task["status"], task["account"], task["session_id"]}, []any{"in_progress", "fake:work", "f0001"})
 	session := filepath.Join(w.fake, "sessions", "f0001.json")
 	equal(t, loads(t, w.read(session))["state"], "running")
 

@@ -256,8 +256,8 @@ func (w *world) execs() [][]string {
 func (w *world) writeUsage(account string, fiveHour, weekly float64, status string) {
 	usage := map[string]any{
 		"windows": []any{
-			map[string]any{"name": "5-hour", "used_pct": fiveHour, "resets_at": iso(reset5h), "status": status},
-			map[string]any{"name": "weekly", "used_pct": weekly, "resets_at": iso(resetWeek), "status": "allowed"},
+			map[string]any{"name": "5-hour", "used_percent": fiveHour, "resets_at": iso(reset5h), "status": status},
+			map[string]any{"name": "weekly", "used_percent": weekly, "resets_at": iso(resetWeek), "status": "allowed"},
 		},
 		"read_at": iso(w.now),
 	}
@@ -390,7 +390,7 @@ func TestTaskCommands(t *testing.T) {
 	task := obj(w.ok("new", "fix-auth", "Fix the login")["task"])
 	equal(t, task["created"], "2026-12-18")
 	w.ok("new", "fix-docs")
-	equal(t, obj(w.ok("show", "fix-docs")["meta"]), map[string]any{"created": "2026-12-18"})
+	equal(t, obj(w.ok("show", "fix-docs")["frontmatter"]), map[string]any{"created": "2026-12-18"})
 	w.fails("E003", "new", "fix-auth")
 
 	equal(t, column(objs(w.ok("list")["tasks"]), "name"), []any{"fix-auth", "fix-docs"})
@@ -453,7 +453,7 @@ func TestLifecycle(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "fix-auth")
 	started := obj(w.ok("start", "fix-auth", "--no-open")["task"])
-	equal(t, []any{started["status"], started["account"], started["session"]}, []any{"in-progress", "fake:work", "f0001"})
+	equal(t, []any{started["status"], started["account"], started["session_id"]}, []any{"in_progress", "fake:work", "f0001"})
 	equal(t, len(w.execs()), 0)
 	session := loads(t, w.read(filepath.Join(w.fake, "sessions", "f0001.json")))
 	equal(t, session["prompts"], []any{"Do the task in TASK.md at " + filepath.Join(w.tasks, "fix-auth") + "."})
@@ -462,7 +462,7 @@ func TestLifecycle(t *testing.T) {
 	rows := objs(w.ok("status")["in_progress"])
 	equal(t, len(rows), 1)
 	row := rows[0]
-	equal(t, []any{row["name"], row["account"], row["session"], row["since"]}, []any{"fix-auth", "fake:work", "f0001", float64(2*3600 + 5*60)})
+	equal(t, []any{row["name"], row["account"], row["session_id"], row["elapsed_seconds"]}, []any{"fix-auth", "fake:work", "f0001", float64(2*3600 + 5*60)})
 	if _, out, _ := w.run("status"); !strings.Contains(out, "2h 05m") {
 		t.Fatal(out)
 	}
@@ -474,19 +474,19 @@ func TestLifecycle(t *testing.T) {
 
 	equal(t, obj(w.ok("finish", "fix-auth")["task"])["status"], "done")
 	equal(t, objs(w.ok("status")["done"])[0]["name"], "fix-auth")
-	equal(t, column(objs(w.ok("show", "fix-auth")["sessions"]), "ended"), []any{"stopped"})
+	equal(t, column(objs(w.ok("show", "fix-auth")["sessions"]), "end_reason"), []any{"stopped"})
 	finished := w.events("kind", "task.finished")
 	equal(t, len(finished), 1)
 	equal(t, obj(finished[0]["data"])["stopped"], true)
 
 	reopened := obj(w.ok("reopen", "fix-auth", "--no-open")["task"])
-	equal(t, []any{reopened["status"], reopened["account"]}, []any{"in-progress", "fake:work"})
+	equal(t, []any{reopened["status"], reopened["account"]}, []any{"in_progress", "fake:work"})
 	sessions := objs(w.ok("show", "fix-auth")["sessions"])
-	equal(t, []any{column(sessions, "id"), column(sessions, "ended")}, []any{[]any{"f0001"}, []any{nil}})
+	equal(t, []any{column(sessions, "id"), column(sessions, "end_reason")}, []any{[]any{"f0001"}, []any{nil}})
 
 	equal(t, obj(w.ok("reset", "fix-auth")["task"])["status"], "todo")
 	equal(t, objs(w.ok("status")["todo"])[0]["name"], "fix-auth")
-	equal(t, column(objs(w.ok("show", "fix-auth")["sessions"]), "ended"), []any{"stopped"})
+	equal(t, column(objs(w.ok("show", "fix-auth")["sessions"]), "end_reason"), []any{"stopped"})
 	resets := w.events("kind", "task.reset")
 	equal(t, len(resets), 1)
 	equal(t, obj(resets[0]["data"])["stopped"], true)
@@ -496,7 +496,7 @@ func TestLifecycle(t *testing.T) {
 	equal(t, len(startedEvents), 1)
 	equal(t, startedEvents[0]["account"], "fake:work")
 	doing := filepath.Join(w.tasks, "fix-auth")
-	equal(t, startedEvents[0]["data"], map[string]any{"folder": doing, "session": "f0001", "path": doing})
+	equal(t, startedEvents[0]["data"], map[string]any{"work_dir": doing, "session_id": "f0001", "path": doing})
 	equal(t, len(w.execs()), 1)
 }
 
@@ -543,7 +543,7 @@ func TestRestore(t *testing.T) {
 		t.Errorf("still marked after restore:\n%s", out)
 	}
 	equal(t, loads(t, w.read(path))["state"], "running")
-	equal(t, w.taskOf("fix-auth")["status"], "in-progress")
+	equal(t, w.taskOf("fix-auth")["status"], "in_progress")
 	equal(t, len(w.events("kind", "task.restored")), 1)
 	equal(t, w.execs(), [][]string(nil))
 
@@ -565,17 +565,17 @@ func TestSwitch(t *testing.T) {
 	equal(t, execs[0][len(execs[0])-1], "print('attached f0002')")
 
 	task := w.taskOf("fix-auth")
-	equal(t, []any{task["status"], task["account"], task["session"], task["folder"]},
-		[]any{"in-progress", "fake:second", "f0002", doing})
+	equal(t, []any{task["status"], task["account"], task["session_id"], task["work_dir"]},
+		[]any{"in_progress", "fake:second", "f0002", doing})
 	sessions := objs(w.ok("show", "fix-auth")["sessions"])
-	equal(t, []any{column(sessions, "id"), column(sessions, "ended")}, []any{[]any{"f0001", "f0002"}, []any{"switched", nil}})
+	equal(t, []any{column(sessions, "id"), column(sessions, "end_reason")}, []any{[]any{"f0001", "f0002"}, []any{"switched", nil}})
 	equal(t, loads(t, w.read(filepath.Join(w.fake, "sessions", "f0001.json")))["state"], "stopped")
 	second := loads(t, w.read(filepath.Join(w.fake, "sessions", "f0002.json")))
 	equal(t, []any{second["account"], second["folder"], second["state"]}, []any{"second", doing, "running"})
 
 	switched := w.events("kind", "task.switched")
 	equal(t, len(switched), 1)
-	equal(t, switched[0]["data"], map[string]any{"from": "fake:work", "to": "fake:second", "session": "f0002", "previous_session": "f0001", "path": doing})
+	equal(t, switched[0]["data"], map[string]any{"from": "fake:work", "to": "fake:second", "session_id": "f0002", "previous_session_id": "f0001", "path": doing})
 
 	equal(t, obj(w.ok("switch", "fix-auth", "fake:work")["task"])["account"], "fake:work")
 	equal(t, len(w.execs()), 1)
@@ -604,13 +604,13 @@ func TestSteps(t *testing.T) {
 		"[events]\n" +
 		"\"task.finished\" = [{ shell = 'echo \"$BARN_TASK $BARN_EVENT\" >> " + finishedLog + "' }]\n")
 	started := obj(w.ok("start", "fix-auth", "--no-open")["task"])
-	equal(t, started["folder"], worktree)
+	equal(t, started["work_dir"], worktree)
 	equal(t, loads(t, w.read(filepath.Join(w.fake, "sessions", "f0001.json")))["folder"], worktree)
 
 	if errOut := w.fails("E009", "finish", "fix-auth"); !strings.Contains(errOut, "tests fail") {
 		t.Fatal(errOut)
 	}
-	equal(t, w.taskOf("fix-auth")["status"], "in-progress")
+	equal(t, w.taskOf("fix-auth")["status"], "in_progress")
 	if exists(finishedLog) {
 		t.Fatal("the finished handler ran")
 	}
@@ -648,7 +648,7 @@ func TestAccountsAndLimits(t *testing.T) {
 	w.writeUsage("work", 42, 10, "allowed")
 	byOn := map[string]map[string]any{}
 	for _, a := range objs(w.ok("accounts")["accounts"]) {
-		byOn[a["account"].(string)] = a
+		byOn[a["id"].(string)] = a
 	}
 	equal(t, len(byOn), 2)
 	work, second := byOn["fake:work"], byOn["fake:second"]
@@ -657,12 +657,12 @@ func TestAccountsAndLimits(t *testing.T) {
 	}
 	equal(t, []any{work["signed_in"], work["at_limit"]}, []any{true, false})
 	windows := objs(obj(work["usage"])["windows"])
-	equal(t, []any{column(windows, "name"), column(windows, "used_pct")}, []any{[]any{"5-hour", "weekly"}, []any{42.0, 10.0}})
+	equal(t, []any{column(windows, "name"), column(windows, "used_percent")}, []any{[]any{"5-hour", "weekly"}, []any{42.0, 10.0}})
 	equal(t, second["usage"], nil)
 
 	w.writeLimit("work")
 	accounts := objs(w.ok("accounts")["accounts"])
-	equal(t, objs(obj(accounts[1]["usage"])["windows"])[0]["used_pct"], 42.0)
+	equal(t, objs(obj(accounts[1]["usage"])["windows"])[0]["used_percent"], 42.0)
 	for _, a := range objs(w.ok("accounts", "--refresh")["accounts"]) {
 		if a["account"] == "fake:work" {
 			equal(t, a["at_limit"], true)
@@ -676,7 +676,7 @@ func TestAccountsAndLimits(t *testing.T) {
 	equal(t, len(raised), 1)
 	equal(t, []any{raised[0]["kind"], raised[0]["account"]}, []any{"harness.limit", "fake:work"})
 	data := obj(raised[0]["data"])
-	equal(t, []any{data["window"], data["used_pct"]}, []any{"5-hour", 100.0})
+	equal(t, []any{data["window"], data["used_percent"]}, []any{"5-hour", 100.0})
 	equal(t, column(w.events("kind", "harness.limit"), "account"), []any{"fake:work"})
 
 	w.now = fixedNow.Add(16 * time.Minute)
@@ -773,13 +773,13 @@ func TestOnLimitSwitchesToAnotherAccount(t *testing.T) {
 	code, _, errOut := w.run("watch", "--once", "--json")
 	equal(t, []any{code, errOut}, []any{0, ""})
 	task := w.taskOf("fix-auth")
-	equal(t, []any{task["account"], task["status"]}, []any{"fake:second", "in-progress"})
+	equal(t, []any{task["account"], task["status"]}, []any{"fake:second", "in_progress"})
 	switched := w.events("kind", "task.switched")
 	equal(t, len(switched), 1)
 	equal(t, switched[0]["task"], "fix-auth")
 	data := obj(switched[0]["data"])
 	equal(t, []any{data["from"], data["to"]}, []any{"fake:work", "fake:second"})
-	if s, _ := data["session"].(string); s == "" {
+	if s, _ := data["session_id"].(string); s == "" {
 		t.Fatal(data)
 	}
 	if slices.Contains(w.kinds(), "barn.handler_failed") {

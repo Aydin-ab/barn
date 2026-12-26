@@ -21,6 +21,6 @@ Barn reads two keys:
 | Key | Holds |
 |---|---|
 | `created` | The day the task was made, `YYYY-MM-DD`. Tasks to do are listed oldest first |
-| `folder` | Where sessions start |
+| `work_dir` | Where sessions start |
 
 Every other key is yours, such as `repo` above. Barn keeps it, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) it.

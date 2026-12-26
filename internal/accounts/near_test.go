@@ -183,7 +183,7 @@ func TestTheCacheKeepsThePreviousGoodRead(t *testing.T) {
 		if w.Get("minutes") != week {
 			t.Fatalf("no length in %s", model.Dumps(w))
 		}
-		return w.Get("used_pct")
+		return w.Get("used_percent")
 	}
 	step := func(pct float64, failing, refresh, withUsage bool, want any) {
 		t.Helper()

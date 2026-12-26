@@ -268,7 +268,7 @@ func TestListJSONCarriesEachTasksFrontmatter(t *testing.T) {
 	metas := map[string]string{}
 	for _, task := range data.Get("tasks").([]any) {
 		d := task.(*model.Dict)
-		metas[d.Get("name").(string)] = model.Dumps(d.Get("meta"))
+		metas[d.Get("name").(string)] = model.Dumps(d.Get("frontmatter"))
 	}
 	want := map[string]string{
 		"api":  `{"type": "coding", "created": "2026-12-18"}`,
@@ -335,8 +335,8 @@ func TestShow(t *testing.T) {
 		t.Errorf("got %d %q", code, out)
 	}
 	_, data := runJSON(t, "show", "ui")
-	if dig(data, "meta", "created") != "2026-12-18" || dig(data, "meta", "type") != "coding" {
-		t.Errorf("meta: %s", model.Dumps(data.Get("meta")))
+	if dig(data, "frontmatter", "created") != "2026-12-18" || dig(data, "frontmatter", "type") != "coding" {
+		t.Errorf("frontmatter: %s", model.Dumps(data.Get("frontmatter")))
 	}
 	if dig(data, "task", "name") != "ui" || data.Get("body") != "" || model.Dumps(data.Get("sessions")) != "[]" {
 		t.Errorf("ui: %s", model.Dumps(data))
@@ -469,7 +469,7 @@ func TestValidateScopes(t *testing.T) {
 	}{
 		{nil, []string{"a", "b"}, "All tasks in to do and in progress are valid.\n"},
 		{[]string{"--status", "todo"}, []string{"a"}, "All tasks in to do are valid.\n"},
-		{[]string{"--status", "in-progress"}, []string{"b"}, "All tasks in in progress are valid.\n"},
+		{[]string{"--status", "in_progress"}, []string{"b"}, "All tasks in in progress are valid.\n"},
 		{[]string{"--status", "done"}, []string{"c"}, "All tasks in done are valid.\n"},
 		{[]string{"--all"}, []string{"a", "b", "c"}, "All tasks in to do, in progress and done are valid.\n"},
 		{[]string{"c"}, []string{"c"}, "c is valid.\n"},

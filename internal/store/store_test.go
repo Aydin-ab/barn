@@ -398,7 +398,7 @@ func TestSidecarRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := must(model.LoadsDict(readFile(t, filepath.Join(task.Path, Sidecar))))
-	if !model.Equal(data.Get("schema_version"), 1) || data.Get("started_at") != "2026-12-18T23:00:00+01:00" {
+	if !model.Equal(data.Get("schema_version"), 2) || data.Get("started_at") != "2026-12-18T23:00:00+01:00" {
 		t.Fatal(data)
 	}
 	want := task.State.ToDict()
@@ -441,7 +441,7 @@ func TestValidateAGoodTask(t *testing.T) {
 	s := newStore(t)
 	writeTask(t, s.Root, "done", "base", fm())
 	path := writeTask(t, s.Root, "todo", "good",
-		fm("priority", "low", "due", "2027-01-01", "source", "typed by user", "repo", "r", "branch", "b", "folder", "~/w")+
+		fm("priority", "low", "due", "2027-01-01", "source", "typed by user", "repo", "r", "branch", "b", "work_dir", "~/w")+
 			"depends_on:\n- base\nbranches:\n- x\nworktree: w\nteam: infra\n")
 	if got := problems(t, s, path); len(got) != 0 {
 		t.Fatal(got)
@@ -488,7 +488,7 @@ func TestValidateErrors(t *testing.T) {
 		{fm("created", "3"), "created 3 isn't a date"},
 		{fm("created", "2027-13-01"), "frontmatter isn't YAML"},
 		{fm("created", "2027-01-01 10:00:00"), "created datetime"},
-		{fm("folder", "123"), "folder 123 isn't a path"},
+		{fm("work_dir", "123"), "work_dir 123 isn't a path"},
 	}
 	for _, c := range cases {
 		t.Run(c.expected, func(t *testing.T) {
@@ -526,7 +526,7 @@ func TestValidateFlagsOnlyLikelyTyposOfKeysItReads(t *testing.T) {
 	cases := []struct{ key, want string }{
 		{"team", ""}, {"owner", ""}, {"dev", ""}, {"project", ""},
 		{"priority", ""}, {"prioirty", ""}, {"due", ""}, {"depends_on", ""}, {"brnach", ""}, {"repos", ""},
-		{"Created", "created"}, {"craeted", "created"}, {"fodler", "folder"}, {"Folder", "folder"},
+		{"Created", "created"}, {"craeted", "created"}, {"workdir", "work_dir"}, {"Work_dir", "work_dir"}, {"folder", ""},
 	}
 	for _, c := range cases {
 		s := newStore(t)
@@ -773,8 +773,8 @@ func TestBomIsIgnored(t *testing.T) {
 var badValues = []string{
 	"created: \"2026-12-01\"\n",
 	"created: next week\n",
-	"folder: 123\n",
-	"folder: ''\n",
+	"work_dir: 123\n",
+	"work_dir: ''\n",
 }
 
 func TestBadValuesListShowStartFinishRm(t *testing.T) {
@@ -791,7 +791,7 @@ func TestBadValuesListShowStartFinishRm(t *testing.T) {
 			task.ToJSON()
 			found := problems(t, s, path)
 			hasError := slices.ContainsFunc(found, func(p Problem) bool { return p.Level == "error" })
-			if !hasError && !strings.HasPrefix(line, "folder") {
+			if !hasError && !strings.HasPrefix(line, "work_dir") {
 				t.Fatal(found)
 			}
 			moved := must(s.SetStatus(task, model.InProgress))
@@ -974,14 +974,14 @@ func otherForm(t *testing.T, nfc, nfd string) {
 func TestValidateErrorsOnAWrongTypedFolder(t *testing.T) {
 	s := newStore(t)
 	for _, value := range []string{"123", "[/tmp/x]", "{a: 1}", "true"} {
-		path := writeTask(t, s.Root, "todo", "t", fm("folder", value))
-		want := []Problem{{"error", "folder " + repr(s.Load(path).Meta.Get("folder")) + " isn't a path"}}
+		path := writeTask(t, s.Root, "todo", "t", fm("work_dir", value))
+		want := []Problem{{"error", "work_dir " + repr(s.Load(path).Meta.Get("work_dir")) + " isn't a path"}}
 		if got := problems(t, s, path); !slices.Equal(got, want) {
 			t.Fatal(value, got)
 		}
 	}
 	for _, value := range []string{"/tmp/x", "~/x", "''", "null"} {
-		path := writeTask(t, s.Root, "todo", "t", fm("folder", value))
+		path := writeTask(t, s.Root, "todo", "t", fm("work_dir", value))
 		if got := problems(t, s, path); len(got) != 0 {
 			t.Fatal(value, got)
 		}

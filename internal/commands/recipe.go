@@ -60,7 +60,7 @@ func Recipe(args *Args) (int, error) {
 	data := model.NewDict(
 		"name", r.Name,
 		"description", description,
-		"folder", r.Dir,
+		"path", r.Dir,
 		"match", matchValue(r),
 		"includes", includesValue(tree, map[string]bool{tree.Name: true}),
 		"inputs", inputs,

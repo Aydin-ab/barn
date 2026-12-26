@@ -43,10 +43,10 @@ func jsonable(value any) any {
 	return value
 }
 
-// taskItem is a task as barn list --json gives it: its fields, and as meta the keys in its TASK.md.
+// taskItem is a task as barn list --json gives it: its fields, and as frontmatter the keys in its TASK.md.
 func taskItem(t *model.Task) *model.Dict {
 	item := t.ToJSON()
-	item.Set("meta", jsonable(t.Meta))
+	item.Set("frontmatter", jsonable(t.Meta))
 	return item
 }
 
@@ -191,7 +191,7 @@ func Show(args *Args) (int, error) {
 	}
 	data := model.NewDict(
 		"task", task.ToJSON(),
-		"meta", jsonable(task.Meta),
+		"frontmatter", jsonable(task.Meta),
 		"body", task.Body,
 		"sessions", sessions,
 		"recipes", recipes,
@@ -217,7 +217,7 @@ func showText(task *model.Task, applied []config.AppliedRecipe) string {
 	state := task.State
 	folder := state.Folder
 	if folder == "" {
-		folder = task.FolderKey()
+		folder = task.WorkDirKey()
 	}
 	if folder == "" || !isDir(folder) {
 		folder = task.Path

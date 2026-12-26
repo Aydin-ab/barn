@@ -98,7 +98,7 @@ folder=$(dirname "$0")/fake
 now=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)
 resets=$(( $(date -u +%s) + 7200 ))
 resets=$(date -u -r "$resets" +%Y-%m-%dT%H:%M:%S+00:00 2>/dev/null || date -u -d "@$resets" +%Y-%m-%dT%H:%M:%S+00:00)
-printf '{"windows": [{"name": "5-hour", "used_pct": 100.0, "resets_at": "%s", "status": "rejected"}], "read_at": "%s"}\n' \
+printf '{"windows": [{"name": "5-hour", "used_percent": 100.0, "resets_at": "%s", "status": "rejected"}], "read_at": "%s"}\n' \
 	"$resets" "$now" >"$folder/usage-$account.json"
 echo "fake:$account is at its limit until $resets."
 EOF

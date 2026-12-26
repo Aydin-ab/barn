@@ -59,7 +59,7 @@ func TestAppendCreatesTheFolderAndWritesOneLineEach(t *testing.T) {
 	if err := log.Append(ev("task.created", "a", 0)); err != nil {
 		t.Fatal(err)
 	}
-	if err := log.Append(ev("task.started", "a", 0, "folder", "/w", "session", "1")); err != nil {
+	if err := log.Append(ev("task.started", "a", 0, "work_dir", "/w", "session_id", "1")); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(log.Path)
@@ -67,8 +67,8 @@ func TestAppendCreatesTheFolderAndWritesOneLineEach(t *testing.T) {
 	if len(lines) != 2 {
 		t.Fatal(lines)
 	}
-	want := `{"schema_version": 1, "kind": "task.started", "source": "barn", "at": "2026-12-18T23:00:00+01:00", ` +
-		`"task": "a", "account": null, "data": {"folder": "/w", "session": "1"}}`
+	want := `{"schema_version": 2, "kind": "task.started", "source": "barn", "time": "2026-12-18T23:00:00+01:00", ` +
+		`"task": "a", "account": null, "data": {"work_dir": "/w", "session_id": "1"}}`
 	if lines[1] != want {
 		t.Fatalf("got  %s\nwant %s", lines[1], want)
 	}
@@ -121,7 +121,7 @@ func TestReadSkipsBadLinesAndFilters(t *testing.T) {
 func TestReadRoundTrips(t *testing.T) {
 	testutil.Isolated(t)
 	log := NewEventLog(filepath.Join(t.TempDir(), "events.jsonl"))
-	event := ev("harness.limit", "", 0, "window", "weekly", "used_pct", 100)
+	event := ev("harness.limit", "", 0, "window", "weekly", "used_percent", 100)
 	log.Append(event)
 	got := mustRead(t, log, nil, "", "")
 	if len(got) != 1 || !model.Equal(got[0].ToDict(), event.ToDict()) {

@@ -51,7 +51,7 @@ func (v AccountView) AtLimit() bool {
 	return v.Usage != nil && v.Usage.AtLimit()
 }
 
-// ToJSON is {"account", "harness", "name", "config_dir", "installed", "signed_in", "version", "detail",
+// ToJSON is {"id", "harness", "name", "config_dir", "installed", "signed_in", "version", "detail",
 // "usage" (Usage.ToJSON() or nil), "at_limit", "read_at"}.
 func (v AccountView) ToJSON() *model.Dict {
 	p := v.Probe.ToJSON()
@@ -60,7 +60,7 @@ func (v AccountView) ToJSON() *model.Dict {
 		usage = v.Usage.ToJSON()
 	}
 	return model.NewDict(
-		"account", v.Account.On(),
+		"id", v.Account.On(),
 		"harness", v.Account.Harness,
 		"name", v.Account.Name,
 		"config_dir", v.Account.ConfigDir,

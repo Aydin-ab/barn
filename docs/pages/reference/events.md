@@ -9,37 +9,37 @@ Barn appends each event to `events.jsonl` in [the state folder](files.md#the-sta
 Each event is one line of JSON:
 
 ```json
-{"schema_version": 1, "kind": "task.started", "source": "barn", "at": "2026-12-20T09:00:00+01:00",
+{"schema_version": 2, "kind": "task.started", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
- "data": {"folder": "/home/you/barn-tasks/fix-login", "session": "46457969", "path": "/home/you/barn-tasks/fix-login"}}
+ "data": {"work_dir": "/home/you/barn-tasks/fix-login", "session_id": "46457969", "path": "/home/you/barn-tasks/fix-login"}}
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | int | `1`. It goes up only when a field is renamed or removed, never for a new field or kind |
+| `schema_version` | int | `2`. It goes up only when a field is renamed or removed, never for a new field or kind |
 | `kind` | string | `<family>.<name>`, lowercase |
 | `source` | string | `barn`, or the harness's name for `harness.*` |
-| `at` | string | ISO 8601 time with its offset |
+| `time` | string | ISO 8601 time with its offset |
 | `task` | string or null | The task's name |
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` has `path` and `session`. `path` is the task's folder. `session` is its current session id, or null.
+Every `task.*` event's `data` has `path` and `session_id`. `path` is the task's folder. `session_id` is its current session's id, or null.
 
 ## Kinds
 
 | Kind | Raised by | Data |
 |---|---|---|
-| `task.created` | `barn new`, once `TASK.md` exists | `session` (null) |
-| `task.started` | `barn start` | `folder`, `session` |
-| `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session` (the new one), `previous_session` (the one switched from, or null) |
-| `task.finished` | `barn finish` | `session`, `stopped` (whether Barn stopped the session), `folder` (where it ran, or null) |
-| `task.reopened` | `barn reopen` | `session` (the one resumed, or the new one) |
-| `task.restored` | `barn restore` | `session` (the one resumed, or the new one), `previous_session` (the one that had stopped) |
-| `task.stopped` | `barn watch`, when a session stops on its own on a harness that [can restore](harnesses.md) | `session` (the one that stopped) |
-| `task.reset` | `barn reset` | `session`, `stopped` and `folder`, as for `task.finished` |
-| `task.removed` | `barn rm` | `session` (the task's last, or null), `folder` (as for `task.finished`) and `path` (the folder the task was in) |
-| `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_pct`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
+| `task.created` | `barn new`, once `TASK.md` exists | `session_id` (null) |
+| `task.started` | `barn start` | `work_dir`, `session_id` |
+| `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session_id` (the new one), `previous_session_id` (the one switched from, or null) |
+| `task.finished` | `barn finish` | `session_id`, `stopped` (whether Barn stopped the session), `work_dir` (where it ran, or null) |
+| `task.reopened` | `barn reopen` | `session_id` (the one resumed, or the new one) |
+| `task.restored` | `barn restore` | `session_id` (the one resumed, or the new one), `previous_session_id` (the one that had stopped) |
+| `task.stopped` | `barn watch`, when a session stops on its own on a harness that [can restore](harnesses.md) | `session_id` (the one that stopped) |
+| `task.reset` | `barn reset` | `session_id`, `stopped` and `work_dir`, as for `task.finished` |
+| `task.removed` | `barn rm` | `session_id` (the task's last, or null), `work_dir` (as for `task.finished`) and `path` (the folder the task was in) |
+| `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_percent`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
 | `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's set, such as `events."task.finished"[0] (shell)`), `step` or `event`, and `exit`. Never the handler's text or output |
 
@@ -56,7 +56,7 @@ Barn never writes `vars` to the event log.
 A step's shell handler reads an event made for it, which Barn never logs. This one is for `setup`:
 
 ```json
-{"schema_version": 1, "kind": "step.setup", "source": "barn", "at": "2026-12-20T09:00:00+01:00",
+{"schema_version": 2, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
  "data": {"path": "/home/you/barn-tasks/fix-login"},
  "vars": {"ticket": "AB-12"}}
@@ -67,7 +67,7 @@ A step's shell handler reads an event made for it, which Barn never logs. This o
 | Step | `data` adds |
 |---|---|
 | `intake` | `text` |
-| `prompt`, `handoff` | `folder` |
+| `prompt`, `handoff` | `work_dir` |
 | `launch` | `command`: the launching command, such as `start` |
-| `open` | `folder` and `attach`. `attach` is the command that attaches to the session |
+| `open` | `work_dir` and `attach`. `attach` is the command that attaches to the session |
 | `on_limit` | The `harness.limit` event's `data` |

@@ -78,4 +78,4 @@ barn cookbook rm [-f] <name>
 
 It refuses a cookbook while one of its recipes is in use, unless you add `-f`. A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`. It also refuses while `default_view` names one of its views.
 
-It deletes the folder, edits included. For a link, it deletes only the link. With `--json`, it prints `removed` and `path`, plus `link` for a link.
+It deletes the folder, edits included. For a link, it deletes only the link. With `--json`, it prints `name` and `path`, plus `target` for a link.

@@ -234,7 +234,7 @@ func TestUsage(t *testing.T) {
 		t.Fatalf("usage %+v", u)
 	}
 	usage := model.Usage{Windows: []model.UsageWindow{{Name: "weekly", UsedPct: 81, ResetsAt: clock.Now(), Status: "allowed_warning"}}, ReadAt: clock.Now()}
-	write(t, filepath.Join(h.Folder(), "usage-work.json"), model.Dumps(usage.ToJSON()))
+	write(t, filepath.Join(h.Folder(), "usage-work.json"), model.Dumps(usage.CacheJSON()))
 	got := must(h.Usage(account))(t)
 	if got == nil || !model.Equal(got.ToJSON(), usage.ToJSON()) {
 		t.Fatalf("usage %+v", got)

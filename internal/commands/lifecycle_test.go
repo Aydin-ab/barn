@@ -139,16 +139,16 @@ func TestStartText(t *testing.T) {
 
 func TestStartJSONDoesNotOpenAndPassesArgs(t *testing.T) {
 	b, tmp := lifecycleBarn(t)
-	code, out, _ := barn(t, "start", "fix-auth", "--folder", tmp, "--json", "--", "--model", "x")
+	code, out, _ := barn(t, "start", "fix-auth", "--work-dir", tmp, "--json", "--", "--model", "x")
 	data, err := model.LoadsDict(out)
 	if err != nil {
 		t.Fatalf("%q: %v", out, err)
 	}
 	task := data.Get("task").(*model.Dict)
-	if code != 0 || data.Get("api_version") != 1 || task.Get("status") != "in-progress" || task.Get("folder") != tmp {
+	if code != 0 || data.Get("api_version") != 1 || task.Get("status") != "in_progress" || task.Get("work_dir") != tmp {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
-	if task.Get("session") != "f0001" || task.Get("account") != "fake:work" {
+	if task.Get("session_id") != "f0001" || task.Get("account") != "fake:work" {
 		t.Errorf("got %s", model.Dumps(data))
 	}
 	if got := fakeArgs(t, tmp, "f0001"); !reflect.DeepEqual(got, []any{"--model", "x"}) {
@@ -205,7 +205,7 @@ func TestAttachJSONPrintsTheArgvAndDoesntAttach(t *testing.T) {
 	for _, item := range data.Items() {
 		keys = append(keys, model.PyStr(item.Key))
 	}
-	if !reflect.DeepEqual(keys, []string{"api_version", "task", "attach", "folder"}) {
+	if !reflect.DeepEqual(keys, []string{"api_version", "task", "attach", "work_dir"}) {
 		t.Errorf("keys %q", keys)
 	}
 	if got := execs(b); len(got) != 0 {

@@ -94,7 +94,7 @@ func TestSwitchStopFailureWarnsAndSwitches(t *testing.T) {
 func TestSwitchNoOpenAndJSON(t *testing.T) {
 	b, _ := switchBarn(t)
 	code, data := runJSON(t, "switch", "fix", "fake:other", "--no-open")
-	if code != 0 || dig(data, "task", "account") != "fake:other" || dig(data, "task", "session") != "f0002" {
+	if code != 0 || dig(data, "task", "account") != "fake:other" || dig(data, "task", "session_id") != "f0002" {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
 	if got := execs(b); len(got) != 0 {

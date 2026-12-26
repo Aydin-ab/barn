@@ -33,8 +33,8 @@ func writeTaskMD(t *testing.T, b *app.Barn, status, name, text string) string {
 var badValues = []string{
 	"created: \"2026-12-01\"\n",
 	"created: next week\n",
-	"folder: 123\n",
-	"folder: ''\n",
+	"work_dir: 123\n",
+	"work_dir: ''\n",
 }
 
 func TestBadValuesListShowRm(t *testing.T) {
@@ -47,7 +47,7 @@ func TestBadValuesListShowRm(t *testing.T) {
 					t.Errorf("%v: got %d %q", argv, code, errOut)
 				}
 			}
-			if code, out, _ := barn(t, "validate", "a"); code != 1 && !strings.HasPrefix(line, "folder") {
+			if code, out, _ := barn(t, "validate", "a"); code != 1 && !strings.HasPrefix(line, "work_dir") {
 				t.Errorf("validate: %d %q", code, out)
 			}
 			code, out, errOut := barn(t, "rm", "a", "--json")

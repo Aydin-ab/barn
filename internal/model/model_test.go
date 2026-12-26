@@ -68,22 +68,22 @@ func TestStateRoundTrips(t *testing.T) {
 	}
 	sameState(t, again, state)
 	want := `{
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "todo",
-  "on": "claude-code:work",
-  "folder": "/w",
+  "account": "claude-code:work",
+  "work_dir": "/w",
   "started_at": "2026-12-18T23:00:00+01:00",
   "finished_at": null,
   "sessions": [
     {
       "harness": "claude-code",
-      "account": "work",
+      "account": "claude-code:work",
       "id": "46457969",
       "extra": {
         "session_id": "4645"
       },
       "started_at": "2026-12-18T23:00:00+01:00",
-      "ended": null
+      "end_reason": null
     }
   ]
 }`
@@ -119,34 +119,37 @@ func TestTaskJSONHasTheSettledKeys(t *testing.T) {
 	for _, k := range got.Keys() {
 		keys = append(keys, k.(string))
 	}
-	want := "name,status,path,created,account,folder,started_at,finished_at,session"
+	want := "name,status,path,created,account,work_dir,started_at,finished_at,session_id"
 	if strings.Join(keys, ",") != want {
 		t.Fatalf("got %v", keys)
 	}
-	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "created": null, "account": null, "folder": null, "started_at": null, "finished_at": null, "session": null}` {
+	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "created": null, "account": null, "work_dir": null, "started_at": null, "finished_at": null, "session_id": null}` {
 		t.Fatalf("got %s", Dumps(got))
 	}
 	task.Meta.Set("created", Date{2026, 12, 1})
 	task.State.Sessions = []SessionRef{{ID: "s1"}, {ID: "s2"}}
 	got = task.ToJSON()
-	if got.Get("created") != "2026-12-01" || got.Get("session") != "s2" {
+	if got.Get("created") != "2026-12-01" || got.Get("session_id") != "s2" {
 		t.Fatalf("got %s", Dumps(got))
 	}
 }
 
-func TestFolderKeyNeedsAValidString(t *testing.T) {
+func TestWorkDirKeyNeedsAValidString(t *testing.T) {
 	home := testutil.Isolated(t)
 	task := func(pairs ...any) *Task {
 		return &Task{Name: "a", Status: Todo, Path: t.TempDir(), Meta: NewDict(pairs...)}
 	}
-	if got := task("folder", "~/w").FolderKey(); got != filepath.Join(home, "w") {
+	if got := task("work_dir", "~/w").WorkDirKey(); got != filepath.Join(home, "w") {
 		t.Fatalf("got %q", got)
 	}
-	if got := task("folder", "/a/./b//").FolderKey(); got != "/a/b" {
+	if got := task("work_dir", "/a/./b//").WorkDirKey(); got != "/a/b" {
 		t.Fatalf("got %q", got)
+	}
+	if got := task("folder", "~/w").WorkDirKey(); got != "" {
+		t.Errorf("folder is the user's own key now: %q", got)
 	}
 	for _, bad := range []any{123, "", nil, []any{"/w"}} {
-		if task("folder", bad).FolderKey() != "" {
+		if task("work_dir", bad).WorkDirKey() != "" {
 			t.Errorf("%v", bad)
 		}
 	}
@@ -162,10 +165,10 @@ func TestEventRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if Dumps(again.ToDict()) != Dumps(e.ToDict()) || e.ToDict().Get("schema_version") != 1 {
+	if Dumps(again.ToDict()) != Dumps(e.ToDict()) || e.ToDict().Get("schema_version") != 2 {
 		t.Fatalf("got %s", Dumps(again.ToDict()))
 	}
-	if Dumps(e.ToDict()) != `{"schema_version": 1, "kind": "harness.limit", "source": "claude-code", "at": "2026-12-18T23:00:00+01:00", "task": null, "account": "claude-code:work", "data": {"window": "weekly"}}` {
+	if Dumps(e.ToDict()) != `{"schema_version": 2, "kind": "harness.limit", "source": "claude-code", "time": "2026-12-18T23:00:00+01:00", "task": null, "account": "claude-code:work", "data": {"window": "weekly"}}` {
 		t.Fatalf("got %s", Dumps(e.ToDict()))
 	}
 	d, _ := LoadsDict(`{"kind": "task.created", "at": "2026-12-18T22:00:00Z"}`)
@@ -191,11 +194,11 @@ func TestUsageLimit(t *testing.T) {
 		t.Fatal("not at limit")
 	}
 	u := Usage{[]UsageWindow{w}, clock.Now()}
-	want := `{"windows": [{"name": "weekly", "used_pct": 81.0, "resets_at": "2026-12-19T11:00:00", "status": "allowed_warning", "at_limit": false}], "read_at": "2026-12-18T23:00:00+01:00", "at_limit": false}`
+	want := `{"windows": [{"name": "weekly", "used_percent": 81.0, "resets_at": "2026-12-19T11:00:00", "status": "allowed_warning", "at_limit": false}]}`
 	if Dumps(u.ToJSON()) != want {
 		t.Fatalf("got %s", Dumps(u.ToJSON()))
 	}
-	d, _ := LoadsDict(want)
+	d, _ := LoadsDict(Dumps(u.CacheJSON()))
 	again, err := UsageFromJSON(d)
 	if err != nil || Dumps(again.ToJSON()) != want {
 		t.Fatalf("got %v", err)

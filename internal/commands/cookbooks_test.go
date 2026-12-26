@@ -58,7 +58,7 @@ Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"
 		t.Fatalf("%d %s\n%s", code, errOut, out)
 	}
 	code, data := runJSON(t, "recipe", "show", "alice/notify")
-	wantJSON := `{"api_version": 1, "name": "alice/notify", "description": null, "folder": "` + folder + `", "match": {}, ` +
+	wantJSON := `{"api_version": 1, "name": "alice/notify", "description": null, "path": "` + folder + `", "match": {}, ` +
 		`"includes": [{"name": "alice/fmt", "includes": []}], "inputs": [` +
 		`{"name": "to", "description": "the account to switch to", "value": "fake:work", "source": "yours"}, ` +
 		`{"name": "msg", "description": "what to say", "value": "all done; bye", "source": "default"}, ` +
@@ -97,7 +97,7 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 	for _, k := range data.Keys() {
 		keys = append(keys, k.(string))
 	}
-	if got := strings.Join(keys, " "); got != "api_version name description folder match includes inputs vars args steps events" {
+	if got := strings.Join(keys, " "); got != "api_version name description path match includes inputs vars args steps events" {
 		t.Fatal(got)
 	}
 	if len(runner.Calls) != 0 {

@@ -31,25 +31,25 @@ Its command reads one JSON object on stdin:
 ```json
 {
   "api_version": 1,
-  "at": "2026-12-26T02:16:53.645636+00:00",
+  "generated_at": "2026-12-26T02:16:53.645636+00:00",
   "tasks": [
     {
       "name": "fix-login",
-      "status": "in-progress",
+      "status": "in_progress",
       "path": "/home/you/barn-tasks/fix-login",
       "created": "2026-12-26",
       "account": "claude-code:work",
-      "folder": "/home/you/barn-tasks/fix-login",
+      "work_dir": "/home/you/barn-tasks/fix-login",
       "started_at": "2026-12-26T02:13:41.995036+00:00",
       "finished_at": null,
-      "session": "41550cba",
-      "meta": {"priority": "high", "created": "2026-12-26"},
+      "session_id": "41550cba",
+      "frontmatter": {"priority": "high", "created": "2026-12-26"},
       "running": true
     }
   ],
   "accounts": [
     {
-      "account": "claude-code:work",
+      "id": "claude-code:work",
       "harness": "claude-code",
       "name": "work",
       "config_dir": "/home/you/.claude",
@@ -59,11 +59,9 @@ Its command reads one JSON object on stdin:
       "detail": "Example Org",
       "usage": {
         "windows": [
-          {"name": "5-hour", "used_pct": 88.0, "resets_at": "2026-12-26T04:16:27+00:00", "status": "allowed_warning", "at_limit": false},
-          {"name": "weekly", "used_pct": 41.0, "resets_at": "2026-12-29T02:16:27+00:00", "status": "allowed", "at_limit": false}
-        ],
-        "read_at": "2026-12-26T02:16:27.589822+00:00",
-        "at_limit": false
+          {"name": "5-hour", "used_percent": 88.0, "resets_at": "2026-12-26T04:16:27+00:00", "status": "allowed_warning", "at_limit": false},
+          {"name": "weekly", "used_percent": 41.0, "resets_at": "2026-12-29T02:16:27+00:00", "status": "allowed", "at_limit": false}
+        ]
       },
       "at_limit": false,
       "read_at": "2026-12-26T02:16:27.589823+00:00"
@@ -77,7 +75,7 @@ Its command reads one JSON object on stdin:
 | `tasks` | Every task as [`barn list --all --json`](../cli/tasks.md#barn-list-barn-ls) gives it, with `running` added |
 | `running` | Whether the task's session still runs. `null` when the task isn't *in progress* or its harness can't tell |
 | `accounts` | Every account, as [`barn accounts --json`](../cli/status.md#barn-accounts) gives it |
-| `at` | When Barn read them |
+| `generated_at` | When Barn read them |
 
 ## What a view gets
 

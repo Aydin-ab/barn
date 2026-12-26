@@ -19,10 +19,10 @@ See [Shared options](index.md#shared-options) for `--recipe`, `--var`, `--no-ope
 Starts a task.
 
 ```text
-barn start <task> [--account H:A] [--folder DIR] [--no-open] [-- <args>]
+barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose` → `launch` → `setup` → `prompt`. Then it launches the session and runs `open`. `--account` skips `choose`, and `--folder` skips `setup`.
+It runs the steps `choose` → `launch` → `setup` → `prompt`. Then it launches the session and runs `open`. `--account` skips `choose`, and `--work-dir` skips `setup`.
 
 ## `barn attach`
 
@@ -45,7 +45,7 @@ barn attach fix-login --session 4645
 With `--json`, it prints the command it would run and its folder instead of attaching:
 
 ```json
-{"api_version": 1, "task": {…}, "attach": […], "folder": "…"}
+{"api_version": 1, "task": {…}, "attach": […], "work_dir": "…"}
 ```
 
 ## `barn switch`

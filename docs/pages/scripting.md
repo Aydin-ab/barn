@@ -16,10 +16,10 @@ barn status --json | jq '.in_progress[].name'
 
 ## Read your own keys
 
-Each task's `meta` holds the keys in its `TASK.md`, yours included. This prints the tasks you marked `priority: high`:
+Each task's `frontmatter` holds the keys in its `TASK.md`, yours included. This prints the tasks you marked `priority: high`:
 
 ```sh
-barn list --json | jq -r '.tasks[] | select(.meta.priority == "high") | .name'
+barn list --json | jq -r '.tasks[] | select(.frontmatter.priority == "high") | .name'
 ```
 
 To show such a list as your dashboard, make it a [view](views.md).

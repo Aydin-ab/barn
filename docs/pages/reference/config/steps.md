@@ -24,7 +24,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 | `intake` | `barn new` | Writes `TASK.md` from the command's text |
 | `choose` | `barn start` without `--account` | `default_account` |
 | `launch` | Before anything changes in each launch: `barn start`, `switch`, `reopen`, `restore`, and a switch by `barn watch` | No check, so every launch goes ahead |
-| `setup` | `barn start`, and `switch`, `reopen` and `restore` when the session's folder is gone | `--folder`, else the task's `folder` key, else the task folder |
+| `setup` | `barn start`, and `switch`, `reopen` and `restore` when the session's folder is gone | `--work-dir`, else the task's `work_dir` key, else the task folder |
 | `prompt` | `barn start` | "Do the task in TASK.md at `<path>`." |
 | `open` | After `barn start`, `switch` or `reopen` launches, unless `--no-open` or `--json` | Runs the harness's attach command in this terminal |
 | `handoff` | `switch`, `reopen`, `restore` | The prompt, plus "Continue where the last session stopped." |

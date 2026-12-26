@@ -80,7 +80,7 @@ func writeUsage(t *testing.T, b *app.Barn, name string, pct float64, status stri
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, "usage-"+name+".json"), []byte(model.Dumps(usage.ToJSON())), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, "usage-"+name+".json"), []byte(model.Dumps(usage.CacheJSON())), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return usage
@@ -168,7 +168,7 @@ func TestLiveReadWritesTheCache(t *testing.T) {
 	}
 	same(t, readJSON(t, cacheFile(b, "work")), model.NewDict(
 		"probe", v.Probe.ToJSON(),
-		"usage", usage.ToJSON(),
+		"usage", usage.CacheJSON(),
 		"previous", nil,
 		"usage_read", true,
 		"read_at", model.IsoFormat(fixedNow),
@@ -369,7 +369,7 @@ func TestToJSON(t *testing.T) {
 	usage := writeUsage(t, b, "work", 100.0, "allowed")
 	v := view(t, b, "fake:work", false, true)
 	same(t, v.ToJSON(), model.NewDict(
-		"account", "fake:work",
+		"id", "fake:work",
 		"harness", "fake",
 		"name", "work",
 		"config_dir", filepath.Join(tmp, "fake-work"),
@@ -452,7 +452,7 @@ func TestAProbeOnlyRefreshKeepsTheCachedUsage(t *testing.T) {
 	v := view(t, b, "fake:work", true, false)
 	sameUsage(t, v.Usage, usage)
 	cached := readJSON(t, cacheFile(b, "work"))
-	same(t, cached.Get("usage"), usage.ToJSON())
+	same(t, cached.Get("usage"), usage.CacheJSON())
 	if cached.Get("usage_read") != true || cached.Get("read_at") != model.IsoFormat(fixedNow) {
 		t.Fatal(cached)
 	}
