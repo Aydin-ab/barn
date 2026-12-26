@@ -1,8 +1,6 @@
 # Make your own dashboard
 
-Make your own dashboard when Barn's [board](tasks.md#view-the-dashboard) doesn't show what you care about, such as your own `priority` key. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
-
-Barn runs it in place of its own board.
+Barn comes with a default [dashboard](tasks.md#view-the-dashboard), and views let you make your own. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
 
 ## Make a view
 
@@ -61,11 +59,7 @@ Next
   write-changelog  low
 ```
 
-If the script fails, Barn says why and shows its own board instead:
-
-```text
-barn: warning: view focus failed: exit 126: sh: ./focus.sh: Permission denied
-```
+If the script fails, Barn says why and shows its default dashboard instead.
 
 ## Show it every time
 
@@ -85,19 +79,21 @@ Add `--live` to redraw it whenever it changes, until you press Ctrl-C:
 barn status --live
 ```
 
-It checks every 30 seconds. Set `interval` in its `view.toml` to change that, or use `--interval` for one run:
+By default, Barn checks every 30 seconds. You can change the interval in the view's `view.toml`:
+
+```toml
+description = "What's running, and what's next by priority"
+shell = "./focus.sh"
+interval = "10s"
+```
+
+Or with the `--interval` flag:
 
 ```sh
 barn status --interval 10s
 ```
 
-Each check reuses the accounts' last [usage reads](explanation/usage-and-limits.md#how-usage-is-read), so watching costs no more usage than running `barn`.
-
-To watch several views at once, run each in its own terminal pane:
-
-```sh
-tmux split-window -h 'barn status --view team --live'
-```
+Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](explanation/usage-and-limits.md#how-usage-is-read).
 
 ## Give it inputs
 
@@ -123,12 +119,6 @@ Set the value in your config:
 ```toml
 [view.mine]
 owner = "sam"
-```
-
-Until you do, Barn refuses the view and says how to fix it:
-
-```text
-barn: E005 config: view mine needs input "owner" (whose tasks to show): add  owner = "…"  under [view."mine"] in your config (in ~/.config/barn/config.toml)
 ```
 
 ## Share it in a cookbook
