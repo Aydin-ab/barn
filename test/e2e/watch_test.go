@@ -127,6 +127,68 @@ func TestStartStartsOneWatcherInTheBackground(t *testing.T) {
 	equal(t, w.running(), pid)
 }
 
+// After an upgrade, the watcher an older Barn started can't read the tasks the new one writes, so the new one takes over.
+func TestAWatcherFromAnOlderBarnIsReplaced(t *testing.T) {
+	w := watchWorld(t, fastWatch+onLimit)
+	w.ok("start", "a", "--no-open")
+	old := w.running()
+	w.write(w.state("watch.lock"), fmt.Sprintf(`{"pid": %d, "log": %q}`+"\n", old, w.state("watch.log")))
+	w.ok("start", "b", "--no-open")
+	if now := w.running(); now == old || syscall.Kill(old, 0) == nil {
+		t.Fatalf("the watcher is %d, and the older one %d still runs: %v", now, old, syscall.Kill(old, 0) == nil)
+	}
+	if lock := loads(t, w.read(w.state("watch.lock"))); lock["schemas"] == nil {
+		t.Errorf("watch.lock: %v", lock)
+	}
+}
+
+// Two commands at once both find the older watcher: one replaces it, and the other uses the new one.
+func TestTwoCommandsAtOnceReplaceAnOlderWatcherOnce(t *testing.T) {
+	w := watchWorld(t, fastWatch+onLimit)
+	w.ok("new", "c")
+	w.ok("start", "a", "--no-open")
+	old := w.running()
+	w.write(w.state("watch.lock"), fmt.Sprintf(`{"pid": %d, "log": %q}`+"\n", old, w.state("watch.log")))
+	results := make(chan string, 2)
+	for _, task := range []string{"b", "c"} {
+		go func() {
+			cmd := exec.Command(barn, "start", task, "--no-open")
+			cmd.Env, cmd.Dir = w.env(), w.root
+			began := time.Now()
+			out, err := cmd.CombinedOutput()
+			results <- fmt.Sprintf("%v %v %s", err, time.Since(began) < 8*time.Second, out)
+		}()
+	}
+	for range 2 {
+		if got := <-results; !strings.HasPrefix(got, "<nil> true Started ") || strings.Contains(got, "warning") {
+			t.Error(got)
+		}
+	}
+	if now := w.running(); now == old || syscall.Kill(old, 0) == nil {
+		t.Fatalf("the watcher is %d, and the older one %d still runs", now, old)
+	}
+}
+
+// One started by hand is the user's to stop.
+func TestAWatcherFromAnOlderBarnStartedByHandGetsAWarning(t *testing.T) {
+	w := watchWorld(t, fastWatch+onLimit)
+	cmd := exec.Command(barn, "watch")
+	cmd.Env, cmd.Dir = w.env(), w.root
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	go cmd.Wait()
+	pid := cmd.Process.Pid
+	w.until("the watcher to start", func() bool { return w.watcher() == pid })
+	w.write(w.state("watch.lock"), fmt.Sprintf(`{"pid": %d, "log": null}`+"\n", pid))
+	code, _, errOut := w.run("start", "a", "--no-open")
+	want := fmt.Sprintf("barn: warning: barn watch, process %d, is from an older Barn and can't read your tasks: stop it, then start it again\n", pid)
+	if code != 0 || errOut != want {
+		t.Fatalf("%d %q", code, errOut)
+	}
+	equal(t, w.running(), pid)
+}
+
 func TestOneWatcherAtATime(t *testing.T) {
 	w := watchWorld(t, fastWatch+onLimit)
 	w.ok("start", "a", "--no-open")

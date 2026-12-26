@@ -22,10 +22,31 @@ type Lock struct {
 	background bool
 }
 
-// Holder is the process that watch.lock names, and its log, "" when it was started by hand.
+// Holder is the process that watch.lock names, and its log, "" when it was started by hand. Older is whether an
+// older Barn started it, one that can't read the files this Barn writes.
 type Holder struct {
-	Pid int
-	Log string
+	Pid   int
+	Log   string
+	Older bool
+}
+
+// schemas are the formats of the files Barn writes. A watcher's lock names them, so that a newer Barn can tell
+// a watcher that can't read its files.
+var schemas = model.NewDict("sidecar", model.TaskStateSchemaVersion, "event", model.EventSchemaVersion)
+
+// older is whether a lock's schemas are older than this Barn's. A lock from before Barn recorded them has none. A
+// newer watcher reads this Barn's files, so it isn't older.
+func older(v any) bool {
+	theirs, ok := v.(*model.Dict)
+	if !ok {
+		return true
+	}
+	for _, item := range schemas.Items() {
+		if n, ok := theirs.Get(item.Key).(int); !ok || n < item.Value.(int) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h Holder) String() string {
@@ -96,7 +117,7 @@ func Acquire(b *app.Barn, background bool) (*Lock, error) {
 	if background {
 		log = LogPath(b)
 	}
-	text := model.Dumps(model.NewDict("pid", os.Getpid(), "log", log)) + "\n"
+	text := model.Dumps(model.NewDict("pid", os.Getpid(), "log", log, "schemas", schemas)) + "\n"
 	if err = lock.file.Truncate(0); err == nil {
 		_, err = lock.file.WriteAt([]byte(text), 0)
 	}
@@ -149,7 +170,7 @@ func readHolder(b *app.Barn) Holder {
 	}
 	pid, _ := data.Get("pid").(int)
 	log, _ := data.Get("log").(string)
-	return Holder{pid, log}
+	return Holder{pid, log, older(data.Get("schemas"))}
 }
 
 // Running is whether a barn watch holds the lock. It makes no file.

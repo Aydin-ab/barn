@@ -7,12 +7,16 @@ import (
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// program finds the barn to run in the background; tests replace it.
-var program = os.Executable
+// program finds the barn to run in the background, and pause waits while an older watcher stops; tests replace them.
+var (
+	program = os.Executable
+	pause   = time.Sleep
+)
 
 // startTries, startPause apart, are how long a command waits for the watcher it started to take the lock.
 const (
@@ -68,8 +72,13 @@ func Ensure(b *app.Barn) error {
 		return err
 	}
 	lock, err := take(b)
-	if err != nil || lock == nil {
+	if err != nil {
 		return err
+	}
+	if lock == nil {
+		if lock, err = replaceOlder(b); err != nil || lock == nil {
+			return err
+		}
 	}
 	log := LogPath(b)
 	err = newLog(log)
@@ -104,6 +113,47 @@ func Ensure(b *app.Barn) error {
 		time.Sleep(startPause)
 	}
 	return nil
+}
+
+// olderGrace is how long an older Barn's watcher gets to stop before it's killed.
+const olderGrace = 2 * time.Second
+
+// replaceOlder stops the background watcher of an older Barn, which can't read the files this one writes, and
+// takes its lock. It warns about one started by hand and leaves it. nil when a current or newer watcher runs.
+func replaceOlder(b *app.Barn) (*Lock, error) {
+	if !readHolder(b).Older {
+		return nil, nil
+	}
+	// A command that only looks holds the lock for an instant, so only a holder that keeps it is a watcher.
+	for range 20 {
+		pause(startPause)
+		if lock, err := take(b); err != nil || lock != nil {
+			return lock, err
+		}
+	}
+	holder := readHolder(b)
+	switch {
+	case !holder.Older || holder.Pid <= 1:
+		return nil, nil
+	case holder.Log == "":
+		errs.Warn(fmt.Sprintf("barn watch, process %d, is from an older Barn and can't read your tasks: stop it, then start it again", holder.Pid))
+		return nil, nil
+	}
+	err := run.StopGroup(b.Runner, run.Detached{Pid: holder.Pid, StartedAt: run.StartTime(b.Runner, holder.Pid)}, olderGrace)
+	if err != nil {
+		return nil, fmt.Errorf("can't stop barn watch, process %d, from an older Barn: %w", holder.Pid, err)
+	}
+	for range startTries {
+		if lock, err := take(b); err != nil || lock != nil {
+			return lock, err
+		}
+		// Another command may have started a current watcher meanwhile.
+		if !readHolder(b).Older {
+			return nil, nil
+		}
+		pause(startPause)
+	}
+	return nil, fmt.Errorf("barn watch, process %d, from an older Barn still holds its lock", holder.Pid)
 }
 
 func newLog(path string) error {

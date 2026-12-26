@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
 )
 
 func mustAcquire(t *testing.T) (*Lock, func() (*Lock, error)) {
@@ -32,6 +33,65 @@ func TestOneLockAtATime(t *testing.T) {
 		t.Fatal(err)
 	}
 	second.Release()
+}
+
+// A watcher's lock names the formats of the files it reads, so that a newer Barn can tell one that can't read its own.
+func TestALockNamesTheFormatsItsWatcherReads(t *testing.T) {
+	b := makeBarn(t, "")
+	lock, err := Acquire(b, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+	text, _ := os.ReadFile(lockPath(b))
+	data, err := model.LoadsDict(string(text))
+	want := model.NewDict("sidecar", model.TaskStateSchemaVersion, "event", model.EventSchemaVersion)
+	if err != nil || !model.Equal(data.Get("schemas"), want) || data.Get("log") != LogPath(b) {
+		t.Fatalf("%v %s", err, text)
+	}
+	if h := readHolder(b); h.Older || h.Pid != os.Getpid() {
+		t.Errorf("%+v", h)
+	}
+	for text, older := range map[string]bool{
+		`{"pid": 4242, "log": null}`:                                          true,
+		`{"pid": 4242, "log": null, "schemas": {"sidecar": 1, "event": 2}}`:   true,
+		`{"pid": 4242, "log": null, "schemas": {"sidecar": 99, "event": 99}}`: false,
+		`{"pid": 4242, "log": null, "schem`:                                   false,
+	} {
+		if err := os.WriteFile(lockPath(b), []byte(text+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if h := readHolder(b); h.Older != older {
+			t.Errorf("%s: %+v", text, h)
+		}
+	}
+}
+
+// Replacing a watcher is for one an older Barn started: a current or newer one costs a command no wait.
+func TestOnlyAnOlderWatcherIsReplaced(t *testing.T) {
+	b := makeBarn(t, "")
+	lock, err := Acquire(b, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Release()
+	waits := 0
+	saved := pause
+	pause = func(time.Duration) { waits++ }
+	t.Cleanup(func() { pause = saved })
+	for _, text := range []string{"", `{"pid": 4242, "log": "/l", "schemas": {"sidecar": 99, "event": 99}}`} {
+		if text != "" {
+			if err := os.WriteFile(lockPath(b), []byte(text+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got, err := replaceOlder(b); got != nil || err != nil || waits != 0 {
+			t.Errorf("%q: %v %v, waited %d times", text, got, err, waits)
+		}
+	}
+	if calls := b.Runner.(*run.ScriptedRunner).Calls; len(calls) != 0 {
+		t.Errorf("ran %v", calls)
+	}
 }
 
 func TestRunningSaysWhetherTheLockIsHeldAndMakesNoFile(t *testing.T) {
