@@ -647,8 +647,9 @@ func TestResumeStopsACopyItDidntAskFor(t *testing.T) {
 }
 
 // Send hands a running session a prompt through Barn's mod, which makes the SendMessage tool's delivery with no
-// model turn. The sender takes only the session's permission flags from its args, and the flags after them keep a
-// mod that didn't load from doing more than one cheap turn with no tools and no MCP servers.
+// model turn. The sender takes only the session's permission flags from its args. The flags after them leave it only
+// the SendMessage tool, which the mod's delivery needs, so a mod that didn't load gets one cheap turn that can do
+// no more than the mod would.
 func TestSendDeliversThroughBarnsMod(t *testing.T) {
 	e := setup(t)
 	cc, runner := adapter(map[string][]run.Completed{"claude -p": ok(`{"type": "result", "result": "barn-send: delivered"}`)}, e)
@@ -661,7 +662,7 @@ func TestSendDeliversThroughBarnsMod(t *testing.T) {
 	}
 	mod := filepath.Join(e.tmp, "state", "barn-send")
 	checkCalls(t, runner, call([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", mod, "-n", "barn",
-		"--output-format", "json", "--dangerously-skip-permissions", "--tools", "", "--strict-mcp-config", "--model", "haiku",
+		"--output-format", "json", "--dangerously-skip-permissions", "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku",
 		"--", "/barn-send " + sessionID + " Sum up.\nThanks."}, w, dirEnv(e.second.ConfigDir, "X", "1"), bgTimeout))
 	for _, file := range []string{".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/register.ts"} {
 		if _, err := os.Stat(filepath.Join(mod, file)); err != nil {
@@ -711,8 +712,8 @@ func TestSendSaysWhyNothingWasDelivered(t *testing.T) {
 		want string
 	}{
 		{ok(`{"result": "barn-send: not delivered: no session with that id"}`), "no session with that id"},
-		{ok(`{"result": "That command isn't installed."}`), "Claude Code didn't run Barn's mod, so it sent nothing"},
-		{ok(""), "Claude Code didn't run Barn's mod, so it sent nothing"},
+		{ok(`{"result": "That command isn't installed."}`), "Claude Code didn't run Barn's mod"},
+		{ok(""), "Claude Code didn't run Barn's mod"},
 		{fail("", "error: unknown option '--strict-mcp-config'\n", 1), "error: unknown option '--strict-mcp-config'"},
 	} {
 		e := setup(t)

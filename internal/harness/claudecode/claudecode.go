@@ -448,7 +448,8 @@ var mod embed.FS
 // Send delivers spec's prompt into a running session as a message from another session, which its terminal shows.
 // A headless claude runs Barn's mod, whose /barn-send makes the SendMessage tool's delivery with no model turn. It
 // runs in the session's permission mode, because Claude Code holds a message from a sender in another mode for
-// approval. The flags after the mode keep a mod that didn't load to one cheap turn with no tools and no MCP servers.
+// approval. The flags after the mode leave it only the SendMessage tool, which the delivery needs, and no MCP
+// servers, so a mod that didn't load gets one cheap turn that can do no more than the mod would.
 func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 	sessionID, err := c.savedID(ref, "send to this session")
 	if err != nil {
@@ -463,7 +464,7 @@ func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 		mode = modeFlags(spec.Args)
 	}
 	argv := append([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", dir, "-n", "barn", "--output-format", "json"}, mode...)
-	argv = append(argv, "--tools", "", "--strict-mcp-config", "--model", "haiku", "--", "/barn-send "+sessionID+" "+spec.Prompt)
+	argv = append(argv, "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku", "--", "/barn-send "+sessionID+" "+spec.Prompt)
 	env := c.EnvFor(spec.Account)
 	for k, v := range spec.Env {
 		env[k] = &v
@@ -479,7 +480,7 @@ func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 	case strings.HasPrefix(result, "barn-send: not delivered: "):
 		return errs.New("E019", ref.ID, strings.TrimPrefix(result, "barn-send: not delivered: "))
 	}
-	reason := "Claude Code didn't run Barn's mod, so it sent nothing"
+	reason := "Claude Code didn't run Barn's mod"
 	if line := firstLine(done.Stderr); done.Returncode != 0 && line != "" {
 		reason = line
 	}
