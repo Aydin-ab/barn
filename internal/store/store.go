@@ -342,7 +342,7 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 // the task sorts by that time and barn rm clears the folder. A time already recorded and a sidecar Barn can't read
 // stay as they are.
 func (s *TaskStore) Made(path string, at time.Time) error {
-	if !isDirPath(path) {
+	if info, err := os.Lstat(path); err != nil || !info.IsDir() {
 		return nil
 	}
 	unlock, err := lockPath(path)

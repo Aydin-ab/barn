@@ -1055,6 +1055,22 @@ func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
 	}
 }
 
+// An intake that swapped its folder for a link gets no sidecar written through it.
+func TestMadeNeverWritesThroughALink(t *testing.T) {
+	s := newStore(t)
+	path := must(s.MakeFolder("linked"))
+	elsewhere := t.TempDir()
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(elsewhere, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Made(path, clock.Now()); err != nil || exists(filepath.Join(elsewhere, Sidecar)) {
+		t.Fatal(err, dirNames(t, elsewhere))
+	}
+}
+
 // Made keeps a time already recorded and never rewrites a sidecar it can't read.
 func TestMadeKeepsWhatIsThere(t *testing.T) {
 	s := newStore(t)
