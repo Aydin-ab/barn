@@ -26,20 +26,20 @@ To show such a list as your dashboard, make it a [view](views.md).
 
 ## Handle errors
 
-Check the exit code: 0 is success, 1 an error and 2 bad arguments. On an error, the JSON object holds its code and message:
+Check the exit code: 0 is success, 1 an error and 2 bad arguments. On an error, the JSON object holds its [code](reference/errors.md) and message:
 
 ```json
 {"api_version": 1, "error": {"code": "E001", "message": "…"}}
 ```
 
-Match on `code`. See [Errors](reference/errors.md) for every code.
+Match on `code`.
 
 ## Create and start a task
 
 Create a task and start it in one call:
 
 ```sh
-barn new "triage the flaky test" --start --no-open --json
+barn new "triage the flaky test" --start --json
 ```
 
 With `--json`, Barn never opens a session, so nothing takes over the terminal.

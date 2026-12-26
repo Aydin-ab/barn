@@ -1,8 +1,10 @@
 # Events
 
-Use events to react to what happens, such as a task finishing or an account hitting its limit. You can also look back at them later. An event is a record of one change.
+Use events to react to what happens, such as a task finishing or an account hitting its limit. You can also look back at them later.
 
-Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and [`[events]` handlers](config/steps.md#events) run on them.
+An event is a record of one change.
+
+Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](config/steps.md#events) run on them.
 
 ## The record
 
@@ -24,14 +26,14 @@ Each event is one line of JSON:
 | `account` | string or null | `harness:account` |
 | `data` | object | Per kind, below. `{}` when none |
 
-Every `task.*` event's `data` has `path` and `session_id`. `path` is the task's folder. `session_id` is its current session's id, or null.
+Every `task.*` event's `data` has `path` and `session_id`: the task's folder, and its current session's id or null.
 
 ## Kinds
 
 | Kind | Raised by | Data |
 |---|---|---|
 | `task.created` | `barn new`, once `TASK.md` exists | `session_id` (null) |
-| `task.started` | `barn start` | `work_dir`, `session_id` |
+| `task.started` | `barn start` | `work_dir` (where the session runs), `session_id` |
 | `task.switched` | `barn switch`, or `on_limit` | `from`, `to`, `session_id` (the new one), `previous_session_id` (the one switched from, or null) |
 | `task.finished` | `barn finish` | `session_id`, `stopped` (whether Barn stopped the session), `work_dir` (where it ran, or null) |
 | `task.reopened` | `barn reopen` | `session_id` (the one resumed, or the new one) |
@@ -47,9 +49,9 @@ A harness can add kinds of its own. A `"*"` handler gets every kind, those inclu
 
 ## What a handler receives
 
-A shell handler reads the event as JSON on stdin. The JSON adds a `vars` key with the `--var` values its file declares. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
+A shell handler reads the event as JSON on stdin. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
 
-Barn never writes `vars` to the event log.
+The JSON adds a `vars` key with the `--var` values its file declares. Barn never writes `vars` to the event log.
 
 ## Step events
 
@@ -62,7 +64,7 @@ A step's shell handler reads an event made for it, which Barn never logs. This o
  "vars": {"ticket": "AB-12"}}
 ```
 
-`account` is null until `choose` has picked one. Some steps add to `data`:
+`account` is null until `choose` has picked one.
 
 | Step | `data` adds |
 |---|---|

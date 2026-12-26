@@ -1,6 +1,6 @@
 # Configuration
 
-Configure Barn to fit how you work: your accounts, what runs at each step of a task, and the recipes your tasks get. Barn's settings live in one file, [`~/.config/barn/config.toml`](../files.md#your-config).
+Configure Barn to fit how you work: your accounts, what runs at each step of a task, and the recipes your tasks get. Barn's settings live in [one file](../files.md#your-config), `~/.config/barn/config.toml`.
 
 Barn reads it each time you run a command, so a change applies from the next one.
 
@@ -27,8 +27,6 @@ barn config --edit
 Barn [checks your config](../errors.md#how-errors-show) automatically and tells you what to fix before a command changes anything. You can also check it yourself with `barn doctor`.
 
 ## Example
-
-A config that uses most sections:
 
 ```toml
 tasks_dir = "~/barn-tasks"
@@ -72,7 +70,7 @@ interval = "60s"
 | `recipes` | `[]` | Recipes that [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it), in order, such as `["repo-folder"]` |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
 | `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |
-| `default_view` | none | The [view](views.md) `barn` shows, such as `"focus"`. Barn's own board when unset |
+| `default_view` | none, so Barn's own board | The [view](views.md) `barn` shows, such as `"focus"` |
 | `views_dir` | `views/` next to the config | Your views folder, one folder per view |
 
 ## Variable expansion in paths
@@ -81,15 +79,20 @@ A `$VAR` or `${VAR}` in a path is filled in from your environment, or stays as w
 
 ## Durations
 
-These take a duration: `usage_interval`, `[watch] interval`, `barn watch --interval`, and `barn events --since` and `--until`.
+These take a duration:
+
+- `usage_interval` and `[watch] interval`, in your config
+- `interval`, in a `view.toml`
+- `--interval`, on `barn status` and `barn watch`
+- `--since` and `--until`, on `barn events`
 
 | Form | Examples |
 |---|---|
-| One unit, `d`, `h`, `m` or `s`, with a decimal if you like | `20s`, `30m`, `1.5h`, `3d` |
+| One unit: `d`, `h`, `m` or `s` | `20s`, `30m`, `1.5h`, `3d` |
 | Several units, largest first, in whole numbers | `2h40m50s`, `1d6h` |
 | A bare number, which is seconds | `90` |
 
 ## Schemas
 
-`barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, if you want your editor to check them as you type.
+`barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, so your editor can check them as you type.
 

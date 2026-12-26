@@ -1,8 +1,10 @@
 # Steps and events
 
-Change what Barn does at a step of a task's life, or act on an event once something has happened. A step is one decision or action in a command. An event is a change Barn logs, such as a finished task.
+Change what Barn does at a step of a task's life, or act once something has happened.
 
-You set both with [handlers](handlers.md) under `[steps]` and `[events]`, in your config or a recipe.
+A step is one decision or action in a command. An event is a change Barn logs, such as a finished task.
+
+You set both with [handlers](handlers.md) under `[steps]` and `[events]`, in your config or a [recipe](recipes.md).
 
 ## `[steps]`
 
@@ -12,8 +14,6 @@ Each line replaces a step's default:
 [steps]
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
-
-`prompt` and `handoff` take a [message](handlers.md#messages) instead.
 
 `false` puts a step back to Barn's own default.
 
@@ -36,7 +36,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 | Steps | Take |
 |---|---|
 | `intake`, `choose`, `setup`, `on_limit` | One handler |
-| `prompt`, `handoff` | One message |
+| `prompt`, `handoff` | One [message](handlers.md#messages) |
 | `launch`, `open`, `finish` | A handler or a list of them, run in order |
 
 ## `[events]`

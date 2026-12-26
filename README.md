@@ -11,13 +11,15 @@
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Use it to run coding agents on several tasks at once, across your accounts and harnesses, such as Claude Code and Codex.
+Use it to run coding agents on several tasks at once, across your accounts and harnesses.
+
+A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 Barn starts each agent in the background and keeps track of every task for you.
 
-![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](docs/pages/assets/demo.gif)
+![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](docs/pages/assets/demo.gif)
 
-Here are a few things you can do with Barn:
+## What you can do
 
 - Keep each task in its own folder, with a `TASK.md` that you and your agents can edit.
 - See what's running, where and for how long, how close each account is to its limits, and every event in a log.
@@ -90,7 +92,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 | Command | What it does |
 |---|---|
-| `barn new <name> "<text>"` | Creates it, *to do* |
+| `barn new <name> "<text>"` | Creates it in *to do* |
 | `barn start <task>` | Marks it *in progress* and starts its session |
 | `barn attach <task>` | Opens its session, or an earlier one with `--session` |
 | `barn switch <task> <account>` | Moves it to another account, where a new session carries on |
@@ -102,7 +104,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs at a step of a task's life, or after an event. Put handlers under `[steps]` or `[events]` in your config:
+A handler is a shell command or a prompt that Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life, or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]
@@ -122,9 +124,7 @@ on_limit = { switch_to = "claude-code:personal" }
 
 > [!TIP]
 > Barn runs `barn watch` in the background while a task with an `on_limit` is *in progress*.\
-> It checks usage every 15 minutes, or every 2 minutes near a limit.
-
-[Steps](https://aydin-ab.github.io/barn/reference/config/steps/) and [Events](https://aydin-ab.github.io/barn/reference/events/) list every step and event.
+> It reads usage every 15 minutes, or every 2 minutes near a limit.
 
 ## Recipes
 
@@ -167,7 +167,7 @@ You can contribute your recipes to [barn-cookbook](https://github.com/Aydin-ab/b
 
 ## Task folders
 
-`barn cd fix-login` prints the task's folder, but most users would rather move there. You can [add a function to your shell](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) so that `barn cd fix-login` takes you there.
+`barn cd fix-login` prints the task's folder. To move there instead, [add a function to your shell](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd).
 
 ## Shell completions
 
@@ -184,13 +184,6 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
 With [fzf](https://github.com/junegunn/fzf) installed, a command that takes a task also lets you [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) when you leave it out.
-
-## Develop
-
-```sh
-make check       # gofmt, go vet and go test, with the end-to-end tests
-scripts/try.sh   # a throwaway Barn with sample tasks, to try changes by hand
-```
 
 ## License
 

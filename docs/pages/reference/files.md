@@ -78,18 +78,16 @@ Barn reads the folders in a cookbook's `recipes/` and `views/`. It ignores the r
 
 ## Your tasks folder
 
-It's `~/barn-tasks/`, unless you set `tasks_dir`. It holds one folder per task, named after the task. Barn keeps each task's status in its `.barn.json`, and a folder without one is *to do*.
+It's `~/barn-tasks/`, unless you set `tasks_dir`. It holds one folder per task, named after the task.
 
 Barn leaves alone any folder there that holds other files but no `TASK.md` or `.barn.json`.
 
 ## A task folder
 
-Each task's folder holds:
-
 | Path | Holds |
 |---|---|
 | `TASK.md` | The task, as [Markdown with a YAML header](config/tasks.md) |
-| `.barn.json` | Barn's own record of the task, such as its status, account and sessions |
+| `.barn.json` | Barn's own record of the task, such as its status, account and sessions. A task without one is *to do* |
 
 Anything else in the folder is yours, and Barn never reads it.
 

@@ -2,7 +2,7 @@
 
 Use variables to tell a handler which task it runs for and anything else it needs. Each is a `BARN_` name, such as `BARN_TASK` for the task's name.
 
-Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fields.
+Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#where-you-can-use-them).
 
 ## Built-in variables
 
@@ -10,12 +10,12 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fi
 |---|---|---|
 | `BARN_TASK` | The task's name | Always, but empty for an event with no task |
 | `BARN_TASK_PATH` | The task's folder | Always, but empty for an event with no task |
-| `BARN_ACCOUNT` | The account, as `harness:account`, or the one a session launches on in `args` | Once the task or event has one |
-| `BARN_SESSION` | The session's id, or the one being left in `handoff` | When there's one |
+| `BARN_ACCOUNT` | The account, such as `claude-code:work`. In `args`, the one a session launches on | Once the task or event has one |
+| `BARN_SESSION` | The session's id. In `handoff`, the one being left | When there's one |
 | `BARN_TEXT` | The text given to `barn new` | The `intake` step |
 | `BARN_COMMAND` | The launching command: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit | The `launch` step |
 | `BARN_ATTACH` | The command that attaches to the session | The `open` step |
-| `BARN_EVENT` | The event's kind, such as `task.finished`, or `step.<step>` for a step | Always |
+| `BARN_EVENT` | The event's kind, such as `task.finished`. In a step, `step.<step>` | Always |
 | `BARN_STEP` | The step's name | In a step, and empty in an event handler |
 | `BARN_RECIPE` | The recipe's folder | In a recipe |
 
@@ -23,12 +23,12 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and a few other fi
 
 | Name | Value | When it's set |
 |---|---|---|
-| `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it and the handler's file declares it under [`[vars]`](#vars) |
-| `BARN_INPUT_<NAME>` | One of the recipe's [`[inputs]`](recipes.md#inputs) | In a recipe that declares it |
+| `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it and the handler's file [declares it](#vars) |
+| `BARN_INPUT_<NAME>` | One of the recipe's [inputs](recipes.md#inputs) | In a recipe that declares it |
 
 ### `[vars]`
 
-Your config and each recipe declare under `[vars]` the `--var` keys their handlers take, one line each:
+Your config and each recipe declare their handlers' `--var` keys under `[vars]`, one per line:
 
 ```toml
 [vars]
@@ -48,4 +48,5 @@ A handler gets only the vars its own file declares. A var has no default, so one
 
 - A name with no value is empty, such as `$BARN_TEXT` outside `intake`.
 - Outside a shell command, `$$` is a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
-- As an environment variable, a `--var` reaches only the shell commands that name it and the programs they start, never a session. Keep a secret one out of prompts and messages too, since the harness keeps each session's prompts on disk.
+- A `--var` reaches only the shell commands that name it, and the programs they start. A session's environment never gets it.
+- Keep a secret `--var` out of prompts and messages too, since the harness keeps each session's prompts on disk.

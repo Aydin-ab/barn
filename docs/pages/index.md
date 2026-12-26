@@ -3,11 +3,13 @@
 A task manager for your agent harnesses.
 { .lead }
 
-Use it to run coding agents on several tasks at once, across your accounts and harnesses, such as Claude Code and Codex.
+Use it to run coding agents on several tasks at once, across your accounts and harnesses.
+
+A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 Barn starts each agent in the background and keeps track of every task for you.
 
-![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account, which has more room, finishes it, and shows it done.](assets/demo.gif)
+![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](assets/demo.gif)
 
 ## What you can do
 
@@ -19,11 +21,13 @@ Barn starts each agent in the background and keeps track of every task for you.
 
 ## How it works
 
-Each agent works in its harness's own session. How it solves a task is still up to you. Barn sits one level up and manages the tasks on your machine.
+Each agent works in its harness's own session. How it solves a task is up to you.
+
+Barn sits one level up and manages the tasks on your machine.
 
 Barn's only opinion is that each task is a folder, which you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
 
-[Some harnesses](reference/harnesses.md) don't report usage, so Barn can't see their limits.
+Barn sees the limits of each [harness that reports usage](reference/harnesses.md).
 
 ## A quick look
 
