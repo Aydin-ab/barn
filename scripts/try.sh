@@ -51,7 +51,7 @@ if ! command -v go >/dev/null 2>&1; then
 	exit 1
 fi
 barn_cmd="$dir/bin/barn"
-(cd "$repo" && go build -o "$barn_cmd" ./cmd/barn)
+(cd "$repo" && go build -tags fake -o "$barn_cmd" ./cmd/barn)
 
 BARN_CONFIG="$dir/config.toml"
 export BARN_CONFIG

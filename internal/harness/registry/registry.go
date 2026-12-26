@@ -11,7 +11,6 @@ import (
 	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/harness/claudecode"
 	"github.com/Aydin-ab/barn/internal/harness/codex"
-	"github.com/Aydin-ab/barn/internal/harness/fake"
 	"github.com/Aydin-ab/barn/internal/harness/grok"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -24,7 +23,6 @@ var Builtins = map[string]harness.Constructor{
 	"codex": func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
 		return codex.New(settings, runner, cacheDir)
 	},
-	"fake": fake.New,
 	"grok": func(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
 		return grok.New(settings, runner, cacheDir)
 	},
@@ -62,8 +60,13 @@ func Programs() []Program {
 var settings = map[string][]string{
 	"claude-code": claudecode.SettingKeys,
 	"codex":       codex.SettingKeys,
-	"fake":        fake.SettingKeys,
 	"grok":        grok.SettingKeys,
+}
+
+// Register adds an adapter Barn doesn't ship, such as the fake harness that tests and the try script use.
+func Register(name string, c harness.Constructor, settingKeys []string) {
+	Builtins[name] = c
+	settings[name] = settingKeys
 }
 
 // SettingKeys are the keys that [harness.<name>] takes.

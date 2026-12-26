@@ -53,7 +53,7 @@ func (b built) Run() int {
 	}
 	defer os.RemoveAll(bin)
 	barn = filepath.Join(bin, "barn")
-	build := exec.Command("go", "build", "-tags", "e2e", "-o", barn, "./cmd/barn")
+	build := exec.Command("go", "build", "-tags", "e2e,fake", "-o", barn, "./cmd/barn")
 	build.Dir = repo
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "go build: %v\n%s", err, out)
