@@ -335,19 +335,30 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 		}
 		return "", err
 	}
-	if err := writeState(path, model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}); err != nil {
-		os.RemoveAll(path)
-		return "", err
-	}
 	return path, nil
 }
 
-// KeepFailedIntake gives the folder of an intake that failed a sidecar, unless it has a TASK.md or one already,
-// so it stays Barn's and barn rm clears it, whatever the intake left there.
-func (s *TaskStore) KeepFailedIntake(path string) {
-	if isDirPath(path) && !isFile(filepath.Join(path, TaskFile)) && !exists(filepath.Join(path, Sidecar)) {
-		writeState(path, model.TaskState{Status: model.Todo})
+// Made records when Barn made the task at path, once its intake has returned, whatever the intake left there, so
+// the task sorts by that time and barn rm clears the folder. A time already recorded and a sidecar Barn can't read
+// stay as they are.
+func (s *TaskStore) Made(path string, at time.Time) error {
+	if !isDirPath(path) {
+		return nil
 	}
+	unlock, err := lockPath(path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	state, err := readState(path)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		state = model.TaskState{Status: model.Todo}
+	case err != nil, !state.CreatedAt.IsZero():
+		return nil
+	}
+	state.CreatedAt = at
+	return writeState(path, state)
 }
 
 // Load reads the task at path: TASK.md and the sidecar. An unreadable TASK.md or frontmatter reads as a body
@@ -410,7 +421,7 @@ func readState(path string) (model.TaskState, error) {
 	if err != nil {
 		return state, err
 	}
-	state.StartedAt, state.FinishedAt = local(state.StartedAt), local(state.FinishedAt)
+	state.CreatedAt, state.StartedAt, state.FinishedAt = local(state.CreatedAt), local(state.StartedAt), local(state.FinishedAt)
 	for i := range state.Sessions {
 		state.Sessions[i].StartedAt = local(state.Sessions[i].StartedAt)
 	}

@@ -941,13 +941,16 @@ func TestNaiveSidecarTimesReadAsLocalTime(t *testing.T) {
 	local := localZone(t)
 	s := newStore(t)
 	path := writeTask(t, s.Root, "in_progress", "fix-auth", fm())
-	writeFile(t, filepath.Join(path, Sidecar), `{"started_at": "2026-12-18T20:55:00", "finished_at": "2026-12-18T21:00:00",`+
+	writeFile(t, filepath.Join(path, Sidecar), `{"created_at": "2026-12-18T20:55:00", "started_at": "2026-12-18T20:55:00", "finished_at": "2026-12-18T21:00:00",`+
 		` "sessions": [{"harness": "fake", "account": "fake:a", "id": "s1", "started_at": "2026-12-18T20:55:00"},`+
 		` {"harness": "fake", "account": "fake:a", "id": "s2", "started_at": "2026-12-18T20:56:00+01:00"}]}`)
 	state := s.Load(path).State
 	want := time.Date(2026, 12, 18, 20, 55, 0, 0, local)
 	if !state.StartedAt.Equal(want) || state.StartedAt.Location() != local || !state.FinishedAt.Equal(want.Add(5*time.Minute)) {
 		t.Fatal(state.StartedAt, state.FinishedAt)
+	}
+	if !state.CreatedAt.Equal(want) || state.CreatedAt.Location() != local {
+		t.Fatal(state.CreatedAt)
 	}
 	if got := state.Sessions[0].StartedAt; !got.Equal(want) || got.Location() != local {
 		t.Fatal(got)
@@ -1028,16 +1031,40 @@ func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 	}
 }
 
-// An intake's folder is Barn's from the start, whatever the intake leaves in it, so barn rm clears it.
-func TestMakeFolderMakesAFolderThatIsBarnsFromTheStart(t *testing.T) {
+// An intake gets an empty folder, so it can clone into it. Made then records when Barn made the task, whatever the
+// intake left there, so the task sorts by that time and barn rm clears the folder.
+func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("half"))
-	if got := dirNames(t, path); !slices.Equal(got, []string{Sidecar}) {
+	if got := dirNames(t, path); len(got) != 0 {
+		t.Fatal(got)
+	}
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
 		t.Fatal(got)
 	}
 	writeFile(t, filepath.Join(path, "partial.txt"), "x")
-	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
+	if _, err := s.FindExact("half"); code(err) != "E001" {
+		t.Fatal(err)
+	}
+	at := clock.Now().Add(-time.Minute)
+	if err := s.Made(path, at); err != nil {
+		t.Fatal(err)
+	}
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo || !got.State.CreatedAt.Equal(at) {
 		t.Fatal(got)
+	}
+}
+
+// Made keeps a time already recorded and never rewrites a sidecar it can't read.
+func TestMadeKeepsWhatIsThere(t *testing.T) {
+	s := newStore(t)
+	task := must(s.Create("a", todoMeta(), ""))
+	sidecar := filepath.Join(task.Path, Sidecar)
+	for _, text := range []string{readFile(t, sidecar), "{not json"} {
+		writeFile(t, sidecar, text)
+		if err := s.Made(task.Path, clock.Now().Add(time.Hour)); err != nil || readFile(t, sidecar) != text {
+			t.Fatal(err, readFile(t, sidecar))
+		}
 	}
 }
 
@@ -1050,10 +1077,6 @@ func TestNewTasksRecordWhenTheyWereMade(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(filepath.Join(task.Path, TaskFile)); string(data) != "# fix\n" {
 		t.Fatalf("%q", data)
-	}
-	path := must(s.MakeFolder("intake"))
-	if !s.Load(path).State.CreatedAt.Equal(testutil.FixedNow) {
-		t.Fatal("an intake folder has no creation time")
 	}
 }
 

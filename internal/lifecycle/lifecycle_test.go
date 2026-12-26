@@ -732,6 +732,9 @@ func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	eq(t, strings.HasPrefix(e.Message, "step intake failed: "), true)
 	eq(t, strings.HasSuffix(e.Message, "; barn rm later clears it"), true)
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
+	if made := b.Store.Load(filepath.Join(b.Store.Root, "later")).State.CreatedAt; !made.Equal(clock.Now()) {
+		t.Fatal(made)
+	}
 	eqList(t, kinds(t, b), []string{})
 	must[*model.Task](t)(Remove(b, "later"))
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), false)

@@ -166,6 +166,17 @@ func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 	}
 }
 
+// An intake gets an empty folder, so a git clone into it works, and Barn records when it made the task afterwards.
+func TestAnIntakeGetsAnEmptyFolder(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "intake.sh")
+	write(t, script, "[ -z \"$(ls -A \"$BARN_TASK_PATH\")\" ] || exit 3\nprintf -- '# cloned\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
+	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
+	code, data := runJSON(t, "new", "cloned")
+	if task, _ := data.Get("task").(*model.Dict); code != 0 || task == nil || task.Get("created_at") != "2026-12-18T23:00:00+01:00" {
+		t.Fatalf("got %d %s", code, model.Dumps(data))
+	}
+}
+
 func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
 	write(t, script, "printf -- '---\\ntype: research\\nworkdir: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
