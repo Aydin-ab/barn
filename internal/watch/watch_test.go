@@ -35,7 +35,7 @@ func makeBarn(t *testing.T, extra string) *app.Barn {
 	testutil.Isolated(t)
 	tmp := t.TempDir()
 	path := filepath.Join(tmp, "config.toml")
-	text := fmt.Sprintf("tasks_dir = %q\n[accounts.fake]\nwork = %q\nsecond = %q\n[harness.fake]\nusage_every = \"15m\"\n%s",
+	text := fmt.Sprintf("tasks_dir = %q\n[accounts.fake]\nwork = %q\nsecond = %q\n[harness.fake]\nusage_interval = \"15m\"\n%s",
 		filepath.Join(tmp, "Tasks"), filepath.Join(tmp, "w"), filepath.Join(tmp, "s"), extra)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
@@ -201,7 +201,7 @@ func TestNewEventsAreLoggedAndReturned(t *testing.T) {
 	}
 }
 
-func TestUsageEveryPacesTheCalls(t *testing.T) {
+func TestUsageIntervalPacesTheCalls(t *testing.T) {
 	b := makeBarn(t, "")
 	poll(t, b)
 	moveClock(5)
@@ -216,7 +216,7 @@ func TestUsageEveryPacesTheCalls(t *testing.T) {
 	}
 }
 
-func TestFirstCallLooksBackUsageEvery(t *testing.T) {
+func TestFirstCallLooksBackUsageInterval(t *testing.T) {
 	b := makeBarn(t, "")
 	writeEvents(t, b, "work",
 		limit("work", fixedNow.Add(-20*time.Minute), resetLater, "weekly"),
@@ -776,8 +776,8 @@ func TestALimitInACachedReadIsRaisedOnce(t *testing.T) {
 	}
 }
 
-// A poll that reused a read made just before doesn't wait another usage_every for the next one.
-func TestALimitIsSeenWithinUsageEveryOfTheLastRead(t *testing.T) {
+// A poll that reused a read made just before doesn't wait another usage_interval for the next one.
+func TestALimitIsSeenWithinUsageIntervalOfTheLastRead(t *testing.T) {
 	b := makeBarn(t, "")
 	dashboard(t, b, false)
 	moveClock(14)

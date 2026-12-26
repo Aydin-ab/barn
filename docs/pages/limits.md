@@ -95,17 +95,17 @@ Add `--once` to check once and stop:
 barn watch --once
 ```
 
-Add `--every 5m` to check every 5 minutes instead of every minute:
+Add `--interval 5m` to check every 5 minutes instead of every minute:
 
 ```sh
-barn watch --every 5m
+barn watch --interval 5m
 ```
 
 Or set it in your config:
 
 ```toml
 [watch]
-every = "5m"
+interval = "5m"
 ```
 
 Only one watcher runs at a time.
@@ -131,7 +131,7 @@ Set how long a harness's usage read is reused:
 
 ```toml
 [harness.claude-code]
-usage_every = "10m"
+usage_interval = "10m"
 ```
 
 A read is then reused for 10 minutes instead of 15.

@@ -367,8 +367,8 @@ func TestWarnsAboutSecretsInArgsWithoutShowingThem(t *testing.T) {
 func TestWarnsAboutAShortWatchInterval(t *testing.T) {
 	testutil.Isolated(t)
 	for text, want := range map[string]string{
-		"[watch]\nevery = 5\n":       "watch.every = 5 is under 10s, and each poll asks every account; write 10s or more",
-		"[watch]\nevery = \"10s\"\n": "",
+		"[watch]\ninterval = 5\n":       "watch.interval = 5 is under 10s, and each poll asks every account; write 10s or more",
+		"[watch]\ninterval = \"10s\"\n": "",
 	} {
 		if got := warnings(t, text, ""); got != want {
 			t.Errorf("%s: %q", text, got)

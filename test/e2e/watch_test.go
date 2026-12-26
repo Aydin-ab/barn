@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	fastWatch = "[watch]\nevery = \"0.1s\"\n"
+	fastWatch = "[watch]\ninterval = \"0.1s\"\n"
 	onLimit   = "[steps]\non_limit = { switch_to = \"fake:second\" }\n"
 )
 

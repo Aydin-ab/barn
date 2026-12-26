@@ -220,7 +220,7 @@ func seconds(s float64) time.Duration {
 }
 
 // Poll makes one pass over every configured account whose adapter reads usage or raises events, and returns the
-// new events. An account is due once per usage_every, and as soon as the cache has a read newer than its last
+// new events. An account is due once per usage_interval, and as soon as the cache has a read newer than its last
 // poll, so a limit the dashboard read is raised on the next pass, and an account near a limit is polled at each
 // of its more frequent reads.
 func Poll(b *app.Barn) ([]model.Event, error) {
@@ -257,12 +257,12 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 		}
 		// The time after the read, so the read isn't newer than the poll that made it.
 		now := clock.Now()
-		every := seconds(accounts.UsageEvery(b, account))
+		interval := seconds(accounts.UsageInterval(b, account))
 		last, hasLast := parse(s.last.Get(account.On()))
-		if hasLast && now.Sub(last) < every && !view.ReadAt.After(last) {
+		if hasLast && now.Sub(last) < interval && !view.ReadAt.After(last) {
 			continue
 		}
-		since := now.Add(-every)
+		since := now.Add(-interval)
 		if hasLast {
 			since = last
 		}
@@ -570,13 +570,13 @@ func Line(event model.Event) string {
 	return line
 }
 
-// Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.every) between polls;
+// Loop polls, shows each new event, and sleeps every seconds (0: the config's watch.interval) between polls;
 // with once, it polls once. After a poll it returns when lock was lost, or, for a watcher that
 // Barn started in the background, when no task in progress needs it.
-func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *Lock) error {
-	pause := every
-	if every == 0 {
-		pause = b.Config.WatchEvery
+func Loop(b *app.Barn, once bool, interval float64, show func(model.Event), lock *Lock) error {
+	pause := interval
+	if interval == 0 {
+		pause = b.Config.WatchInterval
 	}
 	for {
 		found, err := Poll(b)
@@ -599,6 +599,6 @@ func Loop(b *app.Barn, once bool, every float64, show func(model.Event), lock *L
 }
 
 // Watch is Loop that prints each event's Line to out.
-func Watch(b *app.Barn, once bool, every float64, out io.Writer) error {
-	return Loop(b, once, every, func(e model.Event) { fmt.Fprintln(out, Line(e)) }, nil)
+func Watch(b *app.Barn, once bool, interval float64, out io.Writer) error {
+	return Loop(b, once, interval, func(e model.Event) { fmt.Fprintln(out, Line(e)) }, nil)
 }

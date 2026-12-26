@@ -40,7 +40,7 @@ const (
 	DefaultHome = "~/.codex"
 )
 
-var SettingKeys = []string{"usage", "usage_every", "args"}
+var SettingKeys = []string{"usage", "usage_interval", "args"}
 
 // ReservedArgs are the flags Barn sets on every session it launches or resumes, which its args can't set again.
 var ReservedArgs = []string{"--json", "--skip-git-repo-check"}

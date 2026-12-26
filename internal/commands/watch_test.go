@@ -58,11 +58,11 @@ func TestWatchOnceText(t *testing.T) {
 	}
 }
 
-func TestWatchEveryMustBeFiniteAndPositive(t *testing.T) {
+func TestWatchIntervalMustBeFiniteAndPositive(t *testing.T) {
 	for _, every := range []string{"inf", "0", "nan"} {
 		t.Run(every, func(t *testing.T) {
 			watchBarn(t)
-			if code, _, errOut := barn(t, "watch", "--every", every); code != 2 || !strings.Contains(errOut, "not a duration") {
+			if code, _, errOut := barn(t, "watch", "--interval", every); code != 2 || !strings.Contains(errOut, "not a duration") {
 				t.Errorf("got %d %q", code, errOut)
 			}
 		})
@@ -71,17 +71,17 @@ func TestWatchEveryMustBeFiniteAndPositive(t *testing.T) {
 
 func TestWatchBadEveryIsAUsageError(t *testing.T) {
 	watchBarn(t)
-	if code, out, errOut := barn(t, "watch", "--every", "soon"); code != 2 || out != "" || !strings.Contains(errOut, "soon") {
+	if code, out, errOut := barn(t, "watch", "--interval", "soon"); code != 2 || out != "" || !strings.Contains(errOut, "soon") {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 
 func TestWatchBadEveryShowsTheUsageLine(t *testing.T) {
 	watchBarn(t)
-	code, _, errOut := barn(t, "watch", "--every", "0s", "--once")
+	code, _, errOut := barn(t, "watch", "--interval", "0s", "--once")
 	lines := strings.Split(strings.TrimSpace(errOut), "\n")
 	if code != 2 || len(lines) != 2 || !strings.HasPrefix(lines[0], "usage: barn watch") ||
-		!strings.HasPrefix(lines[1], "barn watch: error: argument --every: not a duration") {
+		!strings.HasPrefix(lines[1], "barn watch: error: argument --interval: not a duration") {
 		t.Errorf("got %d %q", code, errOut)
 	}
 }
@@ -98,7 +98,7 @@ func TestWatchJSONLinesWithoutOnce(t *testing.T) {
 		select {}
 	}
 	t.Cleanup(func() { watch.Sleep = saved })
-	code, out, errOut := barn(t, "watch", "--json", "--every", "1h30m5")
+	code, out, errOut := barn(t, "watch", "--json", "--interval", "1h30m5")
 	got := lines(out)
 	if code != 130 || len(got) != 1 || errOut != "" {
 		t.Fatalf("got %d %q %q", code, out, errOut)

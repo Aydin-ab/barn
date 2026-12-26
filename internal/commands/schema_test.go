@@ -125,13 +125,13 @@ func TestInitWritesTheSchemasAndPointsAtThem(t *testing.T) {
 	}
 	fits(t, string(schema), all)
 
-	write(t, path, all+"\n[watch]\nevery = \"30d\"\n[harness.codex]\nusage_every = 900\nargs = [\"--x\"]\n")
+	write(t, path, all+"\n[watch]\ninterval = \"30d\"\n[harness.codex]\nusage_interval = 900\nargs = [\"--x\"]\n")
 	code, printed, errOut := barn(t, "config")
 	if code != 0 {
 		t.Fatalf("%d %q", code, errOut)
 	}
 	fits(t, string(schema), printed)
-	if !strings.Contains(printed, "\nwatch.every = \"2592000s\"\n") {
+	if !strings.Contains(printed, "\nwatch.interval = \"2592000s\"\n") {
 		t.Errorf("30d prints as:\n%s", printed)
 	}
 }

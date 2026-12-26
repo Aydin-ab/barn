@@ -6,7 +6,7 @@ Read this to see how Barn knows an account is near its limit, and what it does t
 
 Claude Code reports its limits only with a model reply. So Barn makes the smallest call it can: it asks Haiku to reply "ok". Each read costs a little of the account's own usage.
 
-Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one read per account. They reuse it for 15 minutes, or for [`usage_every`](../reference/config/accounts.md#usage-reads).
+Because a read can cost something, the dashboard, `barn accounts` and `barn watch` share one read per account. They reuse it for 15 minutes, or for [`usage_interval`](../reference/config/accounts.md#usage-reads).
 
 A fixed 15 minutes would miss a limit that's close. So when a window would reach its limit within 30 minutes, a read is reused for only 2 minutes. Barn judges that from the faster of the recent rise and the window's average, to catch a burst as well as a steady climb.
 

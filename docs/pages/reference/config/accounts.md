@@ -25,12 +25,12 @@ An account whose folder is empty shows as signed out.
 | Key | Default | Meaning |
 |---|---|---|
 | `usage` | `"probe"` | Whether Barn reads each account's usage. Disable with `"off"` to stop the reads, making Barn unable to see or react to limits |
-| `usage_every` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again: a [duration](index.md#durations) of 5 minutes or more |
+| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again: a [duration](index.md#durations) of 5 minutes or more |
 | `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
 
 ### Usage reads
 
-The dashboard, `barn accounts` and `barn watch` share each account's usage read, and reuse it for `usage_every`.
+The dashboard, `barn accounts` and `barn watch` share each account's usage read, and reuse it for `usage_interval`.
 
 !!! note
 

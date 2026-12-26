@@ -227,7 +227,7 @@ func TestAccountsJSON(t *testing.T) {
 	}
 }
 
-func TestAccountsStaleCacheAfterUsageEvery(t *testing.T) {
+func TestAccountsStaleCacheAfterUsageInterval(t *testing.T) {
 	b := accountsBarn(t)
 	writeUsage(t, b, "work", 81, "allowed_warning")
 	barn(t, "accounts")
