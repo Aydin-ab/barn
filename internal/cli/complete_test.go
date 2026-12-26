@@ -49,6 +49,8 @@ func completeWorld(t *testing.T) string {
 	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"), "description = \"Small fixes: fast\"\n")
 	writeFile(t, filepath.Join(dir, "recipes", "bad", "recipe.toml"), "nope nope\n")
 	writeFile(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "daily", "recipe.toml"), "")
+	writeFile(t, filepath.Join(dir, "views", "focus", "view.toml"), "description = \"What's next\"\nshell = \"cat\"\n")
+	writeFile(t, filepath.Join(dir, "cookbooks", "alice", "views", "plan", "view.toml"), "shell = \"cat\"\n")
 	t.Setenv("BARN_CONFIG", config)
 	return dir
 }
@@ -119,6 +121,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"new", "x", "--account=cl"}, []string{"--account=claude-code:work\t/a/work (default)", "--account=fake:demo\t/a/demo"}, ":0"},
 
 		{[]string{"start", "--recipe", ""}, recipes, ":0"},
+		{[]string{"status", "--view", ""}, []string{"focus\tWhat's next", "alice/plan\t"}, ":0"},
 		{[]string{"finish", "fix", "--no-recipe", ""}, recipes, ":0"},
 		{[]string{"recipe", ""}, []string{"show\tprints a recipe as it would run, running nothing", "schema\tprints the JSON Schema of recipe.toml, for editors"}, ":0"},
 		{[]string{"recipe", "schema", ""}, nil, ":0"},

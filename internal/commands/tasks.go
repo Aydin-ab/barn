@@ -43,6 +43,13 @@ func jsonable(value any) any {
 	return value
 }
 
+// taskItem is a task as barn list --json gives it: its fields, and as meta the keys in its TASK.md.
+func taskItem(t *model.Task) *model.Dict {
+	item := t.ToJSON()
+	item.Set("meta", jsonable(t.Meta))
+	return item
+}
+
 func New(args *Args) (int, error) {
 	barn, err := loadStarts(args)
 	if err != nil {
@@ -147,9 +154,7 @@ func List(args *Args) (int, error) {
 	items := []any{}
 	var rows [][]string
 	for _, t := range tasks {
-		item := t.ToJSON()
-		item.Set("meta", jsonable(t.Meta))
-		items = append(items, item)
+		items = append(items, taskItem(t))
 		rows = append(rows, []string{t.Name, t.Status.Label()})
 	}
 	data := model.NewDict("tasks", items)

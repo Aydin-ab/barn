@@ -82,6 +82,19 @@
       "description": "Recipes' inputs, one table per recipe, such as [recipe.\"alice/auto-switch\"].",
       "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}
     },
+    "default_view": {
+      "$ref": "#/$defs/recipeName",
+      "description": "The view barn status shows, such as \"focus\" or \"alice/plan\". Barn's own board when left out."
+    },
+    "views_dir": {
+      "$ref": "#/$defs/folder",
+      "description": "Where your view folders live. views/ next to the config by default."
+    },
+    "view": {
+      "type": "object",
+      "description": "Views' inputs, one table per view, such as [view.\"alice/plan\"].",
+      "additionalProperties": {"type": "object", "additionalProperties": {"type": "string"}}
+    },
     "watch": {
       "type": "object",
       "description": "Settings of barn watch.",

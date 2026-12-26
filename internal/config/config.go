@@ -30,7 +30,7 @@ var Steps = []string{"intake", "choose", "launch", "setup", "prompt", "open", "h
 
 // keys are the config's top-level keys, in the Configuration reference's order.
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",
-	"vars", "recipes", "recipes_dir", "cookbooks_dir", "recipe", "watch"}
+	"vars", "recipes", "recipes_dir", "cookbooks_dir", "recipe", "default_view", "views_dir", "view", "watch"}
 
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
 // command, the prompt or "harness:account"; On is the harness:account a prompt handler launches on ("" for
@@ -61,7 +61,8 @@ type HandlerSpec struct {
 // Accounts maps harness to a *model.Dict of account name to model.Account; Harness maps a name to its
 // [harness.<name>] table as a *model.Dict; Steps maps a step to its RecipeStep; Events maps a kind, or "*",
 // to []HandlerSpec. All keep the file's order. RecipesDir holds the recipes; Recipes are the default ones,
-// in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>.
+// in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>, and
+// its views in views/. ViewsDir holds the views; DefaultView is the one barn status shows, "" for Barn's board.
 type Config struct {
 	Path          string
 	TasksDir      string
@@ -78,10 +79,14 @@ type Config struct {
 	RecipesDir    string
 	Recipes       []string
 	CookbooksDir  string
+	ViewsDir      string
+	DefaultView   string
 	Vars          []Var
 	Raw           *model.Dict
 	loaded        map[string]*Recipe
 	inputs        *model.Dict
+	views         map[string]*View
+	viewValues    *model.Dict
 	env           map[string]string
 }
 
@@ -765,7 +770,19 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	if err != nil {
 		return nil, err
 	}
-	tables, err := inputTables(raw)
+	tables, err := inputTables(raw, "recipe")
+	if err != nil {
+		return nil, err
+	}
+	viewsFolder, err := viewsDir(raw, path, env)
+	if err != nil {
+		return nil, err
+	}
+	shown, err := defaultView(raw)
+	if err != nil {
+		return nil, err
+	}
+	viewTables, err := inputTables(raw, "view")
 	if err != nil {
 		return nil, err
 	}
@@ -794,9 +811,12 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		RecipesDir:    dir,
 		Recipes:       recipes,
 		CookbooksDir:  books,
+		ViewsDir:      viewsFolder,
+		DefaultView:   shown,
 		Vars:          declared,
 		Raw:           raw,
 		inputs:        tables,
+		viewValues:    viewTables,
 		env:           env,
 	}
 	if defaultOn != "" {

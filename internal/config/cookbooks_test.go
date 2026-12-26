@@ -46,6 +46,7 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 	file(t, dir, "cookbooks/bob/recipes/x/recipe.toml", "")
 	file(t, dir, "cookbooks/Bad.Book/recipes/y/recipe.toml", "")
 	file(t, dir, "cookbooks/carol/x/recipe.toml", "")
+	file(t, dir, "cookbooks/dave/views/board/view.toml", "shell = \"cat\"\n")
 	file(t, dir, "cookbooks/notes.txt", "")
 	cfg := mustLoad(t, write(t, dir, ""))
 	if cfg.CookbooksDir != filepath.Join(dir, "cookbooks") {
@@ -60,7 +61,7 @@ func TestCookbookRecipesAreFoundPrefixed(t *testing.T) {
 	}
 	want := []string{
 		"cookbook " + filepath.Join(dir, "cookbooks", "Bad.Book") + " isn't a cookbook name (lowercase letters, digits and -), so it's skipped",
-		"cookbook " + filepath.Join(dir, "cookbooks", "carol") + " has no recipes folder, so Barn finds no recipes in it",
+		"cookbook " + filepath.Join(dir, "cookbooks", "carol") + " has no recipes or views folder, so Barn finds nothing in it",
 	}
 	if warnings := cfg.RecipeWarnings(); !reflect.DeepEqual(warnings, want) {
 		t.Fatalf("%q", warnings)

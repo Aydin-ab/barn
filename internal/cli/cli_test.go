@@ -400,7 +400,7 @@ func TestDoubleDashSplitsOffHarnessArgs(t *testing.T) {
 		t.Errorf("got %d %q %v", code, errOut, got)
 	}
 	code, _, errOut := call("--", "x")
-	if code != 2 || errOut != "usage: barn status [-h] [--json] [--config CONFIG]\nbarn status: error: takes no args after --\n" {
+	if code != 2 || errOut != "usage: barn status [-h] [--json] [--config CONFIG] [--view NAME] [--live] [--interval INTERVAL]\nbarn status: error: takes no args after --\n" {
 		t.Errorf("got %d %q", code, errOut)
 	}
 }

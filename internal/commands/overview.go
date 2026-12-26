@@ -1,24 +1,58 @@
 package commands
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/Aydin-ab/barn/internal/accounts"
 	"github.com/Aydin-ab/barn/internal/board"
+	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/render"
 )
 
+// Status prints the dashboard: the view --view or default_view names, else Barn's board, which --json prints as
+// data. With --live or --interval it redraws until Ctrl-C.
 func Status(args *Args) (int, error) {
+	interval := 0.0
+	if args.Interval != nil {
+		var err error
+		if interval, err = config.ParseDuration(*args.Interval); err != nil {
+			fmt.Fprintf(args.Stderr, "barn: status: --interval: %s\n", err)
+			return 2, nil
+		}
+	}
 	barn, err := load(args)
 	if err != nil {
 		return 1, err
 	}
-	b, err := board.BuildBoard(barn, false)
+	if args.JSON {
+		b, err := board.BuildBoard(barn, false)
+		if err != nil {
+			return 1, err
+		}
+		return Reply(args, b.ToJSON(), ""), nil
+	}
+	v, err := shownView(barn, args)
 	if err != nil {
 		return 1, err
 	}
-	return ReplyTable(args, b.ToJSON(), render.FitBoard(b, args.Width, args.Styled != nil)), nil
+	if !args.Live && args.Interval == nil {
+		text, warning, err := frame(barn, v, args)
+		if err != nil {
+			return 1, err
+		}
+		show(args, warning, text)
+		return 0, nil
+	}
+	every := config.DefaultViewInterval
+	if v != nil {
+		every = v.Interval
+	}
+	if args.Interval != nil {
+		every = interval
+	}
+	return live(barn, v, args, every)
 }
 
 func signedIn(view accounts.AccountView) string {

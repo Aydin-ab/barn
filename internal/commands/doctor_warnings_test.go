@@ -177,13 +177,36 @@ func loadsQuietly(t *testing.T, where, text, recipe string) {
 	}
 }
 
+// viewLoadsQuietly checks that view loads as a view.toml next to a config with accounts, and that doctor warns
+// about nothing.
+func viewLoadsQuietly(t *testing.T, where, accounts, view string) {
+	t.Helper()
+	testutil.Isolated(t)
+	path := filepath.Join(t.TempDir(), "config.toml")
+	write(t, path, accounts)
+	cfg, err := config.LoadConfig(path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(cfg.ViewsDir, "example", "view.toml"), view)
+	if _, err := cfg.LoadView("example", "docs"); err != nil {
+		t.Errorf("%s: %v\n%s", where, err, view)
+		return
+	}
+	commands.SetLoad(t, app.FromConfig(cfg, &run.ScriptedRunner{}))
+	for _, w := range doctorWarnings(t) {
+		t.Errorf("%s: %s", where, w)
+	}
+}
+
 // Every TOML example in the docs still loads, and doctor has nothing to say about it. A fragment without
 // [accounts] gets the accounts that the docs' first config defines.
 func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	const accounts = "\n[accounts.claude-code]\nwork = \"~/.claude\"\npersonal = \"~/.claude-personal\"\n"
 	block := regexp.MustCompile("(?s)```toml\n(.*?)```")
 	inRecipe := regexp.MustCompile(`(?m)^(description|match|includes) = |^\[(inputs|match)\]|\$BARN_RECIPE`)
-	configs, recipes := 0, 0
+	inView := regexp.MustCompile(`(?m)^shell = `)
+	configs, recipes, views := 0, 0, 0
 	pages := []string{"../../README.md"}
 	err := filepath.WalkDir("../../docs/pages", func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && filepath.Ext(path) == ".md" {
@@ -202,6 +225,9 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 		for _, m := range block.FindAllStringSubmatch(string(data), -1) {
 			text := m[1]
 			switch {
+			case inView.MatchString(text):
+				views++
+				viewLoadsQuietly(t, page, accounts, text)
 			case inRecipe.MatchString(text):
 				recipes++
 				loadsQuietly(t, page, accounts, text)
@@ -217,8 +243,8 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 			}
 		}
 	}
-	if configs < 10 || recipes < 5 {
-		t.Errorf("found only %d configs and %d recipes", configs, recipes)
+	if configs < 10 || recipes < 5 || views < 2 {
+		t.Errorf("found only %d configs, %d recipes and %d views", configs, recipes, views)
 	}
 }
 

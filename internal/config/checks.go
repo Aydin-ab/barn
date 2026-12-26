@@ -253,8 +253,13 @@ func (c *Config) undeclaredValue(r *Recipe, values *model.Dict) error {
 
 // inputRefs are r's inputs as its fields write them: $BARN_INPUT_<NAME>.
 func (r *Recipe) inputRefs() []string {
-	out := make([]string, len(r.Inputs))
-	for i, in := range r.Inputs {
+	return inputRefs(r.Inputs)
+}
+
+// inputRefs are inputs as a command writes them: $BARN_INPUT_<NAME>.
+func inputRefs(inputs []RecipeInput) []string {
+	out := make([]string, len(inputs))
+	for i, in := range inputs {
 		out[i] = "$BARN_INPUT_" + strings.ToUpper(in.Name)
 	}
 	return out

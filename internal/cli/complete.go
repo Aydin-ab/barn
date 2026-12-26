@@ -357,6 +357,24 @@ func recipeNames(l *line) ([]candidate, directive) {
 	return out, 0
 }
 
+// viewNames are the views there are, each with its description.
+func viewNames(l *line) ([]candidate, directive) {
+	l.none = "No views."
+	cfg := l.config()
+	if cfg == nil {
+		return nil, 0
+	}
+	var out []candidate
+	for _, name := range cfg.FoundViews() {
+		about := ""
+		if v, err := cfg.LoadView(name, "completion"); err == nil {
+			about = v.Description
+		}
+		out = append(out, candidate{name, about})
+	}
+	return out, 0
+}
+
 // varKeys are --var's keys, the ones the config and the recipes declare, each with = after it.
 func varKeys(l *line) ([]candidate, directive) {
 	cfg := l.config()

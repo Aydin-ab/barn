@@ -11,6 +11,7 @@ Barn reads it each time you run a command, so a change applies from the next one
 | [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
 | [Variables](variables.md) | The `$BARN_` variables that handlers get, and `[vars]` |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
+| [Views](views.md) | `[view."<name>"]` and `view.toml` |
 | [Watch](watch.md) | `[watch]` |
 | [Tasks](tasks.md) | The keys of a task's `TASK.md` |
 
@@ -71,6 +72,8 @@ interval = "60s"
 | `recipes` | `[]` | Recipes that [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it), in order, such as `["repo-folder"]` |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
 | `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |
+| `default_view` | none | The [view](views.md) `barn` shows, such as `"focus"`. Barn's own board when unset |
+| `views_dir` | `views/` next to the config | Your views folder, one folder per view |
 
 ## Variable expansion in paths
 

@@ -80,6 +80,8 @@ barn finish fix-login                                               # mark it do
 
 ![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
 
+To show something else, write a [view](https://aydin-ab.github.io/barn/views/): a script that reads your tasks as JSON and prints your own dashboard.
+
 `barn events` lists what happened, such as tasks started, switched or finished and limits hit. Add `--follow` to keep watching.
 
 ## Task lifecycle

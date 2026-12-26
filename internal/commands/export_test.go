@@ -22,6 +22,30 @@ func SetLoad(t *testing.T, b *app.Barn) {
 	swap(t, &load, func(*Args) (*app.Barn, error) { return b, nil })
 }
 
+// SetLive makes barn status --live draw frames frames and then stop as at a Ctrl-C, with no wait between them. It
+// returns the waits the live loop asked for, in order.
+func SetLive(t *testing.T, frames int) *[]time.Duration {
+	var waits []time.Duration
+	var stop chan struct{}
+	drawn := 0
+	swap(t, &interrupted, func() (<-chan struct{}, func()) {
+		stop, drawn = make(chan struct{}), 0
+		return stop, func() {}
+	})
+	swap(t, &wait, func(d time.Duration) <-chan time.Time {
+		waits = append(waits, d)
+		drawn++
+		next := make(chan time.Time, 1)
+		if drawn < frames {
+			next <- time.Time{}
+		} else {
+			close(stop)
+		}
+		return next
+	})
+	return &waits
+}
+
 // SetWhich replaces the PATH lookup until the test ends.
 func SetWhich(t *testing.T, f func(string) string) { swap(t, &which, f) }
 

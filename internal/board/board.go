@@ -112,9 +112,9 @@ func inProgressRow(task *model.Task, now time.Time) *model.Dict {
 	)
 }
 
-// markRunning sets each in-progress row's running: whether its task's session still runs, when the harness can
+// MarkRunning sets each in-progress row's running: whether its task's session still runs, when the harness can
 // tell. It asks each account once, and an account that can't answer leaves its rows at nil.
-func markRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []accounts.AccountView) {
+func MarkRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []accounts.AccountView) {
 	probes := map[string]model.Probe{}
 	for _, v := range views {
 		probes[v.Account.On()] = v.Probe
@@ -161,6 +161,11 @@ func pyStop(limit, n int) int {
 // views is every account's view; tests replace it, as Python's monkeypatch of accounts.views.
 var views = func(b *app.Barn, refresh bool) ([]accounts.AccountView, error) {
 	return accounts.Views(b, refresh, true)
+}
+
+// AccountViews is every account's view as the dashboard reads it, each usage read reused while it's fresh.
+func AccountViews(b *app.Barn) ([]accounts.AccountView, error) {
+	return views(b, false)
 }
 
 func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
@@ -218,6 +223,6 @@ func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 		return board, err
 	}
 	board.Accounts = append(board.Accounts, rows...)
-	markRunning(b, running, board.InProgress, rows)
+	MarkRunning(b, running, board.InProgress, rows)
 	return board, nil
 }

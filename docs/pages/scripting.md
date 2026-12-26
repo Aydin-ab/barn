@@ -22,6 +22,8 @@ Each task's `meta` holds the keys in its `TASK.md`, yours included. This prints 
 barn list --json | jq -r '.tasks[] | select(.meta.priority == "high") | .name'
 ```
 
+To show such a list as your dashboard, make it a [view](views.md).
+
 ## Handle errors
 
 Check the exit code: 0 is success, 1 an error and 2 bad arguments. On an error, the JSON object holds its code and message:

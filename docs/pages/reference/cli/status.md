@@ -6,10 +6,10 @@ They print the dashboard, each account's usage and the event log. `barn watch` a
 
 ## `barn status` (`barn`)
 
-Prints the dashboard.
+Prints the dashboard: Barn's board, or the [view](../config/views.md) that `default_view` names.
 
 ```text
-barn status
+barn status [--view NAME] [--live] [--interval DURATION]
 ```
 
 | Section | Shows |
@@ -22,6 +22,14 @@ barn status
 With `--json`, each task in progress has `running`, which says whether its session still runs. It's `null` when the harness can't tell.
 
 On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
+
+| Option | Does |
+|---|---|
+| `--view NAME` | Shows that view instead, for this run |
+| `--live` | Redraws whenever what it shows changes, until Ctrl-C. It checks every 30 seconds, or at the view's [`interval`](../config/views.md#viewtoml) |
+| `--interval DURATION` | Turns on `--live` and checks this often instead |
+
+`--json` always prints Barn's board, so it takes none of them.
 
 ## `barn accounts`
 
