@@ -52,6 +52,8 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
       write-changelog  low
     ```
 
+4. Optionally, declare [inputs](reference/config/views.md#inputs) in the `view.toml` for values that each user sets in their config, such as whose tasks to show.
+
 ## Make it the default
 
 You can set the default view in your config:
@@ -85,32 +87,6 @@ barn status --interval 10s
 ```
 
 Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](explanation/usage-and-limits.md#how-usage-is-read).
-
-## Give it inputs
-
-A view takes [inputs](reference/config/recipes.md#inputs) as a recipe does. Declare each one in its `view.toml`:
-
-```toml
-description = "One person's tasks"
-shell = "./mine.sh"
-
-[inputs]
-owner = { description = "whose tasks to show" }
-```
-
-Its script reads the value as `$BARN_INPUT_OWNER`:
-
-```sh
-#!/bin/sh
-jq -r --arg owner "$BARN_INPUT_OWNER" '.tasks[] | select(.frontmatter.owner == $owner) | .name'
-```
-
-Set the value in your config:
-
-```toml
-[view.mine]
-owner = "sam"
-```
 
 ## Share it in a cookbook
 

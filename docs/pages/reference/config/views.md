@@ -22,7 +22,33 @@ This file lives in the view's [folder](../files.md#your-views-folder) with the s
 | `description` | none | A short summary of what the view shows |
 | `shell` | required | The command that prints the dashboard. It runs in the view's folder |
 | `interval` | `"30s"` | How often `barn status --live` [checks for changes](../cli/status.md#barn-status-barn), as a [duration](index.md#durations) |
-| `[inputs]` | none | One line per input: `name = { description = "…", default = "…" }`, as in [a recipe](recipes.md#inputs) |
+| `[inputs]` | none | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
+
+## Inputs
+
+A view takes inputs the way [a recipe](recipes.md#inputs) does. Declare each one under `[inputs]` in its `view.toml`:
+
+```toml
+description = "One person's tasks"
+shell = "./mine.sh"
+
+[inputs]
+owner = { description = "whose tasks to show" }
+```
+
+The script reads each value as `$BARN_INPUT_<NAME>`, here `$BARN_INPUT_OWNER`:
+
+```sh
+#!/bin/sh
+jq -r --arg owner "$BARN_INPUT_OWNER" '.tasks[] | select(.frontmatter.owner == $owner) | .name'
+```
+
+Each user sets the values in their config under the view's [own table](#viewname):
+
+```toml
+[view.mine]
+owner = "sam"
+```
 
 ## What a view reads
 
