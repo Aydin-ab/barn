@@ -215,7 +215,7 @@ ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 
 ### 3. Write each recipe
 
-Use a required [input](recipes.md#ask-each-user-for-a-value) for what differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
+Use a required [input](recipes.md#give-it-inputs) for what differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
 
 ```toml
 # recipes/auto-switch/recipe.toml

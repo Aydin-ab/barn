@@ -223,7 +223,7 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, m := range block.FindAllStringSubmatch(string(data), -1) {
-			text := m[1]
+			text := dedent(m[1])
 			switch {
 			case inView.MatchString(text):
 				views++
@@ -246,6 +246,23 @@ func TestTheDocsExamplesLoadWithNoWarning(t *testing.T) {
 	if configs < 10 || recipes < 5 || views < 2 {
 		t.Errorf("found only %d configs, %d recipes and %d views", configs, recipes, views)
 	}
+}
+
+// dedent removes the indentation a code block gets inside a list item.
+func dedent(text string) string {
+	lines := strings.Split(text, "\n")
+	indent := -1
+	for _, line := range lines {
+		if strings.TrimSpace(line) != "" {
+			if n := len(line) - len(strings.TrimLeft(line, " ")); indent < 0 || n < indent {
+				indent = n
+			}
+		}
+	}
+	for i, line := range lines {
+		lines[i] = line[min(indent, len(line)-len(strings.TrimLeft(line, " "))):]
+	}
+	return strings.Join(lines, "\n")
 }
 
 // The config scripts/try.sh writes, as it is and with its on_limit uncommented, and barn init's starter config,

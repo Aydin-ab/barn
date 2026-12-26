@@ -4,65 +4,55 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
 
 ## Make a view
 
-### 1. Make its folder
+1. Write the view's `view.toml` in a new folder of your [views folder](reference/files.md#your-views-folder), such as `~/.config/barn/views/focus/`:
 
-Each view is a folder in your [views folder](reference/files.md#your-views-folder):
-
-```sh
-mkdir -p ~/.config/barn/views/focus
-```
-
-### 2. Write its `view.toml`
-
-```toml
-description = "What's running, and what's next by priority"
-shell = "./focus.sh"
-```
-
-`shell` runs in the view's folder.
-
-### 3. Write the script
-
-It reads [the JSON](reference/config/views.md#what-a-view-reads) on stdin and prints the dashboard. This one uses `jq`:
-
-```sh
-#!/bin/sh
-jq -r '
-  def rank: {"high": 0, "low": 2}[.frontmatter.priority // ""] // 1;
-  "Running",
-  (.tasks[] | select(.status == "in_progress") | "  \(.name)  on \(.account)"),
-  "",
-  "Next",
-  (.tasks | map(select(.status == "todo")) | sort_by(rank)[] | "  " + ([.name, .frontmatter.priority // empty] | join("  ")))
-'
-```
-
-Set `shell = "jq ."` to see the JSON it reads.
-
-!!! warning
-
-    Don't forget to make the script executable:
-
-    ```sh
-    chmod +x ~/.config/barn/views/focus/focus.sh
+    ```toml
+    description = "What's running, and what's next by priority"
+    shell = "./focus.sh"
     ```
 
-### 4. Print it
+    `shell` runs in the view's folder.
 
-```sh
-barn status --view focus
-```
+2. Write the script. It reads [the JSON](reference/config/views.md#what-a-view-reads) on stdin and prints your dashboard. This one uses `jq`:
 
-```text
-Running
-  add-dark-mode  on claude-code:personal
-  fix-login  on claude-code:work
+    ```sh
+    #!/bin/sh
+    jq -r '
+      def rank: {"high": 0, "low": 2}[.frontmatter.priority // ""] // 1;
+      "Running",
+      (.tasks[] | select(.status == "in_progress") | "  \(.name)  on \(.account)"),
+      "",
+      "Next",
+      (.tasks | map(select(.status == "todo")) | sort_by(rank)[] | "  " + ([.name, .frontmatter.priority // empty] | join("  ")))
+    '
+    ```
 
-Next
-  speed-up-search  high
-  publish-api-docs
-  write-changelog  low
-```
+    Set `shell = "jq ."` to see the JSON it reads.
+
+    !!! warning
+
+        Don't forget to make the script executable:
+
+        ```sh
+        chmod +x ~/.config/barn/views/focus/focus.sh
+        ```
+
+3. Print the view:
+
+    ```sh
+    barn status --view focus
+    ```
+
+    ```text
+    Running
+      add-dark-mode  on claude-code:personal
+      fix-login  on claude-code:work
+
+    Next
+      speed-up-search  high
+      publish-api-docs
+      write-changelog  low
+    ```
 
 ## Make it the default
 

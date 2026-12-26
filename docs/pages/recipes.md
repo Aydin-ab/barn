@@ -110,9 +110,9 @@ The file's contents are sent as written.
 
 `text`, the `file` path and a `shell` command take [variables](reference/config/variables.md), such as `$BARN_TASK`.
 
-## Ask each user for a value
+## Give it inputs
 
-Use an [input](reference/config/recipes.md#inputs) for anything that differs between users, such as an account or a folder:
+A recipe can take [inputs](reference/config/recipes.md#inputs) for anything that differs between its users, such as an account or a folder. Declare them under `[inputs]` and read each one as `$BARN_INPUT_<NAME>`:
 
 ```toml
 [inputs]
@@ -126,18 +126,18 @@ open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 
 An input without a `default` is required.
 
-Each user sets the inputs in their config, in one table per recipe:
+Each user sets the values in their config under the recipe's own table:
 
 ```toml
 [recipe.auto-switch]
 to = "claude-code:personal"
 ```
 
-If a required input has no value, Barn refuses the command.
+Barn refuses the command when a required input has no value.
 
 ## Pass a value for one command
 
-Pass a value to one command's handlers with `--var`. Unlike an [input](#ask-each-user-for-a-value), a var lasts for one command only.
+Pass a value to one command's handlers with `--var`. Unlike an [input](#give-it-inputs), a var lasts for one command only.
 
 `--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler whose file declares `confirm`:
 
