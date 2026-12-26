@@ -16,7 +16,7 @@ Run `make check` before you push (CI runs it on Linux and macOS). `scripts/try.s
 
 - Bug fixes should come with a regression test.
 - Tests must never run a real harness (Claude Code, Codex, Grok Build). Use recorded output instead.
-- Tests that need a harness use `fake`, which runs no agent. Its sessions go in `<cache>/harness/fake`, or in the folder that `[harness.fake] dir` or `BARN_FAKE_DIR` names. Its `installed` and `signed_out` settings act out a missing harness or a signed-out account.
+- Tests that need a harness use `fake`, which runs no agent. Only tests and a `barn` built with `-tags fake` have it, never a release. Its sessions go in `<cache>/harness/fake`, or in the folder that `[harness.fake] dir` or `BARN_FAKE_DIR` names. Its `installed` and `signed_out` settings act out a missing harness or a signed-out account.
 - End-to-end tests live in `test/e2e`.
 - Please avoid new dependencies. If you really need one, explain why in the PR.
 

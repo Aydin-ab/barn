@@ -31,8 +31,6 @@ func writeTaskMD(t *testing.T, b *app.Barn, status, name, text string) string {
 }
 
 var badValues = []string{
-	"created: \"2026-12-01\"\n",
-	"created: next week\n",
 	"work_dir: 123\n",
 	"work_dir: ''\n",
 }
@@ -63,17 +61,15 @@ func TestBadValuesAsPlainText(t *testing.T) {
 	writeTaskMD(t, b, "todo", "a", "---\ntype: coding\ndue: next week\ncreated: soon\npriority: [high]\n---\n")
 	writeTaskMD(t, b, "todo", "b", "---\ntype: coding\ncreated: 2026-12-20\n---\n")
 	out := lines(func() string { _, out, _ := barn(t, "list"); return out }())
-	if !reflect.DeepEqual(strings.Fields(out[1]), []string{"b", "to", "do"}) ||
-		!reflect.DeepEqual(strings.Fields(out[2]), []string{"a", "to", "do"}) {
+	if !reflect.DeepEqual(strings.Fields(out[1]), []string{"a", "to", "do"}) ||
+		!reflect.DeepEqual(strings.Fields(out[2]), []string{"b", "to", "do"}) {
 		t.Errorf("list: %q", out)
 	}
 	_, data := runJSON(t, "show", "a")
-	if task := data.Get("task").(*model.Dict); task.Get("created") != "soon" {
-		t.Errorf("show: %s", model.Dumps(task))
+	if fm := data.Get("frontmatter").(*model.Dict); fm.Get("created") != "soon" {
+		t.Errorf("show: %s", model.Dumps(data))
 	}
-	_, got, _ := barn(t, "validate", "a")
-	want := []string{"a: error: created 'soon' isn't a date (YYYY-MM-DD)"}
-	if !reflect.DeepEqual(lines(got), want) {
+	if _, got, _ := barn(t, "validate", "a"); got != "a is valid.\n" {
 		t.Errorf("validate: %q", got)
 	}
 }
@@ -262,7 +258,7 @@ func TestATaskWithoutTypeOrCreated(t *testing.T) {
 	}
 	code, data := runJSON(t, "list")
 	task := data.Get("tasks").([]any)[0].(*model.Dict)
-	if code != 0 || task.Get("type") != nil || !task.Has("created") || task.Get("created") != nil {
+	if code != 0 || task.Get("type") != nil || !task.Has("created_at") || task.Get("created_at") != nil {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
 	if code, out, _ := barn(t, "validate", "bare"); code != 0 {
@@ -273,7 +269,7 @@ func TestATaskWithoutTypeOrCreated(t *testing.T) {
 		t.Errorf("validate empty: %d %q", code, out)
 	}
 	_, data = runJSON(t, "show", "empty")
-	if task := data.Get("task").(*model.Dict); task.Get("type") != nil || !task.Has("created") || task.Get("created") != nil {
+	if task := data.Get("task").(*model.Dict); task.Get("type") != nil || !task.Has("created_at") || task.Get("created_at") != nil {
 		t.Errorf("show empty: %s", model.Dumps(data))
 	}
 }

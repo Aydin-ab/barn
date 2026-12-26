@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/app"
+	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -251,12 +252,28 @@ func TestOpenListsRunInLayerOrder(t *testing.T) {
 func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
 	f := newFixture(t)
 	f.recipe("quick", "[steps]\nintake = false\n")
-	f.recipe("noisy", "match = { created = \"*\" }\n[events]\n\"task.created\" = { shell = \"noisy\" }\n")
+	f.recipe("noisy", "[events]\n\"task.created\" = { shell = \"noisy\" }\n")
 	b := f.withDefaults(`["noisy"]`, "[steps]\nintake = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
 	task := must[*model.Task](t)(New(b, "fast", "fix the typo"))
 	eqList(t, b.Store.Load(task.Path).State.Recipes, []string{"quick"})
 	eq(t, ranShell(b), "noisy")
+}
+
+// A pick for an intake that's still running is saved alongside when Barn made the task, not over it.
+func TestNewPicksForARunningIntakeKeepWhenTheTaskWasMade(t *testing.T) {
+	f := newFixture(t)
+	f.recipe("r", "[steps]\nopen = { shell = \"x\" }\n")
+	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
+	b.RecipePicks = []string{"r"}
+	if task, err := New(b, "later", "Some idea"); err != nil || task != nil {
+		t.Fatal(task, err)
+	}
+	state := b.Store.Load(filepath.Join(b.Store.Root, "later")).State
+	eqList(t, state.Recipes, []string{"r"})
+	if !state.CreatedAt.Equal(clock.Now()) {
+		t.Fatal(state.CreatedAt)
+	}
 }
 
 func TestIntakeFallsBackPastAnEmptyAnswerUnlessItWroteTheTask(t *testing.T) {

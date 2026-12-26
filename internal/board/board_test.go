@@ -195,18 +195,28 @@ func TestInProgress(t *testing.T) {
 }
 
 // To do sorts oldest first, then by name: Barn reads no other key to order it.
+// madeAt sets when Barn made task.
+func madeAt(t *testing.T, b *app.Barn, task *model.Task, at time.Time) {
+	t.Helper()
+	task.State.CreatedAt = at
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestTodoSortsOldestFirst(t *testing.T) {
 	b, _ := makeBarn(t, 5)
 	stubViews(t)
-	make_(t, b, "new", model.Todo, "priority", "high", "due", date(2027, 1, 1), "created", date(2026, 12, 10))
-	make_(t, b, "same-day-b", model.Todo)
-	make_(t, b, "same-day-a", model.Todo, "depends_on", []any{"open"})
-	make_(t, b, "old", model.Todo, "priority", "low", "created", date(2026, 11, 1))
+	madeAt(t, b, make_(t, b, "new", model.Todo, "priority", "high"), time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
+	madeAt(t, b, make_(t, b, "same-day-b", model.Todo), time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	madeAt(t, b, make_(t, b, "same-day-a", model.Todo), time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
+	old := time.Date(2026, 11, 1, 9, 0, 0, 0, time.UTC)
+	madeAt(t, b, make_(t, b, "old", model.Todo, "priority", "low"), old)
 	make_(t, b, "open", model.InProgress)
 	todo := build(t, b, false).Todo
 	same(t, names(todo), []any{"old", "same-day-a", "same-day-b", "new"})
-	same(t, jsonable(todo[0]), model.NewDict("name", "old", "created", "2026-11-01"))
-	if todo[0].Get("created") != date(2026, 11, 1) {
+	same(t, jsonable(todo[0]), model.NewDict("name", "old", "created_at", "2026-11-01T09:00:00+00:00"))
+	if at, ok := todo[0].Get("created_at").(time.Time); !ok || !at.Equal(old) {
 		t.Fatal(todo[0])
 	}
 }
@@ -289,7 +299,7 @@ func TestToJSON(t *testing.T) {
 		"running", nil,
 	)})
 	same(t, data.Get("todo"), []any{
-		model.NewDict("name", "b", "created", "2026-12-01"),
+		model.NewDict("name", "b", "created_at", "2026-12-18T23:00:00+01:00"),
 	})
 	same(t, data.Get("done"), []any{
 		model.NewDict("name", "c", "finished_at", "2026-12-18T22:00:00+01:00", "modified_at", nil),

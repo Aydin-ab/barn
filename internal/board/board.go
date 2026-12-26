@@ -196,7 +196,11 @@ func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 		return board, err
 	}
 	for _, t := range todo {
-		board.Todo = append(board.Todo, model.NewDict("name", t.Name, "created", t.Created()))
+		var created any
+		if !t.State.CreatedAt.IsZero() {
+			created = t.State.CreatedAt
+		}
+		board.Todo = append(board.Todo, model.NewDict("name", t.Name, "created_at", created))
 	}
 
 	done, err := st.List([]model.Status{model.Done})

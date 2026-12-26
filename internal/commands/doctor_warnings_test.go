@@ -120,10 +120,9 @@ func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 	b := tasksBarn(t, &run.ScriptedRunner{}, "")
 	write(t, recipeFile(b, "r"), "match = { craeted = \"*\", team = \"*\", repo = \"*\", workdir = \"x\" }\n")
-	want := `recipe r match.craeted: no TASK.md has "craeted" (did you mean "created"?)`
-	same(t, doctorWarnings(t), want, `recipe r match.workdir: no TASK.md has "workdir" (did you mean "work_dir"?)`)
+	same(t, doctorWarnings(t), `recipe r match.workdir: no TASK.md has "workdir" (did you mean "work_dir"?)`)
 	write(t, filepath.Join(b.Config.TasksDir, "old", "TASK.md"), "---\nworkdir: x\n---\n# old\n")
-	same(t, doctorWarnings(t), want)
+	same(t, doctorWarnings(t))
 }
 
 func TestDoctorPrintsTheConfigsWarnings(t *testing.T) {

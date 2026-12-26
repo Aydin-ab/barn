@@ -60,30 +60,33 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 	}
 	defer restore()
 	if b.Hooks.HasHandler("intake") {
+		made := clock.Now()
 		path, err := b.Store.MakeFolder(name)
 		if err != nil {
 			return nil, err
 		}
-		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
+		event := model.Event{Kind: "step.intake", Source: "barn", At: made, Task: name,
 			Data: model.NewDict("text", text, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
-		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
-			b.Store.KeepFailedIntake(path)
-			e, ok := barnError(err)
+		_, stepErr := b.Hooks.RunStepUntil("intake", event, "", none, written)
+		recorded := b.Store.Made(path, made)
+		if stepErr != nil {
+			e, ok := barnError(stepErr)
 			if !ok || e.Code != "E009" {
-				return nil, err
+				return nil, stepErr
 			}
 			reason := strings.TrimPrefix(e.Message, "step intake failed: ")
 			return nil, errs.New("E009", "intake", reason+"; barn rm "+name+" clears it")
 		}
-		if !isFile(filepath.Join(path, store.TaskFile)) {
-			return nil, remember(b, &model.Task{Name: name, Status: model.Todo, Path: path})
+		if recorded != nil {
+			return nil, recorded
 		}
 		task = b.Store.Load(path)
+		if !isFile(filepath.Join(path, store.TaskFile)) {
+			return nil, remember(b, task)
+		}
 	} else {
-		now := clock.Now()
-		meta := model.NewDict("created", model.Date{Year: now.Year(), Month: now.Month(), Day: now.Day()})
-		if task, err = create(b, name, text, meta); err != nil {
+		if task, err = create(b, name, text, model.NewDict()); err != nil {
 			return nil, err
 		}
 		name = task.Name

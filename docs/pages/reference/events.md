@@ -10,14 +10,14 @@ Barn appends each event to `events.jsonl` in [the state folder](files.md#the-sta
 Each event is one line of JSON:
 
 ```json
-{"schema_version": 2, "kind": "task.started", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
+{"schema_version": 1, "kind": "task.started", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
  "data": {"work_dir": "/home/you/barn-tasks/fix-login", "session_id": "46457969", "path": "/home/you/barn-tasks/fix-login"}}
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | int | `2`. It goes up only when a field is renamed or removed, never for a new field or kind |
+| `schema_version` | int | `1`. It goes up only when a field is renamed or removed, never for a new field or kind |
 | `kind` | string | `<family>.<name>`, lowercase |
 | `source` | string | `barn`, or the harness's name for `harness.*` |
 | `time` | string | ISO 8601 time with its offset |
@@ -57,7 +57,7 @@ The JSON adds a `vars` key with the `--var` values its file declares. Barn never
 A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup` reads this one:
 
 ```json
-{"schema_version": 2, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
+{"schema_version": 1, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
  "data": {"path": "/home/you/barn-tasks/fix-login"},
  "vars": {"ticket": "AB-12"}}

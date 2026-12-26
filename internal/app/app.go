@@ -3,11 +3,9 @@
 package app
 
 import (
-	"fmt"
 	"path/filepath"
 
 	"github.com/Aydin-ab/barn/internal/config"
-	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/events"
 	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/harness/registry"
@@ -171,17 +169,5 @@ func Load(configPath string, runner run.Runner) (*Barn, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := FromConfig(cfg, runner)
-	moved, err := b.Store.Migrate()
-	if moved > 0 {
-		tasks := "tasks"
-		if moved == 1 {
-			tasks = "task"
-		}
-		fmt.Fprintf(errs.Stderr, "barn: moved %d %s out of todo/, in-progress/ and done/ in %s\n", moved, tasks, cfg.TasksDir)
-	}
-	if err != nil {
-		return nil, err
-	}
-	return b, nil
+	return FromConfig(cfg, runner), nil
 }

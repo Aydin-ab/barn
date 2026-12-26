@@ -91,10 +91,8 @@ func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	w := newWorld(t)
 	before := snapshot(t, w.root)
 	initTasks := w.ok("init")["tasks_dir"].(string)
-	for _, status := range []string{"todo", "in-progress", "done"} {
-		if err := os.MkdirAll(filepath.Join(w.tasks, status), 0o755); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.MkdirAll(w.tasks, 0o755); err != nil {
+		t.Fatal(err)
 	}
 	w.writeConfig("[steps]\nsetup = { shell = 'echo " + w.root + " >/dev/null' }\n" +
 		"[events]\n\"*\" = [{ shell = 'test -d " + w.root + "' }]\n")
@@ -214,10 +212,12 @@ func TestListAndStatusWith300Tasks(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range 300 {
-		status := []string{"todo", "done", "in-progress", "todo", "done"}[i%5]
-		dir := filepath.Join(w.tasks, status, fmt.Sprintf("task-%03d", i))
+		dir := filepath.Join(w.tasks, fmt.Sprintf("task-%03d", i))
 		w.write(filepath.Join(dir, "TASK.md"), taskMD)
-		if status == "in-progress" {
+		switch []string{"todo", "done", "in_progress", "todo", "done"}[i%5] {
+		case "done":
+			w.write(filepath.Join(dir, ".barn.json"), `{"schema_version": 1, "status": "done"}`)
+		case "in_progress":
 			w.write(filepath.Join(dir, ".barn.json"), sidecar)
 		}
 	}

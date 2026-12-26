@@ -41,7 +41,7 @@ func TestALimitMovesOnlyTheTasksWhoseRecipesSetOnLimit(t *testing.T) {
 		w := recipeWorld(t, "recipes = [\"auto\"]\n", noAuto, "match = { type = \"research\" }\n")
 		w.ok("new", "c")
 		taskMD := filepath.Join(w.tasks, "c", "TASK.md")
-		w.write(taskMD, strings.Replace(w.read(taskMD), "---\n", "---\ntype: research\n", 1))
+		w.write(taskMD, "---\ntype: research\n---\n"+w.read(taskMD))
 		w.ok("start", "a", "--no-open")
 		w.ok("start", "c", "--no-open")
 		w.writeLimit("work")

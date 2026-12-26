@@ -26,13 +26,21 @@ func TestBuiltinHarnesses(t *testing.T) {
 			t.Fatalf("%s missing from %v", name, names)
 		}
 	}
-	if !slices.Equal(names, []string{"claude-code", "codex", "fake", "grok"}) {
-		t.Fatal(names)
+	if !slices.Equal(names, []string{"claude-code", "codex", "grok"}) {
+		t.Fatal("a build users get has exactly the real harnesses:", names)
 	}
+}
+
+// withFake registers the fake harness for one test, as a test build or one tagged fake does.
+func withFake(t *testing.T) {
+	t.Helper()
+	Register("fake", fake.New, fake.SettingKeys)
+	t.Cleanup(func() { delete(Builtins, "fake"); delete(settings, "fake") })
 }
 
 func TestGetHarnessBuildsTheAdapterInItsStateFolder(t *testing.T) {
 	testutil.Isolated(t)
+	withFake(t)
 	state := t.TempDir()
 	h, err := GetHarness("fake", map[string]any{}, &run.ScriptedRunner{}, state)
 	if err != nil {
@@ -80,6 +88,7 @@ func TestUnknownHarnessIsE006(t *testing.T) {
 // forgotten.
 func TestReservedArgsHoldEveryFlagOfASessionsCommands(t *testing.T) {
 	testutil.Isolated(t)
+	withFake(t)
 	const uuid = "46457969-e64c-45cb-a2f5-9edf1f6d64d9"
 	for name, id := range map[string]string{"claude-code": "46457969", "codex": uuid, "grok": uuid, "fake": "f0001"} {
 		runner := &run.ScriptedRunner{}

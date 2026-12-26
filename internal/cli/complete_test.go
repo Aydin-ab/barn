@@ -37,7 +37,7 @@ func completeWorld(t *testing.T) string {
 	writeFile(t, config, fmt.Sprintf("tasks_dir = %q\nstate_dir = %q\ndefault_account = \"claude-code:work\"\n"+
 		"[accounts.claude-code]\nwork = \"/a/work\"\n[accounts.fake]\ndemo = \"/a/demo\"\n",
 		filepath.Join(dir, "Tasks"), filepath.Join(dir, "state")))
-	for _, task := range []struct{ status, name string }{{"todo", "plan"}, {"todo", "write"}, {"in-progress", "fix"}, {"done", "ship"}} {
+	for _, task := range []struct{ status, name string }{{"todo", "plan"}, {"todo", "write"}, {"in_progress", "fix"}, {"done", "ship"}} {
 		writeFile(t, filepath.Join(dir, "Tasks", task.name, "TASK.md"), "---\ntype: coding\n---\n# x\n")
 		if task.status != "todo" {
 			writeFile(t, filepath.Join(dir, "Tasks", task.name, ".barn.json"), `{"schema_version": 1, "status": "`+task.status+`"}`)
@@ -392,8 +392,8 @@ func TestCompletionPrintsAScript(t *testing.T) {
 func TestCompleteSessionsOfTheTaskOnTheLine(t *testing.T) {
 	dir := completeWorld(t)
 	writeFile(t, filepath.Join(dir, "Tasks", "ship", ".barn.json"), `{"schema_version": 1, "status": "done", "sessions": [`+
-		`{"harness": "claude-code", "account": "work", "id": "46457969", "extra": {}, "started_at": "2026-12-20T09:00:00+00:00", "ended": "switched"},`+
-		`{"harness": "fake", "account": "demo", "id": "f0002", "extra": {}, "started_at": "2026-12-21T10:30:00+00:00", "ended": "stopped"}]}`)
+		`{"harness": "claude-code", "account": "claude-code:work", "id": "46457969", "extra": {}, "started_at": "2026-12-20T09:00:00+00:00", "end_reason": "switched"},`+
+		`{"harness": "fake", "account": "fake:demo", "id": "f0002", "extra": {}, "started_at": "2026-12-21T10:30:00+00:00", "end_reason": "stopped"}]}`)
 	got, more := tab(t, "attach", "ship", "--session", "")
 	want := []string{"46457969\t2026-12-20 09:00, claude-code:work, switched", "f0002\t2026-12-21 10:30, fake:demo, stopped"}
 	if !slices.Equal(got, want) || more != ":0" {

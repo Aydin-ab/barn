@@ -74,7 +74,7 @@ By default, it checks the tasks *to do* and *in progress*. You can also check a 
 It exits 1 on any error. It also warns about a key that looks like a misspelling of one Barn reads:
 
 ```text
-fix-login: warning: unknown key craeted (did you mean created?)
+fix-login: warning: unknown key workdir (did you mean work_dir?)
 ```
 
 Barn never flags any other key you add.

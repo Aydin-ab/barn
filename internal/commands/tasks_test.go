@@ -61,7 +61,7 @@ func TestNewDefaultIntake(t *testing.T) {
 		t.Fatalf("got %d %q", code, out)
 	}
 	text, _ := os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))
-	want := "---\ncreated: 2026-12-18\n---\n# fix-auth\n\nFix the login\n"
+	want := "# fix-auth\n\nFix the login\n"
 	if string(text) != want {
 		t.Errorf("TASK.md: %q", text)
 	}
@@ -102,7 +102,7 @@ func TestNewJSON(t *testing.T) {
 	tasksBarn(t, nil, "")
 	code, data := runJSON(t, "new", "read-paper")
 	task := data.Get("task").(*model.Dict)
-	if code != 0 || task.Get("name") != "read-paper" || task.Get("status") != "todo" || task.Get("created") != "2026-12-18" {
+	if code != 0 || task.Get("name") != "read-paper" || task.Get("status") != "todo" || task.Get("created_at") != "2026-12-18T23:00:00+01:00" {
 		t.Errorf("got %d %s", code, model.Dumps(task))
 	}
 }
@@ -166,12 +166,23 @@ func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 	}
 }
 
+// An intake gets an empty folder, so a git clone into it works, and Barn records when it made the task afterwards.
+func TestAnIntakeGetsAnEmptyFolder(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "intake.sh")
+	write(t, script, "[ -z \"$(ls -A \"$BARN_TASK_PATH\")\" ] || exit 3\nprintf -- '# cloned\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
+	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
+	code, data := runJSON(t, "new", "cloned")
+	if task, _ := data.Get("task").(*model.Dict); code != 0 || task == nil || task.Get("created_at") != "2026-12-18T23:00:00+01:00" {
+		t.Fatalf("got %d %s", code, model.Dumps(data))
+	}
+}
+
 func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
-	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\ncraeted: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
+	write(t, script, "printf -- '---\\ntype: research\\nworkdir: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
 	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
 	code, out, errOut := barn(t, "new", "written")
-	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key craeted (did you mean created?)\n" {
+	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key workdir (did you mean work_dir?)\n" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
@@ -443,13 +454,13 @@ func TestValidate(t *testing.T) {
 	if _, err := b.Store.MakeFolder("empty"); err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\ncreated: 2026-12-18\ncraeted: x\n---\n")
+	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\nworkdir: x\n---\n")
 	code, out, _ := barn(t, "validate")
-	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key craeted (did you mean created?)"}) {
+	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key workdir (did you mean work_dir?)"}) {
 		t.Errorf("got %d %q", code, out)
 	}
 	code, data := runJSON(t, "validate", "ui")
-	want := `[{"task": "ui", "problems": [{"level": "warning", "message": "unknown key craeted (did you mean created?)"}]}]`
+	want := `[{"task": "ui", "problems": [{"level": "warning", "message": "unknown key workdir (did you mean work_dir?)"}]}]`
 	if code != 0 || model.Dumps(data.Get("results")) != want {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
@@ -459,7 +470,7 @@ func TestValidate(t *testing.T) {
 // task's name is found in any.
 func TestValidateScopes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
-	for status, name := range map[string]string{"todo": "a", "in-progress": "b", "done": "c"} {
+	for status, name := range map[string]string{"todo": "a", "in_progress": "b", "done": "c"} {
 		write(t, filepath.Join(b.Store.Root, name, "TASK.md"), "---\ntype: coding\n---\n")
 		write(t, filepath.Join(b.Store.Root, name, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
 	}
@@ -485,7 +496,7 @@ func TestValidateScopes(t *testing.T) {
 			t.Errorf("%v: checked %v, want %v", argv, got, c.checked)
 		}
 	}
-	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\ncreated: soon\n---\n")
+	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\nwork_dir: [soon]\n---\n")
 	if code, out, _ := barn(t, "validate"); code != 0 {
 		t.Errorf("a bad done task: %d %q", code, out)
 	}
@@ -569,8 +580,8 @@ func TestShowReadsANaiveStartedAtAsLocalTime(t *testing.T) {
 	t.Cleanup(func() { time.Local = old })
 	b := populated(t)
 	api, _ := b.Store.Find("api")
-	write(t, filepath.Join(api.Path, ".barn.json"), `{"on": "fake:a", "started_at": "2026-12-18T20:55:00",`+
-		` "sessions": [{"harness": "fake", "account": "a", "id": "s1", "started_at": "2026-12-18T20:55:00"}]}`)
+	write(t, filepath.Join(api.Path, ".barn.json"), `{"account": "fake:a", "started_at": "2026-12-18T20:55:00",`+
+		` "sessions": [{"harness": "fake", "account": "fake:a", "id": "s1", "started_at": "2026-12-18T20:55:00"}]}`)
 	code, out, errOut := barn(t, "show", "api")
 	got := lines(out)
 	want := []string{"Since     2h 05m", "Sessions  2026-12-18 20:55  fake:a  s1"}
