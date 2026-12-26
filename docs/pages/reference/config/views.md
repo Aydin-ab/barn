@@ -50,7 +50,7 @@ Each user sets the values in their config under the view's [own table](#viewname
 owner = "sam"
 ```
 
-## What a view reads
+## Standard input
 
 A view's command reads one JSON object on stdin:
 
@@ -103,7 +103,7 @@ A view's command reads one JSON object on stdin:
 | `accounts` | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts) |
 | `generated_at` | When Barn read them |
 
-## What a view gets
+## Environment
 
 | Variable | Holds |
 |---|---|
@@ -112,7 +112,7 @@ A view's command reads one JSON object on stdin:
 | `COLUMNS` | The width to fit, when Barn prints to a terminal |
 | `NO_COLOR` | `1` when Barn's output is [plain](../cli/index.md#output-styling), such as through a pipe |
 
-## What Barn shows
+## Output
 
 Barn prints the command's output unchanged.
 

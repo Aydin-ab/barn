@@ -46,7 +46,7 @@ Every `task.*` event's `data` has the task's folder in `path` and its current se
 
 A harness can add kinds of its own, and a `"*"` handler gets every kind including those.
 
-## What a handler receives
+## Handler input
 
 A shell handler reads the event as JSON on stdin. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
 

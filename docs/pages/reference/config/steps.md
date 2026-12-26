@@ -31,7 +31,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 | `on_limit` | When `barn watch` finds an account at a limit, once for each task *in progress* on it | Nothing, so the task stays on its account |
 | `finish` | `barn finish` | No check, so the task always finishes |
 
-### What a step takes
+### Value types
 
 | Steps | Take |
 |---|---|

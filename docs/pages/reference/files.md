@@ -4,7 +4,7 @@ Barn has no database and keeps everything in plain files and folders that you ca
 
 You can change each folder's default path with a [config key](config/index.md#top-level-keys).
 
-## What goes where
+## Layout
 
 Everything you write for Barn sits in your config's folder, and your tasks sit in your home folder:
 
