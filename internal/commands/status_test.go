@@ -166,7 +166,7 @@ func TestStatusJSON(t *testing.T) {
 	if dig(inProgress, 0, "elapsed_seconds") != 2700 || dig(inProgress, 0, "session_id") != "f0001" {
 		t.Errorf("in_progress: %s", model.Dumps(inProgress))
 	}
-	if next := dig(data, "todo", 0).(*model.Dict); next.Get("name") != "next" || !reflect.DeepEqual(next.Keys(), []any{"name", "created"}) {
+	if next := dig(data, "todo", 0).(*model.Dict); next.Get("name") != "next" || !reflect.DeepEqual(next.Keys(), []any{"name", "created_at"}) {
 		t.Errorf("todo: %s", model.Dumps(next))
 	}
 	if got := model.Dumps(data.Get("done")); got != `[{"name": "shipped", "finished_at": "2026-12-17T23:00:00+01:00", "modified_at": null}]` {

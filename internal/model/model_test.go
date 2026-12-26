@@ -70,6 +70,7 @@ func TestStateRoundTrips(t *testing.T) {
 	want := `{
   "schema_version": 1,
   "status": "todo",
+  "created_at": null,
   "account": "claude-code:work",
   "work_dir": "/w",
   "started_at": "2026-12-18T23:00:00+01:00",
@@ -119,17 +120,17 @@ func TestTaskJSONHasTheSettledKeys(t *testing.T) {
 	for _, k := range got.Keys() {
 		keys = append(keys, k.(string))
 	}
-	want := "name,status,path,created,account,work_dir,started_at,finished_at,session_id"
+	want := "name,status,path,created_at,account,work_dir,started_at,finished_at,session_id"
 	if strings.Join(keys, ",") != want {
 		t.Fatalf("got %v", keys)
 	}
-	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "created": null, "account": null, "work_dir": null, "started_at": null, "finished_at": null, "session_id": null}` {
+	if Dumps(got) != `{"name": "fix-auth", "status": "todo", "path": "`+dir+`", "created_at": null, "account": null, "work_dir": null, "started_at": null, "finished_at": null, "session_id": null}` {
 		t.Fatalf("got %s", Dumps(got))
 	}
-	task.Meta.Set("created", Date{2026, 12, 1})
+	task.State.CreatedAt = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 	task.State.Sessions = []SessionRef{{ID: "s1"}, {ID: "s2"}}
 	got = task.ToJSON()
-	if got.Get("created") != "2026-12-01" || got.Get("session_id") != "s2" {
+	if got.Get("created_at") != "2026-12-01T09:00:00+00:00" || got.Get("session_id") != "s2" {
 		t.Fatalf("got %s", Dumps(got))
 	}
 }
@@ -152,9 +153,6 @@ func TestWorkDirKeyNeedsAValidString(t *testing.T) {
 		if task("work_dir", bad).WorkDirKey() != "" {
 			t.Errorf("%v", bad)
 		}
-	}
-	if task("created", 5).Created() != 5 {
-		t.Fatal("created")
 	}
 }
 

@@ -81,9 +81,7 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 		}
 		task = b.Store.Load(path)
 	} else {
-		now := clock.Now()
-		meta := model.NewDict("created", model.Date{Year: now.Year(), Month: now.Month(), Day: now.Day()})
-		if task, err = create(b, name, text, meta); err != nil {
+		if task, err = create(b, name, text, model.NewDict()); err != nil {
 			return nil, err
 		}
 		name = task.Name

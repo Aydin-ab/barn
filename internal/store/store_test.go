@@ -251,12 +251,25 @@ func TestFindNoneAndSeveral(t *testing.T) {
 	}
 }
 
+// madeAt records in the task folder's sidecar that the task was made at, an RFC 3339 time.
+func madeAt(t *testing.T, path, at string) {
+	t.Helper()
+	d := model.NewDict()
+	if data, err := os.ReadFile(filepath.Join(path, Sidecar)); err == nil {
+		if d, err = model.LoadsDict(string(data)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d.Set("created_at", at)
+	writeFile(t, filepath.Join(path, Sidecar), model.Dumps(d))
+}
+
 func TestListSortingAndSkips(t *testing.T) {
 	s := newStore(t)
-	writeTask(t, s.Root, "todo", "new", fm("created", "2026-12-02", "priority", "high", "due", "2026-12-20"))
-	writeTask(t, s.Root, "todo", "old", fm("created", "2026-11-01", "priority", "low"))
-	writeTask(t, s.Root, "todo", "same-day-b", fm())
-	writeTask(t, s.Root, "todo", "same-day-a", fm())
+	madeAt(t, writeTask(t, s.Root, "todo", "new", fm("priority", "high")), "2026-12-02T09:00:00+00:00")
+	madeAt(t, writeTask(t, s.Root, "todo", "old", fm("priority", "low")), "2026-11-01T09:00:00+00:00")
+	madeAt(t, writeTask(t, s.Root, "todo", "same-day-b", fm()), "2026-12-01T09:00:00+00:00")
+	madeAt(t, writeTask(t, s.Root, "todo", "same-day-a", fm()), "2026-12-01T09:00:00+00:00")
 	writeTask(t, s.Root, "in_progress", "working", fm())
 	writeTask(t, s.Root, "done", "finished", fm())
 	mkdir(t, filepath.Join(s.Root, "no-task-md"))
@@ -272,8 +285,8 @@ func TestListSortingAndSkips(t *testing.T) {
 
 func TestListToleratesBadValues(t *testing.T) {
 	s := newStore(t)
-	writeTask(t, s.Root, "todo", "a", fm("created", "soon"))
-	writeTask(t, s.Root, "todo", "b", fm("created", "2026-12-20"))
+	madeAt(t, writeTask(t, s.Root, "todo", "a", fm()), "soon")
+	madeAt(t, writeTask(t, s.Root, "todo", "b", fm()), "2026-12-20T09:00:00+00:00")
 	mkdir(t, filepath.Join(s.Root, "c"))
 	writeFile(t, filepath.Join(s.Root, "c", "TASK.md"), "---\ntype: [broken\n---\nbody\n")
 	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"b", "a", "c"}) {
@@ -387,7 +400,7 @@ func TestAFolderWithNoSidecarIsToDo(t *testing.T) {
 func TestSidecarRoundTrip(t *testing.T) {
 	s := newStore(t)
 	task := must(s.Create("fix-auth", todoMeta("type", "coding"), ""))
-	if !model.Equal(task.State.ToDict(), (&model.TaskState{}).ToDict()) {
+	if !model.Equal(task.State.ToDict(), (&model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}).ToDict()) {
 		t.Fatal(task.State)
 	}
 	ref := model.SessionRef{Harness: "claude-code", Account: "work", ID: "46457969",
@@ -447,24 +460,11 @@ func TestValidateAGoodTask(t *testing.T) {
 	}
 }
 
-func TestCreatedIsOptional(t *testing.T) {
-	s := newStore(t)
-	for name, frontmatter := range map[string]string{
-		"missing": fm("created", none),
-		"empty":   fm("created", ""),
-		"null":    fm("created", "~"),
-	} {
-		if got := problems(t, s, writeTask(t, s.Root, "todo", name, frontmatter)); len(got) != 0 {
-			t.Errorf("%s: %v", name, got)
-		}
-	}
-}
-
-// Barn reads only created and folder, so the other keys are the user's, whatever they hold.
+// Barn reads only work_dir, so the other keys are the user's, whatever they hold.
 func TestValidateLeavesOtherKeysAlone(t *testing.T) {
 	s := newStore(t)
 	path := writeTask(t, s.Root, "todo", "t",
-		fm("type", "3", "priority", "urgent", "due", "next week", "source", "[x]", "depends_on", "5", "team", "infra"))
+		fm("type", "3", "created", "yesterday", "priority", "urgent", "due", "next week", "source", "[x]", "depends_on", "5", "team", "infra"))
 	if got := problems(t, s, path); len(got) != 0 {
 		t.Fatal(got)
 	}
@@ -472,10 +472,11 @@ func TestValidateLeavesOtherKeysAlone(t *testing.T) {
 
 func TestATaskWithoutCreatedSortsAfterTheDatedOnes(t *testing.T) {
 	s := newStore(t)
-	writeTask(t, s.Root, "todo", "a-undated", fm("created", none))
-	writeTask(t, s.Root, "todo", "b-empty", fm("created", ""))
-	writeTask(t, s.Root, "todo", "z-late", fm("created", "2026-12-20"))
-	writeTask(t, s.Root, "todo", "y-early", fm("created", "2026-01-02"))
+	writeTask(t, s.Root, "todo", "a-undated", fm())
+	writeTask(t, s.Root, "done", "b-empty", fm())
+	writeFile(t, filepath.Join(s.Root, "b-empty", Sidecar), `{"schema_version": 1, "status": "todo"}`)
+	madeAt(t, writeTask(t, s.Root, "todo", "z-late", fm()), "2026-12-20T09:00:00+00:00")
+	madeAt(t, writeTask(t, s.Root, "todo", "y-early", fm()), "2026-01-02T09:00:00+00:00")
 	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"y-early", "z-late", "a-undated", "b-empty"}) {
 		t.Fatal(got)
 	}
@@ -483,10 +484,7 @@ func TestATaskWithoutCreatedSortsAfterTheDatedOnes(t *testing.T) {
 
 func TestValidateErrors(t *testing.T) {
 	cases := []struct{ frontmatter, expected string }{
-		{fm("created", "yesterday"), "created 'yesterday'"},
-		{fm("created", "3"), "created 3 isn't a date"},
-		{fm("created", "2027-13-01"), "frontmatter isn't YAML"},
-		{fm("created", "2027-01-01 10:00:00"), "created datetime"},
+		{fm("due", "2027-13-01"), "frontmatter isn't YAML"},
 		{fm("work_dir", "123"), "work_dir 123 isn't a path"},
 	}
 	for _, c := range cases {
@@ -503,7 +501,7 @@ func TestValidateErrors(t *testing.T) {
 	}
 }
 
-func TestValidateMissingTaskMdAndFrontmatter(t *testing.T) {
+func TestValidateMissingTaskMdButNotFrontmatter(t *testing.T) {
 	s := newStore(t)
 	mkdir(t, filepath.Join(s.Root, "empty"))
 	if got := problems(t, s, filepath.Join(s.Root, "empty")); !slices.Equal(got, []Problem{{"error", "no TASK.md"}}) {
@@ -511,8 +509,8 @@ func TestValidateMissingTaskMdAndFrontmatter(t *testing.T) {
 	}
 	mkdir(t, filepath.Join(s.Root, "plain"))
 	writeFile(t, filepath.Join(s.Root, "plain", "TASK.md"), "# plain\n")
-	if got := problems(t, s, filepath.Join(s.Root, "plain")); !slices.Equal(got, []Problem{{"error", "no frontmatter"}}) {
-		t.Fatal(got)
+	if got := problems(t, s, filepath.Join(s.Root, "plain")); len(got) != 0 {
+		t.Fatal("a TASK.md needs no frontmatter, since Barn needs no key:", got)
 	}
 	mkdir(t, filepath.Join(s.Root, "bad"))
 	writeFile(t, filepath.Join(s.Root, "bad", "TASK.md"), "---\ntype: [x\n---\n")
@@ -525,7 +523,7 @@ func TestValidateFlagsOnlyLikelyTyposOfKeysItReads(t *testing.T) {
 	cases := []struct{ key, want string }{
 		{"team", ""}, {"owner", ""}, {"dev", ""}, {"project", ""},
 		{"priority", ""}, {"prioirty", ""}, {"due", ""}, {"depends_on", ""}, {"brnach", ""}, {"repos", ""},
-		{"Created", "created"}, {"craeted", "created"}, {"workdir", "work_dir"}, {"Work_dir", "work_dir"}, {"folder", ""},
+		{"created", ""}, {"craeted", ""}, {"workdir", "work_dir"}, {"Work_dir", "work_dir"}, {"folder", ""},
 	}
 	for _, c := range cases {
 		s := newStore(t)
@@ -572,8 +570,8 @@ func TestNearKeyOfAKnownKeyAllocatesNothing(t *testing.T) {
 
 func TestValidateWarnings(t *testing.T) {
 	s := newStore(t)
-	path := writeTask(t, s.Root, "todo", "t", fm("craeted", "2026-12-01"))
-	want := []Problem{{"warning", "unknown key craeted (did you mean created?)"}}
+	path := writeTask(t, s.Root, "todo", "t", fm("workdir", "~/w"))
+	want := []Problem{{"warning", "unknown key workdir (did you mean work_dir?)"}}
 	if got := problems(t, s, path); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
@@ -770,8 +768,6 @@ func TestBomIsIgnored(t *testing.T) {
 }
 
 var badValues = []string{
-	"created: \"2026-12-01\"\n",
-	"created: next week\n",
 	"work_dir: 123\n",
 	"work_dir: ''\n",
 }
@@ -805,15 +801,15 @@ func TestBadValuesListShowStartFinishRm(t *testing.T) {
 	}
 }
 
+// Keys Barn doesn't read are the user's, so no value of theirs is an error.
 func TestBadValuesAsPlainText(t *testing.T) {
 	s := newStore(t)
 	path := writeTask(t, s.Root, "todo", "a", "type: coding\ndue: next week\ncreated: soon\npriority: [high]\n")
 	writeTask(t, s.Root, "todo", "b", "type: coding\ncreated: 2026-12-20\n")
-	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"b", "a"}) {
+	if got := names(must(s.List(nil))); !slices.Equal(got, []string{"a", "b"}) {
 		t.Fatal(got)
 	}
-	want := []Problem{{"error", "created 'soon' isn't a date (YYYY-MM-DD)"}}
-	if got := problems(t, s, path); !slices.Equal(got, want) {
+	if got := problems(t, s, path); len(got) != 0 {
 		t.Fatal(got)
 	}
 }
@@ -1032,22 +1028,32 @@ func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 	}
 }
 
-func TestMakeFolderMakesAnEmptyFolderThatCounts(t *testing.T) {
+// An intake's folder is Barn's from the start, whatever the intake leaves in it, so barn rm clears it.
+func TestMakeFolderMakesAFolderThatIsBarnsFromTheStart(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("half"))
-	if got := dirNames(t, path); len(got) != 0 {
-		t.Fatal(got)
-	}
-	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
+	if got := dirNames(t, path); !slices.Equal(got, []string{Sidecar}) {
 		t.Fatal(got)
 	}
 	writeFile(t, filepath.Join(path, "partial.txt"), "x")
-	if _, err := s.FindExact("half"); code(err) != "E001" {
-		t.Fatal(err)
-	}
-	s.KeepFailedIntake(path)
-	if got := must(s.FindExact("half")); got.Path != path {
+	if got := must(s.FindExact("half")); got.Path != path || got.Status != model.Todo {
 		t.Fatal(got)
+	}
+}
+
+// Barn records when it made a task in the task's sidecar and leaves TASK.md to the user.
+func TestNewTasksRecordWhenTheyWereMade(t *testing.T) {
+	s := newStore(t)
+	task := must(s.Create("fix", todoMeta(), "# fix\n"))
+	if task.Status != model.Todo || !task.State.CreatedAt.Equal(testutil.FixedNow) {
+		t.Fatalf("%+v", task.State)
+	}
+	if data, _ := os.ReadFile(filepath.Join(task.Path, TaskFile)); string(data) != "# fix\n" {
+		t.Fatalf("%q", data)
+	}
+	path := must(s.MakeFolder("intake"))
+	if !s.Load(path).State.CreatedAt.Equal(testutil.FixedNow) {
+		t.Fatal("an intake folder has no creation time")
 	}
 }
 

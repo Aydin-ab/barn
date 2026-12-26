@@ -70,9 +70,6 @@ Created fix-login.
 Open `fix-login/TASK.md` in your tasks folder to add detail:
 
 ```markdown
----
-created: 2026-12-20
----
 # fix-login
 
 Fix the login redirect loop

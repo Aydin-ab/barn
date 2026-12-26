@@ -386,9 +386,9 @@ func TestDoctorPassesWithFakeAccounts(t *testing.T) {
 func TestTaskCommands(t *testing.T) {
 	w := readyWorld(t)
 	task := obj(w.ok("new", "fix-auth", "Fix the login")["task"])
-	equal(t, task["created"], "2026-12-18")
+	equal(t, task["created_at"], iso(fixedNow))
 	w.ok("new", "fix-docs")
-	equal(t, obj(w.ok("show", "fix-docs")["frontmatter"]), map[string]any{"created": "2026-12-18"})
+	equal(t, obj(w.ok("show", "fix-docs")["frontmatter"]), map[string]any{})
 	w.fails("E003", "new", "fix-auth")
 
 	equal(t, column(objs(w.ok("list")["tasks"]), "name"), []any{"fix-auth", "fix-docs"})
@@ -397,7 +397,7 @@ func TestTaskCommands(t *testing.T) {
 
 	shown := w.ok("show", "fix-a")
 	task = obj(shown["task"])
-	equal(t, []any{task["status"], task["created"]}, []any{"todo", "2026-12-18"})
+	equal(t, []any{task["status"], task["created_at"]}, []any{"todo", iso(fixedNow)})
 	if !strings.Contains(shown["body"].(string), "Fix the login") {
 		t.Fatal(shown["body"])
 	}
@@ -438,7 +438,7 @@ func TestValidateFailsOnABrokenTask(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "broken")
 	taskMD := filepath.Join(w.tasks, "broken", "TASK.md")
-	w.write(taskMD, strings.Replace(w.read(taskMD), "created: ", "created: soon # was ", 1))
+	w.write(taskMD, "---\ntype: [broken\n---\n"+w.read(taskMD))
 	code, out, _ := w.run("validate")
 	if code != 1 || !strings.Contains(out, "broken: error:") {
 		t.Fatal(code, out)

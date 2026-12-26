@@ -626,7 +626,10 @@ func TestNewDefaultIntake(t *testing.T) {
 	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login"))
 	eq(t, task.Name, "fix-auth")
 	text := string(must[[]byte](t)(os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))))
-	eq(t, text, "---\ncreated: 2026-12-18\n---\n# fix-auth\n\nFix the login\n")
+	eq(t, text, "# fix-auth\n\nFix the login\n")
+	if !task.State.CreatedAt.Equal(clock.Now()) {
+		t.Fatal(task.State.CreatedAt)
+	}
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-auth", "", "path", task.Path, "session_id", nil)})
 	task = must[*model.Task](t)(New(b, "read-paper", ""))
 	eq(t, task.Body, "# read-paper\n")

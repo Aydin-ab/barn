@@ -24,17 +24,17 @@ func TestInProgressIsWrittenWithAnUnderscore(t *testing.T) {
 }
 
 func TestTaskStateWritesTheStandardNames(t *testing.T) {
-	state := TaskState{Status: InProgress, On: "claude-code:work", Folder: "/w",
+	state := TaskState{Status: InProgress, CreatedAt: named, On: "claude-code:work", Folder: "/w",
 		Sessions: []SessionRef{{Harness: "claude-code", Account: "work", ID: "a1", Extra: &Dict{}, StartedAt: named, Ended: "switched"}}}
 	got := Dumps(state.ToDict())
-	want := `{"schema_version": 1, "status": "in_progress", "account": "claude-code:work", "work_dir": "/w", ` +
+	want := `{"schema_version": 1, "status": "in_progress", "created_at": "2026-12-26T09:30:00+00:00", "account": "claude-code:work", "work_dir": "/w", ` +
 		`"started_at": null, "finished_at": null, "sessions": [{"harness": "claude-code", "account": "claude-code:work", ` +
 		`"id": "a1", "extra": {}, "started_at": "2026-12-26T09:30:00+00:00", "end_reason": "switched"}]}`
 	if got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 	back, err := TaskStateFromDict(dictFrom(t, got))
-	if err != nil || back.Status != InProgress || back.On != "claude-code:work" || back.Folder != "/w" ||
+	if err != nil || back.Status != InProgress || !back.CreatedAt.Equal(named) || back.On != "claude-code:work" || back.Folder != "/w" ||
 		back.Sessions[0].Account != "work" || back.Sessions[0].Ended != "switched" {
 		t.Errorf("%v %+v", err, back)
 	}
@@ -108,9 +108,9 @@ func TestAUsageWindowNeedsUsedPercent(t *testing.T) {
 }
 
 func TestTaskJSONUsesTheStandardNames(t *testing.T) {
-	task := &Task{Name: "fix-login", Status: InProgress, Path: "/t/fix-login", Meta: NewDict("created", Date{Year: 2026, Month: 12, Day: 26}),
-		State: TaskState{On: "claude-code:work", Folder: "/w", Sessions: []SessionRef{{Harness: "claude-code", Account: "work", ID: "a1", Extra: &Dict{}}}}}
-	want := `{"name": "fix-login", "status": "in_progress", "path": "/t/fix-login", "created": "2026-12-26", "account": "claude-code:work", ` +
+	task := &Task{Name: "fix-login", Status: InProgress, Path: "/t/fix-login", Meta: NewDict(),
+		State: TaskState{CreatedAt: named, On: "claude-code:work", Folder: "/w", Sessions: []SessionRef{{Harness: "claude-code", Account: "work", ID: "a1", Extra: &Dict{}}}}}
+	want := `{"name": "fix-login", "status": "in_progress", "path": "/t/fix-login", "created_at": "2026-12-26T09:30:00+00:00", "account": "claude-code:work", ` +
 		`"work_dir": "/w", "started_at": null, "finished_at": null, "session_id": "a1"}`
 	if got := Dumps(task.ToJSON()); got != want {
 		t.Errorf("got  %s\nwant %s", got, want)

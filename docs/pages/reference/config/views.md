@@ -63,13 +63,13 @@ A view's command reads one JSON object on stdin:
       "name": "fix-login",
       "status": "in_progress",
       "path": "/home/you/barn-tasks/fix-login",
-      "created": "2026-12-26",
+      "created_at": "2026-12-26T02:10:12.380221+00:00",
       "account": "claude-code:work",
       "work_dir": "/home/you/barn-tasks/fix-login",
       "started_at": "2026-12-26T02:13:41.995036+00:00",
       "finished_at": null,
       "session_id": "41550cba",
-      "frontmatter": {"priority": "high", "created": "2026-12-26"},
+      "frontmatter": {"priority": "high"},
       "running": true
     }
   ],

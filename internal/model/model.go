@@ -231,6 +231,7 @@ const TaskStateSchemaVersion = 1
 // the recipes picked and dropped by new or start, kept until the task is done.
 type TaskState struct {
 	Status     Status
+	CreatedAt  time.Time
 	On         string
 	Folder     string
 	StartedAt  time.Time
@@ -263,6 +264,7 @@ func (t *TaskState) ToDict() *Dict {
 	d := NewDict(
 		"schema_version", TaskStateSchemaVersion,
 		"status", string(orTodo(t.Status)),
+		"created_at", isoOrNil(t.CreatedAt),
 		"account", strOrNil(t.On),
 		"work_dir", strOrNil(t.Folder),
 		"started_at", isoOrNil(t.StartedAt),
@@ -327,6 +329,9 @@ func TaskStateFromDict(d *Dict) (TaskState, error) {
 			return t, errors.New(key + ": not a string")
 		}
 		t.Folder = cleanPath(s)
+	}
+	if t.CreatedAt, err = dt(d.Get("created_at")); err != nil {
+		return t, err
 	}
 	if t.StartedAt, err = dt(d.Get("started_at")); err != nil {
 		return t, err
@@ -396,7 +401,6 @@ type Task struct {
 }
 
 // Created is the created key: a Date when well formed, else whatever it holds.
-func (t *Task) Created() any { return t.Meta.Get("created") }
 
 // WorkDirKey is TASK.md's optional work_dir key, the folder sessions work in, with ~ expanded; "" when unset.
 func (t *Task) WorkDirKey() string {
@@ -415,7 +419,7 @@ func (t *Task) ToJSON() *Dict {
 		"name", t.Name,
 		"status", string(t.Status),
 		"path", t.Path,
-		"created", iso(t.Created()),
+		"created_at", isoOrNil(t.State.CreatedAt),
 		"account", strOrNil(t.State.On),
 		"work_dir", strOrNil(t.State.Folder),
 		"started_at", isoOrNil(t.State.StartedAt),

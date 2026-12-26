@@ -530,7 +530,7 @@ func TestDoctorCountsWarningsButPasses(t *testing.T) {
 	path, _ := configFile(t)
 	tasks := filepath.Join(t.TempDir(), "T")
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
-	writeTask(t, tasks, "todo", "a", "type: other\ncreated: 2026-12-01\ncraeted: x\n")
+	writeTask(t, tasks, "todo", "a", "type: other\ncreated: 2026-12-01\nworkdir: x\n")
 	writeTask(t, tasks, "done", "b", "type: other\ncreated: 2026-12-01\n")
 	code, out, _ := barn(t, "doctor")
 	got := lines(out)
@@ -543,14 +543,14 @@ func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
 	path, _ := configFile(t)
 	tasks := filepath.Join(t.TempDir(), "T")
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
-	writeTask(t, tasks, "todo", "a", "type: 3\ncreated: 3\n")
+	writeTask(t, tasks, "todo", "a", "type: 3\nwork_dir: 3\n")
 	writeTask(t, tasks, "todo", "b", "created: 2026-12-01\nworkdir: 1\nwork_dir: 5\n")
-	writeTask(t, tasks, "done", "c", "created: [x]\n")
-	writeTask(t, tasks, "in_progress", "d", "type: other\ncreated: soon\n")
+	writeTask(t, tasks, "done", "c", "work_dir: [x]\n")
+	writeTask(t, tasks, "in_progress", "d", "type: other\nwork_dir: 7\n")
 	code, _, list := checksOf(t, "doctor")
 	want := model.Dumps(model.NewDict("name", "tasks valid", "ok", false, "detail",
-		"4 errors: a: created 3 isn't a date (YYYY-MM-DD); b: work_dir 5 isn't a path; "+
-			"c: created ['x'] isn't a date (YYYY-MM-DD); … (4 tasks, 1 warning)"))
+		"4 errors: a: work_dir 3 isn't a path; b: work_dir 5 isn't a path; "+
+			"c: work_dir ['x'] isn't a path; … (4 tasks, 1 warning)"))
 	if got := model.Dumps(list[len(list)-1]); code != 1 || got != want {
 		t.Errorf("got %d %s", code, got)
 	}

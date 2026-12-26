@@ -18,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/model"
@@ -32,7 +33,7 @@ const (
 var (
 	nameRule    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	statusOrder = map[model.Status]int{model.InProgress: 0, model.Todo: 1, model.Done: 2}
-	keyOrder    = []string{"created", "work_dir"}
+	keyOrder    = []string{"work_dir"}
 )
 
 // Tests replace these to see or break the rename and the write.
@@ -268,35 +269,11 @@ func less(a, b *model.Task) bool {
 	if x, y := statusOrder[a.Status], statusOrder[b.Status]; x != y {
 		return x < y
 	}
-	if c := compareDates(a.Created(), b.Created()); c != 0 {
-		return c < 0
+	// A task with no creation time, such as one made by hand, sorts after the others.
+	if x, y := a.State.CreatedAt, b.State.CreatedAt; !x.Equal(y) {
+		return !x.IsZero() && (y.IsZero() || x.Before(y))
 	}
 	return a.Name < b.Name
-}
-
-// compareDates orders dates first, earliest first, then every value that isn't a date, as equal.
-func compareDates(a, b any) int {
-	x, aok := a.(model.Date)
-	y, bok := b.(model.Date)
-	switch {
-	case aok && bok:
-		return cmpDate(x, y)
-	case aok:
-		return -1
-	case bok:
-		return 1
-	}
-	return 0
-}
-
-func cmpDate(x, y model.Date) int {
-	if x.Year != y.Year {
-		return x.Year - y.Year
-	}
-	if x.Month != y.Month {
-		return int(x.Month) - int(y.Month)
-	}
-	return x.Day - y.Day
 }
 
 // Create makes a new task, to do, with TASK.md; E003 when the name is taken.
@@ -330,6 +307,9 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 	if err := writeAtomic(filepath.Join(building, TaskFile), data); err != nil {
 		return nil, err
 	}
+	if err := writeState(building, model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}); err != nil {
+		return nil, err
+	}
 	if s.taken(name) {
 		return nil, errs.New("E003", name)
 	}
@@ -353,6 +333,10 @@ func (s *TaskStore) MakeFolder(name string) (string, error) {
 		if errors.Is(err, fs.ErrExist) {
 			return "", errs.New("E003", name)
 		}
+		return "", err
+	}
+	if err := writeState(path, model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}); err != nil {
+		os.RemoveAll(path)
 		return "", err
 	}
 	return path, nil
@@ -549,11 +533,6 @@ func (s *TaskStore) Validate(task *model.Task) ([]Problem, error) {
 	warning := func(message string) { problems = append(problems, Problem{"warning", message}) }
 
 	if meta := checkFile(filepath.Join(task.Path, TaskFile), errorf); meta != nil {
-		if v := meta.Get("created"); v != nil {
-			if _, isDate := v.(model.Date); !isDate {
-				errorf(fmt.Sprintf("created %s isn't a date (YYYY-MM-DD)", repr(v)))
-			}
-		}
 		if v := meta.Get("work_dir"); v != nil {
 			if _, isText := v.(string); !isText {
 				errorf(fmt.Sprintf("work_dir %s isn't a path", repr(v)))
@@ -603,8 +582,7 @@ func checkFile(taskMD string, errorf func(string)) *model.Dict {
 	}
 	text := strings.TrimPrefix(string(data), "\ufeff")
 	if !frontmatter.Frontmatter.MatchString(text) {
-		errorf("no frontmatter")
-		return nil
+		return &model.Dict{}
 	}
 	meta, _, err := frontmatter.Split(text)
 	if err != nil {

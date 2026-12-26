@@ -36,5 +36,4 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E014` | The harness refused or crashed at launch | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
 | `E015` | Barn can't write the event log | Check the space and permissions of the [state folder](files.md#the-state-folder) |
 | `E016` | Another `barn watch` is running | Stop it, or read its log |
-| `E017` | Barn couldn't move tasks out of its earlier folder layout | Fix what the message names, then try again |
 | `E018` | `barn cookbook` couldn't add, update or remove a cookbook | Do what the message says |
