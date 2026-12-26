@@ -21,7 +21,7 @@ import (
 const ApiVersion = 1
 
 // Args is a parsed command line: the command, the global options and each command's own.
-// An option that wasn't given holds its zero value; Every is nil unless --every was given.
+// An option that wasn't given holds its zero value; Interval is nil unless --interval was given.
 type Args struct {
 	Command     string
 	JSON        bool
@@ -48,7 +48,7 @@ type Args struct {
 	Kind        string
 	Follow      bool
 	Once        bool
-	Every       *string
+	Interval    *string
 	Path        bool
 	Edit        bool
 	Schema      bool // config --schema

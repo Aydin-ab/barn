@@ -358,12 +358,12 @@ func TestWhen(t *testing.T) {
 
 func TestEveryIsNilUnlessGiven(t *testing.T) {
 	a, _, _ := parsed(t, "watch", "--once")
-	if a.Every != nil {
-		t.Errorf("got %v", *a.Every)
+	if a.Interval != nil {
+		t.Errorf("got %v", *a.Interval)
 	}
-	a, _, _ = parsed(t, "watch", "--every", "2m")
-	if a.Every == nil || *a.Every != "2m" {
-		t.Errorf("got %v", a.Every)
+	a, _, _ = parsed(t, "watch", "--interval", "2m")
+	if a.Interval == nil || *a.Interval != "2m" {
+		t.Errorf("got %v", a.Interval)
 	}
 }
 

@@ -11,11 +11,11 @@ import (
 )
 
 func Watch(args *Args) (int, error) {
-	every := 0.0
-	if args.Every != nil {
+	interval := 0.0
+	if args.Interval != nil {
 		var err error
-		if every, err = config.ParseDuration(*args.Every); err != nil {
-			fmt.Fprintf(args.Stderr, "barn: watch: --every: %s\n", err)
+		if interval, err = config.ParseDuration(*args.Interval); err != nil {
+			fmt.Fprintf(args.Stderr, "barn: watch: --interval: %s\n", err)
 			return 2, nil
 		}
 	}
@@ -57,7 +57,7 @@ func Watch(args *Args) (int, error) {
 	defer done()
 	for {
 		select {
-		case r := <-loop(barn, every, show, lock):
+		case r := <-loop(barn, interval, show, lock):
 			if r.panicked != nil {
 				panic(r.panicked)
 			}
@@ -90,7 +90,7 @@ type result struct {
 }
 
 // loop runs watch.Loop beside the command, which can then answer a Ctrl-C, and sends how it ended.
-func loop(b *app.Barn, every float64, show func(model.Event), lock *watch.Lock) <-chan result {
+func loop(b *app.Barn, interval float64, show func(model.Event), lock *watch.Lock) <-chan result {
 	finished := make(chan result, 1)
 	go func() {
 		defer func() {
@@ -98,7 +98,7 @@ func loop(b *app.Barn, every float64, show func(model.Event), lock *watch.Lock) 
 				finished <- result{panicked: r}
 			}
 		}()
-		finished <- result{err: watch.Loop(b, false, every, show, lock)}
+		finished <- result{err: watch.Loop(b, false, interval, show, lock)}
 	}()
 	return finished
 }

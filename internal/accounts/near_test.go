@@ -146,7 +146,7 @@ func TestAReadNearALimitIsReusedForTwoMinutes(t *testing.T) {
 }
 
 // Two equal reads 2 minutes apart: the window's average keeps a late 5-hour window near, and a window with no
-// length goes back to usage_every.
+// length goes back to usage_interval.
 func TestFlatReadsTwoMinutesApart(t *testing.T) {
 	for name, c := range map[string]struct {
 		window model.UsageWindow

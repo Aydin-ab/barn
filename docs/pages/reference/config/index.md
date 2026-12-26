@@ -42,7 +42,7 @@ personal = "~/.claude-personal"
 work = "~/.codex"
 
 [harness.claude-code]
-usage_every = "10m"
+usage_interval = "10m"
 
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
@@ -56,7 +56,7 @@ open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 dir = "~/src/worktrees"
 
 [watch]
-every = "60s"
+interval = "60s"
 ```
 
 ## Top-level keys
@@ -78,7 +78,7 @@ A `$VAR` or `${VAR}` in a path is filled in from your environment, or stays as w
 
 ## Durations
 
-These take a duration: `usage_every`, `[watch] every`, `barn watch --every`, and `barn events --since` and `--until`.
+These take a duration: `usage_interval`, `[watch] interval`, `barn watch --interval`, and `barn events --since` and `--until`.
 
 | Form | Examples |
 |---|---|

@@ -87,7 +87,7 @@
       "description": "Settings of barn watch.",
       "additionalProperties": false,
       "properties": {
-        "every": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."},
+        "interval": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."},
         "auto": {"type": "boolean", "default": true, "description": "Whether Barn starts barn watch in the background while a task with an on_limit is in progress."}
       }
     }
@@ -307,7 +307,7 @@
       "additionalProperties": false,
       "properties": {
         "usage": {"$ref": "#/$defs/usage"},
-        "usage_every": {"$ref": "#/$defs/usageEvery"},
+        "usage_interval": {"$ref": "#/$defs/usageInterval"},
         "args": {"$ref": "#/$defs/harnessArgs"}
       }
     },
@@ -316,7 +316,7 @@
       "additionalProperties": false,
       "properties": {
         "usage": {"$ref": "#/$defs/usage"},
-        "usage_every": {"$ref": "#/$defs/usageEvery"},
+        "usage_interval": {"$ref": "#/$defs/usageInterval"},
         "args": {"$ref": "#/$defs/harnessArgs"},
         "dir": {"type": "string", "description": "Its sessions folder."},
         "installed": {"description": "For tests: false makes its accounts not installed."},
@@ -328,7 +328,7 @@
       "default": "probe",
       "description": "\"probe\" reads the account's usage and limits; \"off\" doesn't."
     },
-    "usageEvery": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused: 5m or more, since each read runs the harness."},
+    "usageInterval": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused: 5m or more, since each read runs the harness."},
     "harnessArgs": {
       "$ref": "#/$defs/args",
       "default": [],

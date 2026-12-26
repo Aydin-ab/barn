@@ -8,7 +8,7 @@ Barn runs a watcher in the background to catch usage limits and stopped sessions
 
 | Key | Default | Meaning |
 |---|---|---|
-| `every` | `"60s"` | How often the watcher checks for limits, resets and stopped sessions, as a [duration](index.md#durations). It reads an account's usage again only after [`usage_every`](accounts.md#usage-reads) |
+| `interval` | `"60s"` | How often the watcher checks for limits, resets and stopped sessions, as a [duration](index.md#durations). It reads an account's usage again only after [`usage_interval`](accounts.md#usage-reads) |
 | `auto` | `true` | Whether Barn starts `barn watch` in the background |
 
 With `auto`, Barn starts a watcher when a task *in progress* needs one, and stops it once none does.

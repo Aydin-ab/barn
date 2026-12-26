@@ -36,7 +36,7 @@ const (
 	DefaultHome = "~/.claude"
 )
 
-var SettingKeys = []string{"usage", "usage_every", "args"}
+var SettingKeys = []string{"usage", "usage_interval", "args"}
 
 // ReservedArgs are the flags a session's args can't set: the ones Barn sets on a session, and the ones that
 // make it another kind of run or open another session.

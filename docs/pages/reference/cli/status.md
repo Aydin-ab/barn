@@ -88,7 +88,7 @@ barn events --since 1h --follow
 Watches accounts for usage limits.
 
 ```text
-barn watch [--once] [--every DURATION]
+barn watch [--once] [--interval DURATION]
 ```
 
 Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs one, so you rarely run it yourself.
@@ -102,7 +102,7 @@ The watcher runs until you stop it. Each event it logs runs its handlers:
 | A task's session stops | Logs `task.stopped` |
 
 - `--once` checks once and stops.
-- `--every` sets how often it checks, instead of [`[watch] every`](../config/watch.md#watch).
+- `--interval` sets how often it checks, instead of [`[watch] interval`](../config/watch.md#watch).
 - `--json` prints one JSON event per line. With `--once`, it prints one object with the events under `events`.
 
 Only one watcher runs at a time. Barn refuses a second one, even with `--once`, and names the running one's log.

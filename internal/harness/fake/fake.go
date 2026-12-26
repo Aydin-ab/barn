@@ -21,7 +21,7 @@ import (
 
 // SettingKeys are the keys of the harness's table in the config. installed and signed_out make its probe say an
 // account can't run, for tests.
-var SettingKeys = []string{"usage", "usage_every", "args", "dir", "installed", "signed_out"}
+var SettingKeys = []string{"usage", "usage_interval", "args", "dir", "installed", "signed_out"}
 
 func writeJSON(path string, data *model.Dict) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {

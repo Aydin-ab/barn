@@ -127,8 +127,8 @@ func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 }
 
 func TestDoctorPrintsTheConfigsWarnings(t *testing.T) {
-	tasksBarn(t, &run.ScriptedRunner{}, "[watch]\nevery = \"5s\"\n")
-	same(t, doctorWarnings(t), `watch.every = "5s" is under 10s, and each poll asks every account; write 10s or more`)
+	tasksBarn(t, &run.ScriptedRunner{}, "[watch]\ninterval = \"5s\"\n")
+	same(t, doctorWarnings(t), `watch.interval = "5s" is under 10s, and each poll asks every account; write 10s or more`)
 	if code, _, _ := barn(t, "doctor"); code != 1 { // the tasks folder is missing
 		t.Error(code)
 	}

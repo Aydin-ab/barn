@@ -53,7 +53,7 @@ main = "~/.grok"
 
 [harness.claude-code]
 usage = "probe"
-usage_every = "15m"
+usage_interval = "15m"
 args = ["--verbose"]
 
 [harness.codex]
@@ -75,7 +75,7 @@ open = [{ shell = 'notify "$BARN_TASK"' }, { shell = 'open "$BARN_ATTACH"' }]
 "*" = [{ shell = "all" }]
 
 [watch]
-every = "60s"
+interval = "60s"
 `
 	mustLoad(t, write(t, t.TempDir(), text))
 }
@@ -89,11 +89,11 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 		"[harness.nope]\nusage = \"probe\"\n":          `unknown harness "nope" in [harness.nope]; the harnesses are claude-code, codex, fake, grok`,
 		"[harness.claude-code]\nusage = \"on\"\n":      `harness.claude-code.usage = "on": write "probe" or "off"`,
 		"[harness.codex]\nusage = false\n":             `harness.codex.usage = false: write "probe" or "off"`,
-		"[watch]\nevry = \"30s\"\n":                    `unknown key "evry" (did you mean "every"?) in [watch]; it has every, auto`,
-		"[harness.codex]\nusage_evry = \"30m\"\n":      `unknown key "usage_evry" (did you mean "usage_every"?) in [harness.codex]; it has usage, usage_every, args`,
-		"[harness.claude-code]\ndir = \"~/x\"\n":       `unknown key "dir" in [harness.claude-code]; it has usage, usage_every, args`,
-		"[harness.grok]\ncolour = 1\n":                 `unknown key "colour" in [harness.grok]; it has usage, usage_every, args`,
-		"[harness.fake]\ndri = \"~/x\"\n":              `unknown key "dri" (did you mean "dir"?) in [harness.fake]; it has usage, usage_every, args, dir`,
+		"[watch]\nintreval = \"30s\"\n":                `unknown key "intreval" (did you mean "interval"?) in [watch]; it has interval, auto`,
+		"[harness.codex]\nusage_intreval = \"30m\"\n":  `unknown key "usage_intreval" (did you mean "usage_interval"?) in [harness.codex]; it has usage, usage_interval, args`,
+		"[harness.claude-code]\ndir = \"~/x\"\n":       `unknown key "dir" in [harness.claude-code]; it has usage, usage_interval, args`,
+		"[harness.grok]\ncolour = 1\n":                 `unknown key "colour" in [harness.grok]; it has usage, usage_interval, args`,
+		"[harness.fake]\ndri = \"~/x\"\n":              `unknown key "dri" (did you mean "dir"?) in [harness.fake]; it has usage, usage_interval, args, dir`,
 		"[harness.fake]\ndir = 1\n":                    `harness.fake.dir must be a folder path`,
 		"[harness.fake]\n\n[colour]\nsky = \"blue\"\n": `unknown key "colour"`,
 	} {

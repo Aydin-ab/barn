@@ -45,17 +45,17 @@ func makeBarn(t *testing.T, recentDone int) (*app.Barn, string) {
 	berlin(t)
 	tmp := t.TempDir()
 	cfg := &config.Config{
-		Path:       filepath.Join(tmp, "config.toml"),
-		TasksDir:   filepath.Join(tmp, "Tasks"),
-		StateDir:   filepath.Join(tmp, "state"),
-		CacheDir:   filepath.Join(tmp, "cache"),
-		RecentDone: recentDone,
-		Accounts:   model.NewDict(),
-		Harness:    model.NewDict(),
-		Steps:      model.NewDict(),
-		Events:     model.NewDict(),
-		WatchEvery: 60,
-		Raw:        model.NewDict(),
+		Path:          filepath.Join(tmp, "config.toml"),
+		TasksDir:      filepath.Join(tmp, "Tasks"),
+		StateDir:      filepath.Join(tmp, "state"),
+		CacheDir:      filepath.Join(tmp, "cache"),
+		RecentDone:    recentDone,
+		Accounts:      model.NewDict(),
+		Harness:       model.NewDict(),
+		Steps:         model.NewDict(),
+		Events:        model.NewDict(),
+		WatchInterval: 60,
+		Raw:           model.NewDict(),
 	}
 	return app.FromConfig(cfg, nil), tmp
 }

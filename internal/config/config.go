@@ -63,26 +63,26 @@ type HandlerSpec struct {
 // to []HandlerSpec. All keep the file's order. RecipesDir holds the recipes; Recipes are the default ones,
 // in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>.
 type Config struct {
-	Path         string
-	TasksDir     string
-	StateDir     string
-	CacheDir     string
-	DefaultOn    string
-	RecentDone   int
-	Accounts     *model.Dict
-	Harness      *model.Dict
-	Steps        *model.Dict
-	Events       *model.Dict
-	WatchEvery   float64
-	WatchAuto    bool
-	RecipesDir   string
-	Recipes      []string
-	CookbooksDir string
-	Vars         []Var
-	Raw          *model.Dict
-	loaded       map[string]*Recipe
-	inputs       *model.Dict
-	env          map[string]string
+	Path          string
+	TasksDir      string
+	StateDir      string
+	CacheDir      string
+	DefaultOn     string
+	RecentDone    int
+	Accounts      *model.Dict
+	Harness       *model.Dict
+	Steps         *model.Dict
+	Events        *model.Dict
+	WatchInterval float64
+	WatchAuto     bool
+	RecipesDir    string
+	Recipes       []string
+	CookbooksDir  string
+	Vars          []Var
+	Raw           *model.Dict
+	loaded        map[string]*Recipe
+	inputs        *model.Dict
+	env           map[string]string
 }
 
 // Account is the account for "harness:account", or E007.
@@ -664,13 +664,13 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		if v, has := settings.Lookup("usage"); has && v != "probe" && v != "off" {
 			return nil, problem(fmt.Sprintf("harness.%s.usage = %s: write \"probe\" or \"off\"", tomlKey(name), Repr(v)))
 		}
-		if v, has := settings.Lookup("usage_every"); has {
+		if v, has := settings.Lookup("usage_interval"); has {
 			seconds, err := ParseDuration(v)
 			if err != nil {
-				return nil, problem(fmt.Sprintf("harness.%s.usage_every: %s", tomlKey(name), err))
+				return nil, problem(fmt.Sprintf("harness.%s.usage_interval: %s", tomlKey(name), err))
 			}
-			if seconds < shortestUsageEvery && settings.Get("usage") != "off" {
-				return nil, problem(fmt.Sprintf("harness.%s.usage_every = %s is under 5m, and each read runs the harness; write 5m or more",
+			if seconds < shortestUsageInterval && settings.Get("usage") != "off" {
+				return nil, problem(fmt.Sprintf("harness.%s.usage_interval = %s is under 5m, and each read runs the harness; write 5m or more",
 					tomlKey(name), Repr(v)))
 			}
 		}
@@ -737,11 +737,11 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	if err != nil {
 		return nil, err
 	}
-	if err := unknownSetting(watch, "watch", []string{"every", "auto"}); err != nil {
+	if err := unknownSetting(watch, "watch", []string{"interval", "auto"}); err != nil {
 		return nil, err
 	}
 	watchEvery := 60.0
-	if v, ok := watch.Lookup("every"); ok {
+	if v, ok := watch.Lookup("interval"); ok {
 		if watchEvery, err = ParseDuration(v); err != nil {
 			return nil, err
 		}
@@ -779,25 +779,25 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		cacheDir = expandPath(cache, env)
 	}
 	cfg := &Config{
-		Path:         path,
-		TasksDir:     expandPath(tasksDir, env),
-		StateDir:     stateDir,
-		CacheDir:     cacheDir,
-		DefaultOn:    defaultOn,
-		RecentDone:   recentDone,
-		Accounts:     accounts,
-		Harness:      harnessTables,
-		Steps:        steps,
-		Events:       eventSpecs,
-		WatchEvery:   watchEvery,
-		WatchAuto:    watchAuto,
-		RecipesDir:   dir,
-		Recipes:      recipes,
-		CookbooksDir: books,
-		Vars:         declared,
-		Raw:          raw,
-		inputs:       tables,
-		env:          env,
+		Path:          path,
+		TasksDir:      expandPath(tasksDir, env),
+		StateDir:      stateDir,
+		CacheDir:      cacheDir,
+		DefaultOn:     defaultOn,
+		RecentDone:    recentDone,
+		Accounts:      accounts,
+		Harness:       harnessTables,
+		Steps:         steps,
+		Events:        eventSpecs,
+		WatchInterval: watchEvery,
+		WatchAuto:     watchAuto,
+		RecipesDir:    dir,
+		Recipes:       recipes,
+		CookbooksDir:  books,
+		Vars:          declared,
+		Raw:           raw,
+		inputs:        tables,
+		env:           env,
 	}
 	if defaultOn != "" {
 		if err := cfg.unknownAccount("default_account", defaultOn); err != nil {
