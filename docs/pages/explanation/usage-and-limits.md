@@ -1,31 +1,27 @@
 # Usage and limits
 
-Read this to see how Barn knows an account is near its limit, and what it does then. Each harness [reports usage](../reference/harnesses.md) in its own way.
+Barn reads each account's usage to know when it nears its limit. Each harness [reports usage](../reference/harnesses.md) its own way.
 
 ## How usage is read
 
-Claude Code reports its limits only with a model reply. So Barn makes the smallest call it can: it asks Haiku to reply "ok".
+Claude Code reports its limits only alongside a model reply, so Barn makes the smallest call it can by asking Haiku to reply "ok".
 
-Each such read costs a little of the account's own usage. So the dashboard, `barn accounts` and `barn watch` share one read per account.
+Each read costs a little of the account's own usage. That's why the dashboard, `barn accounts` and `barn watch` share one read per account and reuse it for 15 minutes or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
 
-They reuse it for 15 minutes, or for the `usage_interval` you [set](../reference/config/accounts.md#usage-reads).
+A fixed 15 minutes could miss a limit that's close. When a window would reach its limit within 30 minutes, Barn reuses a read for only 2 minutes.
 
-A fixed 15 minutes would miss a limit that's close. So when a window would reach its limit within 30 minutes, a read is reused for only 2 minutes.
-
-Barn judges that from the faster of the recent rise and the window's average, to catch a burst as well as a steady climb.
+It judges this by the faster of the recent rise and the window's average so that it catches a burst as well as a steady climb.
 
 ## The background watcher
 
-`barn watch` checks usage and sessions while you're away, so a limit or a stopped session doesn't go unseen. It costs reads, so Barn runs it only while a task [needs it](../reference/config/watch.md#watch).
+`barn watch` checks usage and sessions while you're away so that no limit or stopped session goes unseen. Because it costs reads, Barn runs it only while a task [needs it](../reference/config/watch.md#watch).
 
-Only one watcher runs at a time, so a limit is never handled twice. It checks whether a read is due at each `[watch] interval`, 60 seconds by default.
+Only one watcher runs at a time, so no limit is handled twice. It checks whether a read is due every `[watch] interval`, which defaults to 60 seconds.
 
 ## What happens at a limit
 
-The watcher logs one `harness.limit` event for the account. Then each task *in progress* on it runs its own `on_limit`, from your config or a recipe it gets.
+The watcher logs one `harness.limit` event for the account. Each task *in progress* on that account then runs its own `on_limit` from your config or one of its recipes, and a task without one stays where it is.
 
-A task with none stays where it is.
+Because `on_limit` runs per task, tasks on the same account can go different ways. Urgent ones can move to a paid account while the rest wait for the reset. A recipe picked for one task sets the `on_limit` of that task alone.
 
-Running it per task lets tasks on one account go different ways: urgent ones to a paid account, the others left to wait for the reset. A recipe picked for one task sets that task's `on_limit` and no other's.
-
-For a notification or anything else to do once per limit, use an `[events]` [handler](../reference/config/steps.md#events) on `harness.limit`.
+Use an `[events]` [handler](../reference/config/steps.md#events) on `harness.limit` for a notification or anything else that should happen once per limit.

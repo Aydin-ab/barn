@@ -39,9 +39,9 @@ jq -r '
 
 Set `shell = "jq ."` to see the JSON it reads.
 
-!!! note
+!!! warning
 
-    Make the script executable:
+    Don't forget to make the script executable:
 
     ```sh
     chmod +x ~/.config/barn/views/focus/focus.sh
