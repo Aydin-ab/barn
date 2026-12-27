@@ -1,6 +1,6 @@
 # Views
 
-A view shows your own dashboard in place of Barn's board. It's a folder with a `view.toml` and the script it runs.
+A view shows your own dashboard in place of Barn's. It's a folder with a `view.toml` and the script it runs.
 
 `barn` shows the view that `default_view` names in [your config](index.md#top-level-keys). To write one, see [Make your own dashboard](../../views.md).
 
@@ -116,4 +116,4 @@ A view's command reads one JSON object on stdin:
 
 Barn prints the command's output unchanged.
 
-When the command fails or runs longer than 10 seconds, Barn shows its own board under a warning that says why.
+When the command fails or runs longer than 10 seconds, Barn shows its own dashboard under a warning that says why.

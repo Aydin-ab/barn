@@ -28,13 +28,14 @@ The built-in forms use only what each harness supports, and spare you its flags.
 
 A step takes something back from its handler, such as the account to use or whether to go on:
 
-| Step                | Its handler's answer                 |
-| ------------------- | ------------------------------------ |
-| `choose`            | The account its shell command prints |
-| `setup`             | The folder its shell command prints  |
-| `prompt`, `handoff` | Its [message](#messages)             |
-| `intake`            | The `TASK.md` it writes              |
-| `launch`, `finish`  | Its exit status: non-zero refuses    |
+| Step                | Its handler's answer                                                 |
+| ------------------- | -------------------------------------------------------------------- |
+| `choose`            | The account its shell command prints                                 |
+| `setup`             | The folder its shell command prints                                  |
+| `prompt`, `handoff` | Its [message](#messages)                                             |
+| `intake`            | The `TASK.md` it writes                                              |
+| `launch`, `finish`  | Its exit status: non-zero refuses                                    |
+| `on_limit`          | Any output from its shell command, which says it dealt with the task |
 
 An empty answer falls back to the default, or to [the layer before](recipes.md#how-layers-combine).
 

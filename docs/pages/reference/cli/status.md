@@ -25,7 +25,7 @@ On a terminal, a table that's too wide is cut with `…` in its Folder column. P
 | `--live`              | Redraws the dashboard whenever it changes until you press Ctrl-C. It checks every 30 seconds unless the view sets another [interval](../config/views.md#viewtoml) |
 | `--interval DURATION` | Turns on `--live` and checks this often instead                                                                                                                   |
 
-`--json` always prints Barn's board, so you can't combine it with these options.
+`--json` always prints Barn's own dashboard, so you can't combine it with these options.
 
 ## `barn accounts`
 

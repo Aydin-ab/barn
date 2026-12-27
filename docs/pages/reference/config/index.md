@@ -69,7 +69,7 @@ interval = "60s"
 | `recipes`         | `[]`                                               | Recipes to [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it) in order, such as `["repo-folder"]` |
 | `recipes_dir`     | `recipes/` next to the config                      | Your recipes folder, one folder per recipe                                                                           |
 | `cookbooks_dir`   | `cookbooks/` next to the config                    | Your cookbooks folder, one folder per cookbook                                                                       |
-| `default_view`    | none, so Barn's own board                          | The [view](views.md) `barn` shows, such as `"focus"`                                                                 |
+| `default_view`    | none, so Barn's own dashboard                      | The [view](views.md) `barn` shows, such as `"focus"`                                                                 |
 | `views_dir`       | `views/` next to the config                        | Your views folder, one folder per view                                                                               |
 
 ## Variable expansion in paths

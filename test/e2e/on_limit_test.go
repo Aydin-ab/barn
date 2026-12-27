@@ -98,3 +98,13 @@ func TestAnEmptyOnLimitAnswerFallsBackToTheConfigsSwitch(t *testing.T) {
 		equal(t, w.accountsOf("a"), []any{want})
 	}
 }
+
+// An on_limit shell handler can switch its own task with barn switch: the watcher holds nothing that the switch
+// waits on.
+func TestAnOnLimitShellHandlerCanSwitchItsTask(t *testing.T) {
+	w := watchWorld(t, noAuto+"[steps]\non_limit = { shell = '\""+barn+"\" switch \"$BARN_TASK\" fake:second --no-open' }\n")
+	w.ok("start", "a", "--no-open")
+	w.writeLimit("work")
+	w.ok("watch", "--once")
+	equal(t, w.accountsOf("a"), []any{"fake:second"})
+}
