@@ -64,11 +64,11 @@ func TestReopenHandoffGetsTheSessionItResumes(t *testing.T) {
 	eq(t, *calls(b)[0].Env["BARN_SESSION"], "f0001")
 }
 
-// A prompt handler on the task's session continues it in place, and the task records that it runs again. A second
+// An agent on the task's session continues it in place, and the task records that it runs again. A second
 // one on the same event then finds it running and sends its prompt as a message.
-func TestAPromptHandlerRecordsTheSessionItResumed(t *testing.T) {
+func TestAnAgentRecordsTheSessionItResumed(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[events]\n\"task.finished\" = [{ prompt = \"Sum up.\", session = \"task\" }, { prompt = \"And this.\", session = \"task\" }]\n", nil)
+	b := f.make("[events]\n\"task.finished\" = [{ agent = \"Sum up.\", session = \"task\" }, { agent = \"And this.\", session = \"task\" }]\n", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	eq(t, f.stderr.String(), "")
@@ -81,9 +81,9 @@ func TestAPromptHandlerRecordsTheSessionItResumed(t *testing.T) {
 	eq(t, task.State.Current().Ended, "")
 }
 
-func TestAPromptHandlerRunsOnTheTasksAccount(t *testing.T) {
+func TestAnAgentRunsOnTheTasksAccount(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[events]\n\"task.started\" = { prompt = \"look\" }\n\"task.switched\" = { prompt = \"look\" }\n", nil)
+	b := f.make("[events]\n\"task.started\" = { agent = \"look\" }\n\"task.switched\" = { agent = \"look\" }\n", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
 	eq(t, f.session("f0002").Get("account"), any("other"))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:work", false, nil))

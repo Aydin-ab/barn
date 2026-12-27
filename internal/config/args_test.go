@@ -80,20 +80,20 @@ func TestRecipeHarnessArgsLoad(t *testing.T) {
 	}
 }
 
-// A prompt handler takes args, a list of strings; on any other handler form, or not a list of strings,
+// An agent takes args, a list of strings; on any other handler form, or not a list of strings,
 // args is a bad handler.
-func TestPromptHandlerArgs(t *testing.T) {
+func TestAgentArgs(t *testing.T) {
 	testutil.Isolated(t)
-	spec, err := ParseHandler(handlerValue(t, `h = { prompt = "p", account = "fake:a", args = ["--model", "haiku"] }`))
+	spec, err := ParseHandler(handlerValue(t, `h = { agent = "p", account = "fake:a", args = ["--model", "haiku"] }`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(spec, HandlerSpec{Kind: "prompt", Value: "p", On: "fake:a", Args: []string{"--model", "haiku"}}) {
+	if !reflect.DeepEqual(spec, HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "p"}, On: "fake:a", Args: []string{"--model", "haiku"}}) {
 		t.Errorf("%#v", spec)
 	}
 	for _, text := range []string{
-		`h = { prompt = "p", args = "--x" }`,
-		`h = { prompt = "p", args = [1] }`,
+		`h = { agent = "p", args = "--x" }`,
+		`h = { agent = "p", args = [1] }`,
 		`h = { shell = "x", args = ["--x"] }`,
 		`h = { switch_to = "fake:a", args = ["--x"] }`,
 		`h = { args = ["--x"] }`,
@@ -107,7 +107,7 @@ func TestPromptHandlerArgs(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	recipe(t, dir, "r", "[events]\n\"task.finished\" = { prompt = \"wrap up\", args = [\"--x\"] }\n")
+	recipe(t, dir, "r", "[events]\n\"task.finished\" = { agent = \"wrap up\", args = [\"--x\"] }\n")
 	cfg := mustLoad(t, write(t, dir, ""))
 	r, err := cfg.LoadRecipe("r", "--recipe")
 	if err != nil {

@@ -20,11 +20,11 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields]
 
 ## Scope
 
-| Where                                                          | Variables                                                                                                                                          |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A shell command                                                | Every variable is in its environment                                                                                                               |
-| A prompt handler's `prompt`, a message's `text` or `file` path | Every variable                                                                                                                                     |
-| A message's `skill`, a handler's `account` or `switch_to`      | Only a recipe's own: `BARN_RECIPE` and `BARN_INPUT_<NAME>`                                                                                         |
-| `args`                                                         | Only `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT` and a recipe's own, because [arguments](accounts.md#harness-arguments) show in the process list |
+| Where                                                     | Variables                                                                                                                                          |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A shell command                                           | Every variable is in its environment                                                                                                               |
+| A message's `text`, `file` path and file contents         | Every variable                                                                                                                                     |
+| A message's `skill`, a handler's `account` or `switch_to` | Only a recipe's own: `BARN_RECIPE` and `BARN_INPUT_<NAME>`                                                                                         |
+| `args`                                                    | Only `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT` and a recipe's own, because [arguments](accounts.md#harness-arguments) show in the process list |
 
 Outside a shell command, `$$` is a literal `$`, so `$$BARN_TASK` sends the text `$BARN_TASK`.

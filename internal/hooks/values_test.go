@@ -123,9 +123,9 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 	}
 }
 
-func TestPromptHandlerGetsEveryValue(t *testing.T) {
+func TestAnAgentGetsEveryValue(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nintake = { prompt = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
+	h := f.make("[steps]\nintake = { agent = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
 	event := f.taskEvent("step.intake", "text", "the text")
 	if _, err := h.RunStepFor("intake", event, "s-1", none); err != nil {
 		t.Fatal(err)

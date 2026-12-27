@@ -31,8 +31,8 @@ func TestMessages(t *testing.T) {
 		`{ skill = "/work" }`:                          "/work",
 		`{ text = "Do $BARN_TASK." }`:                  "Do fix-auth.",
 		`{ skill = "/work", text = "Do $BARN_TASK." }`: "/work Do fix-auth.",
-		`{ file = "msg.md" }`:                          "  Keep $BARN_TASK, {task} and $HOME\n",
-		`{ skill = "/work", file = "msg.md" }`:         "/work   Keep $BARN_TASK, {task} and $HOME\n",
+		`{ file = "msg.md" }`:                          "  Keep fix-auth, {task} and $HOME\n",
+		`{ skill = "/work", file = "msg.md" }`:         "/work   Keep fix-auth, {task} and $HOME\n",
 		`{ shell = "say" }`:                            "Do $BARN_TASK.",
 		`{ skill = "/work", shell = "say" }`:           "/work Do $BARN_TASK.",
 		`{ text = "" }`:                                "",
@@ -109,24 +109,30 @@ func TestRecipeMessages(t *testing.T) {
 	}
 }
 
-// Braces are text, whatever they hold, and so are other names and $$, in a message and in a prompt handler,
+// Braces are text, whatever they hold, and so are other names and $$, in a text, in a file and in an agent,
 // in the config and in a recipe.
 func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	f := setup(t)
 	t.Setenv("HOOKS_TEST_SECRET", "s3cret")
 	text := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $$BARN_TASK $${BARN_TASK} $$$BARN_TASK a$$b on ${BARN_TASK}.`
 	want := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $BARN_TASK ${BARN_TASK} $fix-auth a$b on fix-auth.`
-	steps := "[steps]\nprompt = { text = '" + text + "' }\nintake = { prompt = '" + text + "', account = \"fake:a\" }\n"
+	steps := "[steps]\nprompt = { text = '" + text + "' }\nhandoff = { file = \"keep.md\" }\nintake = { agent = '" + text + "', account = \"fake:a\" }\n"
+	f.file("keep.md", text)
+	f.file("recipes/r/keep.md", text)
 	for i, h := range []*Hooks{f.make(steps, nil), f.layered("", nil, "r", steps)} {
 		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
 		if err != nil || got != want {
 			t.Errorf("message: %q, %v; want %q", got, err, want)
 		}
+		got, err = h.RunStep("handoff", f.taskEvent("step.handoff"), answer("unused"))
+		if err != nil || got != want {
+			t.Errorf("file: %q, %v; want %q", got, err, want)
+		}
 		if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.stub.launched[i].Prompt; got != want {
-			t.Errorf("prompt handler: %q, want %q", got, want)
+			t.Errorf("agent: %q, want %q", got, want)
 		}
 	}
 }

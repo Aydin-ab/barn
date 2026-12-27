@@ -28,7 +28,7 @@ usage_interval = "15m"
 args = []
 
 [steps]
-intake   = { prompt = "/create-task $BARN_TEXT", account = "claude-code:work" }
+intake   = { agent = "/create-task $BARN_TEXT", account = "claude-code:work" }
 setup    = { shell = "~/.config/barn/setup.sh" }
 on_limit = { switch_to = "claude-code:second" }
 open     = { shell = 'tmux new-window "$BARN_ATTACH"' }
@@ -185,8 +185,8 @@ func TestParseHandlerForms(t *testing.T) {
 		want  HandlerSpec
 	}{
 		{model.NewDict("shell", "echo hi"), HandlerSpec{Kind: "shell", Value: "echo hi"}},
-		{model.NewDict("prompt", "do $BARN_TEXT"), HandlerSpec{Kind: "prompt", Value: "do $BARN_TEXT"}},
-		{model.NewDict("prompt", "p", "account", "fake:a"), HandlerSpec{Kind: "prompt", Value: "p", On: "fake:a"}},
+		{model.NewDict("agent", "do $BARN_TEXT"), HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "do $BARN_TEXT"}}},
+		{model.NewDict("agent", "p", "account", "fake:a"), HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "p"}, On: "fake:a"}},
 		{model.NewDict("switch_to", "claude-code:second"), HandlerSpec{Kind: "switch_to", Value: "claude-code:second"}},
 	}
 	for _, c := range cases {
@@ -207,8 +207,8 @@ func TestParseHandlerRefuses(t *testing.T) {
 		&model.Dict{},
 		model.NewDict("shell", "a", "prompt", "b"),
 		model.NewDict("shell", 3),
-		model.NewDict("prompt", "p", "account", "nocolon"),
-		model.NewDict("prompt", "p", "extra", 1),
+		model.NewDict("agent", "p", "account", "nocolon"),
+		model.NewDict("agent", "p", "extra", 1),
 		model.NewDict("python", "mod:fn"),
 		model.NewDict("python", "nocolon"),
 		model.NewDict("switch_to", "nocolon"),
@@ -335,7 +335,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	if !reflect.DeepEqual(settings, map[string]any{"usage": "probe", "usage_interval": "15m", "args": []any{}}) {
 		t.Errorf("%#v", settings)
 	}
-	if got := cfg.Steps.Get("intake"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "prompt", Value: "/create-task $BARN_TEXT", On: "claude-code:work"}}}) {
+	if got := cfg.Steps.Get("intake"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT"}, On: "claude-code:work"}}}) {
 		t.Error(got)
 	}
 	if got := cfg.Steps.Get("on_limit"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "switch_to", Value: "claude-code:second"}}}) {

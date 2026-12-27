@@ -90,19 +90,19 @@ func TestMessageRefusals(t *testing.T) {
 		}
 	}
 	for _, step := range messageSteps {
-		refused(t, "[steps]\n"+step+" = { prompt = \"p\", account = \"fake:a\" }\n", "steps."+step+
-			" can't take a prompt handler: it answers with a handler's output, and a prompt handler gives none; write { text = \"…\" }")
+		refused(t, "[steps]\n"+step+" = { agent = \"p\", account = \"fake:a\" }\n", "steps."+step+
+			" can't take an agent: it answers with a message, and an agent gives none; write { text = \"…\" }")
 		refused(t, "[steps]\n"+step+" = { switch_to = \"fake:a\" }\n", "steps."+step+
 			" can't take switch_to: it works only on on_limit; write { text = \"…\" }")
 		refused(t, "[steps]\n"+step+" = [{ text = \"a\" }]\n", "steps."+step+" takes one handler, not a list")
 	}
 }
 
-// skill, text and file work only on prompt and handoff.
+// skill, text and file work only in a message: on prompt and handoff, or in an agent.
 func TestMessageKeysElsewhereAreRefused(t *testing.T) {
 	testutil.Isolated(t)
 	for _, value := range []string{`{ skill = "/s" }`, `{ text = "a" }`, `{ file = "a" }`, `{ skill = "/s", shell = "a" }`} {
-		want := ": skill, text and file work only on the prompt and handoff steps"
+		want := ": skill, text and file work only in a message, on the prompt and handoff steps or in an agent"
 		for _, step := range Steps {
 			if !contains(messageSteps, step) {
 				refusedWith(t, "[steps]\n"+step+" = "+value+"\n", want)

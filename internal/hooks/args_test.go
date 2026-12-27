@@ -9,10 +9,10 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// A prompt handler's session gets the config's [harness.<h>] args for the harness it launches on, then the
+// An agent's session gets the config's [harness.<h>] args for the harness it launches on, then the
 // handler's own, each filled for this launch. A recipe's [harness.<h>] args are for the task's own
 // sessions, so they don't reach it.
-func TestPromptHandlerSessionGetsHarnessThenHandlerArgs(t *testing.T) {
+func TestAnAgentsSessionGetsHarnessThenHandlerArgs(t *testing.T) {
 	f := setup(t)
 	t.Setenv("HOOKS_ARGS_TEST", "env value")
 	h := f.make(`[harness.fake]
@@ -20,7 +20,7 @@ args = ["--config", "$BARN_TASK", "${BARN_TASK_PATH}", "$BARN_ACCOUNT", "$HOOKS_
 [harness.codex]
 args = ["--codex"]
 [steps]
-intake = { prompt = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"] }
+intake = { agent = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"] }
 `, nil)
 	h.Recipes = []*config.Recipe{{Name: "r", Steps: &model.Dict{}, Events: &model.Dict{},
 		Args: model.NewDict("fake", []string{"--recipe"})}}
@@ -35,24 +35,24 @@ intake = { prompt = "p", account = "fake:b", args = ["--model", "haiku", "$(touc
 	}
 }
 
-// Before args, a prompt handler's session got no harness arguments at all.
-func TestPromptHandlerSessionGetsTheConfigsHarnessArgs(t *testing.T) {
+// Before args, an agent's session got no harness arguments at all.
+func TestAnAgentsSessionGetsTheConfigsHarnessArgs(t *testing.T) {
 	f := setup(t)
-	h := f.make("default_account = 'fake:a'\n[harness.fake]\nargs = [\"--model\", \"opus\"]\n[events]\n'task.finished' = { prompt = 'wrap up' }\n", nil)
+	h := f.make("default_account = 'fake:a'\n[harness.fake]\nargs = [\"--model\", \"opus\"]\n[events]\n'task.finished' = { agent = 'wrap up' }\n", nil)
 	h.Emit(f.taskEvent("task.finished"))
 	if len(f.stub.launched) != 1 || !reflect.DeepEqual(f.stub.launched[0].Args, []string{"--model", "opus"}) {
 		t.Fatalf("%+v", f.stub.launched)
 	}
 }
 
-// A recipe's prompt handler fills the recipe's own values in its args, once; the config's harness args don't
+// A recipe's agent fills the recipe's own values in its args, once; the config's harness args don't
 // get them, and the run's other values stay as written.
-func TestARecipesPromptHandlerArgsGetItsValues(t *testing.T) {
+func TestARecipesAgentArgsGetItsValues(t *testing.T) {
 	f := setup(t)
 	h := f.layered("[harness.fake]\nargs = [\"$BARN_TASK\"]\n", nil, "r", `[inputs]
 model = { description = "m", default = "$BARN_ACCOUNT a" }
 [steps]
-intake = { prompt = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"] }
+intake = { agent = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"] }
 `)
 	if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
 		t.Fatal(err)
