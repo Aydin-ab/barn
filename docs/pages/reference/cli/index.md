@@ -70,7 +70,9 @@ barn start            # pick it from a list
 
 ## Picking from a list
 
-When you leave out a required `<task>`, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). You can also pick the account for `barn switch` and the name for `barn recipe show`. The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
+When you leave out a required `<task>`, Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). You can also pick the account for `barn switch` and the name for `barn recipe show`.
+
+The list holds only what fits the command, such as the tasks *in progress* for `barn finish`.
 
 Each task's `barn show` output appears beside the list. Without arguments, `barn switch` asks for the task and then the account.
 

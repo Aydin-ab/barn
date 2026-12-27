@@ -1,6 +1,8 @@
 # Contributing to Barn
 
-Thanks for helping! Small fixes can go straight to a pull request. For anything bigger, open an issue first so we can agree on the approach.
+Thanks for helping!
+
+Small fixes can go straight to a pull request. For anything bigger, open an issue first so we can agree on the approach.
 
 ## Build and test
 
