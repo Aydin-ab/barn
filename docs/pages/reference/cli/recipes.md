@@ -30,16 +30,6 @@ Each input is marked `yours`, `default` or `missing` to show where its value com
 
 See [Recipes](../config/recipes.md) for each part.
 
-## `barn recipe schema`
-
-`barn recipe schema` prints the JSON Schema of `recipe.toml` so your editor can check the file as you type.
-
-```text
-barn recipe schema
-```
-
-`barn config --schema` does the same for the config.
-
 ## `barn cookbook add`
 
 `barn cookbook add` installs a cookbook such as `barn-cookbook`.

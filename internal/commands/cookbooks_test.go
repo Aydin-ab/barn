@@ -140,7 +140,7 @@ func TestRecipeShowErrors(t *testing.T) {
 	if code, _, errOut := barn(t, "recipe", "show", "loop"); code != 1 || !strings.Contains(errOut, "a cycle: loop includes loop") {
 		t.Fatalf("%d %q", code, errOut)
 	}
-	if code, _, errOut := barn(t, "recipe", "list", "x"); code != 2 || !strings.Contains(errOut, "invalid choice: 'list' (choose from show, schema)") {
+	if code, _, errOut := barn(t, "recipe", "list", "x"); code != 2 || !strings.Contains(errOut, "invalid choice: 'list' (choose from show)") {
 		t.Fatalf("%d %q", code, errOut)
 	}
 }

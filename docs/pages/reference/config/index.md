@@ -93,5 +93,15 @@ These take a duration:
 
 ## Schemas
 
-`barn init` also writes JSON Schemas for `config.toml` and `recipe.toml` next to your config, so your editor can check them as you type.
+Your config's first line, which `barn init` writes, names the JSON Schema of the newest Barn release. An editor whose TOML support reads `#:schema` lines, such as Even Better TOML in VS Code, checks the file against it as you type:
+
+```toml
+#:schema https://github.com/Aydin-ab/barn/releases/latest/download/config.schema.json
+```
+
+Start a `recipe.toml` with this line for the same checks:
+
+```toml
+#:schema https://github.com/Aydin-ab/barn/releases/latest/download/recipe.schema.json
+```
 

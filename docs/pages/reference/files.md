@@ -37,13 +37,7 @@ When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.c
 
 ## Your config
 
-Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. `barn init` writes it with two schemas:
-
-| File | Holds |
-|---|---|
-| `config.toml` | Every [setting](config/index.md) |
-| `config.schema.json` | The [JSON Schema](config/index.md#schemas) of `config.toml` |
-| `recipe.schema.json` | The JSON Schema of `recipe.toml` |
+Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#schemas) your editor checks it by.
 
 With no file at the default path, Barn uses the defaults. A file you name with `--config` or `BARN_CONFIG` must exist.
 

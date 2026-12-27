@@ -372,7 +372,7 @@ func TestInitThenDoctorPasses(t *testing.T) {
 	if code, _, _ := w.run("doctor"); code != 0 {
 		t.Fatal(code)
 	}
-	if wrote := w.ok("init")["wrote"].([]any); slices.Contains(wrote, any(w.config)) || len(wrote) != 2 {
+	if wrote := w.ok("init")["wrote"].([]any); len(wrote) != 0 {
 		t.Fatal(wrote)
 	}
 }

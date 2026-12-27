@@ -12,11 +12,9 @@ barn init [--force]
 
 Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`. The first one in that list becomes your default account.
 
-It also creates your tasks folder and writes the schemas `config.schema.json` and `recipe.schema.json` next to the config.
+It also creates your tasks folder if it's missing.
 
 If you already have a config, Barn keeps it and tells you so. You can replace it with `--force`.
-
-Either way, Barn refreshes the two schema files and creates the tasks folder if it's missing.
 
 With `--json`, it prints `config`, `tasks_dir` and `wrote`. The `wrote` key lists the paths of the files it wrote.
 
@@ -64,7 +62,7 @@ barn: warning: fix-login: unknown key workdir (did you mean work_dir?)
 `barn config` shows your config or opens it for editing.
 
 ```text
-barn config [--path] [--edit] [--schema]
+barn config [--path] [--edit]
 ```
 
 It prints the config Barn uses with its defaults, as TOML you could paste back.
@@ -73,7 +71,6 @@ Paths show as Barn uses them, with `~` for your home folder. Comments after the 
 
 - `--path` prints the config file's path.
 - `--edit` opens it in `$EDITOR`.
-- `--schema` prints the [JSON Schema](../config/index.md#schemas) of `config.toml`, without reading your config. With `--json`, it's under `schema`.
 
 ## `barn completion`
 

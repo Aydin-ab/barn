@@ -242,23 +242,19 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 				a.Task = vs[0]
 			}
 		}})
-	cmd("config", "prints the effective config, its path or its JSON Schema, or opens it in $EDITOR", []*option{
+	cmd("config", "prints the effective config or its path, or opens it in $EDITOR", []*option{
 		flag([]string{"--path"}, "print the config file's path", func(a *commands.Args) { a.Path = true }),
 		flag([]string{"--edit"}, "open the config in $EDITOR", func(a *commands.Args) { a.Edit = true }),
-		flag([]string{"--schema"}, "print the JSON Schema of config.toml, for editors", func(a *commands.Args) { a.Schema = true }),
 	})
 	var recipes *parser
-	recipes = cmd("recipe", "recipe show <name>: prints a recipe as it would run, running nothing; recipe schema: prints recipe.toml's JSON Schema", nil,
-		&positional{name: "action", help: "show or schema", choices: []allowed{
+	recipes = cmd("recipe", "recipe show <name>: prints a recipe as it would run, running nothing", nil,
+		&positional{name: "action", help: "show", choices: []allowed{
 			{"show", "prints a recipe as it would run, running nothing"},
-			{"schema", "prints the JSON Schema of recipe.toml, for editors"},
 		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
 		&positional{name: "name", nargs: "?", help: "for show: recipe name, or <cookbook>/<recipe>", complete: shownRecipe, set: func(a *commands.Args, vs []string) {
 			switch {
 			case a.Action == "show" && len(vs) == 0:
 				recipes.require(recipes.pos[1])
-			case a.Action == "schema" && len(vs) > 0:
-				recipes.fail("argument name: not allowed with action schema")
 			case len(vs) > 0:
 				a.Name = vs[0]
 			}

@@ -27,7 +27,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/store"
 )
 
-const template = `#:schema ./{schema}
+const template = `#:schema {schema}
 # Barn's config. Every key is optional: ` + "`barn config`" + ` prints the effective values.
 tasks_dir = "~/barn-tasks"
 # state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
@@ -86,7 +86,7 @@ func starter() string {
 		}
 		accountsTable += "\n[accounts." + p.Harness + "]\ndefault = \"" + p.Home + "\"\n"
 	}
-	text := strings.Replace(template, "{schema}", config.SchemaFile, 1)
+	text := strings.Replace(template, "{schema}", config.SchemaURL, 1)
 	text = strings.Replace(text, "{default_account}", defaultOn, 1)
 	return strings.Replace(text, "{accounts}", accountsTable, 1)
 }
@@ -109,27 +109,12 @@ func strerror(err error) string {
 	return err.Error()
 }
 
-// schemaFiles are the files next to the config at path that hold the schemas, each with its text.
-func schemaFiles(path string) [][2]string {
-	dir := filepath.Dir(path)
-	return [][2]string{
-		{filepath.Join(dir, config.SchemaFile), config.Schema},
-		{filepath.Join(dir, config.RecipeSchemaFile), config.RecipeSchema},
-	}
-}
-
 func Init(args *Args) (int, error) {
 	path := configFile(args)
 	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 		return 1, errs.New("E005", "can't write it: "+strerror(err), path)
 	}
 	wrote := []any{}
-	for _, file := range schemaFiles(path) {
-		if err := frontmatter.WriteAtomic(file[0], []byte(file[1])); err != nil {
-			return 1, errs.New("E005", "can't write it: "+strerror(err), file[0])
-		}
-		wrote = append(wrote, file[0])
-	}
 	kept := exists(path) && !args.Force
 	if !kept {
 		if err := frontmatter.WriteAtomic(path, []byte(starter())); err != nil {
@@ -146,7 +131,7 @@ func Init(args *Args) (int, error) {
 	}
 	text := fmt.Sprintf("Wrote %s.\nTasks folder: %s", path, cfg.TasksDir)
 	if kept {
-		text = fmt.Sprintf("Refreshed %s and %s; kept %s (--force replaces it).", config.SchemaFile, config.RecipeSchemaFile, path)
+		text = fmt.Sprintf("Kept %s (--force replaces it).", path)
 	}
 	return Reply(args, model.NewDict("config", path, "tasks_dir", cfg.TasksDir, "wrote", wrote), text), nil
 }
@@ -477,19 +462,7 @@ func configText(path string, cfg *config.Config) string {
 	return strings.Join(lines, "\n")
 }
 
-// printSchema prints a schema as it is, or under --json as the object's schema.
-func printSchema(args *Args, schema string) (int, error) {
-	value, err := model.Loads(schema)
-	if err != nil {
-		return 1, err
-	}
-	return Reply(args, model.NewDict("schema", value), strings.TrimSuffix(schema, "\n")), nil
-}
-
 func Config(args *Args) (int, error) {
-	if args.Schema {
-		return printSchema(args, config.Schema)
-	}
 	path := configFile(args)
 	if args.Path {
 		return Reply(args, model.NewDict("path", path), path), nil
@@ -1098,11 +1071,6 @@ func Doctor(args *Args) (int, error) {
 			errs.Warn(w)
 		}
 		checks = append(checks, tasks...)
-	}
-	for _, file := range schemaFiles(path) {
-		if text, err := os.ReadFile(file[0]); err == nil && string(text) != file[1] {
-			errs.Warn(fmt.Sprintf("schema file %s isn't the one this Barn writes, so an editor may check by old rules; run barn init", file[0]))
-		}
 	}
 	return replyChecks(args, checks)
 }

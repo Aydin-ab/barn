@@ -23,7 +23,6 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | [`barn events`](status.md#barn-events) | Prints the event log |
 | [`barn watch`](status.md#barn-watch) | Watches accounts for usage limits |
 | [`barn recipe show`](recipes.md#barn-recipe-show) | Shows what a recipe would run |
-| [`barn recipe schema`](recipes.md#barn-recipe-schema) | Prints the recipe schema |
 | [`barn cookbook add`](recipes.md#barn-cookbook-add) | Installs a cookbook |
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks |
 | [`barn cookbook rm`](recipes.md#barn-cookbook-rm) | Deletes a cookbook |

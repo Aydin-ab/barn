@@ -47,7 +47,6 @@ type Args struct {
 	Interval    *string
 	Path        bool
 	Edit        bool
-	Schema      bool // config --schema
 	Start       bool
 	Vars        *model.Dict // --var key=value, for this command's handlers only; never written anywhere
 	Action      string      // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or rm
