@@ -125,6 +125,6 @@ If `--work-dir` or a `setup` step starts sessions in another folder, trust that 
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
 2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
-3. Optionally, remove [Barn's files](reference/files.md): your config, its two schema files, your recipes, views and cookbooks folders, and the state and cache folders.
+3. Optionally, remove [Barn's files](reference/files.md): your config, your recipes, views and cookbooks folders, and the state and cache folders.
 
 You can keep your task folders and the `.barn.json` in each.

@@ -64,7 +64,7 @@ func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 	noClaude(t)
 	code, out, _ := barn(t, "init", "--json")
 	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", filepath.Join(home, "barn-tasks"),
-		"wrote", []any{filepath.Join(filepath.Dir(path), "config.schema.json"), filepath.Join(filepath.Dir(path), "recipe.schema.json"), path})) + "\n"
+		"wrote", []any{path})) + "\n"
 	if code != 0 || out != want {
 		t.Errorf("got %d %q", code, out)
 	}
@@ -83,7 +83,7 @@ func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 	if got := entries(t, filepath.Join(home, "barn-tasks")); len(got) != 0 {
 		t.Errorf("barn-tasks: %v", got)
 	}
-	if got := entries(t, filepath.Dir(path)); !reflect.DeepEqual(got, []string{"config.schema.json", "config.toml", "recipe.schema.json"}) {
+	if got := entries(t, filepath.Dir(path)); !reflect.DeepEqual(got, []string{"config.toml"}) {
 		t.Errorf("cfg: %v", got)
 	}
 }
@@ -147,7 +147,7 @@ func TestInitAddsAnAccountForEachHarnessOnThePath(t *testing.T) {
 	}
 }
 
-// With a config, init refreshes the schema files and makes the tasks folder if it's missing, and only --force replaces it.
+// With a config, init makes the tasks folder if it's missing, and only --force replaces it.
 func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 	path, _ := configFile(t)
 	noClaude(t)
@@ -156,15 +156,13 @@ func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 	write(t, path, mine)
 	write(t, filepath.Join(tasks, "a", "TASK.md"), "x")
 	code, out, errOut := barn(t, "init")
-	if want := "Refreshed config.schema.json and recipe.schema.json; kept " + path + " (--force replaces it).\n"; code != 0 || out != want || errOut != "" {
+	if want := "Kept " + path + " (--force replaces it).\n"; code != 0 || out != want || errOut != "" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 	if got := entries(t, tasks); !reflect.DeepEqual(got, []string{"a"}) {
 		t.Errorf("tasks: %v", got)
 	}
-	dir := filepath.Dir(path)
-	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", tasks,
-		"wrote", []any{filepath.Join(dir, "config.schema.json"), filepath.Join(dir, "recipe.schema.json")})) + "\n"
+	want := model.Dumps(model.NewDict("api_version", 1, "config", path, "tasks_dir", tasks, "wrote", []any{})) + "\n"
 	if code, out, _ := barn(t, "init", "--json"); code != 0 || out != want {
 		t.Errorf("--json: %d %q", code, out)
 	}

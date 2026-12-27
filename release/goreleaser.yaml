@@ -28,6 +28,12 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# The schemas a #:schema line names at releases/latest/download/, so an editor checks by the newest release's rules.
+release:
+  extra_files:
+    - glob: internal/config/schemas/config.schema.json
+    - glob: internal/config/schemas/recipe.schema.json
+
 changelog:
   sort: asc
   filters:

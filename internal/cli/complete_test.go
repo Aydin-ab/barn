@@ -118,8 +118,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"start", "--recipe", ""}, recipes, ":0"},
 		{[]string{"status", "--view", ""}, []string{"focus\tWhat's next", "alice/plan\t"}, ":0"},
 		{[]string{"finish", "fix", "--no-recipe", ""}, recipes, ":0"},
-		{[]string{"recipe", ""}, []string{"show\tprints a recipe as it would run, running nothing", "schema\tprints the JSON Schema of recipe.toml, for editors"}, ":0"},
-		{[]string{"recipe", "schema", ""}, nil, ":0"},
+		{[]string{"recipe", ""}, []string{"show\tprints a recipe as it would run, running nothing"}, ":0"},
 		{[]string{"recipe", "show", ""}, recipes, ":0"},
 		{[]string{"recipe", "nope", ""}, nil, ":0"},
 
@@ -193,7 +192,7 @@ func TestCompleteOptions(t *testing.T) {
 		{[]string{"--json", "--"}, []string{"-h", "--help", "--version", "--config"}},
 		{[]string{"ls", "--status", "done", "--"}, []string{"-h", "--help", "--json", "--config", "--all"}},
 		{[]string{"--json", "ls", "--status=done", "--config", "x", "--"}, []string{"-h", "--help", "--all"}},
-		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit", "--schema"}},
+		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit"}},
 		{[]string{"rm", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
 		{[]string{"start", "x", "--var", "a=b", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
 			[]string{"-h", "--help", "--json", "--config", "--work-dir", "--no-open", "--var", "--recipe", "--no-recipe"}},

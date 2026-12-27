@@ -10,11 +10,8 @@ import (
 )
 
 // Recipe is barn recipe show <name>: a recipe as it would run, with its includes, inputs and harness args, as
-// written. It runs nothing. barn recipe schema prints recipe.toml's JSON Schema.
+// written. It runs nothing.
 func Recipe(args *Args) (int, error) {
-	if args.Action == "schema" {
-		return printSchema(args, config.RecipeSchema)
-	}
 	barn, err := load(args)
 	if err != nil {
 		return 1, err
