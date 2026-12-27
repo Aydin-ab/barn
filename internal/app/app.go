@@ -120,7 +120,6 @@ func nilIfEmpty(names []string) []string {
 	return names
 }
 
-// task is the task named name as it is on disk now, or nil.
 // resumed records ref, the session a prompt handler resumed, in place of the task's current one, so the task follows
 // the process that runs it now.
 func (b *Barn) resumed(name string, ref model.SessionRef) error {
@@ -136,6 +135,7 @@ func (b *Barn) resumed(name string, ref model.SessionRef) error {
 	return b.Store.SaveState(task)
 }
 
+// task is the task named name as it is on disk now, or nil.
 func (b *Barn) task(name string) *model.Task {
 	if name == "" {
 		return nil

@@ -49,7 +49,7 @@ The `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` steps refuse a
 - `"task"` runs on the task's account in its session's folder, so it takes no `account`.
 - It fails on a task without a session, and Barn refuses it on `intake`, `task.created`, `task.removed` and `harness.limit`.
 
-A Claude Code session that's still running gets the prompt as a message from another session, live in its terminal. The session's own permission prompts and rules still apply to what the message asks.
+A Claude Code session that's still running gets the prompt live, as a message from another session named `barn`. The agent weighs it as a teammate's request rather than your own prompt, so it may decline one that doesn't fit its task. The session's permission prompts and rules still apply.
 
 Codex and Grok Build can't take a prompt while a session runs, so there the handler fails with `E010`. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep`.
 
