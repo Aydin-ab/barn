@@ -187,8 +187,7 @@
           "anyOf": [
             {"$ref": "#/$defs/off"},
             {"$ref": "#/$defs/shell"},
-            {"$ref": "#/$defs/session"},
-            {"type": "array", "items": {"$ref": "#/$defs/event"}, "description": "Handlers, run in order."}
+            {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
           ]
         },
         "handoff": {
@@ -200,8 +199,7 @@
           "anyOf": [
             {"$ref": "#/$defs/off"},
             {"$ref": "#/$defs/switchTo"},
-            {"$ref": "#/$defs/shell"},
-            {"$ref": "#/$defs/session"}
+            {"$ref": "#/$defs/shell"}
           ]
         },
         "finish": {

@@ -53,10 +53,10 @@ func TestARecipesPromptHandlerArgsGetItsValues(t *testing.T) {
 	h := f.layered("[harness.fake]\nargs = [\"$BARN_TASK\"]\n", nil, "r", `[inputs]
 model = { description = "m", default = "$BARN_ACCOUNT a" }
 [steps]
-open = { prompt = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_VAR_K", "$BARN_SESSION"] }
+intake = { prompt = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_VAR_K", "$BARN_SESSION"] }
 `)
 	h.Vars = model.NewDict("k", "s3cret")
-	if _, err := h.RunStep("open", f.taskEvent("step.open"), none); err != nil {
+	if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"fix-auth", filepath.Join(f.dir, "recipes", "r") + "/x", "--model=$BARN_ACCOUNT a", "fake:b", "$BARN_VAR_K", "$BARN_SESSION"}

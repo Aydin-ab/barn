@@ -58,7 +58,7 @@ func TestAnUndefinedAccountIsE005(t *testing.T) {
 		"default_account = \"claude-code:wrok\"\n" + twoAccounts:                                           `default_account: no account "claude-code:wrok" (did you mean "claude-code:work"?)` + list,
 		"default_account = \"claude-cod:work\"\n" + twoAccounts:                                            `default_account: no account "claude-cod:work" (did you mean "claude-code:work"?)` + list,
 		"default_account = \"codex:work\"\n" + twoAccounts:                                                 `default_account: no account "codex:work"` + list,
-		twoAccounts + "[steps]\nopen = { prompt = \"p\", account = \"codex:x\" }\n":                        `steps.open.account: no account "codex:x"` + list,
+		twoAccounts + "[steps]\nintake = { prompt = \"p\", account = \"codex:x\" }\n":                      `steps.intake.account: no account "codex:x"` + list,
 		twoAccounts + "[steps]\non_limit = { switch_to = \"codex:mian\" }\n":                               `steps.on_limit.switch_to: no account "codex:mian" (did you mean "codex:main"?)` + list,
 		twoAccounts + "[events]\n\"*\" = [{ shell = \"a\" }, { prompt = \"p\", account = \"codex:x\" }]\n": `events."*"[1].account: no account "codex:x"` + list,
 		"default_account = \"codex:main\"\n":                                                               `default_account: no account "codex:main" under [accounts]; none is defined`,
@@ -100,15 +100,15 @@ func TestAnUndefinedAccountNamesEveryInputItIsMadeOf(t *testing.T) {
 	testutil.Isolated(t)
 	const inputs = "[inputs]\nharness = { description = \"d\", default = \"codex\" }\nwho = { description = \"d\", default = \"mian\" }\n"
 	const tail = `: no account "codex:mian" (did you mean "codex:main"?) under [accounts]; the accounts are claude-code:work, codex:main`
-	const list = "[steps]\nopen = [{ shell = \"true\" }, { prompt = \"p\", account = \"codex:${BARN_INPUT_WHO}\" }]\n"
+	const list = "[events]\n\"task.started\" = [{ shell = \"true\" }, { prompt = \"p\", account = \"codex:${BARN_INPUT_WHO}\" }]\n"
 	const whole = "[steps]\non_limit = { switch_to = \"$BARN_INPUT_HARNESS:$BARN_INPUT_WHO\" }\n"
 	const yours = "[recipe.r]\nwho = \"mian\"\n"
 	for _, c := range []struct {
 		config, text, where string
 		inConfig            bool
 	}{
-		{"", list, `steps.open[1].account (input "who")`, false},
-		{yours, list, `steps.open[1].account (input "who")`, true},
+		{"", list, `events."task.started"[1].account (input "who")`, false},
+		{yours, list, `events."task.started"[1].account (input "who")`, true},
 		{yours, whole, `steps.on_limit.switch_to (input "harness", "who")`, true},
 		{yours, "[steps]\non_limit = { switch_to = \"codex:mian\" }\n", "steps.on_limit.switch_to", false},
 	} {
@@ -143,21 +143,21 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 			both("[harness."+harness+"]\nargs = [\""+flag+"=x\"]\n", want)
 		}
 	}
-	both("[steps]\nopen = { prompt = \"p\", account = \"codex:main\", args = [\"--json\"] }\n",
-		"steps.open.args: --json is set by Barn; remove it")
+	both("[steps]\nintake = { prompt = \"p\", account = \"codex:main\", args = [\"--json\"] }\n",
+		"steps.intake.args: --json is set by Barn; remove it")
 	for _, fine := range []string{
 		"[harness.claude-code]\nargs = [\"--model\", \"opus\", \"--verbose\", \"--json\", \"--resumes\", \"--\", \"-p\"]\n",
 		"[harness.codex]\nargs = [\"-c\", \"model=x\", \"-p\", \"work\"]\n",
 		"[harness.fake]\nargs = [\"--resume\", \"-p\"]\n",
 		"[harness.grok]\nargs = [\"-p\", \"--single\", \"--prompt-json\", \"-c\", \"--continue\", \"--fork-session\", \"-m\", \"--model\", \"--add-dir\"]\n",
-		"[steps]\nopen = { prompt = \"p\", account = \"claude-code:work\", args = [\"--json\"] }\n",
-		"[steps]\nopen = { prompt = \"p\", args = [\"--json\"] }\n",
+		"[steps]\nintake = { prompt = \"p\", account = \"claude-code:work\", args = [\"--json\"] }\n",
+		"[steps]\nintake = { prompt = \"p\", args = [\"--json\"] }\n",
 	} {
 		both(fine, "")
 	}
 	// With no account of its own, a prompt handler launches on default_account.
-	const onDefault = "[steps]\nopen = { prompt = \"p\", args = [\"--json\"] }\n"
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.open.args: --json is set by Barn; remove it" {
+	const onDefault = "[steps]\nintake = { prompt = \"p\", args = [\"--json\"] }\n"
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.intake.args: --json is set by Barn; remove it" {
 		t.Error(got)
 	}
 	const input = "[inputs]\nflag = { description = \"d\", default = \"--json\" }\n[harness.codex]\nargs = [\"$BARN_INPUT_FLAG\"]\n"
@@ -187,15 +187,15 @@ func TestAPromptHandlersSession(t *testing.T) {
 		for _, kind := range []string{"harness.limit", "task.created", "task.removed"} {
 			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" can't take session = "`+session+`"`+why)
 		}
-		both("[steps]\nopen = "+handler+"\non_limit = "+handler+"\n[events]\n\"task.finished\" = "+handler+"\n\"*\" = "+handler+"\n", "")
-		both("[steps]\nopen = { prompt = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
+		both("[events]\n\"task.finished\" = "+handler+"\n\"*\" = "+handler+"\n", "")
+		both("[events]\n\"task.finished\" = { prompt = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
 			`a prompt handler with session = "`+session+`" takes no account: it runs on the task's account`)
 	}
 	both("[steps]\nintake = { prompt = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { prompt = \"p\", session = \"new\" }\n", "")
-	both("[steps]\nopen = { prompt = \"p\", session = \"other\" }\n", `a prompt handler's session is "other": write "new" or "task"`)
-	both("[steps]\nopen = { prompt = \"p\", session = \"fork\" }\n", `a prompt handler's session is "fork": write "new" or "task"`)
+	both("[events]\n\"task.finished\" = { prompt = \"p\", session = \"other\" }\n", `a prompt handler's session is "other": write "new" or "task"`)
+	both("[events]\n\"task.finished\" = { prompt = \"p\", session = \"fork\" }\n", `a prompt handler's session is "fork": write "new" or "task"`)
 	// The task's session can be on any harness, so default_account's flags don't matter.
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[steps]\nopen = { prompt = \"p\", session = \"task\", args = [\"--json\"] }\n"); got != "" {
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[events]\n\"task.finished\" = { prompt = \"p\", session = \"task\", args = [\"--json\"] }\n"); got != "" {
 		t.Error(got)
 	}
 }

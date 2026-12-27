@@ -80,19 +80,16 @@ prompt = { skill = "/work-on-task", shell = 'cat "$BARN_TASK_PATH/TASK.md"' }
 
 A message can have a `skill`, a text source or both. The text source is one of `text`, `file` or `shell`.
 
-## Have an agent handle a step
+## Have an agent write the task
 
-A prompt can handle the `intake`, `open` and `on_limit` steps in a new background session:
+A prompt can handle the `intake` step, so an agent writes each new task in a background session:
 
 ```toml
 [steps]
-# On barn new, an agent writes the task from your text
 intake = { prompt = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
-# On barn start, a second agent reviews the plan, and you don't attach
-open = { prompt = "Review the plan in $BARN_TASK_PATH/TASK.md and list its risks at the end" }
-# At a usage limit, an agent on another account notes where each task stands
-on_limit = { prompt = "Write where the task in $BARN_TASK_PATH/TASK.md stands in $BARN_TASK_PATH/STATUS.md", account = "claude-code:personal" }
 ```
+
+To have an agent act after something happens, such as a summary when a task finishes, put a prompt under [`[events]`](events.md).
 
 ## Go back to a default
 

@@ -812,6 +812,13 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 			return RecipeStep{}, problem(fmt.Sprintf(
 				"steps.%s can't take a prompt handler: it answers with a handler's exit status, and a prompt handler gives none; write a shell handler", step))
 		}
+		// A prompt handler on open or on_limit would only start an agent beside the task.
+		if spec.Kind == "prompt" && step == "open" {
+			return RecipeStep{}, problem("steps.open can't take a prompt handler: a prompt runs in a session of its own and doesn't open the task's; write a shell handler")
+		}
+		if spec.Kind == "prompt" && step == "on_limit" {
+			return RecipeStep{}, problem("steps.on_limit can't take a prompt handler: a prompt runs in a session of its own and doesn't move the task; write switch_to or a shell handler")
+		}
 		if step == "intake" {
 			if err := sessionProblem("steps.intake", spec); err != nil {
 				return RecipeStep{}, err

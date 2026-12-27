@@ -420,7 +420,7 @@ func onLimit(b *app.Barn, s *state, event model.Event) (bool, error) {
 }
 
 // runOnLimit runs task's on_limit from the latest of handlers, going on to the one before while a shell handler prints
-// nothing. A switch or a prompt is always the last. With an error, it gives the handler that failed.
+// nothing. A switch is always the last. With an error, it gives the handler that failed.
 func runOnLimit(b *app.Barn, task *model.Task, limit model.Event, handlers []hooks.Handler) (hooks.Handler, error) {
 	data := limit.Data.Copy()
 	data.Set("path", task.Path)
@@ -439,7 +439,7 @@ func runOnLimit(b *app.Barn, task *model.Task, limit model.Event, handlers []hoo
 			return handler, err
 		}
 		answer, err := b.Hooks.RunLayer("on_limit", handler, event, session)
-		if err != nil || answer != "" || handler.Spec.Kind == "prompt" {
+		if err != nil || answer != "" {
 			return handler, err
 		}
 	}

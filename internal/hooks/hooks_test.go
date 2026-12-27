@@ -251,7 +251,7 @@ func TestAFailingStepCarriesItsExitCode(t *testing.T) {
 	if !errors.As(err, &failed) || failed.Exit == nil || *failed.Exit != 3 || failed.Err.Code != "E009" {
 		t.Fatal(err)
 	}
-	_, err = f.make("[steps]\nopen = {prompt = 'x'}\n", nil).RunStep("open", f.taskEvent("task.started"), none)
+	_, err = f.make("[steps]\nintake = {prompt = 'x'}\n", nil).RunStep("intake", f.taskEvent("step.intake"), none)
 	if !errors.As(err, &failed) || failed.Exit != nil {
 		t.Fatal(err)
 	}

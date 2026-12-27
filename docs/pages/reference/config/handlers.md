@@ -34,10 +34,10 @@ A step handler times out after 600 seconds, and an event handler after 60.
 |---|---|
 | `prompt` | The prompt. Required |
 | `session` | [Which session](#a-prompt-handlers-session): `"new"` (the default) or `"task"` |
-| `account` | The account a new session runs on. It defaults to the task's account, but on `on_limit` or for a task without an account it defaults to `default_account` |
+| `account` | The account a new session runs on. It defaults to the task's account, or to `default_account` for a task without one |
 | `args` | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them with `"task"` |
 
-The `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` steps refuse a prompt handler because they need an answer or an exit status.
+A prompt handler works on `intake` and on events. Every other step refuses one, since a separate session can't give it an answer or an exit status, open the task's session or move the task.
 
 ## A prompt handler's session
 

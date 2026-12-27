@@ -119,13 +119,13 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	t.Setenv("HOOKS_TEST_SECRET", "s3cret")
 	text := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $$BARN_TASK $${BARN_TASK} $$$BARN_TASK a$$b on ${BARN_TASK}.`
 	want := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $BARN_TASK ${BARN_TASK} $fix-auth a$b on fix-auth.`
-	steps := "[steps]\nprompt = { text = '" + text + "' }\nopen = { prompt = '" + text + "', account = \"fake:a\" }\n"
+	steps := "[steps]\nprompt = { text = '" + text + "' }\nintake = { prompt = '" + text + "', account = \"fake:a\" }\n"
 	for i, h := range []*Hooks{f.make(steps, nil), f.layered("", nil, "r", steps)} {
 		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
 		if err != nil || got != want {
 			t.Errorf("message: %q, %v; want %q", got, err, want)
 		}
-		if _, err := h.RunStep("open", f.taskEvent("step.open"), none); err != nil {
+		if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.stub.launched[i].Prompt; got != want {
