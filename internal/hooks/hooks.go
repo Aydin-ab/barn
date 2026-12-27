@@ -571,7 +571,7 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 			return failed(label, fmt.Sprintf("session = %q needs a task with a session, and %s", spec.Session, who))
 		}
 	}
-	on := h.promptAccount(spec, step, task, current)
+	on := h.promptAccount(spec, task, current)
 	if on == "" {
 		return failed(label, "the prompt handler has no account, and there's no default_account")
 	}
@@ -637,15 +637,15 @@ func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, curren
 	return adapter.(harness.Sender).Send(current, out)
 }
 
-// promptAccount is the account a prompt handler runs on: the one of the session it continues or copies, else its own,
-// else its task's, else default_account. on_limit skips its task's, which is the one at its limit.
-func (h *Hooks) promptAccount(spec config.HandlerSpec, step string, task *model.Task, current *model.SessionRef) string {
+// promptAccount is the account a prompt handler runs on: the one of the session it continues, else its own, else
+// its task's, else default_account.
+func (h *Hooks) promptAccount(spec config.HandlerSpec, task *model.Task, current *model.SessionRef) string {
 	switch {
 	case current != nil:
 		return current.On()
 	case spec.On != "":
 		return spec.On
-	case step != "on_limit" && task != nil && task.State.On != "":
+	case task != nil && task.State.On != "":
 		return task.State.On
 	}
 	return h.Config.DefaultOn

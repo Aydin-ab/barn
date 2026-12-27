@@ -157,14 +157,13 @@ func TestAHarnessThatCantIsE010(t *testing.T) {
 func TestAPromptHandlersAccountFollowsItsTask(t *testing.T) {
 	limit := model.Event{Kind: "harness.limit", Source: "fake", Account: "fake:b"}
 	for name, c := range map[string]struct {
-		on, own, step string
-		event         *model.Event
-		want          string
+		on, own string
+		event   *model.Event
+		want    string
 	}{
 		"the task's":          {on: "fake:b", want: "fake:b"},
 		"its own":             {on: "fake:b", own: "fake:a", want: "fake:a"},
 		"a task on none":      {want: "fake:a"},
-		"on_limit":            {on: "fake:b", step: "on_limit", want: "fake:a"},
 		"an event of no task": {on: "fake:b", event: &limit, want: "fake:a"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -175,7 +174,7 @@ func TestAPromptHandlersAccountFollowsItsTask(t *testing.T) {
 			if c.event != nil {
 				event = *c.event
 			}
-			if _, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", On: c.own, Args: []string{"$BARN_ACCOUNT"}}, event, EventTimeout, c.step); err != nil {
+			if _, err := h.RunHandler(config.HandlerSpec{Kind: "prompt", Value: "p", On: c.own, Args: []string{"$BARN_ACCOUNT"}}, event, EventTimeout, ""); err != nil {
 				t.Fatal(err)
 			}
 			if got := f.stub.launched[0]; got.Account.On() != c.want || got.Args[0] != c.want {

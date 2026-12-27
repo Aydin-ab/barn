@@ -367,7 +367,7 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	hook := filepath.Join(dir, "hook.sh")
 	script(t, hook)
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nlaunch = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
-		"finish = { shell = \"sh -c true\" }\nopen = { prompt = \"p\" }\n")
+		"finish = { shell = \"sh -c true\" }\nintake = { prompt = \"p\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) {
 		t.Errorf("got %d %v", code, checks)
@@ -378,7 +378,7 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	if ok(checks["step launch"]) || !strings.Contains(checks["step launch"].Get("detail").(string), "no-such-cmd-xyz") {
 		t.Errorf("launch: %v", model.Dumps(checks["step launch"]))
 	}
-	if _, found := checks["step open"]; found || len(checks) != 7 {
+	if _, found := checks["step intake"]; found || len(checks) != 7 {
 		t.Errorf("%d checks", len(checks))
 	}
 }

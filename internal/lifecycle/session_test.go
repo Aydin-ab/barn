@@ -64,15 +64,6 @@ func TestReopenHandoffGetsTheSessionItResumes(t *testing.T) {
 	eq(t, *calls(b)[0].Env["BARN_SESSION"], "f0001")
 }
 
-// The open step's prompt handler gets $BARN_ATTACH filled in.
-func TestOpenPromptGetsAttach(t *testing.T) {
-	f := newFixture(t)
-	b := f.make("[steps]\nopen = { prompt = \"run $BARN_ATTACH for $BARN_SESSION\", account = \"fake:other\" }\n", nil)
-	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
-	prompts := strs(f.session("f0002").Get("prompts"))
-	eq(t, prompts[0], "run "+shlexJoin(attachArgv("f0001"))+" for f0001")
-}
-
 // A prompt handler on the task's session continues it in place, and the task records that it runs again. A second
 // one on the same event then finds it running and sends its prompt as a message.
 func TestAPromptHandlerRecordsTheSessionItResumed(t *testing.T) {

@@ -66,7 +66,7 @@ func TestRecipesKeyErrors(t *testing.T) {
 }
 
 // A recipe's shell commands are kept as written and get its folder as BARN_RECIPE; a prompt
-// holds it for when it runs.
+// handler holds it for when it runs.
 func TestRecipeLoadsAndGivesItsFolder(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
@@ -74,10 +74,11 @@ func TestRecipeLoadsAndGivesItsFolder(t *testing.T) {
 match = { repo = "*" }
 [steps]
 setup = { shell = '"$BARN_RECIPE/setup.sh"' }
-open = [{ shell = '"$BARN_RECIPE/a.sh"' }, { prompt = "read $BARN_RECIPE/notes.md" }]
+open = [{ shell = '"$BARN_RECIPE/a.sh"' }, { shell = '"$BARN_RECIPE/b.sh"' }]
 finish = false
 [events]
 "task.started" = { shell = '"$BARN_RECIPE/started.sh" "$BARN_RECIPE"' }
+"task.finished" = { prompt = "read $BARN_RECIPE/notes.md" }
 `)
 	cfg := mustLoad(t, write(t, dir, ""))
 	r, err := cfg.LoadRecipe("worktree", "--recipe")
@@ -93,8 +94,12 @@ finish = false
 		t.Fatalf("%+v", setup)
 	}
 	open := r.Steps.Get("open").(RecipeStep).Handlers
-	if len(open) != 2 || open[0].Value != `"$BARN_RECIPE/a.sh"` || !reflect.DeepEqual(open[1], HandlerSpec{Kind: "prompt", Value: "read $BARN_RECIPE/notes.md", Env: env}) {
+	if len(open) != 2 || open[0].Value != `"$BARN_RECIPE/a.sh"` || open[1].Value != `"$BARN_RECIPE/b.sh"` {
 		t.Fatalf("%+v", open)
+	}
+	finished := r.Events.Get("task.finished").([]HandlerSpec)
+	if !reflect.DeepEqual(finished[0], HandlerSpec{Kind: "prompt", Value: "read $BARN_RECIPE/notes.md", Env: env}) {
+		t.Fatalf("%+v", finished)
 	}
 	if !r.Steps.Get("finish").(RecipeStep).Off {
 		t.Fatal("finish = false isn't off")

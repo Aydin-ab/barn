@@ -110,18 +110,23 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 	}
 }
 
-// A step that answers with output or an exit status refuses a prompt handler, in [steps] and in a
-// recipe, saying which; intake, open and on_limit still take one.
+// Every step but intake refuses a prompt handler, in [steps] and in a recipe, saying why: a step that answers
+// with output or an exit status gets none from it, and on open and on_limit it would run beside the task.
 func TestAnswerStepRefusesPromptHandler(t *testing.T) {
 	testutil.Isolated(t)
-	for _, step := range []string{"choose", "setup", "prompt", "handoff", "launch", "finish"} {
+	for _, step := range []string{"choose", "setup", "prompt", "handoff", "launch", "finish", "open", "on_limit"} {
 		value := `{ prompt = "/pick", account = "claude-code:work" }`
-		if step == "launch" || step == "finish" {
+		if step == "launch" || step == "finish" || step == "open" {
 			value = "[" + value + "]"
 		}
 		want := "steps." + step + " can't take a prompt handler: it answers with a handler's output"
-		if step == "launch" || step == "finish" {
+		switch step {
+		case "launch", "finish":
 			want = "steps." + step + " can't take a prompt handler: it answers with a handler's exit status"
+		case "open":
+			want = "steps.open can't take a prompt handler: a prompt runs in a session of its own and doesn't open the task's; write a shell handler"
+		case "on_limit":
+			want = "steps.on_limit can't take a prompt handler: a prompt runs in a session of its own and doesn't move the task; write switch_to or a shell handler"
 		}
 		_, err := LoadConfig(write(t, t.TempDir(), "[steps]\n"+step+" = "+value+"\n"), nil)
 		if err == nil {
@@ -144,9 +149,7 @@ func TestAnswerStepRefusesPromptHandler(t *testing.T) {
 
 	const account = "[accounts.claude-code]\nwork = \"~/.claude\"\n"
 	steps := "[steps]\n" +
-		"intake = { prompt = \"/create-task $BARN_TEXT\", account = \"claude-code:work\" }\n" +
-		"open = { prompt = \"/look\", account = \"claude-code:work\" }\n" +
-		"on_limit = { prompt = \"/limit\", account = \"claude-code:work\" }\n"
+		"intake = { prompt = \"/create-task $BARN_TEXT\", account = \"claude-code:work\" }\n"
 	cfg := mustLoad(t, write(t, t.TempDir(), account+steps))
 	if got := cfg.Steps.Get("intake").(RecipeStep).Handlers[0]; !reflect.DeepEqual(got, HandlerSpec{Kind: "prompt", Value: "/create-task $BARN_TEXT", On: "claude-code:work"}) {
 		t.Error(got)

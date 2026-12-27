@@ -12,7 +12,7 @@ The first public release.
 - `barn` shows what's in progress, on which account and for how long, what's to do, and each account's usage and limits.
 - A view replaces the dashboard with your own: a script that reads Barn's tasks and accounts as JSON. `default_view` makes `barn` show it, and `barn status --live` redraws it as things change.
 - A task starts as Claude Code's, Codex's or Grok Build's own background session, on the account you pick. `barn attach` opens it again. `barn switch` moves it to another account, by hand or at a usage limit. After a reboot, the dashboard marks the Claude Code sessions that stopped, and `barn restore` resumes them. `barn attach --session` opens any earlier session of a task, even a *done* one.
-- You can replace each step of a command with your own shell command or prompt, and a check can refuse any launch or finish. Recipes bundle these handlers, for one task or for the tasks they `match`. `--var` passes a value to the handlers of one command.
+- You can replace each step of a command with your own shell command, have an agent write each new task, and refuse any launch or finish with a check. Recipes bundle these handlers, for one task or for the tasks they `match`. `--var` passes a value to the handlers of one command.
 - Cookbooks share recipes and views: a git repo in `cookbooks_dir`, with its recipes in `recipes/` and its views in `views/`. `barn cookbook add`, `update` and `rm` install, pull and remove them.
 - Event handlers, such as one that posts each finished task to a webhook.
 - `barn watch` for usage limits, their resets and sessions that stop, and `barn doctor` to check the setup.

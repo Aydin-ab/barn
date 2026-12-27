@@ -12,10 +12,10 @@ var fieldForms = map[string]string{
 	"shell step":   "[steps]\nopen = { shell = '%s' }\n",
 	"shell text":   "[steps]\nprompt = { shell = '%s' }\n",
 	"shell event":  "[events]\n\"task.created\" = [{ shell = 'a' }, { shell = '%s' }]\n",
-	"prompt":       "[steps]\nopen = { prompt = '%s' }\n",
+	"prompt":       "[steps]\nintake = { prompt = '%s' }\n",
 	"event prompt": "[events]\n\"*\" = { prompt = '%s' }\n",
-	"account":      "[steps]\nopen = { prompt = 'p', account = 'fake:%s' }\n",
-	"prompt args":  "[steps]\nopen = { prompt = 'p', args = ['a', '%s'] }\n",
+	"account":      "[steps]\nintake = { prompt = 'p', account = 'fake:%s' }\n",
+	"prompt args":  "[steps]\nintake = { prompt = 'p', args = ['a', '%s'] }\n",
 	"skill":        "[steps]\nprompt = { skill = '/s %s' }\n",
 	"text":         "[steps]\nhandoff = { text = '%s' }\n",
 	"file":         "[steps]\nprompt = { file = 'x/%s' }\n",
@@ -103,7 +103,7 @@ func TestBarnOnIsAnUnknownName(t *testing.T) {
 func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
-	for _, table := range []string{"[steps]\nopen", "[events]\n\"*\""} {
+	for _, table := range []string{"[steps]\nintake", "[events]\n\"*\""} {
 		refused(t, table+" = { prompt = 'p', on = 'fake:a' }\n", "bad handler")
 	}
 }

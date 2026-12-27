@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/app"
-	"github.com/Aydin-ab/barn/internal/harness/fake"
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
@@ -171,7 +170,6 @@ func TestAnEmptyOnLimitAnswerFallsBack(t *testing.T) {
 		"answer": {shell, run.Completed{Stdout: "handled\n"}, 1, false},
 		"failed": {shell, run.Completed{Returncode: 1}, 1, false},
 		"false":  {"[steps]\non_limit = false\n", run.Completed{}, 0, false},
-		"prompt": {"[steps]\non_limit = { prompt = \"/limit\", account = \"fake:second\" }\n", run.Completed{}, 0, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := makeBarn(t, "[steps]\non_limit = { switch_to = \"fake:second\" }\n")
@@ -193,26 +191,6 @@ func TestAnEmptyOnLimitAnswerFallsBack(t *testing.T) {
 				t.Errorf("stderr %q", errOut.String())
 			}
 		})
-	}
-}
-
-// The task's account just hit its limit, so an on_limit prompt with no account runs on default_account.
-func TestAnOnLimitPromptRunsOnDefaultAccount(t *testing.T) {
-	b := makeBarn(t, "[steps]\non_limit = { prompt = \"/limit\" }\n")
-	b.Config.DefaultOn = "fake:second"
-	inProgress(t, b, "a", "fake:work")
-	writeUsage(t, b, "work", full5h)
-	poll(t, b)
-	h, err := b.Harness("fake")
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(filepath.Join(h.(*fake.FakeHarness).Folder(), "sessions", "f0001.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(data), `"account": "second"`) {
-		t.Errorf("session %s", data)
 	}
 }
 
