@@ -45,28 +45,28 @@ With no file at the default path, Barn uses the defaults. A file you name with `
 
 Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`. Each recipe has its own folder:
 
-| Path | Holds |
-|---|---|
+| Path                 | Holds                                      |
+| -------------------- | ------------------------------------------ |
 | `<name>/recipe.toml` | The [recipe](config/recipes.md#recipetoml) |
-| `<name>/` | Any scripts and prompt files it needs |
+| `<name>/`            | Any scripts and prompt files it needs      |
 
 ## Your views folder
 
 Your views sit in `views/` next to your config unless you set `views_dir`. Each view has its own folder:
 
-| Path | Holds |
-|---|---|
+| Path               | Holds                                |
+| ------------------ | ------------------------------------ |
 | `<name>/view.toml` | The [view](config/views.md#viewtoml) |
-| `<name>/` | The script it runs |
+| `<name>/`          | The script it runs                   |
 
 ## Your cookbooks folder
 
 Your cookbooks sit in `cookbooks/` next to your config unless you set `cookbooks_dir`. Each cookbook has its own folder:
 
-| Path | Holds |
-|---|---|
+| Path                                      | Holds                                                         |
+| ----------------------------------------- | ------------------------------------------------------------- |
 | `<cookbook>/recipes/<recipe>/recipe.toml` | The recipe named `<cookbook>/<recipe>`, such as `alice/daily` |
-| `<cookbook>/views/<view>/view.toml` | The view named `<cookbook>/<view>`, such as `alice/standup` |
+| `<cookbook>/views/<view>/view.toml`       | The view named `<cookbook>/<view>`, such as `alice/standup`   |
 
 Barn reads the folders in a cookbook's `recipes/` and `views/` and ignores everything else, such as its `README.md`.
 
@@ -78,9 +78,9 @@ Barn leaves alone any folder there that holds other files but no `TASK.md` or `.
 
 ## A task folder
 
-| Path | Holds |
-|---|---|
-| `TASK.md` | The task, as [Markdown with a YAML header](config/tasks.md) |
+| Path         | Holds                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| `TASK.md`    | The task, as [Markdown with a YAML header](config/tasks.md)                                            |
 | `.barn.json` | Barn's own record of the task, such as its status, account and sessions. A task without one is *to do* |
 
 Anything else in the folder is yours, and Barn never reads it.
@@ -89,19 +89,19 @@ Anything else in the folder is yours, and Barn never reads it.
 
 Barn keeps its own records in `~/.local/state/barn/` unless you set `state_dir`:
 
-| File | Holds |
-|---|---|
-| `events.jsonl` | The event log, [one JSON event per line](events.md) |
-| `intakes/` | The `.barn.json` of each new task whose intake is still running |
-| `watch.json` | When `barn watch` last polled each account, and the events it already raised |
-| `watch.lock` | The lock that the running `barn watch` holds, with its process id and its log |
-| `watch.log` | The output of the watcher Barn started, reset for each new one |
+| File           | Holds                                                                         |
+| -------------- | ----------------------------------------------------------------------------- |
+| `events.jsonl` | The event log, [one JSON event per line](events.md)                           |
+| `intakes/`     | The `.barn.json` of each new task whose intake is still running               |
+| `watch.json`   | When `barn watch` last polled each account, and the events it already raised  |
+| `watch.lock`   | The lock that the running `barn watch` holds, with its process id and its log |
+| `watch.log`    | The output of the watcher Barn started, reset for each new one                |
 
 ## The cache folder
 
 Barn keeps its working files in `~/.cache/barn/` unless you set `cache_dir`:
 
-| Path | Holds |
-|---|---|
-| `accounts/<harness>-<account>.json` | The account's last usage read |
-| `harness/<harness>/` | The harness's working files, such as the prompt and logs of a Codex or Grok Build launch, and the mod that sends a prompt into a running Claude Code session |
+| Path                                | Holds                                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `accounts/<harness>-<account>.json` | The account's last usage read                                                                                                                                |
+| `harness/<harness>/`                | The harness's working files, such as the prompt and logs of a Codex or Grok Build launch, and the mod that sends a prompt into a running Claude Code session |

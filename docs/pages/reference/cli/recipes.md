@@ -56,12 +56,12 @@ It updates every cookbook, or only the ones you name.
 
 It prints one line per cookbook. With `--json`, `cookbooks` lists the `name` and `status` of each one:
 
-| When | Line | With `--json` |
-|---|---|---|
-| It pulled new commits | `updated`, with the recipes and views that changed | `updated`, with `recipes` and `views` |
-| There was nothing new | `up to date` | `unchanged` |
-| You [linked it in](../../cookbooks.md#write-a-cookbook) from your own repo, or it's not a git repo | `skipped` | `skipped`, with a `reason` |
-| git can't update it | An error with git's reason. The others still update | `failed`, with an `error` |
+| When                                                                                               | Line                                                | With `--json`                         |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------- |
+| It pulled new commits                                                                              | `updated`, with the recipes and views that changed  | `updated`, with `recipes` and `views` |
+| There was nothing new                                                                              | `up to date`                                        | `unchanged`                           |
+| You [linked it in](../../cookbooks.md#write-a-cookbook) from your own repo, or it's not a git repo | `skipped`                                           | `skipped`, with a `reason`            |
+| git can't update it                                                                                | An error with git's reason. The others still update | `failed`, with an `error`             |
 
 ## `barn cookbook rm`
 

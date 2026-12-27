@@ -2,15 +2,15 @@
 
 A [session](../../explanation/what-barn-is.md#barn-and-the-harness) is one run of an agent on a task, in a harness.
 
-| Command | Status change | Event |
-|---|---|---|
-| [`barn start`](#barn-start) | *to do* → *in progress* | `task.started` |
-| [`barn attach`](#barn-attach) | none | |
-| [`barn switch`](#barn-switch) | stays *in progress* | `task.switched` |
-| [`barn finish`](#barn-finish) | *in progress* → *done* | `task.finished` |
-| [`barn reopen`](#barn-reopen) | *done* → *in progress* | `task.reopened` |
-| [`barn restore`](#barn-restore) | stays *in progress* | `task.restored` |
-| [`barn reset`](#barn-reset) | *in progress* → *to do* | `task.reset` |
+| Command                         | Status change           | Event           |
+| ------------------------------- | ----------------------- | --------------- |
+| [`barn start`](#barn-start)     | *to do* → *in progress* | `task.started`  |
+| [`barn attach`](#barn-attach)   | none                    |                 |
+| [`barn switch`](#barn-switch)   | stays *in progress*     | `task.switched` |
+| [`barn finish`](#barn-finish)   | *in progress* → *done*  | `task.finished` |
+| [`barn reopen`](#barn-reopen)   | *done* → *in progress*  | `task.reopened` |
+| [`barn restore`](#barn-restore) | stays *in progress*     | `task.restored` |
+| [`barn reset`](#barn-reset)     | *in progress* → *to do* | `task.reset`    |
 
 See [Shared options](index.md#shared-options) for `--recipe`, `--no-open` and `-- <args>`.
 

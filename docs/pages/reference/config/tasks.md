@@ -15,8 +15,8 @@ Fix the login redirect
 
 ## Keys
 
-| Key | Holds |
-|---|---|
+| Key        | Holds                |
+| ---------- | -------------------- |
 | `work_dir` | Where sessions start |
 
 Every other key is yours to choose. Barn keeps keys such as `repo` above, and a recipe can [match](../../recipes.md#choose-which-tasks-get-it) them.

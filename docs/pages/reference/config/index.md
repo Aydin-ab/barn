@@ -4,16 +4,16 @@ Barn's settings live in [one file](../files.md#your-config) at `~/.config/barn/c
 
 Barn reads the file each time you run a command, so a change applies from the next one.
 
-| Page | Covers |
-|---|---|
+| Page                                  | Covers                                                              |
+| ------------------------------------- | ------------------------------------------------------------------- |
 | [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments |
-| [Steps and events](steps.md) | `[steps]` and `[events]` |
-| [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
-| [Variables](variables.md) | The `$BARN_` variables that handlers get |
-| [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
-| [Views](views.md) | `[view."<name>"]` and `view.toml` |
-| [Watch](watch.md) | `[watch]` |
-| [Tasks](tasks.md) | The keys of a task's `TASK.md` |
+| [Steps and events](steps.md)          | `[steps]` and `[events]`                                            |
+| [Handlers](handlers.md)               | The ways to write a handler, prompt handlers and messages           |
+| [Variables](variables.md)             | The `$BARN_` variables that handlers get                            |
+| [Recipes](recipes.md)                 | `[recipe."<name>"]` and `recipe.toml`                               |
+| [Views](views.md)                     | `[view."<name>"]` and `view.toml`                                   |
+| [Watch](watch.md)                     | `[watch]`                                                           |
+| [Tasks](tasks.md)                     | The keys of a task's `TASK.md`                                      |
 
 ## See and check your config
 
@@ -60,17 +60,17 @@ interval = "60s"
 
 ## Top-level keys
 
-| Key | Default | Meaning |
-|---|---|---|
-| `tasks_dir` | `"~/barn-tasks"` | Your tasks folder, one folder per task |
-| `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [State folder](../files.md#the-state-folder) for the event log and `barn watch` |
-| `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [Cache folder](../files.md#the-cache-folder) for each account's last usage read |
-| `default_account` | none, but `barn init` sets it | The `harness:account` that `barn start` uses without `--account` |
-| `recipes` | `[]` | Recipes to [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it) in order, such as `["repo-folder"]` |
-| `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
-| `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |
-| `default_view` | none, so Barn's own board | The [view](views.md) `barn` shows, such as `"focus"` |
-| `views_dir` | `views/` next to the config | Your views folder, one folder per view |
+| Key               | Default                                            | Meaning                                                                                                              |
+| ----------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `tasks_dir`       | `"~/barn-tasks"`                                   | Your tasks folder, one folder per task                                                                               |
+| `state_dir`       | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [State folder](../files.md#the-state-folder) for the event log and `barn watch`                                      |
+| `cache_dir`       | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn`       | [Cache folder](../files.md#the-cache-folder) for each account's last usage read                                      |
+| `default_account` | none, but `barn init` sets it                      | The `harness:account` that `barn start` uses without `--account`                                                     |
+| `recipes`         | `[]`                                               | Recipes to [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it) in order, such as `["repo-folder"]` |
+| `recipes_dir`     | `recipes/` next to the config                      | Your recipes folder, one folder per recipe                                                                           |
+| `cookbooks_dir`   | `cookbooks/` next to the config                    | Your cookbooks folder, one folder per cookbook                                                                       |
+| `default_view`    | none, so Barn's own board                          | The [view](views.md) `barn` shows, such as `"focus"`                                                                 |
+| `views_dir`       | `views/` next to the config                        | Your views folder, one folder per view                                                                               |
 
 ## Variable expansion in paths
 
@@ -84,11 +84,11 @@ These take a duration:
 - `interval`, in a `view.toml`
 - `--interval`, on `barn status` and `barn watch`
 
-| Form | Examples |
-|---|---|
-| One unit: `d`, `h`, `m` or `s` | `20s`, `30m`, `1.5h`, `3d` |
-| Several units, largest first, in whole numbers | `2h40m50s`, `1d6h` |
-| A bare number, which is seconds | `90` |
+| Form                                           | Examples                   |
+| ---------------------------------------------- | -------------------------- |
+| One unit: `d`, `h`, `m` or `s`                 | `20s`, `30m`, `1.5h`, `3d` |
+| Several units, largest first, in whole numbers | `2h40m50s`, `1d6h`         |
+| A bare number, which is seconds                | `90`                       |
 
 ## Schemas
 

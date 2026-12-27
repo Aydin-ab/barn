@@ -22,11 +22,11 @@ An account whose folder is empty shows as signed out.
 
 ## `[harness.<harness>]`
 
-| Key | Default | Meaning |
-|---|---|---|
-| `usage` | `"probe"` | Whether Barn reads each account's usage. Barn can't see or react to limits when this is `"off"` |
-| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). It drops to 2 minutes when a [usage window](../glossary.md) would reach its limit within 30 minutes |
-| `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
+| Key              | Default   | Meaning                                                                                                                                                                                                           |
+| ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage`          | `"probe"` | Whether Barn reads each account's usage. Barn can't see or react to limits when this is `"off"`                                                                                                                   |
+| `usage_interval` | `"15m"`   | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). It drops to 2 minutes when a [usage window](../glossary.md) would reach its limit within 30 minutes |
+| `args`           | `[]`      | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments)                                                                                                    |
 
 ### Usage reads
 

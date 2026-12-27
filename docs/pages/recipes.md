@@ -153,12 +153,12 @@ to = "claude-code:personal"
 account = "claude-code:work"
 ```
 
-| Recipe | What it does |
-|---|---|
-| `barn-cookbook/write-task` | Has an agent on the account in `account` write each new task's `TASK.md` from what you type |
-| `repo-folder` | Starts each task that has a `repo` in a worktree of its own |
-| `barn-cookbook/tmux-window` | Opens each session in a new tmux window |
-| `barn-cookbook/auto-switch` | Moves tasks to the account in `to` at a usage limit |
+| Recipe                         | What it does                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `barn-cookbook/write-task`     | Has an agent on the account in `account` write each new task's `TASK.md` from what you type       |
+| `repo-folder`                  | Starts each task that has a `repo` in a worktree of its own                                       |
+| `barn-cookbook/tmux-window`    | Opens each session in a new tmux window                                                           |
+| `barn-cookbook/auto-switch`    | Moves tasks to the account in `to` at a usage limit                                               |
 | `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
 You can still pick a recipe such as `quick` for one task. It brings back Barn's own intake so that `--start` can start the task at once:

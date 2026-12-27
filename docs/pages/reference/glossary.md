@@ -1,7 +1,7 @@
 # Glossary
 
 | Term         | Meaning                                                                                                                |
-|--------------|------------------------------------------------------------------------------------------------------------------------|
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
 | Account      | A harness sign-in with its own config folder, named like `claude-code:work`. See [Accounts](config/accounts.md)        |
 | Cookbook     | A git repository of recipes and views that Barn installs. See [Cookbooks](../cookbooks.md)                             |
 | Event        | A change Barn logs, such as `task.finished`, which a handler can react to. See [Events](events.md)                     |
