@@ -34,7 +34,7 @@ It runs the [steps](../config/steps.md#all-steps) `choose` → `launch` → `set
 barn attach <task> [--session ID]
 ```
 
-The session opens in the folder it works in. A stopped Claude Code session resumes when you attach.
+The session opens in the folder it works in. A stopped session resumes when you attach.
 
 You can attach to any task that has been started, even a *done* one.
 
@@ -97,7 +97,11 @@ barn reopen <task> [--fresh] [--no-open] [-- <args>]
 
 It runs `launch` and then resumes the task's last session with the `handoff` prompt.
 
-A Claude Code session you kept running at `barn finish` gets the prompt as a message. With a Codex or Grok Build one, the command fails until its run ends.
+A session you kept running at `barn finish` gets the prompt only on a harness that can take one mid-run.
+
+!!! note
+
+    A running Claude Code session gets the prompt as a message. With a running Codex or Grok Build session, `barn reopen` fails until its run ends.
 
 If you add `--fresh` or the harness can't resume the last session, `barn reopen` starts a new one instead.
 
@@ -133,8 +137,6 @@ Restored fix-login on claude-code:work (session 46457969).
 ```
 
 If a task fails, Barn prints its error, continues with the others and exits 1 at the end.
-
-With `--json`, it lists the tasks under `restored`, `running` and `failed`.
 
 ## `barn reset`
 

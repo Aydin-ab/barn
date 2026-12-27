@@ -43,7 +43,7 @@ A task must match every key, and a key its `TASK.md` lacks never matches.
 
 ### Inputs
 
-A recipe declares its inputs under `[inputs]` and uses each one as the [variable](variables.md#your-own-variables) `$BARN_INPUT_<NAME>`:
+A recipe declares its inputs under `[inputs]` and uses each one as the [variable](variables.md) `$BARN_INPUT_<NAME>`:
 
 ```toml
 [inputs]

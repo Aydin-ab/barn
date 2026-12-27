@@ -1,4 +1,4 @@
-# Handle usage limits
+# Work around usage limits
 
 A usage limit caps how much an account can use a harness over a window such as 5 hours or a week. Barn shows how close each account is to its limits and can move a task to another account when its own hits one.
 
@@ -16,9 +16,11 @@ The dashboard shows the same usage. Add `--refresh` to read usage now instead of
 barn accounts --refresh
 ```
 
-A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
+!!! note
 
-## Move one task by hand
+    A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
+
+## Switch one task by hand
 
 When an account nears its limit, switch a task yourself:
 
@@ -28,7 +30,7 @@ barn switch fix-login claude-code:personal
 
 It continues in [a new session](tasks.md#switch-a-task-to-another-account) on the other account.
 
-## Move tasks to another account at a limit
+## Switch tasks at a limit
 
 To have Barn move tasks off an account that hits a limit, set the `on_limit` [step](reference/config/steps.md#steps) in [your config](reference/files.md):
 
@@ -39,9 +41,9 @@ on_limit = { switch_to = "claude-code:personal" }
 
 Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](reference/config/watch.md) in the background while a task with an `on_limit` is *in progress*.
 
-## Move only some tasks
+## Choose which tasks switch
 
-To move only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config:
+To switch only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config:
 
 ```toml
 # ~/.config/barn/recipes/auto-switch/recipe.toml
@@ -61,7 +63,9 @@ A task with no `on_limit` stays where it is.
 
 ## Get notified at a limit
 
-A [handler](handlers.md) for the `harness.limit` [event](events.md) runs once per limit no matter how many tasks are on the account. A handler for `harness.reset` runs once the limit's reset time passes:
+A [handler](handlers.md) for the `harness.limit` [event](events.md) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
+
+A handler for `harness.reset` runs once the limit's reset time passes:
 
 ```toml
 [events]
