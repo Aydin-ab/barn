@@ -2,6 +2,7 @@
 package harness
 
 import (
+	"errors"
 	"time"
 
 	"github.com/Aydin-ab/barn/internal/model"
@@ -10,8 +11,8 @@ import (
 
 // Harness is an adapter for one harness. Build one with a Constructor.
 //
-// Stop, Resume, Fork, Usage, Events and Running are optional: an adapter has one when it implements Stopper,
-// Resumer, Forker, UsageReader, EventReader or StatusReader and its Probe's Capabilities name it.
+// Stop, Resume, Send, Usage, Events and Running are optional: an adapter has one when it implements Stopper,
+// Resumer, Sender, UsageReader, EventReader or StatusReader and its Probe's Capabilities name it.
 type Harness interface {
 	Name() string
 	// Probe finds out: installed, signed in, version, capabilities and the harness.* event kinds it raises.
@@ -31,25 +32,28 @@ type Stopper interface {
 	Stop(ref model.SessionRef) error
 }
 
-// MaybeSentError is a launch, resume or fork that failed without the harness refusing it, such as a timeout: the
-// prompt may have gone through, so sending it again could run it twice.
+// MaybeSentError is a launch or resume that failed without the harness refusing it, such as a timeout: the prompt
+// may have gone through, so sending it again could run it twice.
 type MaybeSentError struct{ Err error }
 
 func (e *MaybeSentError) Error() string { return e.Err.Error() }
 
 func (e *MaybeSentError) Unwrap() error { return e.Err }
 
-// Resumer is an adapter with the "resume" capability. Resume sends the session spec's prompt: it continues the
-// session, or a copy of it under a new id when the harness can't. Its error is a *MaybeSentError when the harness
-// didn't refuse the prompt.
+// ErrRunning is a Resume of a session that still runs, which Resume refuses rather than copy the session.
+var ErrRunning = errors.New("the session is still running")
+
+// Resumer is an adapter with the "resume" capability. Resume continues a session that has stopped, under its id,
+// with spec's prompt. A session that still runs is ErrRunning, never a copy. Its error is a *MaybeSentError when
+// the prompt may have gone through, such as to a copy the harness made anyway, so it mustn't be sent again.
 type Resumer interface {
 	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
 }
 
-// Forker is an adapter with the "fork" capability. Fork starts a copy of the session with spec's prompt, under a
-// new id, and leaves the session itself as it is.
-type Forker interface {
-	Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
+// Sender is an adapter with the "send" capability. Send delivers spec's prompt into a session that still runs, as
+// a message the session reads at its next turn, and leaves it running.
+type Sender interface {
+	Send(ref model.SessionRef, spec model.LaunchSpec) error
 }
 
 // UsageReader is an adapter with the "usage" capability; nil when it has no reading.
@@ -82,8 +86,8 @@ func Can(h Harness, capability string, probe *model.Probe) bool {
 	case "resume":
 		_, ok := h.(Resumer)
 		return ok
-	case "fork":
-		_, ok := h.(Forker)
+	case "send":
+		_, ok := h.(Sender)
 		return ok
 	case "usage":
 		_, ok := h.(UsageReader)

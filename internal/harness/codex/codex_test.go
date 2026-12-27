@@ -330,57 +330,40 @@ func TestResumeRunsExecResumeWhenThePidIsReusedOrUnknown(t *testing.T) {
 	}
 }
 
-func TestResumeForksASessionThatStillRuns(t *testing.T) {
+// Resume never copies a session: a thread whose process still runs is refused before anything starts.
+func TestResumeRefusesASessionThatStillRuns(t *testing.T) {
 	e := setup(t)
 	r := newRecorder(nil)
-	r.outputs = []output{{stdout: lines(t, "exec_json_stdout")}, {stdout: forkLines(t)}}
+	r.outputs = []output{{stdout: lines(t, "exec_json_stdout")}}
 	h := e.adapter(r, nil)
 	ref, err := h.Launch(launchSpec(e, "ok"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.noRollout = true
-	codexHome := filepath.Join(e.home, ".codex")
-	var slept int
-	sleep = func(time.Duration) {
-		if slept++; slept == 2 {
-			writeRollout(codexHome, threadID2)
-		}
-	}
-	t.Cleanup(func() { sleep = time.Sleep })
-	resumed, err := h.Resume(stored(t, ref), launchSpec(e, "Meanwhile, look at the tests.", "--model", "gpt-5"))
-	if err != nil {
+	if _, err := h.Resume(stored(t, ref), launchSpec(e, "Meanwhile, look at the tests.")); !errors.Is(err, harness.ErrRunning) {
 		t.Fatal(err)
 	}
-	d := r.calls("Detach")[1]
-	want := []string{"codex", "exec", "fork", threadID1, "--json", "--skip-git-repo-check", "--model", "gpt-5", "-"}
-	if !slices.Equal(d.Argv, want) || r.stdinOf(t, d) != "Meanwhile, look at the tests." || d.Cwd != e.tmp {
-		t.Errorf("argv %q cwd %q", d.Argv, d.Cwd)
+	if n := len(r.calls("Detach")); n != 1 {
+		t.Errorf("%d sessions started", n)
 	}
-	if resumed.ID != threadID2 || resumed.Extra.Has("log") || resumed.Extra.Get("pid") != pid {
-		t.Errorf("resumed %s", model.Dumps(resumed.ToDict()))
-	}
-	if slept != 2 {
-		t.Errorf("slept %d times for the fork's rollout", slept)
-	}
-	checkCalls(t, r, call([]string{"ps", "-o", "lstart=", "-p", "4242"}, map[string]*string{"LC_ALL": new("C"), "TZ": new("UTC")}, 10*time.Second))
 }
 
-func TestForkCopiesASessionThatHasEnded(t *testing.T) {
+// Resume refuses when ps can't tell whether the session's process still runs.
+func TestResumeRefusesWhenPsFails(t *testing.T) {
 	e := setup(t)
-	r := newRecorder(map[string][]run.Completed{"ps -o lstart= -p": fail("", "", 1)})
-	r.outputs = []output{{stdout: forkLines(t)}}
-	ref, err := e.adapter(r, nil).Fork(storedRef(t), launchSpec(e, "Review it.", "--model", "gpt-5"))
+	r := newRecorder(nil)
+	r.outputs = []output{{stdout: lines(t, "exec_json_stdout")}}
+	h := e.adapter(r, nil)
+	ref, err := h.Launch(launchSpec(e, "ok"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := r.calls("Detach")[0]
-	want := []string{"codex", "exec", "fork", threadID1, "--json", "--skip-git-repo-check", "--model", "gpt-5", "-"}
-	if !slices.Equal(d.Argv, want) || r.stdinOf(t, d) != "Review it." || ref.ID != threadID2 {
-		t.Errorf("argv %q ref %s", d.Argv, model.Dumps(ref.ToDict()))
+	r.Script["ps -o lstart= -p"] = fail("", "ps: boom", 2)
+	_, err = h.Resume(stored(t, ref), launchSpec(e, "go on"))
+	checkErr(t, err, "E008", "codex:work: can't tell whether the session still runs: ps -o lstart= -p 4242 exited 2: ps: boom")
+	if n := len(r.calls("Detach")); n != 1 {
+		t.Errorf("%d sessions started", n)
 	}
-	_, err = e.adapter(r, nil).Fork(model.SessionRef{Harness: "codex", Account: "work", Extra: &model.Dict{}}, launchSpec(e, "ok"))
-	checkErr(t, err, "E010", "codex can't fork this session")
 }
 
 func TestResumeWithoutAnIdIsE010(t *testing.T) {

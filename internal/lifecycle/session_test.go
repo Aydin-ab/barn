@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/model"
@@ -72,26 +73,21 @@ func TestOpenPromptGetsAttach(t *testing.T) {
 	eq(t, prompts[0], "run "+shlexJoin(attachArgv("f0001"))+" for f0001")
 }
 
-// A prompt handler's session, on the task's session or a copy of it, isn't recorded as the task's.
-func TestAPromptHandlerLeavesTheTasksSessionAsItIs(t *testing.T) {
-	for session, want := range map[string]string{"task": "f0001", "fork": "f0002"} {
-		t.Run(session, func(t *testing.T) {
-			f := newFixture(t)
-			b := f.make("[events]\n\"task.finished\" = { prompt = \"Sum up.\", session = \""+session+"\" }\n", nil)
-			must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
-			must[*model.Task](t)(Finish(b, "fix-auth", false, false))
-			eq(t, f.stderr.String(), "")
-			prompts := strs(f.session(want).Get("prompts"))
-			eq(t, prompts[len(prompts)-1], "Sum up.")
-			eq(t, f.session(want).Get("account"), any("other"))
-			task := find(t, b, "fix-auth")
-			eq(t, ids(task), "f0001")
-			eq(t, task.State.Current().Ended, "stopped")
-			if session == "fork" {
-				eq(t, f.session("f0001").Get("state"), any("stopped"))
-			}
-		})
-	}
+// A prompt handler on the task's session continues it in place, and the task records that it runs again. A second
+// one on the same event then finds it running and sends its prompt as a message.
+func TestAPromptHandlerRecordsTheSessionItResumed(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("[events]\n\"task.finished\" = [{ prompt = \"Sum up.\", session = \"task\" }, { prompt = \"And this.\", session = \"task\" }]\n", nil)
+	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
+	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
+	eq(t, f.stderr.String(), "")
+	prompts := strs(f.session("f0001").Get("prompts"))
+	eq(t, prompts[len(prompts)-1], "Sum up.")
+	eq(t, strings.Join(strs(f.session("f0001").Get("messages")), "|"), "And this.")
+	eq(t, f.session("f0001").Get("account"), any("other"))
+	task := find(t, b, "fix-auth")
+	eq(t, ids(task), "f0001")
+	eq(t, task.State.Current().Ended, "")
 }
 
 func TestAPromptHandlerRunsOnTheTasksAccount(t *testing.T) {

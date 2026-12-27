@@ -200,18 +200,30 @@ func (h *FakeHarness) Resume(ref model.SessionRef, spec model.LaunchSpec) (model
 	if err != nil {
 		return model.SessionRef{}, err
 	}
-	if session != nil && session.Get("state") == "stopped" {
-		return h.start(ref.ID, spec, promptsWith(session, spec.Prompt))
+	if session == nil {
+		return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
 	}
-	return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
+	if session.Get("state") == "running" {
+		return model.SessionRef{}, harness.ErrRunning
+	}
+	return h.start(ref.ID, spec, promptsWith(session, spec.Prompt))
 }
 
-func (h *FakeHarness) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+// Send adds spec's prompt to a running session's messages.
+func (h *FakeHarness) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 	session, err := h.readSession(ref.ID)
 	if err != nil {
-		return model.SessionRef{}, err
+		return err
 	}
-	return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
+	if session == nil || session.Get("state") != "running" {
+		return errors.New("fake: session " + ref.ID + " isn't running")
+	}
+	var messages []any
+	if old, ok := session.Get("messages").([]any); ok {
+		messages = append(messages, old...)
+	}
+	session.Set("messages", append(messages, spec.Prompt))
+	return writeJSON(h.sessionPath(ref.ID), session)
 }
 
 // promptsWith is the session's prompts, then prompt.

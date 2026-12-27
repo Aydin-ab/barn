@@ -1,6 +1,7 @@
 package fake
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -177,35 +178,25 @@ func TestStop(t *testing.T) {
 	}
 }
 
-func TestResumeRunningMakesACopy(t *testing.T) {
+// Resume never copies a session: a running one is refused, and Send gives it the message instead.
+func TestARunningSessionTakesAMessageNotAResume(t *testing.T) {
 	h, tmp := setup(t)
 	ref := must(h.Launch(spec(tmp, "do it")))(t)
-	resumed := must(h.Resume(ref, spec(tmp, "go on")))(t)
-	if resumed.Harness != "fake" || resumed.Account != "work" || resumed.ID != "f0002" {
-		t.Fatalf("resumed %+v", resumed)
+	if _, err := h.Resume(ref, spec(tmp, "go on")); !errors.Is(err, harness.ErrRunning) {
+		t.Fatal(err)
 	}
-	if state := session(t, h, "f0001").Get("state"); state != "running" {
-		t.Fatalf("state %v", state)
+	if err := h.Send(ref, spec(tmp, "go on")); err != nil {
+		t.Fatal(err)
 	}
-	if prompts := session(t, h, "f0002").Get("prompts"); !model.Equal(prompts, []any{"do it", "go on"}) {
-		t.Fatalf("prompts %v", prompts)
+	s := session(t, h, "f0001")
+	if s.Get("state") != "running" || !model.Equal(s.Get("prompts"), []any{"do it"}) || !model.Equal(s.Get("messages"), []any{"go on"}) {
+		t.Fatal(model.Dumps(s))
 	}
-}
-
-func TestForkCopiesAStoppedSession(t *testing.T) {
-	testutil.Isolated(t)
-	tmp := t.TempDir()
-	h := newFake(map[string]any{}, tmp)
-	ref := must(h.Launch(spec(tmp, "go")))(t)
 	if err := h.Stop(ref); err != nil {
 		t.Fatal(err)
 	}
-	if copied := must(h.Fork(ref, spec(tmp, "review")))(t); copied.ID != "f0002" {
-		t.Fatalf("copy %+v", copied)
-	}
-	old, copied := must(h.readSession("f0001"))(t), must(h.readSession("f0002"))(t)
-	if len(old.Get("prompts").([]any)) != 1 || old.Get("state") != "stopped" || len(copied.Get("prompts").([]any)) != 2 {
-		t.Fatalf("%s\n%s", model.Dumps(old), model.Dumps(copied))
+	if err := h.Send(ref, spec(tmp, "late")); err == nil {
+		t.Fatal("a stopped session took a message")
 	}
 }
 

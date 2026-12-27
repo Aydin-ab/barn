@@ -363,15 +363,18 @@ func TestReopenResumes(t *testing.T) {
 	sameExecs(t, b)
 }
 
-func TestReopenResumeOfARunningSessionAppendsTheCopy(t *testing.T) {
+// Reopening a task whose session was kept running sends the handoff into that session, never into a copy.
+func TestReopenSendsTheHandoffToASessionKeptRunning(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, true))
 	task := must[*model.Task](t)(Reopen(b, "fix-auth", false, true, nil))
-	eq(t, ids(task), "f0001 f0002")
-	eq(t, len(strs(f.session("f0002").Get("prompts"))), 2)
-	sameExecs(t, b, attachArgv("f0002"))
+	eq(t, ids(task), "f0001")
+	eq(t, task.Status, model.InProgress)
+	messages := strs(f.session("f0001").Get("messages"))
+	eq(t, messages[len(messages)-1], "Do the task in TASK.md at "+task.Path+". Continue where the last session stopped.")
+	sameExecs(t, b, attachArgv("f0001"))
 }
 
 func TestReopenFreshLaunches(t *testing.T) {

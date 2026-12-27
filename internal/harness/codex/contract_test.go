@@ -1,6 +1,7 @@
 package codex
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -37,7 +38,7 @@ func recorded(t *testing.T) subject {
 		"codex delete":          ok(""),
 		"ps -o lstart= -p 4242": ok(started + "\n"),
 	})
-	byCommand := map[string]string{"--json": lines(t, "exec_json_stdout"), "resume": lines(t, "exec_resume_json_stdout"), "fork": forkLines(t)}
+	byCommand := map[string]string{"--json": lines(t, "exec_json_stdout"), "resume": lines(t, "exec_resume_json_stdout")}
 	r.outputFor = func(argv []string) output { return output{stdout: byCommand[argv[2]]} }
 	account := model.Account{Harness: "codex", Name: "work", ConfigDir: filepath.Join(tmp, "codex-home")}
 	return subject{New(map[string]any{}, r, filepath.Join(tmp, "state")), account, tmp, nil}
@@ -225,8 +226,7 @@ func TestContractResume(t *testing.T) {
 	})
 }
 
-// TestContractResumeRunning resumes a session that still runs: the harness may continue it or start a
-// copy under a new id, which Barn records.
+// TestContractResumeRunning resumes a session that still runs: the adapter refuses it rather than copy it.
 func TestContractResumeRunning(t *testing.T) {
 	eachSubject(t, func(t *testing.T, s subject) {
 		p := probe(t, s)
@@ -234,12 +234,9 @@ func TestContractResumeRunning(t *testing.T) {
 			t.Skip("no resume")
 		}
 		ref := launch(t, s, "Count slowly to twenty, one number per line.")
-		resumed, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok."))
-		if err != nil {
+		if _, err := s.harness.(harness.Resumer).Resume(ref, spec(s, "Reply ok.")); !errors.Is(err, harness.ErrRunning) {
 			t.Fatal(err)
 		}
-		keep(s, resumed)
-		checkContractRef(t, s, resumed)
 	})
 }
 

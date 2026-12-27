@@ -55,6 +55,9 @@ func TestNoPromptOrTranscriptIsKept(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if err == nil {
+			if err := h.Stop(ref); err != nil {
+				t.Fatalf("%s: stop: %v", name, err)
+			}
 			if _, err := h.Resume(ref, launchSpec(e, marker)); err != nil {
 				t.Fatalf("%s: resume: %v", name, err)
 			}

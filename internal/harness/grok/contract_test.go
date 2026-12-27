@@ -1,10 +1,12 @@
 package grok
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -29,18 +31,26 @@ type subject struct {
 func recorded(t *testing.T) subject {
 	tmp := filepath.Dir(testutil.Isolated(t))
 	quick(t)
-	runner := &run.ScriptedRunner{
+	runner := stopping{&run.ScriptedRunner{
 		Script: map[string][]run.Completed{
 			"grok --version": ok(fixture(t, "version_stdout")),
 			"grok whoami":    ok(fixture(t, "whoami_signed_in")),
 			"ps":             ok(started + "\n"),
 			"ps -o pid= -g":  {{Returncode: 1}},
 		},
-		Detaches: []run.Detached{{Pid: pid, StartedAt: started}},
-		Running:  map[int][]bool{pid: {true, true, false}},
-	}
+		Detaches: []run.Detached{{Pid: pid, StartedAt: started}, {Pid: pid + 1, StartedAt: started}},
+		Running:  map[int][]bool{pid: {true, true, false}, pid + 1: {true}},
+	}}
 	account := model.Account{Harness: "grok", Name: "work", ConfigDir: filepath.Join(tmp, "grok-home")}
 	return subject{New(map[string]any{}, runner, filepath.Join(tmp, "state")), account, tmp, nil}
+}
+
+// stopping is a scripted runner whose process ends when Barn signals its group, as a real stop does.
+type stopping struct{ *run.ScriptedRunner }
+
+func (r stopping) Signal(pid int, sig syscall.Signal) error {
+	r.Running[-pid] = []bool{false}
+	return r.ScriptedRunner.Signal(pid, sig)
 }
 
 // keep records a session the case created: a launch, a resume or a copy.
@@ -207,8 +217,7 @@ func TestContractResume(t *testing.T) {
 	})
 }
 
-// TestContractResumeRunning resumes a session that still runs: the harness may continue it or start a
-// copy under a new id, which Barn records.
+// TestContractResumeRunning resumes a session that still runs: the adapter refuses it rather than copy it.
 func TestContractResumeRunning(t *testing.T) {
 	eachSubject(t, func(t *testing.T, s subject) {
 		p := probe(t, s)
@@ -216,12 +225,9 @@ func TestContractResumeRunning(t *testing.T) {
 			t.Skip("no resume")
 		}
 		ref := launch(t, s, "Count slowly to twenty, one number per line.")
-		resumed, err := s.harness.(harness.Resumer).Resume(ref, contractSpec(s, "Reply ok."))
-		if err != nil {
+		if _, err := s.harness.(harness.Resumer).Resume(ref, contractSpec(s, "Reply ok.")); !errors.Is(err, harness.ErrRunning) {
 			t.Fatal(err)
 		}
-		keep(s, resumed)
-		checkContractRef(t, s, resumed)
 	})
 }
 

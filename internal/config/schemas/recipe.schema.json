@@ -91,15 +91,15 @@
     },
     "session": {
       "type": "object",
-      "description": "A prompt, sent to a background session: a new one, the task's own or a copy of it.",
+      "description": "A prompt, sent to a background session: a new one or the task's own.",
       "required": ["prompt"],
       "additionalProperties": false,
       "properties": {
         "prompt": {"type": "string", "description": "The prompt, with values such as $BARN_TASK filled in."},
         "session": {
-          "enum": ["new", "task", "fork"],
+          "enum": ["new", "task"],
           "default": "new",
-          "description": "\"new\" starts a session in the task's folder. \"task\" sends the prompt to the task's current session. \"fork\" starts a copy of that session with the prompt."
+          "description": "\"new\" starts a session in the task's folder. \"task\" sends the prompt to the task's current session."
         },
         "account": {
           "$ref": "#/$defs/account",
@@ -107,7 +107,7 @@
         },
         "args": {"$ref": "#/$defs/args"}
       },
-      "not": {"required": ["account", "session"], "properties": {"session": {"enum": ["task", "fork"]}}}
+      "not": {"required": ["account", "session"], "properties": {"session": {"const": "task"}}}
     },
     "newSession": {
       "description": "A prompt, sent to a new background session: there's no task session here.",

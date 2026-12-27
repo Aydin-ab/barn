@@ -98,7 +98,7 @@ func envForDir(configDir any) map[string]*string {
 
 func (c *Codex) Probe(account model.Account) (model.Probe, error) {
 	env := c.EnvFor(account)
-	caps := map[string]bool{"stop": true, "resume": true, "fork": true}
+	caps := map[string]bool{"stop": true, "resume": true}
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
@@ -163,17 +163,13 @@ func (c *Codex) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.Sessi
 	if err := c.usable(ref, "resume this session"); err != nil {
 		return model.SessionRef{}, err
 	}
-	if c.running(ref) {
-		return c.from("fork", ref, spec)
+	if running, err := c.running(ref); err != nil {
+		return model.SessionRef{}, errs.New("E008", ref.On(), "can't tell whether the session still runs: "+err.Error())
+	} else if running {
+		return model.SessionRef{}, harness.ErrRunning
 	}
-	return c.from("resume", ref, spec)
-}
-
-func (c *Codex) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
-	if err := c.usable(ref, "fork this session"); err != nil {
-		return model.SessionRef{}, err
-	}
-	return c.from("fork", ref, spec)
+	argv := append([]string{"codex", "exec", "resume", ref.ID, "--json", "--skip-git-repo-check"}, spec.Args...)
+	return c.detach(append(argv, "-"), spec)
 }
 
 // usable is E010 for action when the ref has no thread id.
@@ -187,18 +183,16 @@ func (c *Codex) usable(ref model.SessionRef, action string) error {
 	return errs.New("E010", c.Name(), action)
 }
 
-// from starts `codex exec resume` or `codex exec fork` on the ref's thread.
-func (c *Codex) from(command string, ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
-	argv := append([]string{"codex", "exec", command, ref.ID, "--json", "--skip-git-repo-check"}, spec.Args...)
-	return c.detach(append(argv, "-"), spec)
-}
-
-// running tells whether the ref's recorded process still runs, its start time unchanged. A Codex session
-// has one writer, so Resume forks a running one into a copy with a new id.
-func (c *Codex) running(ref model.SessionRef) bool {
+// running tells whether the ref's recorded process still runs, its start time unchanged. A Codex session has one
+// writer, so Resume refuses a running one.
+func (c *Codex) running(ref model.SessionRef) (bool, error) {
 	pid, ok := intOf(ref.Extra.Get("pid"))
 	started, _ := ref.Extra.Get("started").(string)
-	return ok && started != "" && run.StartTime(c.Runner, pid) == started
+	if !ok || started == "" {
+		return false, nil
+	}
+	now, err := run.ProcessStart(c.Runner, pid)
+	return now == started, err
 }
 
 // detach starts argv in the background with the prompt on stdin and waits for the thread.started line.

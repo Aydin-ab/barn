@@ -26,11 +26,9 @@ func (full) Stop(model.SessionRef) error { return nil }
 func (full) Resume(ref model.SessionRef, _ model.LaunchSpec) (model.SessionRef, error) {
 	return ref, nil
 }
-func (full) Fork(ref model.SessionRef, _ model.LaunchSpec) (model.SessionRef, error) {
-	return ref, nil
-}
-func (full) Usage(model.Account) (*model.Usage, error)   { return nil, nil }
-func (full) Running(...model.SessionRef) ([]bool, error) { return nil, nil }
+func (full) Send(model.SessionRef, model.LaunchSpec) error { return nil }
+func (full) Usage(model.Account) (*model.Usage, error)     { return nil, nil }
+func (full) Running(...model.SessionRef) ([]bool, error)   { return nil, nil }
 func (full) Events(model.Account, time.Time) ([]model.Event, error) {
 	return nil, nil
 }

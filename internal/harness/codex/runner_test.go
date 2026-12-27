@@ -55,12 +55,6 @@ func lines(t *testing.T, key string) string {
 	return out.String()
 }
 
-// forkLines is what `codex exec fork` prints: exec_json_stdout's shape, under a new thread id.
-func forkLines(t *testing.T) string {
-	t.Helper()
-	return strings.ReplaceAll(lines(t, "exec_json_stdout"), threadID1, threadID2)
-}
-
 func result(t *testing.T, key string) *model.Dict {
 	t.Helper()
 	return fixtures(t).Get(key).(*model.Dict)

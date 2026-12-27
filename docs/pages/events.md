@@ -31,25 +31,14 @@ Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and
 
 ## Send a prompt to the task's own session
 
-A prompt handler starts a new session by default. Set `session = "fork"` to send the prompt to a copy of the task's session that already knows what the agent did:
-
-```toml
-[events]
-"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "fork" }
-```
-
-The copy leaves the task's session untouched. Not every harness [can fork](reference/harnesses.md).
-
-Set `session = "task"` to continue the task's session itself:
+A prompt handler starts a new session by default. Set `session = "task"` to send the prompt to the task's own session, which already knows what the agent did:
 
 ```toml
 [events]
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-Barn forks the session if it can't continue it, such as while it's still running.
-
-See [where each one works](reference/config/handlers.md#a-prompt-handlers-session).
+Barn continues the session if it has stopped. A Claude Code session that's still running gets the prompt live, as a message. See [where it works](reference/config/handlers.md#a-prompt-handlers-session).
 
 ## Look through the event log
 

@@ -19,6 +19,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -137,6 +138,18 @@ func (g *Grok) AttachArgv(ref model.SessionRef) []string {
 	return append(argv, ref.ID)
 }
 
+// running tells whether the ref's recorded process still runs, its start time unchanged, so Resume doesn't give
+// one session two writers.
+func (g *Grok) running(ref model.SessionRef) (bool, error) {
+	pid, ok := intOf(ref.Extra.Get("pid"))
+	started, _ := ref.Extra.Get("started").(string)
+	if !ok || pid <= 0 || started == "" || !g.Runner.Alive(pid) {
+		return false, nil
+	}
+	now, err := run.ProcessStart(g.Runner, pid)
+	return now == started, err
+}
+
 func (g *Grok) Stop(ref model.SessionRef) error {
 	pid, ok := intOf(ref.Extra.Get("pid"))
 	if !ok || pid <= 0 {
@@ -161,6 +174,11 @@ func (g *Grok) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.Sessio
 	if !validID(ref.ID) {
 		errs.Warn(unusable)
 		return model.SessionRef{}, errs.New("E010", g.Name(), "resume this session")
+	}
+	if running, err := g.running(ref); err != nil {
+		return model.SessionRef{}, errs.New("E008", ref.On(), "can't tell whether the session still runs: "+err.Error())
+	} else if running {
+		return model.SessionRef{}, harness.ErrRunning
 	}
 	return g.detach(ref.ID, spec, func(prompt string) []string {
 		return []string{"grok", "-r", ref.ID, "--prompt-file", prompt, "--output-format", "json", "--cwd", spec.Folder}

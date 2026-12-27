@@ -35,7 +35,7 @@ var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "r
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
 // command, the prompt or "harness:account"; On is the harness:account a prompt handler launches on ("" for
 // none); Args are a prompt handler's own arguments for its session, after the harness's. Session is where a prompt
-// handler's prompt goes: "" for a new session, "task" for the task's current one or "fork" for a copy of it.
+// handler's prompt goes: "" for a new session or "task" for the task's current one.
 //
 // On prompt and handoff it's the session's message: Skill is what it starts with ("" for none), and Kind is
 // where its text comes from, "shell", "text" or "file" with Value the command, the text or the path, or
@@ -452,15 +452,15 @@ func handler(value any) (HandlerSpec, error) {
 	return HandlerSpec{}, badHandler(value)
 }
 
-// promptSession is a prompt handler's session, "" for a new one. The other two run on the task's account, so they
-// take no account.
+// promptSession is a prompt handler's session, "" for a new one. "task" runs on the task's account, so it takes no
+// account.
 func promptSession(d *model.Dict) (string, error) {
 	value, has := d.Lookup("session")
 	if !has || value == "new" {
 		return "", nil
 	}
-	if value != "task" && value != "fork" {
-		return "", problem(fmt.Sprintf(`a prompt handler's session is %s: write "new", "task" or "fork"`, Repr(value)))
+	if value != "task" {
+		return "", problem(fmt.Sprintf(`a prompt handler's session is %s: write "new" or "task"`, Repr(value)))
 	}
 	session := value.(string)
 	if d.Has("account") {

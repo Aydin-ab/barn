@@ -5,6 +5,9 @@
 package claudecode
 
 import (
+	"bytes"
+	"embed"
+	"io/fs"
 	"math"
 	"math/big"
 	"os"
@@ -17,6 +20,7 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/errs"
+	"github.com/Aydin-ab/barn/internal/frontmatter"
 	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -254,7 +258,7 @@ func (c *ClaudeCode) EnvFor(account model.Account) map[string]*string {
 
 func (c *ClaudeCode) Probe(account model.Account) (model.Probe, error) {
 	env := c.EnvFor(account)
-	caps := map[string]bool{"stop": true, "resume": true, "fork": true, "status": true}
+	caps := map[string]bool{"stop": true, "resume": true, "send": true, "status": true}
 	if !c.usageOff() {
 		caps["usage"] = true
 	}
@@ -424,18 +428,130 @@ func (c *ClaudeCode) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.
 	if err != nil {
 		return model.SessionRef{}, err
 	}
-	// Each session keeps its saved args, and any flag on --resume starts a copy.
-	return c.background([]string{"claude", "--bg", "--resume", sessionID}, spec, &ref)
-}
-
-// Fork gives the copy its own name and args, as Launch does.
-func (c *ClaudeCode) Fork(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
-	sessionID, err := c.savedID(ref, "fork this session")
+	// Claude Code copies a session that runs, so Resume goes ahead only once it knows the session doesn't.
+	running, err := c.Running(ref)
 	if err != nil {
 		return model.SessionRef{}, err
 	}
-	argv := append([]string{"claude", "--bg", "--resume", sessionID, "--fork-session", "-n", spec.Name}, spec.Args...)
-	return c.background(argv, spec, nil)
+	if running[0] {
+		return model.SessionRef{}, harness.ErrRunning
+	}
+	// Each session keeps its saved args, and any flag on --resume starts a copy.
+	resumed, err := c.background([]string{"claude", "--bg", "--resume", sessionID}, spec, &ref)
+	if err == nil && resumed.ID != ref.ID {
+		// The session started running after the check. The copy has the prompt, so it's never sent again.
+		reason := "the session started running, so Claude Code gave the prompt to a copy, which Barn stopped"
+		if err := c.Stop(resumed); err != nil {
+			reason = "the session started running, so Claude Code gave the prompt to copy " + resumed.ID + ", which Barn couldn't stop: " + err.Error()
+		}
+		return model.SessionRef{}, &harness.MaybeSentError{Err: errs.New("E014", spec.Account.On(), reason)}
+	}
+	return resumed, err
+}
+
+//go:embed all:mod
+var mod embed.FS
+
+// Send delivers spec's prompt into a running session as a message from another session, which its terminal shows.
+// A headless claude runs Barn's mod, whose /barn-send makes the SendMessage tool's delivery with no model turn. It
+// runs in the session's permission mode, because Claude Code holds a message from a sender in another mode for
+// approval. The flags after the mode leave it only the SendMessage tool, which the delivery needs, and no MCP
+// servers, so a mod that didn't load gets one cheap turn that can do no more than the mod would.
+func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
+	sessionID, err := c.savedID(ref, "send to this session")
+	if err != nil {
+		return err
+	}
+	dir, err := c.writeMod()
+	if err != nil {
+		return errs.New("E019", ref.ID, err.Error())
+	}
+	mode := strList(ref.Extra.Get("mode"))
+	if !ref.Extra.Has("mode") {
+		mode = modeFlags(spec.Args)
+	}
+	argv := append([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", dir, "-n", "barn", "--output-format", "json"}, mode...)
+	argv = append(argv, "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku")
+	// The prompt goes on stdin, as Launch's does, so ps never shows it.
+	message := "/barn-send " + sessionID + " " + spec.Prompt
+	env := c.EnvFor(spec.Account)
+	for k, v := range spec.Env {
+		env[k] = &v
+	}
+	done := c.Runner.Run(argv, run.Options{Cwd: spec.Folder, Env: env, Stdin: &message, Timeout: bgTimeout})
+	result := ""
+	if d, err := model.LoadsDict(done.Stdout); err == nil {
+		result, _ = d.Get("result").(string)
+	}
+	switch {
+	case result == "barn-send: delivered":
+		return nil
+	case strings.HasPrefix(result, "barn-send: not delivered: "):
+		return errs.New("E019", ref.ID, strings.TrimPrefix(result, "barn-send: not delivered: "))
+	}
+	reason := "Claude Code didn't run Barn's mod"
+	if line := firstLine(done.Stderr); done.Returncode != 0 && line != "" {
+		reason = line
+	}
+	return errs.New("E019", ref.ID, reason)
+}
+
+// modeFlags are the flags in args that set a session's permission mode.
+func modeFlags(args []string) []string {
+	var mode []string
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "--dangerously-skip-permissions", strings.HasPrefix(a, "--permission-mode="), strings.HasPrefix(a, "--settings="):
+			mode = append(mode, a)
+		case (a == "--permission-mode" || a == "--settings") && i+1 < len(args):
+			mode = append(mode, a, args[i+1])
+			i++
+		}
+	}
+	return mode
+}
+
+// strList is a list of strings as Extra holds it, before and after a trip through JSON.
+func strList(v any) []string {
+	switch v := v.(type) {
+	case []string:
+		return v
+	case []any:
+		var out []string
+		for _, s := range v {
+			if s, ok := s.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// writeMod puts Barn's mod, as this build has it, in the adapter's cache folder and gives its folder. Each file
+// goes in whole, by a rename, so a claude loading the mod meanwhile never reads half of one.
+func (c *ClaudeCode) writeMod() (string, error) {
+	dir := filepath.Join(c.CacheDir, "barn-send")
+	err := fs.WalkDir(mod, "mod", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		data, err := mod.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dir, filepath.FromSlash(strings.TrimPrefix(path, "mod/")))
+		if st, err := os.Lstat(target); err == nil && st.Mode().IsRegular() {
+			if old, err := os.ReadFile(target); err == nil && bytes.Equal(old, data) {
+				return nil
+			}
+		}
+		if err := frontmatter.MkdirPrivate(filepath.Dir(filepath.Dir(c.CacheDir)), filepath.Dir(target)); err != nil {
+			return err
+		}
+		return frontmatter.WriteAtomic(target, data)
+	})
+	return dir, err
 }
 
 // savedID is the ref's full session id, which --resume takes, or E010 for action when it has no usable one.
@@ -488,6 +604,14 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 	}
 	if truthy(sessionID) {
 		extra.Set("session_id", sessionID)
+	}
+	// A session keeps its permission mode when it resumes, and Send needs it.
+	if old != nil {
+		if mode := old.Extra.Get("mode"); mode != nil {
+			extra.Set("mode", mode)
+		}
+	} else {
+		extra.Set("mode", append([]string{}, modeFlags(spec.Args)...))
 	}
 	return model.SessionRef{Harness: c.Name(), Account: account.Name, ID: last, Extra: extra, StartedAt: clock.Now()}, nil
 }
