@@ -300,8 +300,8 @@ func ours(r Runner, d Detached) (bool, error) {
 }
 
 // StopGroup ends d's process group: SIGTERM, up to grace for the group to empty, then SIGKILL. It signals
-// only what ours allows, and checks again before the SIGKILL; a group already gone is stopped. When ps
-// can't tell, it returns an error. It refuses a pid of 1 or less.
+// only what ours allows, and checks again before the SIGKILL; a group already gone, or whose processes have
+// all exited, is stopped. When ps can't tell, it returns an error. It refuses a pid of 1 or less.
 func StopGroup(r Runner, d Detached, grace time.Duration) error {
 	if d.Pid <= 1 {
 		return fmt.Errorf("refusing to stop process group %d: %w", d.Pid, syscall.EINVAL)
@@ -309,7 +309,10 @@ func StopGroup(r Runner, d Detached, grace time.Duration) error {
 	if mine, err := ours(r, d); err != nil || !mine {
 		return err
 	}
-	if err := r.Signal(-d.Pid, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := r.Signal(-d.Pid, syscall.SIGTERM); err != nil {
+		if ended(r, d.Pid, err) {
+			return nil
+		}
 		return err
 	}
 	for waited := time.Duration(0); waited < grace; waited += pollEvery {
@@ -321,8 +324,29 @@ func StopGroup(r Runner, d Detached, grace time.Duration) error {
 	if mine, err := ours(r, d); err != nil || !mine {
 		return err
 	}
-	if err := r.Signal(-d.Pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := r.Signal(-d.Pid, syscall.SIGKILL); err != nil && !ended(r, d.Pid, err) {
 		return err
 	}
 	return nil
+}
+
+// ended tells whether a failed signal found the group pgid already over: ESRCH, or the EPERM that macOS gives
+// for a group whose processes have all exited but aren't reaped yet. It's false when ps can't tell.
+func ended(r Runner, pgid int, err error) bool {
+	if errors.Is(err, syscall.ESRCH) {
+		return true
+	}
+	if !errors.Is(err, syscall.EPERM) {
+		return false
+	}
+	out, perr := psList(r, []string{"ps", "-o", "stat=", "-g", strconv.Itoa(pgid)})
+	if perr != nil {
+		return false
+	}
+	for _, stat := range strings.Fields(out) {
+		if !strings.HasPrefix(stat, "Z") {
+			return false
+		}
+	}
+	return true
 }
