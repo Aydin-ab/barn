@@ -414,11 +414,3 @@ func cookbookArg(l *line) ([]candidate, directive) {
 	}
 	return out, 0
 }
-
-func eventKinds(*line) ([]candidate, directive) {
-	var out []candidate
-	for _, kind := range config.EventKinds() {
-		out = append(out, candidate{value: kind})
-	}
-	return out, 0
-}

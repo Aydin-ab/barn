@@ -7,13 +7,9 @@ import (
 	"io"
 	"os"
 	"os/signal"
-	"regexp"
-	"strconv"
 	"strings"
 	"syscall"
-	"time"
 
-	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/commands"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
@@ -217,7 +213,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("accounts", "each account: installed, signed in, usage and limits; --refresh skips the cache", []*option{
 		flag([]string{"--refresh"}, "read usage now instead of using the cache", func(a *commands.Args) { a.Refresh = true }),
 	})
-	tail := &option{flags: []string{"--tail"}, value: true, metavar: "N", complete: nothing, help: "the last N (default 20, or all of them with --since or --until)", set: func(a *commands.Args, v string) error {
+	tail := &option{flags: []string{"--tail"}, value: true, metavar: "N", complete: nothing, help: "the last N (default 20)", set: func(a *commands.Args, v string) error {
 		n, err := pyInt(v)
 		if err == nil && n < 0 {
 			return errors.New("must be 0 or more")
@@ -225,20 +221,8 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		a.Tail = &n
 		return err
 	}}
-	when := func(name, help string, set func(a *commands.Args, at time.Time)) *option {
-		return &option{flags: []string{name}, value: true, metavar: "WHEN", complete: nothing, help: help, set: func(a *commands.Args, v string) error {
-			at, err := parseWhen(v)
-			if err == nil {
-				set(a, at)
-			}
-			return err
-		}}
-	}
 	cmd("events", "the event log, newest last", []*option{
 		tail,
-		when("--since", "from WHEN on: "+whenForms, func(a *commands.Args, at time.Time) { a.Since = at }),
-		when("--until", "before WHEN", func(a *commands.Args, at time.Time) { a.Until = at }),
-		value([]string{"--kind"}, "", func(a *commands.Args, v string) { a.Kind = v }).completes(eventKinds),
 		value([]string{"--task"}, "", func(a *commands.Args, v string) { a.Task = v }).completes(taskNames),
 		flag([]string{"--follow"}, "keep printing new events", func(a *commands.Args) { a.Follow = true }),
 	})
@@ -343,41 +327,6 @@ func allWords(p *parser, args []string) bool {
 	return len(args) > 0
 }
 
-const whenForms = "how long ago, such as 30m, 3d or 2h40m, or a time, such as 2026-12-20, 2026-12-20T14:30 or 2026-12-20T14:30:15+01:00"
-
-// moment is a date, or a date and time with seconds, a fraction and a zone each optional; its group is the zone.
-var moment = regexp.MustCompile(`^\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)?)?$`)
-
-var bareNumber = regexp.MustCompile(`^[0-9]+(?:\.[0-9]*)?$`)
-
-// firstEpoch is the least bare number taken for an epoch time, in 2001; as seconds ago it would be over 31 years.
-const firstEpoch = 1_000_000_000
-
-// parseWhen is the time an event option names: a duration, that long ago, or a date, its midnight, or a date and
-// time, each local without a zone.
-func parseWhen(v string) (time.Time, error) {
-	now := clock.Now()
-	bad := fmt.Errorf("invalid value: '%s' (want %s)", v, whenForms)
-	if m := moment.FindStringSubmatch(v); m != nil {
-		at, err := model.FromIsoFormat(v)
-		if err != nil {
-			return time.Time{}, bad
-		}
-		if m[1] == "" {
-			at = time.Date(at.Year(), at.Month(), at.Day(), at.Hour(), at.Minute(), at.Second(), at.Nanosecond(), now.Location())
-		}
-		return at, nil
-	}
-	if n, err := strconv.ParseFloat(v, 64); bareNumber.MatchString(v) && err == nil && n >= firstEpoch {
-		return time.Time{}, fmt.Errorf("%s looks like an epoch time: give a date or timestamp, such as 2026-12-21T23:00:00Z, or a duration with a unit", v)
-	}
-	seconds, err := config.ParseDuration(v)
-	if err != nil {
-		return time.Time{}, bad
-	}
-	return now.Add(-time.Duration(seconds * float64(time.Second))), nil
-}
-
 // parseArgs is parse_args: it fills a, or panics with usageError or exit.
 func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 	main, subs := buildParsers(out)
@@ -429,9 +378,6 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 				case a.Action == "rm" && len(a.Cookbooks) == 0:
 					sub.fail("the following arguments are required: name")
 				}
-			}
-			if a.Command == "events" && a.Follow && !a.Until.IsZero() {
-				sub.fail("argument --until: not allowed with argument --follow")
 			}
 			i = len(argv)
 		case o == nil:

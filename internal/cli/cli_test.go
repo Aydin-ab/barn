@@ -9,9 +9,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
-	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/commands"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -214,8 +212,6 @@ func TestUsageErrorsAreTwoLinesAndExit2(t *testing.T) {
 		{"barn events: error: argument --tail: invalid int value: 'x'", []string{"events", "--tail", "x"}},
 		{"barn events: error: argument --tail: must be 0 or more", []string{"events", "--tail", "-1"}},
 		{"barn events: error: argument --tail: must be 0 or more", []string{"events", "--tail=-3"}},
-		{"barn events: error: argument --until: not allowed with argument --follow", []string{"events", "--follow", "--until", "2h"}},
-		{"barn events: error: argument --kind: expected one argument", []string{"events", "--kind", "--follow"}},
 		{"barn: error: argument --config: expected one argument", []string{"--config"}},
 	}
 	for _, c := range cases {
@@ -291,65 +287,6 @@ func TestATextInSeveralWordsSaysToQuoteIt(t *testing.T) {
 		if code != 2 || out != "" || !strings.HasPrefix(errOut, "usage: barn "+c.argv[0]+" ") || !strings.HasSuffix(errOut, want) {
 			t.Errorf("%v: got %d %q %q", c.argv, code, out, errOut)
 		}
-	}
-}
-
-func TestWhen(t *testing.T) {
-	paris, err := time.LoadLocation("Europe/Paris")
-	if err != nil {
-		t.Skip(err)
-	}
-	now := time.Date(2026, 12, 20, 15, 0, 0, 0, paris)
-	clock.Set(now)
-	t.Cleanup(func() { clock.Set(time.Time{}) })
-	for text, want := range map[string]time.Time{
-		"45s":                              now.Add(-45 * time.Second),
-		"30m":                              now.Add(-30 * time.Minute),
-		"2h":                               now.Add(-2 * time.Hour),
-		"3d":                               now.Add(-72 * time.Hour),
-		"1.5D":                             now.Add(-36 * time.Hour),
-		"2h40m50s":                         now.Add(-(2*time.Hour + 40*time.Minute + 50*time.Second)),
-		"3h40":                             now.Add(-(3*time.Hour + 40*time.Minute)),
-		"30":                               now.Add(-30 * time.Second),
-		"2026-12-20T14:30:15":              time.Date(2026, 12, 20, 14, 30, 15, 0, paris),
-		"2026-12-20 14:30":                 time.Date(2026, 12, 20, 14, 30, 0, 0, paris),
-		"2026-12-20 14:30:15.5":            time.Date(2026, 12, 20, 14, 30, 15, 500000000, paris),
-		"2026-12-20T16:14:30.807341+01:00": time.Date(2026, 12, 20, 15, 14, 30, 807341000, time.UTC),
-		"2026-12-20T09:00:00-05:00":        time.Date(2026, 12, 20, 14, 0, 0, 0, time.UTC),
-		"2026-12-20T14:30:15Z":             time.Date(2026, 12, 20, 14, 30, 15, 0, time.UTC),
-		"2026-12-20":                       time.Date(2026, 12, 20, 0, 0, 0, 0, paris),
-		"2026-12-20T14:30":                 time.Date(2026, 12, 20, 14, 30, 0, 0, paris),
-		"2026-07-01T14:30":                 time.Date(2026, 7, 1, 14, 30, 0, 0, paris),
-	} {
-		if got, err := parseWhen(text); err != nil || !got.Equal(want) {
-			t.Errorf("%s: got %v %v, want %v", text, got, err, want)
-		}
-	}
-	if got, err := parseWhen("100000d"); err != nil || !got.Equal(now.Add(-100000*24*time.Hour)) {
-		t.Errorf("a very long time ago: %v %v", got, err)
-	}
-	for _, bad := range []string{"", "d", "0h", "-2h", "99999999999d", "1e3", "30 m", "+5s", "3w", "2hd", "40m2h", "2026-13-01", "2026-02-30", "12-20-2026", "20-12-2026", "12/20/2026", "2026-12-20T", "2026-12-20T14", "2026-12-20T25:00", "2026-12-20+01:00", "yesterday"} {
-		if got, err := parseWhen(bad); err == nil {
-			t.Errorf("%q: got %v", bad, got)
-		}
-	}
-	for text, want := range map[string]time.Duration{"999999999": 999999999 * time.Second, "1766358000s": 1766358000 * time.Second, "20000d6": 480006 * time.Hour} {
-		if got, err := parseWhen(text); err != nil || !got.Equal(now.Add(-want)) {
-			t.Errorf("%s: got %v %v", text, got, err)
-		}
-	}
-	for _, epoch := range []string{"1000000000", "1766358000", "1766358000.5", "1766358000123"} {
-		for _, flag := range []string{"--since", "--until"} {
-			code, out, errOut := call("events", flag, epoch)
-			want := "barn events: error: argument " + flag + ": " + epoch + " looks like an epoch time: give a date or timestamp, such as 2026-12-21T23:00:00Z, or a duration with a unit\n"
-			if code != 2 || out != "" || !strings.HasSuffix(errOut, want) {
-				t.Errorf("%s %s: got %d %q %q", flag, epoch, code, out, errOut)
-			}
-		}
-	}
-	code, _, errOut := call("events", "--since", "soon")
-	if code != 2 || !strings.HasSuffix(errOut, "barn events: error: argument --since: invalid value: 'soon' (want "+whenForms+")\n") {
-		t.Errorf("got %d %q", code, errOut)
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 	"iter"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"syscall"
@@ -43,10 +42,7 @@ func parse(line string) (model.Event, bool) {
 	return e, err == nil
 }
 
-func matches(e model.Event, kind *regexp.Regexp, task string) bool {
-	if kind != nil && !kind.MatchString(e.Kind) {
-		return false
-	}
+func matches(e model.Event, task string) bool {
 	return task == "" || e.Task == task
 }
 
@@ -95,11 +91,11 @@ func endsCut(f *os.File) (bool, error) {
 	return last[0] != '\n', nil
 }
 
-// Read is the events, oldest first, filtered, the last n of them (all of them when n is nil).
-// kind is a shell-style pattern and task a task name; "" matches any. Lines that don't parse are skipped.
-func (l *EventLog) Read(n *int, kind, task string) ([]model.Event, error) {
+// Read is the events, oldest first, of task when it isn't "", the last n of them (all of them when n is nil).
+// Lines that don't parse are skipped.
+func (l *EventLog) Read(n *int, task string) ([]model.Event, error) {
 	if n != nil {
-		return l.readLast(*n, kind, task)
+		return l.readLast(*n, task)
 	}
 	data, err := os.ReadFile(l.Path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -110,10 +106,9 @@ func (l *EventLog) Read(n *int, kind, task string) ([]model.Event, error) {
 		return nil, errs.New("E015", "can't read "+l.Path+": "+strerror(err))
 	}
 	l.readEnd, l.read = int64(bytes.LastIndexByte(data, '\n')+1), true
-	pattern := compile(kind)
 	events := []model.Event{}
 	for _, line := range splitLines(run.DecodeReplace(data)) {
-		if e, ok := parse(line); ok && matches(e, pattern, task) {
+		if e, ok := parse(line); ok && matches(e, task) {
 			events = append(events, e)
 		}
 	}
@@ -124,7 +119,7 @@ func (l *EventLog) Read(n *int, kind, task string) ([]model.Event, error) {
 var tailBlock = 1 << 16
 
 // readLast is Read's last n, reading the log backwards a block at a time and stopping once it has them.
-func (l *EventLog) readLast(n int, kind, task string) ([]model.Event, error) {
+func (l *EventLog) readLast(n int, task string) ([]model.Event, error) {
 	f, err := os.Open(l.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		l.readEnd, l.read = 0, true
@@ -138,13 +133,12 @@ func (l *EventLog) readLast(n int, kind, task string) ([]model.Event, error) {
 	if err != nil {
 		return nil, errs.New("E015", "can't read "+l.Path+": "+strerror(err))
 	}
-	pattern := compile(kind)
 	var found []model.Event
 	// take parses one stretch between line feeds, last line first.
 	take := func(stretch []byte) {
 		lines := splitLines(run.DecodeReplace(stretch))
 		for i := len(lines) - 1; i >= 0 && len(found) < n; i-- {
-			if e, ok := parse(lines[i]); ok && matches(e, pattern, task) {
+			if e, ok := parse(lines[i]); ok && matches(e, task) {
 				found = append(found, e)
 			}
 		}
@@ -188,11 +182,10 @@ func (l *EventLog) readLast(n int, kind, task string) ([]model.Event, error) {
 
 // Follow yields new events as they're appended, checking every poll (half a second when 0), until the
 // caller stops ranging. After a Read it starts where that Read ended; otherwise at the end of the file.
-func (l *EventLog) Follow(kind, task string, poll time.Duration) iter.Seq[model.Event] {
+func (l *EventLog) Follow(task string, poll time.Duration) iter.Seq[model.Event] {
 	if poll <= 0 {
 		poll = 500 * time.Millisecond
 	}
-	pattern := compile(kind)
 	return func(yield func(model.Event) bool) {
 		offset := l.readEnd
 		if !l.read {
@@ -215,7 +208,7 @@ func (l *EventLog) Follow(kind, task string, poll time.Duration) iter.Seq[model.
 				lines := bytes.Split(append(pending, chunk...), []byte("\n"))
 				pending = append([]byte(nil), lines[len(lines)-1]...)
 				for _, line := range lines[:len(lines)-1] {
-					if e, ok := parse(run.DecodeReplace(line)); ok && matches(e, pattern, task) {
+					if e, ok := parse(run.DecodeReplace(line)); ok && matches(e, task) {
 						if !yield(e) {
 							return
 						}
@@ -240,60 +233,6 @@ func readAt(path string, offset, n int64) []byte {
 	buf := make([]byte, n)
 	got, _ := io.ReadFull(io.NewSectionReader(f, offset, n), buf)
 	return buf[:got]
-}
-
-// compile turns a shell-style pattern into a regexp as Python's fnmatch.fnmatchcase does; nil for "".
-func compile(pattern string) *regexp.Regexp {
-	if pattern == "" {
-		return nil
-	}
-	var b strings.Builder
-	b.WriteString(`(?s)\A`)
-	runes := []rune(pattern)
-	for i := 0; i < len(runes); i++ {
-		switch c := runes[i]; c {
-		case '*':
-			b.WriteString(".*")
-		case '?':
-			b.WriteString(".")
-		case '[':
-			j := i + 1
-			if j < len(runes) && runes[j] == '!' {
-				j++
-			}
-			if j < len(runes) && runes[j] == ']' {
-				j++
-			}
-			for j < len(runes) && runes[j] != ']' {
-				j++
-			}
-			if j >= len(runes) {
-				b.WriteString(`\[`)
-				continue
-			}
-			set := string(runes[i+1 : j])
-			i = j
-			if strings.HasPrefix(set, "!") {
-				set = "^" + set[1:]
-			} else if strings.HasPrefix(set, "^") {
-				set = `\` + set
-			}
-			set = strings.ReplaceAll(set, `\`, `\\`)
-			if strings.HasPrefix(set, `\\^`) {
-				set = `\^` + set[3:]
-			}
-			set = strings.ReplaceAll(set, "[", `\[`)
-			b.WriteString("[" + set + "]")
-		default:
-			b.WriteString(regexp.QuoteMeta(string(c)))
-		}
-	}
-	b.WriteString(`\z`)
-	re, err := regexp.Compile(b.String())
-	if err != nil {
-		return regexp.MustCompile(`\A` + regexp.QuoteMeta(pattern) + `\z`)
-	}
-	return re
 }
 
 // splitLines splits text at line breaks as Python's str.splitlines does.

@@ -48,7 +48,7 @@ func TestFiltersAndCount(t *testing.T) {
 	if _, out, _ := barn(t, "events", "--tail", "1"); !strings.HasPrefix(out, "2026-12-19 00:10  harness.limit  ") {
 		t.Errorf("--tail 1: %q", out)
 	}
-	_, out, _ := barn(t, "events", "--task", "fix-auth", "--kind", "task.started")
+	_, out, _ := barn(t, "events", "--task", "fix-auth", "--tail", "1")
 	if !reflect.DeepEqual(lines(out), []string{"2026-12-18 23:05  task.started  fix-auth  fake:a  work_dir=/w session_id=7"}) {
 		t.Errorf("filtered: %q", out)
 	}
@@ -88,7 +88,7 @@ func TestTextFollowsW26(t *testing.T) {
 func TestJSON(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	fill(t, b)
-	code, data := runJSON(t, "events", "--kind", "task.*")
+	code, data := runJSON(t, "events", "--task", "fix-auth")
 	var got []string
 	for _, e := range data.Get("events").([]any) {
 		got = append(got, e.(*model.Dict).Get("kind").(string))
@@ -278,33 +278,15 @@ func logTimes(t *testing.T, b *app.Barn, ago ...string) {
 	}
 }
 
-// Now is 2026-12-18 23:00. A range starts at --since and ends before --until, each a duration, a date or a
-// date and time, and has no limit of 20 unless --tail gives one.
-func TestEventsRanges(t *testing.T) {
+func TestEventsTail(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	logTimes(t, b, "96h", "72h", "47h", "23h", "22h", "2h", "30m", "10m")
 	for _, c := range []struct {
 		argv, want string
 	}{
-		{"--since 30m", "30m 10m"},
-		{"--since 2h", "2h 30m 10m"},
-		{"--since 3d", "72h 47h 23h 22h 2h 30m 10m"},
-		{"--since 2026-12-18", "23h 22h 2h 30m 10m"},
-		{"--since 2026-12-18T01:00", "22h 2h 30m 10m"},
-		{"--until 2h", "96h 72h 47h 23h 22h"},
-		{"--until 2026-12-17", "96h 72h"},
-		{"--until 2026-12-18T01:00", "96h 72h 47h 23h"},
-		{"--since 2026-12-17 --until 2026-12-18", "47h"},
-		{"--since 1d6h", "23h 22h 2h 30m 10m"},
-		{"--since 1h59", "30m 10m"},
-		{"--since 2026-12-18T21:00:00+01:00", "2h 30m 10m"},
-		{"--since 2026-12-18T20:00:00.000001Z", "30m 10m"},
-		{"--until 2026-12-18T21:00:00", "96h 72h 47h 23h 22h"},
-		{"--until 2026-12-18T20:00:00.000001Z", "96h 72h 47h 23h 22h 2h"},
-		{"--since 3d --until 2h --tail 2", "23h 22h"},
-		{"--since 3d --tail 0", ""},
-		{"--since 1h --until 2h", ""},
+		{"", "96h 72h 47h 23h 22h 2h 30m 10m"},
 		{"--tail 3", "2h 30m 10m"},
+		{"--tail 0", ""},
 	} {
 		code, data := runJSON(t, append([]string{"events"}, strings.Fields(c.argv)...)...)
 		var got []string
@@ -317,24 +299,24 @@ func TestEventsRanges(t *testing.T) {
 	}
 }
 
-func TestARangeLiftsTheDefaultOf20(t *testing.T) {
+func TestTheDefaultIsTheLast20(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	for range 25 {
 		logTimes(t, b, "10m")
 	}
-	for argv, want := range map[string]int{"": 20, "--since 1h": 25, "--until 1m": 25, "--since 1h --tail 21": 21} {
+	for argv, want := range map[string]int{"": 20, "--tail 21": 21} {
 		if _, out, _ := barn(t, append([]string{"events"}, strings.Fields(argv)...)...); len(lines(out)) != want {
 			t.Errorf("events %s: %d lines, want %d", argv, len(lines(out)), want)
 		}
 	}
 }
 
-// --tail 0 --follow shows only new events; --follow with --since prints the range first.
-func TestFollowAfterATailOrARange(t *testing.T) {
+// --follow prints the last --tail events first, so --tail 0 --follow shows only new ones.
+func TestFollowAfterATail(t *testing.T) {
 	for argv, want := range map[string]string{
-		"--tail 0":            "new",
-		"--since 1h":          "30m 10m new",
-		"--since 1h --tail 1": "10m new",
+		"":         "2h 30m 10m new",
+		"--tail 0": "new",
+		"--tail 1": "10m new",
 	} {
 		t.Run(argv, func(t *testing.T) {
 			b := tasksBarn(t, nil, "")

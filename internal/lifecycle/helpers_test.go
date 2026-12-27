@@ -196,7 +196,7 @@ func (f *fixture) sessionsExist() bool {
 // kinds is each logged event as "kind task account data-as-JSON".
 func kinds(t *testing.T, b *app.Barn) []string {
 	t.Helper()
-	evs, err := b.Log.Read(nil, "", "")
+	evs, err := b.Log.Read(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}

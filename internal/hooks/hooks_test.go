@@ -103,9 +103,15 @@ func answer(s string) func() (string, error) { return func() (string, error) { r
 
 func readKinds(t *testing.T, h *Hooks, kind string) []model.Event {
 	t.Helper()
-	got, err := h.Log.Read(nil, kind, "")
+	all, err := h.Log.Read(nil, "")
 	if err != nil {
 		t.Fatal(err)
+	}
+	got := []model.Event{}
+	for _, e := range all {
+		if kind == "" || e.Kind == kind {
+			got = append(got, e)
+		}
 	}
 	return got
 }

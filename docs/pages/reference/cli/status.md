@@ -60,29 +60,14 @@ Percentages round down, so only a window at its limit reads `100%`. `--json` kee
 `barn events` prints [the event log](../events.md) with the newest event last.
 
 ```text
-barn events [--tail N] [--since WHEN] [--until WHEN] [--kind K] [--task T] [--follow]
+barn events [--tail N] [--task T] [--follow]
 ```
 
-
 - `--tail N` prints the last N events, 20 by default.
-- `--since WHEN` prints the events from then on, and `--until WHEN` the ones before then. With either, it prints every match unless you give `--tail`.
-- `--kind K` prints the events of one kind.
 - `--task T` prints one task's events, even if the task was removed.
 - `--follow` prints those events, then new ones as they come. `--tail 0 --follow` prints only new ones.
 
-`WHEN` is a time or a [duration](../config/index.md#durations). A duration such as `3d` means that long ago.
-
-| Time | Means |
-|---|---|
-| `2026-12-20` | That day's midnight, local time |
-| `2026-12-20T14:30` or `2026-12-20T14:30:15` | That local time |
-| `2026-12-21T16:14:30.807341+01:00`, or with `Z` for UTC | A full timestamp, as `--json` prints in `time` |
-
-```sh
-barn events --since 2h
-barn events --since 2026-12-20 --until 2026-12-21    # all of December 20
-barn events --since 1h --follow
-```
+To pick one kind or a time span, [filter `--json`'s output](../../events.md#look-through-the-event-log).
 
 ## `barn watch`
 

@@ -31,7 +31,7 @@ func TestReadLastNDoesNotLoadTheWholeLog(t *testing.T) {
 	var before, after runtime.MemStats
 	runtime.GC()
 	runtime.ReadMemStats(&before)
-	got := mustRead(t, log, intp(2), "", "")
+	got := mustRead(t, log, intp(2), "")
 	runtime.ReadMemStats(&after)
 	if kinds(got) != "task.created task.created" || got[0].Task != "d" || got[1].Task != "e" {
 		t.Fatal(got)
@@ -59,16 +59,16 @@ func TestReadLastNMatchesReadingItAll(t *testing.T) {
 		}
 		for _, block := range []int{1, 3, 7, 64, 1 << 16} {
 			tailBlock = block
-			for _, filter := range [][2]string{{"", ""}, {"task.*", ""}, {"", "b"}, {"nope", ""}} {
+			for _, filter := range []string{"", "b", "nope"} {
 				whole := NewEventLog(path)
-				all := mustRead(t, whole, nil, filter[0], filter[1])
+				all := mustRead(t, whole, nil, filter)
 				for n := -1; n <= len(all)+2; n++ {
 					want := all[max(0, len(all)-max(n, 0)):]
 					if n <= 0 {
 						want = nil
 					}
 					last := NewEventLog(path)
-					got := mustRead(t, last, intp(n), filter[0], filter[1])
+					got := mustRead(t, last, intp(n), filter)
 					if len(got) != len(want) {
 						t.Fatalf("block %d %v n %d: got %d, want %d", block, filter, n, len(got), len(want))
 					}

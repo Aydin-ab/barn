@@ -32,9 +32,9 @@ func kinds(events []model.Event) string {
 
 func intp(n int) *int { return &n }
 
-func mustRead(t *testing.T, log *EventLog, n *int, kind, task string) []model.Event {
+func mustRead(t *testing.T, log *EventLog, n *int, task string) []model.Event {
 	t.Helper()
-	events, err := log.Read(n, kind, task)
+	events, err := log.Read(n, task)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestAppendFailureIsE015(t *testing.T) {
 }
 
 func TestReadMissingLogIsEmpty(t *testing.T) {
-	if got := mustRead(t, NewEventLog(filepath.Join(t.TempDir(), "events.jsonl")), nil, "", ""); len(got) != 0 {
+	if got := mustRead(t, NewEventLog(filepath.Join(t.TempDir(), "events.jsonl")), nil, ""); len(got) != 0 {
 		t.Fatal(got)
 	}
 }
@@ -98,22 +98,16 @@ func TestReadSkipsBadLinesAndFilters(t *testing.T) {
 	appendTo(t, log.Path, "not json\n[1, 2]\n{\"no\": \"kind\"}\n\n")
 	log.Append(ev("task.started", "b", 1))
 	log.Append(ev("task.finished", "a", 2))
-	if got := kinds(mustRead(t, log, nil, "", "")); got != "task.created task.started task.finished" {
+	if got := kinds(mustRead(t, log, nil, "")); got != "task.created task.started task.finished" {
 		t.Error(got)
 	}
-	if got := kinds(mustRead(t, log, intp(2), "", "")); got != "task.started task.finished" {
+	if got := kinds(mustRead(t, log, intp(2), "")); got != "task.started task.finished" {
 		t.Error(got)
 	}
-	if got := mustRead(t, log, intp(0), "", ""); len(got) != 0 {
+	if got := mustRead(t, log, intp(0), ""); len(got) != 0 {
 		t.Error(got)
 	}
-	if got := kinds(mustRead(t, log, nil, "", "a")); got != "task.created task.finished" {
-		t.Error(got)
-	}
-	if got := mustRead(t, log, nil, "task.started", ""); len(got) != 1 || got[0].Task != "b" {
-		t.Error(got)
-	}
-	if got := kinds(mustRead(t, log, intp(1), "task.*", "")); got != "task.finished" {
+	if got := kinds(mustRead(t, log, nil, "a")); got != "task.created task.finished" {
 		t.Error(got)
 	}
 }
@@ -123,7 +117,7 @@ func TestReadRoundTrips(t *testing.T) {
 	log := NewEventLog(filepath.Join(t.TempDir(), "events.jsonl"))
 	event := ev("harness.limit", "", 0, "window", "weekly", "used_percent", 100)
 	log.Append(event)
-	got := mustRead(t, log, nil, "", "")
+	got := mustRead(t, log, nil, "")
 	if len(got) != 1 || !model.Equal(got[0].ToDict(), event.ToDict()) {
 		t.Fatal(got)
 	}
@@ -146,7 +140,7 @@ func TestFollowYieldsOnlyNewEvents(t *testing.T) {
 		f.WriteString(started[20:] + "\n")
 	}()
 	var got []string
-	for e := range log.Follow("", "new", 10*time.Millisecond) {
+	for e := range log.Follow("new", 10*time.Millisecond) {
 		got = append(got, e.Kind)
 		if len(got) == 2 {
 			break
@@ -161,31 +155,11 @@ func TestFollowWaitsForTheFile(t *testing.T) {
 	testutil.Isolated(t)
 	log := NewEventLog(filepath.Join(t.TempDir(), "events.jsonl"))
 	time.AfterFunc(50*time.Millisecond, func() { log.Append(ev("task.created", "a", 0)) })
-	for e := range log.Follow("", "", 10*time.Millisecond) {
+	for e := range log.Follow("", 10*time.Millisecond) {
 		if e.Task != "a" {
 			t.Fatal(e)
 		}
 		break
-	}
-}
-
-func TestFnmatch(t *testing.T) {
-	cases := []struct {
-		pattern, kind string
-		want          bool
-	}{
-		{"task.*", "task.started", true},
-		{"task.*", "harness.limit", false},
-		{"task.?tarted", "task.started", true},
-		{"[th]ask.x", "hask.x", true},
-		{"[!t]ask.x", "task.x", false},
-		{"task.started", "task.started.x", false},
-		{"[", "[", true},
-	}
-	for _, c := range cases {
-		if got := compile(c.pattern).MatchString(c.kind); got != c.want {
-			t.Errorf("%q vs %q: %v", c.pattern, c.kind, got)
-		}
 	}
 }
 
@@ -199,7 +173,7 @@ func TestFollowStartsWhereReadEnded(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.WriteString(half[:20])
-	if got := kinds(mustRead(t, log, nil, "", "")); got != "task.created" {
+	if got := kinds(mustRead(t, log, nil, "")); got != "task.created" {
 		t.Fatal(got)
 	}
 	f.WriteString(half[20:] + "\n")
@@ -207,7 +181,7 @@ func TestFollowStartsWhereReadEnded(t *testing.T) {
 	log.Append(ev("task.done", "a", 0))
 	found := make(chan string, 2)
 	go func() {
-		for e := range log.Follow("", "", 10*time.Millisecond) {
+		for e := range log.Follow("", 10*time.Millisecond) {
 			found <- e.Kind
 		}
 	}()
@@ -238,7 +212,7 @@ func TestACutLastLineIsSkipped(t *testing.T) {
 	if err := os.WriteFile(log.Path, data[:len(data)-20], 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := kinds(mustRead(t, log, nil, "", "")); got != "task.created" {
+	if got := kinds(mustRead(t, log, nil, "")); got != "task.created" {
 		t.Fatal(got)
 	}
 }
@@ -250,7 +224,7 @@ func TestAnAppendAfterACutLastLineIsRead(t *testing.T) {
 	log.Append(ev("task.created", "a", 0))
 	appendTo(t, log.Path, `{"schema_version": 1, "kind": "task.sta`)
 	log.Append(ev("task.finished", "a", 2))
-	if got := kinds(mustRead(t, log, nil, "", "")); got != "task.created task.finished" {
+	if got := kinds(mustRead(t, log, nil, "")); got != "task.created task.finished" {
 		t.Fatal(got)
 	}
 }

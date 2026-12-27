@@ -132,7 +132,7 @@ func eventTask(b *app.Barn, name string) (string, error) {
 		return name, nil
 	}
 	one := 1
-	logged, err := b.Log.Read(&one, "", name)
+	logged, err := b.Log.Read(&one, name)
 	if err != nil {
 		return "", err
 	}
@@ -149,33 +149,16 @@ func eventTask(b *app.Barn, name string) (string, error) {
 	return task.Name, nil
 }
 
-// defaultTail is how many events barn events prints without --tail, --since or --until.
+// defaultTail is how many events barn events prints without --tail.
 const defaultTail = 20
 
-// pickedEvents are the events --tail, --since and --until pick: at or after --since and before --until, and of
-// those the last --tail.
+// pickedEvents are the last --tail events, of task's when it isn't "".
 func pickedEvents(log *events.EventLog, args *Args, task string) ([]model.Event, error) {
-	if args.Since.IsZero() && args.Until.IsZero() {
-		n := defaultTail
-		if args.Tail != nil {
-			n = *args.Tail
-		}
-		return log.Read(&n, args.Kind, task)
+	n := defaultTail
+	if args.Tail != nil {
+		n = *args.Tail
 	}
-	all, err := log.Read(nil, args.Kind, task)
-	if err != nil {
-		return nil, err
-	}
-	var found []model.Event
-	for _, e := range all {
-		if !e.At.Before(args.Since) && (args.Until.IsZero() || e.At.Before(args.Until)) {
-			found = append(found, e)
-		}
-	}
-	if args.Tail != nil && len(found) > *args.Tail {
-		found = found[len(found)-*args.Tail:]
-	}
-	return found, nil
+	return log.Read(&n, task)
 }
 
 func Events(args *Args) (int, error) {
@@ -223,7 +206,7 @@ func Events(args *Args) (int, error) {
 	quit := make(chan struct{})
 	defer close(quit)
 	go func() {
-		for e := range log.Follow(args.Kind, name, followPoll) {
+		for e := range log.Follow(name, followPoll) {
 			select {
 			case fresh <- e:
 			case <-quit:

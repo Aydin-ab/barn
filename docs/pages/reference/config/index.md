@@ -84,7 +84,6 @@ These take a duration:
 - `usage_interval` and `[watch] interval`, in your config
 - `interval`, in a `view.toml`
 - `--interval`, on `barn status` and `barn watch`
-- `--since` and `--until`, on `barn events`
 
 | Form | Examples |
 |---|---|
