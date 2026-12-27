@@ -25,7 +25,7 @@ With `--json`, it prints `config`, `tasks_dir` and `wrote`. The `wrote` key list
 `barn doctor` checks your setup. You can run it after you change something or when a command fails.
 
 ```text
-barn doctor
+barn doctor [<task>]
 ```
 
 It exits 1 on any `fail`:
@@ -45,7 +45,19 @@ It checks:
 - each recipe: its folder, `recipe.toml`, scripts and `match`.
 - each listed recipe's inputs and accounts, with its includes.
 - each view: its folder, `view.toml`, script and inputs.
-- every `TASK.md`.
+- every `TASK.md`, with a `fail` line for each mistake.
+
+With a task's name, it checks only that task's `TASK.md`:
+
+```text
+ok   task fix-login: valid
+```
+
+It also warns about a key that looks like a misspelling of one Barn reads, and never flags any other key you add:
+
+```text
+barn: warning: fix-login: unknown key workdir (did you mean work_dir?)
+```
 
 ## `barn config`
 

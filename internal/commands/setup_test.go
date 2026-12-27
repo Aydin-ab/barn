@@ -532,14 +532,15 @@ func TestDoctorCountsWarningsButPasses(t *testing.T) {
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
 	writeTask(t, tasks, "todo", "a", "type: other\ncreated: 2026-12-01\nworkdir: x\n")
 	writeTask(t, tasks, "done", "b", "type: other\ncreated: 2026-12-01\n")
-	code, out, _ := barn(t, "doctor")
+	code, out, errOut := barn(t, "doctor")
 	got := lines(out)
-	if code != 0 || got[len(got)-1] != "ok   tasks valid: 2 tasks, 1 warning" {
-		t.Errorf("got %d %q", code, out)
+	if code != 0 || got[len(got)-1] != "ok   tasks valid: 2 tasks, 1 warning" || !strings.Contains(errOut, "barn: warning: a: unknown key workdir (did you mean work_dir?)\n") {
+		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 
-func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
+// Each task's errors get a line of their own, done tasks' too.
+func TestDoctorGivesEachTaskErrorALine(t *testing.T) {
 	path, _ := configFile(t)
 	tasks := filepath.Join(t.TempDir(), "T")
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n", tasks))
@@ -548,11 +549,16 @@ func TestDoctorFailsOnTaskErrorsAndNamesTheFirstThree(t *testing.T) {
 	writeTask(t, tasks, "done", "c", "work_dir: [x]\n")
 	writeTask(t, tasks, "in_progress", "d", "type: other\nwork_dir: 7\n")
 	code, _, list := checksOf(t, "doctor")
-	want := model.Dumps(model.NewDict("name", "tasks valid", "ok", false, "detail",
-		"4 errors: a: work_dir 3 isn't a path; b: work_dir 5 isn't a path; "+
-			"c: work_dir ['x'] isn't a path; … (4 tasks, 1 warning)"))
-	if got := model.Dumps(list[len(list)-1]); code != 1 || got != want {
-		t.Errorf("got %d %s", code, got)
+	var got []string
+	for _, c := range list {
+		if name := c.Get("name").(string); strings.HasPrefix(name, "task ") {
+			got = append(got, fmt.Sprint(name, ": ", c.Get("ok"), ": ", c.Get("detail")))
+		}
+	}
+	want := []string{"task a: false: work_dir 3 isn't a path", "task b: false: work_dir 5 isn't a path",
+		"task c: false: work_dir ['x'] isn't a path", "task d: false: work_dir 7 isn't a path"}
+	if code != 1 || !slices.Equal(got, want) {
+		t.Errorf("got %d %q", code, got)
 	}
 }
 

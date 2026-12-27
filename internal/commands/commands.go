@@ -1,6 +1,6 @@
 // Package commands holds every command's body, one file per command group. Each command is a Func.
 //
-// tasks: new, list, show, cd, validate, rm · setup: init, config, doctor · events: events
+// tasks: new, list, show, cd, rm · setup: init, config, doctor · events: events
 // lifecycle: start, attach, finish, reopen, reset, switch · overview: status, accounts · watch: watch
 // completion: completion
 package commands

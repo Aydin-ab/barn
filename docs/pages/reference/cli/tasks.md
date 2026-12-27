@@ -61,24 +61,6 @@ barn cd <task>
 
 You can go there with `cd "$(barn cd fix-login)"` or add [a small shell function](../../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself.
 
-## `barn validate`
-
-`barn validate` checks your `TASK.md` files for mistakes.
-
-```text
-barn validate [<task> | --all | --status todo|in_progress|done]
-```
-
-By default, it checks the tasks *to do* and *in progress*. You can also check a single task by name, one status with `--status` or every task with `--all`.
-
-It exits 1 on any error. It also warns about a key that looks like a misspelling of one Barn reads:
-
-```text
-fix-login: warning: unknown key workdir (did you mean work_dir?)
-```
-
-Barn never flags any other key you add.
-
 ## `barn rm`
 
 `barn rm` deletes a task that is *to do* or *done*.
