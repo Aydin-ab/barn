@@ -255,7 +255,7 @@ dir = { description = "where notes go", default = "~/notes" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 setup = { shell = '"$BARN_RECIPE/notify.sh" "$BARN_INPUT_MSG" "$BARN_INPUT_DIR" "$BARN_TASK"' }
 [events]
-"task.started" = [{ prompt = "Say $BARN_INPUT_MSG about $BARN_TASK.", account = "$BARN_INPUT_TO" }, { shell = 'echo "$BARN_INPUT_MSG"' }]
+"task.started" = [{ agent = "Say $BARN_INPUT_MSG about $BARN_TASK.", account = "$BARN_INPUT_TO" }, { shell = 'echo "$BARN_INPUT_MSG"' }]
 `
 
 func TestInputsRequiredAndDefaults(t *testing.T) {
@@ -339,7 +339,7 @@ func TestInputsReachEveryHandler(t *testing.T) {
 		t.Fatalf("switch_to: %+v", got)
 	}
 	events := r.Events.Get("task.started").([]HandlerSpec)
-	if !reflect.DeepEqual(events[0], HandlerSpec{Kind: "prompt", Value: "Say $BARN_INPUT_MSG about $BARN_TASK.", On: "fake:work", Env: env}) {
+	if !reflect.DeepEqual(events[0], HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "Say $BARN_INPUT_MSG about $BARN_TASK.", Env: env}, On: "fake:work", Env: env}) {
 		t.Fatalf("prompt: %+v", events[0])
 	}
 	if events[1].Value != `echo "$BARN_INPUT_MSG"` || !reflect.DeepEqual(events[1].Env, env) {
@@ -372,8 +372,8 @@ func TestAnUndeclaredInputIsAnError(t *testing.T) {
 	for text, ref := range map[string]string{
 		"[steps]\nsetup = { shell = 'x \"$BARN_INPUT_OTHER\"' }\n": "$BARN_INPUT_OTHER",
 		"[inputs]\nto = { description = \"d\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\nsetup = { shell = 'x \"$BARN_INPUT_TO\" \"${BARN_INPUT_OTHER}\"' }\n": "$BARN_INPUT_OTHER",
-		"[events]\n\"task.started\" = [{ shell = \"true\" }, { prompt = \"hi\", account = \"$BARN_INPUT_OTHER\" }]\n":                                                          "$BARN_INPUT_OTHER",
-		"[events]\n\"task.started\" = { prompt = \"hi ${BARN_INPUT_OTHER}\" }\n":                                                                                               "$BARN_INPUT_OTHER",
+		"[events]\n\"task.started\" = [{ shell = \"true\" }, { agent = \"hi\", account = \"$BARN_INPUT_OTHER\" }]\n":                                                           "$BARN_INPUT_OTHER",
+		"[events]\n\"task.started\" = { agent = \"hi ${BARN_INPUT_OTHER}\" }\n":                                                                                                "$BARN_INPUT_OTHER",
 		"[steps]\nprompt = { skill = \"/w $BARN_INPUT_OTHER\" }\n":                                                                                                             "$BARN_INPUT_OTHER",
 		"[steps]\nprompt = { file = \"$BARN_INPUT_OTHER/m.md\" }\n":                                                                                                            "$BARN_INPUT_OTHER",
 		"[harness.fake]\nargs = [\"$BARN_INPUT_OTHER\"]\n":                                                                                                                     "$BARN_INPUT_OTHER",

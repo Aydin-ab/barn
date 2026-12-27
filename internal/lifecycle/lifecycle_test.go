@@ -169,7 +169,7 @@ func TestLaunchFailureRollsBackToTodo(t *testing.T) {
 	sameExecs(t, b)
 }
 
-func TestFailingPromptHandlerRollsBack(t *testing.T) {
+func TestFailingAgentRollsBack(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("[steps]\nprompt = { shell = \"bad\" }\n", map[string][]run.Completed{sh("bad"): fails(2, "oops\n")})
 	_, err := Start(b, "fix-auth", "", "", nil, true)

@@ -25,8 +25,8 @@ const RecipeFile = "recipe.toml"
 // layer's handlers running in layer order.
 var AnswerSteps = []string{"intake", "choose", "setup", "prompt", "handoff", "on_limit"}
 
-// stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which a prompt handler
-// can't give, so they refuse one.
+// stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which an agent can't give,
+// so they refuse one.
 var (
 	stdoutSteps = []string{"choose", "setup", "prompt", "handoff"}
 	exitSteps   = []string{"launch", "finish"}
@@ -555,6 +555,38 @@ func readHandler(value any, r *Recipe, parse func(any) (HandlerSpec, error)) (Ha
 		env = r.Env()
 	}
 	missing := map[string]string{}
+	d = filledAtLoad(d, env, missing)
+	if message, ok := d.Get("agent").(*model.Dict); ok {
+		d.Set("agent", filledAtLoad(message, env, missing))
+	}
+	spec, err := parse(d)
+	if err != nil {
+		return spec, err
+	}
+	if spec.Skill != "" {
+		spec.Skill = value.(*model.Dict).Get("skill").(string)
+	}
+	if spec.Message != nil {
+		if spec.Message.Skill != "" {
+			spec.Message.Skill = value.(*model.Dict).Get("agent").(*model.Dict).Get("skill").(string)
+		}
+		spec.Message.Env = env
+	}
+	if s, ok := missing["account"]; ok {
+		spec.On = s
+	}
+	if s, ok := missing["switch_to"]; ok {
+		spec.Value = s
+	}
+	if contains([]string{"shell", "agent", "text", "file", "skill"}, spec.Kind) {
+		spec.Env = env
+	}
+	return spec, nil
+}
+
+// filledAtLoad is a copy of d with its loadFields filled in from env. A field that names an input with no value
+// gets its stand-in, and goes in missing.
+func filledAtLoad(d *model.Dict, env, missing map[string]string) *model.Dict {
 	d = d.Copy()
 	for _, key := range loadFields {
 		s, isStr := d.Get(key).(string)
@@ -573,23 +605,7 @@ func readHandler(value any, r *Recipe, parse func(any) (HandlerSpec, error)) (Ha
 		}
 		d.Set(key, filled)
 	}
-	spec, err := parse(d)
-	if err != nil {
-		return spec, err
-	}
-	if spec.Skill != "" {
-		spec.Skill = value.(*model.Dict).Get("skill").(string)
-	}
-	if s, ok := missing["account"]; ok {
-		spec.On = s
-	}
-	if s, ok := missing["switch_to"]; ok {
-		spec.Value = s
-	}
-	if contains([]string{"shell", "prompt", "text", "file", "skill"}, spec.Kind) {
-		spec.Env = env
-	}
-	return spec, nil
+	return d
 }
 
 // inputRef names one of a recipe's inputs in a shell command.
@@ -640,20 +656,20 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 		if spec.Kind == "switch_to" && step != "on_limit" {
 			return RecipeStep{}, problem(fmt.Sprintf("steps.%s can't take switch_to: it works only on on_limit", step))
 		}
-		if spec.Kind == "prompt" && contains(stdoutSteps, step) {
+		if spec.Kind == "agent" && contains(stdoutSteps, step) {
 			return RecipeStep{}, problem(fmt.Sprintf(
-				"steps.%s can't take a prompt handler: it answers with a handler's output, and a prompt handler gives none; write a shell handler", step))
+				"steps.%s can't take an agent: it answers with a handler's output, and an agent gives none; write a shell handler", step))
 		}
-		if spec.Kind == "prompt" && contains(exitSteps, step) {
+		if spec.Kind == "agent" && contains(exitSteps, step) {
 			return RecipeStep{}, problem(fmt.Sprintf(
-				"steps.%s can't take a prompt handler: it answers with a handler's exit status, and a prompt handler gives none; write a shell handler", step))
+				"steps.%s can't take an agent: it answers with a handler's exit status, and an agent gives none; write a shell handler", step))
 		}
-		// A prompt handler on open or on_limit would only start an agent beside the task.
-		if spec.Kind == "prompt" && step == "open" {
-			return RecipeStep{}, problem("steps.open can't take a prompt handler: a prompt runs in a session of its own and doesn't open the task's; write a shell handler")
+		// On open or on_limit, an agent would only run beside the task.
+		if spec.Kind == "agent" && step == "open" {
+			return RecipeStep{}, problem("steps.open can't take an agent: an agent runs in a session of its own and doesn't open the task's; write a shell handler")
 		}
-		if spec.Kind == "prompt" && step == "on_limit" {
-			return RecipeStep{}, problem("steps.on_limit can't take a prompt handler: a prompt runs in a session of its own and doesn't move the task; write switch_to or a shell handler")
+		if spec.Kind == "agent" && step == "on_limit" {
+			return RecipeStep{}, problem("steps.on_limit can't take an agent: an agent runs in a session of its own and doesn't move the task; write switch_to or a shell handler")
 		}
 		if step == "intake" {
 			if err := sessionProblem("steps.intake", spec); err != nil {

@@ -136,17 +136,25 @@ func Init(args *Args) (int, error) {
 }
 
 // handlerValue is a handler as it's shown: a shell command as written, else with a recipe's own values filled in.
+// An agent's message shows as its text when that's all it is.
 func handlerValue(spec config.HandlerSpec) *model.Dict {
-	value := spec.Value
-	if spec.Kind != "shell" && spec.Env != nil {
-		value = run.Preview(value, spec.Env)
-	}
 	out := model.NewDict()
-	if spec.Skill != "" {
-		out.Set("skill", run.Preview(spec.Skill, spec.Env))
-	}
-	if spec.Kind != "skill" {
-		out.Set(spec.Kind, value)
+	switch {
+	case spec.Kind == "agent" && spec.Message.Kind == "text" && spec.Message.Skill == "":
+		out.Set("agent", handlerValue(*spec.Message).Get("text"))
+	case spec.Kind == "agent":
+		out.Set("agent", handlerValue(*spec.Message))
+	default:
+		value := spec.Value
+		if spec.Kind != "shell" && spec.Env != nil {
+			value = run.Preview(value, spec.Env)
+		}
+		if spec.Skill != "" {
+			out.Set("skill", run.Preview(spec.Skill, spec.Env))
+		}
+		if spec.Kind != "skill" {
+			out.Set(spec.Kind, value)
+		}
 	}
 	if spec.On != "" {
 		out.Set("account", spec.On)
@@ -719,23 +727,29 @@ func messageFileCheck(cfg *config.Config, name string, spec config.HandlerSpec) 
 	return check(name, true, path)
 }
 
+// specChecks check one handler: a shell command's program, a message's file, and the same in an agent's message.
+func specChecks(cfg *config.Config, name string, spec config.HandlerSpec) []*model.Dict {
+	switch spec.Kind {
+	case "shell":
+		return []*model.Dict{shellCheck(name, spec)}
+	case "file":
+		return []*model.Dict{messageFileCheck(cfg, name, spec)}
+	case "agent":
+		return specChecks(cfg, name, *spec.Message)
+	}
+	return nil
+}
+
 func handlerChecks(cfg *config.Config) []*model.Dict {
 	var checks []*model.Dict
 	for _, item := range cfg.Steps.Items() {
 		for _, spec := range item.Value.(config.RecipeStep).Handlers {
-			if spec.Kind == "shell" {
-				checks = append(checks, shellCheck(fmt.Sprintf("step %s", item.Key), spec))
-			}
-			if spec.Kind == "file" {
-				checks = append(checks, messageFileCheck(cfg, fmt.Sprintf("step %s", item.Key), spec))
-			}
+			checks = append(checks, specChecks(cfg, fmt.Sprintf("step %s", item.Key), spec)...)
 		}
 	}
 	for _, item := range cfg.Events.Items() {
 		for _, spec := range item.Value.([]config.HandlerSpec) {
-			if spec.Kind == "shell" {
-				checks = append(checks, shellCheck(fmt.Sprintf("event %s", item.Key), spec))
-			}
+			checks = append(checks, specChecks(cfg, fmt.Sprintf("event %s", item.Key), spec)...)
 		}
 	}
 	return checks
@@ -763,19 +777,12 @@ func recipeChecks(cfg *config.Config) []*model.Dict {
 		}
 		for _, item := range r.Steps.Items() {
 			for _, spec := range item.Value.(config.RecipeStep).Handlers {
-				if spec.Kind == "shell" {
-					checks = append(checks, shellCheck(fmt.Sprintf("recipe %s step %s", name, item.Key), spec))
-				}
-				if spec.Kind == "file" {
-					checks = append(checks, messageFileCheck(cfg, fmt.Sprintf("recipe %s step %s", name, item.Key), spec))
-				}
+				checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s step %s", name, item.Key), spec)...)
 			}
 		}
 		for _, item := range r.Events.Items() {
 			for _, spec := range item.Value.([]config.HandlerSpec) {
-				if spec.Kind == "shell" {
-					checks = append(checks, shellCheck(fmt.Sprintf("recipe %s event %s", name, item.Key), spec))
-				}
+				checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s event %s", name, item.Key), spec)...)
 			}
 		}
 	}

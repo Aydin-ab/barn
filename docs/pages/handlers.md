@@ -4,7 +4,9 @@ You can change what Barn does at each step of a command, such as how it opens a 
 
 A [step](reference/config/steps.md#steps) is one decision or action in a command. Each step has a default that you can replace with a handler.
 
-A [handler](reference/config/handlers.md) is your own shell command or prompt that runs at a step or after an [event](events.md). You can put handlers in [your config](reference/files.md) or in a [recipe](recipes.md) to reuse and share them.
+A [handler](reference/config/handlers.md) runs at a step or after an [event](events.md). It's a shell command, or one of the forms Barn builds in for common jobs, such as starting an agent.
+
+You can put handlers in [your config](reference/files.md) or in a [recipe](recipes.md) to reuse and share them.
 
 ## Replace a step
 
@@ -84,14 +86,14 @@ A message can have a `skill`, a text source or both. The text source is one of `
 
 ## Have an agent write the task
 
-A prompt can handle the `intake` step, so an agent writes each new task in a background session:
+An [agent](reference/config/handlers.md#agents) can write each new task in a background session:
 
 ```toml
 [steps]
-intake = { prompt = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
+intake = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
 ```
 
-To have an agent act after something happens, put a prompt under [`[events]`](events.md). For example, it can write a summary when a task finishes.
+To have an agent act after something happens, put it under [`[events]`](events.md). For example, it can write a summary when a task finishes.
 
 ## Go back to a default
 

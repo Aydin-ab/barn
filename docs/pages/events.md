@@ -1,6 +1,6 @@
 # React to events
 
-You can run your own command or prompt each time something changes, such as a task finishing.
+You can run your own command or agent each time something changes, such as a task finishing.
 
 An event is a record of one such change.
 
@@ -20,31 +20,38 @@ Each handler reads the event as JSON on stdin.
 
 If one fails, Barn warns and the command still succeeds.
 
-## Run a prompt on an event
+## Start an agent on an event
 
-A handler can also send a prompt to a new background session:
+A handler can also start an [agent](reference/config/handlers.md#agents) in a new background session:
 
 ```toml
 [events]
-"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
+"task.finished" = { agent = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
 Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and the other [variables](reference/config/variables.md).
 
-## Send a prompt to the task's own session
-
-A prompt handler starts a new session by default. Set `session = "task"` to send the prompt to the task's own session, which already knows what the agent did:
+A longer prompt can live in a file, which gets the same variables:
 
 ```toml
 [events]
-"task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
+"task.finished" = { agent = { file = "~/prompts/summary.md" } }
 ```
 
-If the session has stopped, Barn continues it with the prompt.
+## Send a message to the task's own session
+
+An agent starts a new session by default. Set `session = "task"` to send its message to the task's own session, which already knows what the agent did:
+
+```toml
+[events]
+"task.finished" = { agent = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
+```
+
+If the session has stopped, Barn continues it with the message.
 
 !!! note
 
-    A Claude Code session that's still running gets the prompt live, as a message. Codex and Grok Build can't take a prompt mid-run, so there [the handler fails](reference/config/handlers.md#a-prompt-handlers-session) until the run ends.
+    A Claude Code session that's still running gets the message live. Codex and Grok Build can't take one mid-run, so there [the handler fails](reference/config/handlers.md#an-agents-session) until the run ends.
 
 ## Look through the event log
 

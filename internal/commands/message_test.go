@@ -88,3 +88,38 @@ handoff = { skill = "/x $BARN_INPUT_LATER", text = "y" }
 		t.Errorf("got %s", got)
 	}
 }
+
+// doctor checks an agent's message as it checks the prompt step's: its file, and its command's program.
+func TestDoctorChecksAnAgentsMessage(t *testing.T) {
+	path, _ := configFile(t)
+	dir := filepath.Dir(path)
+	write(t, filepath.Join(dir, "recipes", "r", "sum.md"), "hi")
+	write(t, filepath.Join(dir, "recipes", "r", "recipe.toml"), "[events]\n\"task.finished\" = { agent = { skill = \"/s\", file = \"sum.md\" } }\n")
+	write(t, path, "[steps]\nintake = { agent = { file = \"nope.md\" } }\n[events]\n\"task.reopened\" = { agent = { shell = \"barn-test-no-such-program\" } }\n")
+	_, checks, _ := checksOf(t, "doctor")
+	for name, want := range map[string]struct {
+		ok     bool
+		detail string
+	}{
+		"step intake":                  {false, filepath.Join(dir, "nope.md") + " doesn't exist"},
+		"recipe r event task.finished": {true, filepath.Join(dir, "recipes", "r", "sum.md")},
+	} {
+		if c := checks[name]; c == nil || ok(c) != want.ok || c.Get("detail") != want.detail {
+			t.Errorf("%s: %s", name, model.Dumps(c))
+		}
+	}
+	if c := checks["event task.reopened"]; c == nil || ok(c) {
+		t.Errorf("event task.reopened: %s", model.Dumps(c))
+	}
+}
+
+// barn config shows an agent's message as a table when it's more than text.
+func TestConfigShowsAnAgentsMessageTable(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "[events]\n\"task.finished\" = { agent = { skill = \"/sum\", file = \"sum.md\" }, session = \"task\" }\n")
+	code, out, _ := barn(t, "config")
+	want := `{ agent = { skill = "/sum", file = "sum.md" }, session = "task" }`
+	if code != 0 || !strings.Contains(out, want) {
+		t.Fatalf("%d: no %q in %q", code, want, out)
+	}
+}

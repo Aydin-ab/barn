@@ -110,7 +110,7 @@ handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_IN
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and in a `shell` command. Barn sends the file's contents as written, without filling in variables.
+You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and its contents, and in a `shell` command.
 
 ## Put steps back to their defaults
 

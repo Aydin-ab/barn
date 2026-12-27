@@ -34,7 +34,7 @@ var (
 
 const handlerFailed = "barn.handler_failed"
 
-// Hooks runs the configured handlers. HarnessFor gives the adapter a prompt handler launches on;
+// Hooks runs the configured handlers. HarnessFor gives the adapter an agent launches on;
 // Stderr gets the warnings (os.Stderr when nil).
 type Hooks struct {
 	Config     *config.Config
@@ -48,9 +48,9 @@ type Hooks struct {
 	Recipes []*config.Recipe
 	Resolve func(task string) ([]*config.Recipe, error)
 
-	// Task is the task with this name as it is now, nil for none: its account and session are a prompt handler's.
+	// Task is the task with this name as it is now, nil for none: its account and session are an agent's.
 	Task func(name string) *model.Task
-	// Resumed records ref, the session a prompt handler resumed, as the task's current one.
+	// Resumed records ref, the session an agent resumed, as the task's current one.
 	Resumed func(task string, ref model.SessionRef) error
 }
 
@@ -144,7 +144,7 @@ func (h *Hooks) HasHandler(step string) bool {
 
 // RunStep is the step's answer: the latest layer's handler's stdout, trimmed, or its message, falling back to the next
 // earlier layer's handler while the answer is empty; def() when no layer has a handler. "" is no answer.
-// A prompt handler answers by launching its session, so Barn doesn't fall back past it.
+// An agent answers by launching its session, so Barn doesn't fall back past it.
 //
 // A handler that fails (non-zero exit, timeout) is E009, except for launch, whose non-zero exit is the
 // refusal: E009 with the handler's stderr as the reason.
@@ -173,19 +173,16 @@ func (h *Hooks) RunStepUntil(step string, event model.Event, session string, def
 		if err != nil {
 			return "", err
 		}
-		answer = pyStrip(out)
-		if (spec.Kind == "text" || spec.Kind == "file") && answer != "" {
-			answer = out
-		}
-		if spec.Kind == "prompt" || spec.Kind == "switch_to" || answered(answer) {
+		answer = answerOf(spec, out)
+		if spec.Kind == "agent" || spec.Kind == "switch_to" || answered(answer) {
 			return answer, nil
 		}
 	}
 	return answer, nil
 }
 
-// RunHandler runs one handler with the event: shell, a message, or prompt (which launches a session).
-// step is "" for an event handler. A prompt or switch_to handler answers "".
+// RunHandler runs one handler with the event: shell, a message, or an agent (which launches a session).
+// step is "" for an event handler. An agent or switch_to answers "".
 func (h *Hooks) RunHandler(spec config.HandlerSpec, event model.Event, timeout time.Duration, step string) (string, error) {
 	return h.runHandler(spec, event, timeout, step, "")
 }
@@ -203,24 +200,40 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	}
 	values := h.values(event, session, step)
 	switch {
-	case spec.Kind == "shell":
+	case spec.Kind == "shell", spec.Kind == "skill", spec.Kind == "text", spec.Kind == "file":
+		return h.message(spec, event, values, timeout, step, label)
+	case spec.Kind == "agent":
+		return "", h.agent(spec, event, values, timeout, step, label)
+	case spec.Kind == "switch_to" && step == "on_limit":
+		return "", nil
+	}
+	return "", failed(label, spec.Kind+" = "+spec.Value+" works only for on_limit")
+}
+
+// message is a shell handler's output, or a message: its skill, then its text from text, a file or a command.
+func (h *Hooks) message(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
+	if spec.Kind == "shell" {
 		out, err := h.shell(spec, event, values, timeout, step, label)
 		if err != nil || spec.Skill == "" {
 			return out, err
 		}
 		return withSkill(skill(spec), pyStrip(out)), nil
-	case spec.Kind == "skill", spec.Kind == "text", spec.Kind == "file":
-		text, err := h.messageText(spec, values, label)
-		if err != nil {
-			return "", err
-		}
-		return withSkill(skill(spec), text), nil
-	case spec.Kind == "prompt":
-		return "", h.prompt(spec, event, values, step, label)
-	case spec.Kind == "switch_to" && step == "on_limit":
-		return "", nil
 	}
-	return "", failed(label, spec.Kind+" = "+spec.Value+" works only for on_limit")
+	text, err := h.messageText(spec, values, label)
+	if err != nil {
+		return "", err
+	}
+	return withSkill(skill(spec), text), nil
+}
+
+// answerOf is a handler's answer from out, what it printed or built: trimmed, but a text or file message keeps its
+// spacing unless it's blank.
+func answerOf(spec config.HandlerSpec, out string) string {
+	answer := pyStrip(out)
+	if (spec.Kind == "text" || spec.Kind == "file") && answer != "" {
+		return out
+	}
+	return answer
 }
 
 // values are the run's values by name, as every field gets them: BARN_TEXT only for intake, BARN_COMMAND only
@@ -458,10 +471,10 @@ func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[str
 	return "", failedExit(label, reason, exit, short)
 }
 
-// messageText is the text of a text or file message, "" for a skill alone. A file's contents go in as written.
+// messageText is the text of a text or file message, "" for a skill alone, with Barn's values filled in.
 func (h *Hooks) messageText(spec config.HandlerSpec, values map[string]string, label string) (string, error) {
 	if spec.Kind != "file" {
-		return fill(spec, values), nil
+		return fill(spec, spec.Value, values), nil
 	}
 	path := h.Config.MessageFile(spec, values)
 	data, err := os.ReadFile(path)
@@ -472,7 +485,7 @@ func (h *Hooks) messageText(spec config.HandlerSpec, values map[string]string, l
 		}
 		return "", failed(label, fmt.Sprintf("can't read %s: %v", path, err))
 	}
-	return string(data), nil
+	return fill(spec, string(data), values), nil
 }
 
 // skill is spec's skill with a recipe's own values filled in.
@@ -480,9 +493,9 @@ func skill(spec config.HandlerSpec) string {
 	return run.Expand(spec.Skill, func(name string) (string, bool) { return spec.Fill(name, nil) })
 }
 
-// fill is spec's prompt or text with Barn's values filled in; any other $NAME stays as written.
-func fill(spec config.HandlerSpec, values map[string]string) string {
-	return run.Expand(spec.Value, func(name string) (string, bool) { return spec.Fill(name, values) })
+// fill is s, from one of spec's fields or its file, with Barn's values filled in; any other $NAME stays as written.
+func fill(spec config.HandlerSpec, s string, values map[string]string) string {
+	return run.Expand(s, func(name string) (string, bool) { return spec.Fill(name, values) })
 }
 
 // withSkill is a message: skill, a space, then text; one of them alone when the other is empty.
@@ -496,9 +509,9 @@ func withSkill(skill, text string) string {
 	return skill + " " + text
 }
 
-// prompt runs the handler's prompt: in a new session, which isn't recorded as the task's, or for session "task" in
-// the task's current session.
-func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[string]string, step, label string) error {
+// agent starts the handler's agent with its message: in a new session, which isn't recorded as the task's, or for
+// session "task" in the task's current session.
+func (h *Hooks) agent(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) error {
 	var task *model.Task
 	if h.Task != nil && event.Task != "" {
 		task = h.Task(event.Task)
@@ -516,9 +529,9 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 			return failed(label, fmt.Sprintf("session = %q needs a task with a session, and %s", spec.Session, who))
 		}
 	}
-	on := h.promptAccount(spec, task, current)
+	on := h.agentAccount(spec, task, current)
 	if on == "" {
-		return failed(label, "the prompt handler has no account, and there's no default_account")
+		return failed(label, "the agent has no account, and there's no default_account")
 	}
 	harnessName, _, err := model.ParseOn(on)
 	if err != nil {
@@ -547,7 +560,15 @@ func (h *Hooks) prompt(spec config.HandlerSpec, event model.Event, values map[st
 	if flag := registry.ReservedArg(harnessName, args); flag != "" {
 		return failed(label, "args: "+flag+" is set by Barn; remove it")
 	}
-	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: fill(spec, values), Name: name + "-" + stepName,
+	text, err := h.message(*spec.Message, event, values, timeout, step, label)
+	if err != nil {
+		return err
+	}
+	prompt := answerOf(*spec.Message, text)
+	if prompt == "" {
+		return failed(label, "the agent's message is empty")
+	}
+	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: prompt, Name: name + "-" + stepName,
 		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
 	if spec.Session == "task" {
 		out.Folder = h.sessionFolder(task, event)
@@ -582,9 +603,9 @@ func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, curren
 	return adapter.(harness.Sender).Send(current, out)
 }
 
-// promptAccount is the account a prompt handler runs on: the one of the session it continues, else its own, else
-// its task's, else default_account.
-func (h *Hooks) promptAccount(spec config.HandlerSpec, task *model.Task, current *model.SessionRef) string {
+// agentAccount is the account an agent runs on: the one of the session it continues, else its own, else its task's,
+// else default_account.
+func (h *Hooks) agentAccount(spec config.HandlerSpec, task *model.Task, current *model.SessionRef) string {
 	switch {
 	case current != nil:
 		return current.On()

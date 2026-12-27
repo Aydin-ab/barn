@@ -23,22 +23,30 @@ func stepParser(step string) func(any) (HandlerSpec, error) {
 	return func(value any) (HandlerSpec, error) { return messageTable(step, value) }
 }
 
-// messageTable is a message: a skill, a text source (text, file or shell), or both. Its Kind is the source, or "skill"
-// when skill stands alone.
+// messageTable is step's message, refusing the handlers that give none.
 func messageTable(step string, value any) (HandlerSpec, error) {
 	if s, ok := value.(string); ok {
 		return HandlerSpec{}, stringHandler(s)
 	}
 	d, ok := value.(*model.Dict)
 	switch {
-	case !ok || d.Len() == 0:
+	case !ok:
 		return HandlerSpec{}, badMessage(value)
-	case d.Has("prompt"):
+	case d.Has("agent"):
 		return HandlerSpec{}, problem(fmt.Sprintf(
-			"steps.%s can't take a prompt handler: it answers with a handler's output, and a prompt handler gives none; write { text = \"…\" }", step))
+			"steps.%s can't take an agent: it answers with a message, and an agent gives none; write { text = \"…\" }", step))
 	case d.Has("switch_to"):
 		return HandlerSpec{}, problem(fmt.Sprintf(
 			"steps.%s can't take switch_to: it works only on on_limit; write { text = \"…\" }", step))
+	}
+	return messageFields(d)
+}
+
+// messageFields is the message d: a skill, a text source (text, file or shell), or both. Its Kind is the source,
+// or "skill" when skill stands alone.
+func messageFields(d *model.Dict) (HandlerSpec, error) {
+	if d.Len() == 0 {
+		return HandlerSpec{}, badMessage(d)
 	}
 	spec := HandlerSpec{Kind: "skill"}
 	for _, it := range d.Items() {
@@ -51,7 +59,7 @@ func messageTable(step string, value any) (HandlerSpec, error) {
 			}
 			spec.Skill = s
 		case !contains(messageSources, key), !isStr, spec.Kind != "skill", key == "file" && s == "":
-			return HandlerSpec{}, badMessage(value)
+			return HandlerSpec{}, badMessage(d)
 		default:
 			spec.Kind, spec.Value = key, s
 		}

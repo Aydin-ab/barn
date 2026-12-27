@@ -12,10 +12,10 @@ var fieldForms = map[string]string{
 	"shell step":   "[steps]\nopen = { shell = '%s' }\n",
 	"shell text":   "[steps]\nprompt = { shell = '%s' }\n",
 	"shell event":  "[events]\n\"task.created\" = [{ shell = 'a' }, { shell = '%s' }]\n",
-	"prompt":       "[steps]\nintake = { prompt = '%s' }\n",
-	"event prompt": "[events]\n\"*\" = { prompt = '%s' }\n",
-	"account":      "[steps]\nintake = { prompt = 'p', account = 'fake:%s' }\n",
-	"prompt args":  "[steps]\nintake = { prompt = 'p', args = ['a', '%s'] }\n",
+	"prompt":       "[steps]\nintake = { agent = '%s' }\n",
+	"event prompt": "[events]\n\"*\" = { agent = '%s' }\n",
+	"account":      "[steps]\nintake = { agent = 'p', account = 'fake:%s' }\n",
+	"prompt args":  "[steps]\nintake = { agent = 'p', args = ['a', '%s'] }\n",
 	"skill":        "[steps]\nprompt = { skill = '/s %s' }\n",
 	"text":         "[steps]\nhandoff = { text = '%s' }\n",
 	"file":         "[steps]\nprompt = { file = 'x/%s' }\n",
@@ -99,11 +99,11 @@ func TestBarnOnIsAnUnknownName(t *testing.T) {
 	}
 }
 
-// default_on and a prompt handler's on are keys Barn doesn't know.
+// default_on and an agent's on are keys Barn doesn't know.
 func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
 	for _, table := range []string{"[steps]\nintake", "[events]\n\"*\""} {
-		refused(t, table+" = { prompt = 'p', on = 'fake:a' }\n", "bad handler")
+		refused(t, table+" = { agent = 'p', on = 'fake:a' }\n", "bad handler")
 	}
 }

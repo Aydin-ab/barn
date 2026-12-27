@@ -134,7 +134,7 @@ func handlerAccount(spec HandlerSpec) (field, on string) {
 	switch spec.Kind {
 	case "switch_to":
 		field, on = "switch_to", spec.Value
-	case "prompt":
+	case "agent":
 		field, on = "account", spec.On
 	}
 	if pending(on) {
@@ -147,7 +147,7 @@ func handlerAccount(spec HandlerSpec) (field, on string) {
 // removed one took its record along, and a limit and its reset are an account's.
 var sessionless = []string{"task.created", "task.removed", "harness.limit", "harness.reset"}
 
-// sessionProblem refuses a prompt handler at where that continues or copies a session there never is.
+// sessionProblem refuses an agent at where that continues or copies a session there never is.
 func sessionProblem(where string, spec HandlerSpec) error {
 	if spec.Session == "" {
 		return nil
@@ -155,12 +155,12 @@ func sessionProblem(where string, spec HandlerSpec) error {
 	return problem(fmt.Sprintf(`%s can't take session = %s: there's no task session there; write session = "new"`, where, Repr(spec.Session)))
 }
 
-// handlerArgsProblem refuses a prompt handler whose args set a flag that Barn sets on its account's harness, or
+// handlerArgsProblem refuses an agent whose args set a flag that Barn sets on its account's harness, or
 // without an account on default_account's. A task's session can be on any harness, so its args are checked only
 // when the handler runs.
 func (c *Config) handlerArgsProblem(steps, events *model.Dict) error {
 	return eachHandler(steps, events, func(at place, spec HandlerSpec) error {
-		if spec.Kind != "prompt" || pending(spec.On) || spec.Session != "" {
+		if spec.Kind != "agent" || pending(spec.On) || spec.Session != "" {
 			return nil
 		}
 		on := spec.On
