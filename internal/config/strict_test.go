@@ -12,7 +12,6 @@ import (
 const userConfig = `
 tasks_dir = "~/Tasks"
 default_account = "claude-code:work"
-recent_done = 5
 recipes = ["create-task", "worktree", "auto-switch"]
 
 [accounts.claude-code]
@@ -33,8 +32,8 @@ to = "claude-code:personal"
 func TestUserShapedConfigLoads(t *testing.T) {
 	testutil.Isolated(t)
 	cfg := mustLoad(t, write(t, t.TempDir(), userConfig))
-	if cfg.DefaultOn != "claude-code:work" || cfg.RecentDone != 5 || len(cfg.Recipes) != 3 || len(cfg.AllAccounts()) != 2 {
-		t.Fatal(cfg.DefaultOn, cfg.RecentDone, cfg.Recipes, cfg.AllAccounts())
+	if cfg.DefaultOn != "claude-code:work" || len(cfg.Recipes) != 3 || len(cfg.AllAccounts()) != 2 {
+		t.Fatal(cfg.DefaultOn, cfg.Recipes, cfg.AllAccounts())
 	}
 	if cfg.inputs.Len() != 3 {
 		t.Fatal(cfg.inputs)

@@ -17,7 +17,6 @@ import (
 const specExample = `
 tasks_dir = "~/Tasks"
 default_account = "claude-code:work"
-recent_done = 5
 
 [accounts.claude-code]
 work = "~/.claude"
@@ -256,8 +255,8 @@ func TestMissingFileAtTheDefaultPathGivesDefaults(t *testing.T) {
 	if cfg.CacheDir != filepath.Join(home, ".cache", "barn") {
 		t.Error(cfg.CacheDir)
 	}
-	if cfg.DefaultOn != "" || cfg.RecentDone != 5 || cfg.WatchInterval != 60.0 {
-		t.Error(cfg.DefaultOn, cfg.RecentDone, cfg.WatchInterval)
+	if cfg.DefaultOn != "" || cfg.WatchInterval != 60.0 {
+		t.Error(cfg.DefaultOn, cfg.WatchInterval)
 	}
 	if cfg.Accounts.Len() != 0 || cfg.Steps.Len() != 0 || cfg.Events.Len() != 0 || cfg.Raw.Len() != 0 {
 		t.Error("want empty tables")
@@ -411,7 +410,7 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[harness.fake]\nusage_interval = 0\n", "harness.fake.usage_interval: not a duration"},
 		{"[harness.fake]\nusage_interval = '4m'\n", `harness.fake.usage_interval = "4m" is under 5m, and each read runs the harness; write 5m or more`},
 		{"[harness.fake]\nusage_interval = 299\n", `harness.fake.usage_interval = 299 is under 5m, and each read runs the harness; write 5m or more`},
-		{"recent_done = 'five'\n", "recent_done"},
+		{"recent_done = 5\n", `unknown key "recent_done"`},
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
 		{"state_dir = ''\n", "state_dir"},

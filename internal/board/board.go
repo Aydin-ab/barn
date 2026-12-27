@@ -150,13 +150,8 @@ func MarkRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []a
 	}
 }
 
-// pyStop is where Python's done[:limit] stops: a negative limit counts from the end.
-func pyStop(limit, n int) int {
-	if limit < 0 {
-		return max(n+limit, 0)
-	}
-	return min(limit, n)
-}
+// recentDone is how many done tasks the board lists.
+const recentDone = 5
 
 // views is every account's view; tests replace it, as Python's monkeypatch of accounts.views.
 var views = func(b *app.Barn, refresh bool) ([]accounts.AccountView, error) {
@@ -218,7 +213,7 @@ func BuildBoard(b *app.Barn, refreshUsage bool) (Board, error) {
 		}
 		return done[i].Name < done[j].Name
 	})
-	for _, t := range done[:pyStop(b.Config.RecentDone, len(done))] {
+	for _, t := range done[:min(recentDone, len(done))] {
 		board.Done = append(board.Done, doneRow(t))
 	}
 

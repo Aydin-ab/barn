@@ -14,7 +14,7 @@ barn status [--view NAME] [--live] [--interval DURATION]
 |---|---|
 | *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped |
 | *To do* | Each task, oldest first |
-| *Done* | The last 5 tasks, or as many as `recent_done` sets in your config |
+| *Done* | The last 5 tasks |
 | Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
 
 With `--json`, each task *in progress* has a `running` key that says whether its session still runs. It's `null` when the harness can't tell.

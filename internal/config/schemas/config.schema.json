@@ -21,7 +21,6 @@
       "$ref": "#/$defs/account",
       "description": "The account barn start uses without --account, as harness:account."
     },
-    "recent_done": {"type": "integer", "minimum": 0, "default": 5, "description": "How many done tasks the dashboard shows."},
     "recipes": {
       "type": "array",
       "items": {"$ref": "#/$defs/recipeName"},

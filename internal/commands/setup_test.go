@@ -152,7 +152,7 @@ func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 	path, _ := configFile(t)
 	noClaude(t)
 	tasks := filepath.Join(t.TempDir(), "T")
-	mine := "recent_done = 9\ntasks_dir = \"" + tasks + "\"\n"
+	mine := "# mine\ntasks_dir = \"" + tasks + "\"\n"
 	write(t, path, mine)
 	write(t, filepath.Join(tasks, "a", "TASK.md"), "x")
 	code, out, errOut := barn(t, "init")
@@ -172,8 +172,8 @@ func TestInitKeepsAnExistingConfigUnlessForced(t *testing.T) {
 	if code, _, _ := barn(t, "init", "--force"); code != 0 {
 		t.Errorf("--force: %d", code)
 	}
-	if n := loadConfig(t, path).RecentDone; n != 5 {
-		t.Errorf("recent_done %d", n)
+	if text, _ := os.ReadFile(path); strings.Contains(string(text), "# mine") {
+		t.Errorf("--force kept the old config: %q", text)
 	}
 }
 
@@ -474,7 +474,7 @@ func TestDoctorAccountDetailIsVersionAndOrg(t *testing.T) {
 
 func TestDoctorFailsOnAConfigOthersCanWrite(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "recent_done = 5\n")
+	write(t, path, "# mine\n")
 	name := "config not writable by others"
 	for _, mode := range []os.FileMode{0o664, 0o646} {
 		if err := os.Chmod(path, mode); err != nil {
