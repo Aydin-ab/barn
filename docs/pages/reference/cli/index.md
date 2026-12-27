@@ -33,10 +33,10 @@ Each action is a subcommand of `barn`, such as `barn start`.
 
 ## Global options
 
-| Option            | Does                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `--json`          | Prints one JSON object, or one JSON event per line for `barn events --follow` and `barn watch` |
-| `--config <file>` | Reads [your config](../files.md) from that file instead of `BARN_CONFIG` or the default path   |
+| Option            | Does                                                                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--json`          | Prints JSON [for scripts](../../scripting.md): one object, or one event per line for `barn events --follow` and for `barn watch` without `--once` |
+| `--config <file>` | Reads [your config](../files.md) from that file instead of `BARN_CONFIG` or the default path                                                      |
 
 Both can go before or after the command, so these are the same:
 

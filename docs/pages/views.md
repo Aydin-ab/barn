@@ -56,7 +56,7 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
 
 4. Optionally, declare [inputs](reference/config/views.md#inputs) in the `view.toml` for values that each user sets in their config, such as whose tasks to show.
 
-## Make it the default
+## Set a default view
 
 You can set the default view in your config:
 

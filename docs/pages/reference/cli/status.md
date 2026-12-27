@@ -17,8 +17,6 @@ barn status [--view NAME] [--live] [--interval DURATION]
 | *Done*        | The last 5 tasks                                                                                                     |
 | Accounts      | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
 
-With `--json`, each task *in progress* has a `running` key that says whether its session still runs. It's `null` when the harness can't tell.
-
 On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
 
 | Option                | Does                                                                                                                                                              |
@@ -39,7 +37,7 @@ barn accounts [--refresh]
 
 It prints whether each account is installed and signed in, its harness's version, and its usage and limits. `--refresh` reads usage now instead of reusing the last read.
 
-The `Note` column shows why an account can't run tasks, such as `at limit` or `not signed in`. `--json` adds the check's full `detail`.
+The `Note` column shows why an account can't run tasks, such as `at limit` or `not signed in`.
 
 ## Usage columns
 
@@ -87,6 +85,5 @@ Until you end it, it watches accounts for usage limits and sessions that stop on
 
 - `--once` checks once and stops.
 - `--interval` sets how often it checks, in place of the `[watch] interval` [setting](../config/watch.md#watch).
-- With `--once`, `--json` prints one object, with the events under `events`.
 
 Only one watcher runs at a time, even with `--once`.

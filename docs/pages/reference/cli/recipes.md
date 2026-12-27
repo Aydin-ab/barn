@@ -42,8 +42,6 @@ It clones the repo into your [cookbooks folder](../config/index.md#top-level-key
 
 It prints the cookbook's recipes and views and warns you when the cookbook has neither a `recipes/` nor a `views/` folder. You still have to install what they need and turn them on yourself.
 
-With `--json`, it prints `name`, `path`, `recipes` and `views`.
-
 ## `barn cookbook update`
 
 `barn cookbook update` gets the latest recipes and views from your cookbooks.
@@ -54,14 +52,14 @@ barn cookbook update [<name>...]
 
 It updates every cookbook, or only the ones you name.
 
-It prints one line per cookbook. With `--json`, `cookbooks` lists the `name` and `status` of each one:
+It prints one line per cookbook:
 
-| When                                                                                               | Line                                                | With `--json`                         |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------- |
-| It pulled new commits                                                                              | `updated`, with the recipes and views that changed  | `updated`, with `recipes` and `views` |
-| There was nothing new                                                                              | `up to date`                                        | `unchanged`                           |
-| You [linked it in](../../cookbooks.md#write-a-cookbook) from your own repo, or it's not a git repo | `skipped`                                           | `skipped`, with a `reason`            |
-| git can't update it                                                                                | An error with git's reason. The others still update | `failed`, with an `error`             |
+| When                                                                                               | Line                                                |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| It pulled new commits                                                                              | `updated`, with the recipes and views that changed  |
+| There was nothing new                                                                              | `up to date`                                        |
+| You [linked it in](../../cookbooks.md#write-a-cookbook) from your own repo, or it's not a git repo | `skipped`                                           |
+| git can't update it                                                                                | An error with git's reason. The others still update |
 
 ## `barn cookbook rm`
 
@@ -76,5 +74,3 @@ It refuses to delete a cookbook while one of its recipes is in use or `default_v
 A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`.
 
 Any edits you made in the cookbook's folder are deleted with it. If you linked the cookbook in, Barn deletes only the link.
-
-With `--json`, it prints `name` and `path`, plus `target` for a link.

@@ -144,13 +144,15 @@ Add a task's name to restore only that one:
 barn restore fix-login
 ```
 
-A Codex or Grok Build session ends after each turn, so Barn leaves its task alone. Attach to the task to continue it:
+!!! note
 
-```sh
-barn attach fix-login
-```
+    A Codex or Grok Build session ends after each turn, so `barn restore` leaves its task alone. Attach to the task to continue it:
 
-Add a [handler](handlers.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a Claude Code session stops:
+    ```sh
+    barn attach fix-login
+    ```
+
+Add a [handler](handlers.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops on a harness that can restore:
 
 ```toml
 [events]
@@ -173,7 +175,9 @@ You can also switch to another harness:
 barn switch fix-login codex:work
 ```
 
-[Trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account you switch to.
+!!! note
+
+    [Trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account you switch to.
 
 ## Finish a task
 

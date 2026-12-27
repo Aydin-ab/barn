@@ -134,11 +134,11 @@ barn new "fix the typo in README" --recipe quick --start
 
 With `--start`, Barn creates and starts the task in one go, so the recipe's `intake`, `prompt` and `open` all apply.
 
-[barn-cookbook](cookbooks.md#use-barn-cookbook) has this recipe as `barn-cookbook/quick`.
+[barn-cookbook](cookbooks.md#add-barns-official-cookbook) has this recipe as `barn-cookbook/quick`.
 
 ## Combine recipes
 
-You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Make a recipe](#make-a-recipe) and four recipes from [barn-cookbook](cookbooks.md#use-barn-cookbook):
+You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Make a recipe](#make-a-recipe) and four recipes from [barn-cookbook](cookbooks.md#add-barns-official-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
@@ -187,3 +187,14 @@ recipes = ["my-cookbook/repo-folder"]
 ```
 
 Nothing in a cookbook runs until they pick it.
+
+## Check it before you share
+
+Check each recipe as a new user would, with a scratch config that sets only its inputs:
+
+```sh
+barn recipe show my-cookbook/repo-folder --config scratch.toml
+barn doctor --config scratch.toml
+```
+
+Every line of `barn doctor` should say `ok`.

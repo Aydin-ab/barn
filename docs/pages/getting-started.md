@@ -43,7 +43,11 @@ Save the file and run `barn config` to print the accounts you listed.
 
 ## 3. Check your setup
 
-First, [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account. Then run:
+!!! note
+
+    Claude Code starts only in a folder the account trusts. First [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account.
+
+Then run:
 
 ```sh
 barn doctor
@@ -116,6 +120,6 @@ Run `barn` once more to see the task under *Done*.
 ## Next
 
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
-- [Handle usage limits](limits.md): move tasks to another account when theirs hits a limit.
+- [Work around usage limits](limits.md): switch tasks to another account when theirs hits a limit.
 - [Write a recipe](recipes.md): bundle your own setup to reuse it across tasks.
 - [What Barn is and isn't](explanation/what-barn-is.md): the ideas behind the commands.

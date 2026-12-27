@@ -40,9 +40,11 @@ A prompt handler starts a new session by default. Set `session = "task"` to send
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-Barn continues the session if it has stopped. A Claude Code session that's still running gets the prompt live, as a message.
+If the session has stopped, Barn continues it with the prompt.
 
-See [where it works](reference/config/handlers.md#a-prompt-handlers-session).
+!!! note
+
+    A Claude Code session that's still running gets the prompt live, as a message. Codex and Grok Build can't take a prompt mid-run, so there [the handler fails](reference/config/handlers.md#a-prompt-handlers-session) until the run ends.
 
 ## Look through the event log
 

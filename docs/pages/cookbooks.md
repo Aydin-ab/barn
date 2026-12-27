@@ -22,7 +22,7 @@ barn cookbook add <repo> alice
 
 Barn doesn't install what a cookbook's recipes need, so follow its README to install it yourself. Install a harness's plugins on every account a task may run on.
 
-## Use barn-cookbook
+## Add Barn's official cookbook
 
 [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook, with starter recipes such as:
 
@@ -30,7 +30,7 @@ Barn doesn't install what a cookbook's recipes need, so follow its README to ins
 - `auto-switch`: a switch to another account at a usage limit
 - `worktree`: a git worktree for each task
 
-[Install it](#install-a-cookbook):
+Install it:
 
 ```sh
 barn cookbook add https://github.com/Aydin-ab/barn-cookbook
@@ -168,6 +168,35 @@ The [includes](reference/config/recipes.md#how-includes-apply) apply first in th
 
 A bare name such as `worktree` means a recipe in the same cookbook or recipes folder as this one. A full name such as `alice/worktree` means a recipe from that cookbook.
 
+## Make recipes others can use
+
+- Use a required [input](reference/config/recipes.md#inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
+
+    ```toml
+    # recipes/auto-switch/recipe.toml
+    description = "Move tasks to another account at a limit"
+
+    [inputs]
+    to = { description = "the account to move tasks to at a limit" }
+
+    [steps]
+    on_limit = { switch_to = "$BARN_INPUT_TO" }
+    ```
+
+- Check each dependency in the `launch` step and print what's missing on stderr. Barn refuses the launch before anything changes when the check exits non-zero:
+
+    ```toml
+    [steps]
+    launch = { shell = '"$BARN_RECIPE/check.sh"' }
+    ```
+
+- Point the `prompt` step at a prompt file rather than a skill. The file travels with the recipe while a skill may exist only on your machine:
+
+    ```toml
+    [steps]
+    prompt = { file = "$BARN_RECIPE/prompt.md" }
+    ```
+
 ## Write a cookbook
 
 Put each recipe in its own folder in `recipes/` with its scripts and prompt files, and each [view](views.md) in its own folder in `views/`. Barn reads only the folders that hold a `recipe.toml` or a `view.toml`, so you can add other files such as a README:
@@ -197,34 +226,7 @@ While you work on it, link the repo into your cookbooks folder under its own nam
 ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 ```
 
-## Make recipes others can use
-
-- Use a required [input](reference/config/recipes.md#inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
-
-    ```toml
-    # recipes/auto-switch/recipe.toml
-    description = "Move tasks to another account at a limit"
-
-    [inputs]
-    to = { description = "the account to move tasks to at a limit" }
-
-    [steps]
-    on_limit = { switch_to = "$BARN_INPUT_TO" }
-    ```
-
-- Check each dependency in the `launch` step and print what's missing on stderr. Barn refuses the launch before anything changes when the check exits non-zero:
-
-    ```toml
-    [steps]
-    launch = { shell = '"$BARN_RECIPE/check.sh"' }
-    ```
-
-- Point the `prompt` step at a prompt file rather than a skill. The file travels with the recipe while a skill may exist only on your machine:
-
-    ```toml
-    [steps]
-    prompt = { file = "$BARN_RECIPE/prompt.md" }
-    ```
+Before you share it, [check each recipe as a new user would](recipes.md#check-it-before-you-share).
 
 ## Write the README
 
@@ -268,14 +270,3 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
 !!! tip
 
     You can ship a setup script that installs everything your recipes need so that users set up the whole cookbook with one command.
-
-## Check it before you share
-
-Check each recipe as a new user would by using a scratch config that sets only its inputs:
-
-```sh
-barn recipe show my-cookbook/daily --config scratch.toml
-barn doctor --config scratch.toml
-```
-
-Every line of `barn doctor` should say `ok`.

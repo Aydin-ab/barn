@@ -16,8 +16,6 @@ It also creates your tasks folder if it's missing.
 
 If you already have a config, Barn keeps it and tells you so. You can replace it with `--force`.
 
-With `--json`, it prints `config`, `tasks_dir` and `wrote`. The `wrote` key lists the paths of the files it wrote.
-
 ## `barn doctor`
 
 `barn doctor` checks your setup. You can run it after you change something or when a command fails.
@@ -81,5 +79,3 @@ barn completion fish|zsh
 ```
 
 Put the script [where your shell looks](../../install.md#set-up-tab-completion). You never need to regenerate it.
-
-With `--json`, the script is in `script` and the shell in `shell`.

@@ -23,4 +23,4 @@ A question has one answer, so a step that answers takes a single handler. Action
 
 ## Why recipes include others
 
-A recipe can include others, to put a whole setup under one name. It applies after them, so it can override anything it includes.
+A recipe can include other recipes, which puts a whole setup under one name. Its own settings apply last, so they override what it includes.

@@ -39,8 +39,6 @@ barn list [--all] [--status todo|in_progress|done]
 
 You can add the *done* tasks with `--all` or show only one status with `--status`.
 
-`--json` adds each task's `TASK.md` keys under `frontmatter`.
-
 ## `barn show`
 
 `barn show` prints a task's `TASK.md` followed by its status, account, folder, time since start and sessions.
