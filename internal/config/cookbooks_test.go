@@ -235,7 +235,7 @@ func TestIncludeCyclesAndUnknownNamesAreE005(t *testing.T) {
 	for text, want := range map[string]string{
 		"includes = \"a\"\n":        "recipe x: includes must be a list of recipe names",
 		"includes = [\"A\"]\n":      "recipe x: includes: \"A\" isn't a recipe name",
-		"include = [\"a\"]\n":       "unknown key \"include\" (did you mean \"includes\"?); a recipe has description, match, includes, inputs, vars, harness, steps and events",
+		"include = [\"a\"]\n":       "unknown key \"include\" (did you mean \"includes\"?); a recipe has description, match, includes, inputs, harness, steps and events",
 		"includes = [\"a/b/c\"]":    "isn't a recipe name",
 		"when = { repo = \"*\" }\n": "unknown key \"when\"; a recipe has description, match, includes",
 	} {

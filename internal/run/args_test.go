@@ -17,7 +17,6 @@ func TestExpandArgs(t *testing.T) {
 	t.Setenv("ARGS_TEST_SPACE", "a b *")
 	t.Setenv("BARN_TASK", "outer-task")
 	t.Setenv("BARN_SESSION", "outer-session")
-	t.Setenv("BARN_VAR_TICKET", "secret")
 	t.Setenv("BARN_INPUT_ROOT", "/root")
 	values := map[string]string{"BARN_TASK": "fix-auth", "BARN_TASK_PATH": "/t/fix auth", "BARN_ACCOUNT": "fake:work"}
 	for in, want := range map[string]string{
@@ -32,9 +31,6 @@ func TestExpandArgs(t *testing.T) {
 		"$ARGS_TEST_SPACE":              "a b *",
 		"$ARGS_TEST_UNSET_X":            "$ARGS_TEST_UNSET_X",
 		"${ARGS_TEST_UNSET_X}":          "${ARGS_TEST_UNSET_X}",
-		"$BARN_VAR_TICKET":              "$BARN_VAR_TICKET",
-		"${BARN_VAR_TICKET}":            "${BARN_VAR_TICKET}",
-		"$BARN_VAR_NEVER_SET":           "$BARN_VAR_NEVER_SET",
 		"$BARN_SESSION":                 "$BARN_SESSION",
 		"$BARN_INPUT_ROOT":              "$BARN_INPUT_ROOT",
 		"$(touch x)":                    "$(touch x)",

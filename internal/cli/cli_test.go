@@ -224,11 +224,11 @@ func TestUsageErrorsAreTwoLinesAndExit2(t *testing.T) {
 	}
 }
 
-func TestNewUsageShowsTheVarMetavar(t *testing.T) {
-	code, _, errOut := call("new", "--var")
+func TestNewUsageShowsTheRecipeMetavar(t *testing.T) {
+	code, _, errOut := call("new", "--recipe")
 	lines := strings.Split(strings.TrimSuffix(errOut, "\n"), "\n")
-	if code != 2 || len(lines) != 2 || !strings.Contains(lines[0], " [--var KEY=VALUE] ") ||
-		lines[1] != "barn new: error: argument --var: expected one argument" {
+	if code != 2 || len(lines) != 2 || !strings.Contains(lines[0], " [--recipe NAME] ") ||
+		lines[1] != "barn new: error: argument --recipe: expected one argument" {
 		t.Fatalf("got %d %q", code, errOut)
 	}
 }
@@ -347,6 +347,16 @@ func TestOldFlagsAreUnrecognized(t *testing.T) {
 		code, out, errOut := call(argv...)
 		if code != 2 || out != "" || !strings.Contains(errOut, "unrecognized arguments: "+argv[len(argv)-2]) {
 			t.Errorf("%v: got %d %q %q", argv, code, out, errOut)
+		}
+	}
+}
+
+// --var is gone from every command that took it.
+func TestVarIsGone(t *testing.T) {
+	for _, argv := range [][]string{{"new", "x", "--var", "a=b"}, {"start", "x", "--var", "a=b"}, {"switch", "x", "--var", "a=b"},
+		{"reopen", "x", "--var", "a=b"}, {"finish", "x", "--var", "a=b"}, {"reset", "x", "--var", "a=b"}, {"restore", "--var", "a=b"}} {
+		if code, _, errOut := call(argv...); code != 2 || !strings.Contains(errOut, "unrecognized arguments: --var") {
+			t.Errorf("%v: %d %q", argv, code, errOut)
 		}
 	}
 }

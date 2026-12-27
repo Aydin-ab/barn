@@ -107,7 +107,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"cd", ""}, all, ":0"},
 		{[]string{"doctor", ""}, all, ":0"},
 		{[]string{"events", "--task", ""}, all, ":0"},
-		{[]string{"start", "--no-open", "--var", "a=b", ""}, []string{"plan" + todo, "write" + todo}, ":0"},
+		{[]string{"start", "--no-open", ""}, []string{"plan" + todo, "write" + todo}, ":0"},
 		{[]string{"show", "fix", ""}, nil, ":0"},
 
 		{[]string{"switch", "fix", ""}, accounts, ":0"},
@@ -136,8 +136,6 @@ func TestCompleteValues(t *testing.T) {
 
 		{[]string{"new", ""}, nil, ":0"},
 		{[]string{"new", "x", ""}, nil, ":0"},
-		{[]string{"start", "--var", ""}, nil, ":0"},
-		{[]string{"start", "--var=a"}, nil, ":0"},
 		{[]string{"events", "--tail", ""}, nil, ":0"},
 		{[]string{"start", "--json="}, nil, ":0"},
 		{[]string{"nope", ""}, nil, ":0"},
@@ -194,8 +192,8 @@ func TestCompleteOptions(t *testing.T) {
 		{[]string{"--json", "ls", "--status=done", "--config", "x", "--"}, []string{"-h", "--help", "--all"}},
 		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit"}},
 		{[]string{"rm", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
-		{[]string{"start", "x", "--var", "a=b", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
-			[]string{"-h", "--help", "--json", "--config", "--work-dir", "--no-open", "--var", "--recipe", "--no-recipe"}},
+		{[]string{"start", "x", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
+			[]string{"-h", "--help", "--json", "--config", "--work-dir", "--no-open", "--recipe", "--no-recipe"}},
 	} {
 		if got := tabValues(t, c.words...); !slices.Equal(got, c.want) {
 			t.Errorf("%q: got %q, want %q", c.words, got, c.want)
@@ -393,30 +391,5 @@ func TestCompleteSessionsOfTheTaskOnTheLine(t *testing.T) {
 	}
 	if got, _ := tab(t, "attach", "--session", ""); len(got) != 0 {
 		t.Fatalf("without a task: %q", got)
-	}
-}
-
-// --var offers the keys that the config and the recipes declare, the config's first, each with = after it and
-// its description.
-func TestVarOffersTheDeclaredKeys(t *testing.T) {
-	dir := completeWorld(t)
-	config := filepath.Join(dir, "config.toml")
-	text, err := os.ReadFile(config)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeFile(t, config, string(text)+"[vars]\nticket = { description = \"the ticket\" }\n")
-	writeFile(t, filepath.Join(dir, "recipes", "quick", "recipe.toml"),
-		"description = \"Small fixes: fast\"\n[vars]\nconfirm = { description = \"the profile to allow\" }\nticket = { description = \"a ticket\" }\n")
-	for _, c := range []struct {
-		words []string
-		want  []string
-	}{
-		{[]string{"start", "--var", ""}, []string{"ticket=\tthe ticket", "confirm=\tthe profile to allow"}},
-		{[]string{"start", "--var="}, []string{"--var=ticket=\tthe ticket", "--var=confirm=\tthe profile to allow"}},
-	} {
-		if found, more := tab(t, c.words...); !slices.Equal(found, c.want) || more != ":0" {
-			t.Errorf("%q: %q %s", c.words, found, more)
-		}
 	}
 }

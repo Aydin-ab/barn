@@ -67,7 +67,7 @@ type Runner interface {
 // inherits them: one that a handler started, such as a nested barn, would otherwise pass that run's values on
 // to its own handlers and sessions.
 func isRunValue(name string) bool {
-	return IsValue(name, true) || strings.HasPrefix(name, "BARN_VAR_") || strings.HasPrefix(name, "BARN_INPUT_")
+	return IsValue(name, true) || strings.HasPrefix(name, "BARN_INPUT_")
 }
 
 // MergedEnv is the environment with env applied: a nil value removes the variable. A run's values aren't

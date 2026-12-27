@@ -219,7 +219,6 @@ func TestInterruptKillsTheGroupAndIsHandedOn(t *testing.T) {
 // No process inherits a run's values, so one a handler started can't pass them on; Barn's other variables
 // pass through, and env sets a run's values explicitly.
 func TestMergedEnvDropsInheritedRunValues(t *testing.T) {
-	t.Setenv("BARN_VAR_TOKEN", "S3CRET")
 	t.Setenv("BARN_TASK", "outer")
 	t.Setenv("BARN_ATTACH", "claude attach x")
 	t.Setenv("BARN_RECIPE", "/r")
@@ -227,7 +226,7 @@ func TestMergedEnvDropsInheritedRunValues(t *testing.T) {
 	t.Setenv("BARN_CONFIG", "/c")
 	inner := "inner"
 	got := strings.Join(MergedEnv(map[string]*string{"BARN_SESSION": &inner}), "\n")
-	for _, gone := range []string{"BARN_VAR_TOKEN=", "BARN_TASK=", "BARN_ATTACH=", "BARN_RECIPE=", "BARN_INPUT_ROOT="} {
+	for _, gone := range []string{"BARN_TASK=", "BARN_ATTACH=", "BARN_RECIPE=", "BARN_INPUT_ROOT="} {
 		if strings.Contains(got, gone) {
 			t.Errorf("%s inherited", gone)
 		}

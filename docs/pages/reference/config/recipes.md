@@ -26,7 +26,6 @@ This file lives in the recipe's [folder](../files.md#your-recipes-folder) with a
 | `match` | `TASK.md` keys the task must [match](#match) |
 | `includes` | Recipes to apply first. A bare name such as `worktree` means a recipe next to this one, and `alice/worktree` means one from the `alice` cookbook |
 | `[inputs]` | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
-| `[vars]` | One line per [var](variables.md#vars) its handlers take: `name = { description = "…" }` |
 | `[harness]` | A table per harness that takes only `args`, such as `[harness.claude-code]` |
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |

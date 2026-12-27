@@ -7,14 +7,11 @@ import (
 )
 
 // valueNames are the values a run has, each under one name: a shell handler gets it as a variable, and every
-// other field fills it in. A --var is BARN_VAR_<KEY>; a recipe adds BARN_RECIPE and BARN_INPUT_<NAME>.
+// other field fills it in. A recipe adds BARN_RECIPE and BARN_INPUT_<NAME>.
 var valueNames = []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_COMMAND",
 	"BARN_ATTACH", "BARN_EVENT", "BARN_STEP"}
 
-var (
-	varName   = regexp.MustCompile(`^BARN_VAR_[A-Z0-9_]+$`)
-	inputName = regexp.MustCompile(`^BARN_INPUT_[A-Z0-9_]+$`)
-)
+var inputName = regexp.MustCompile(`^BARN_INPUT_[A-Z0-9_]+$`)
 
 // IsRecipeValue reports whether name is a recipe's own: BARN_RECIPE or BARN_INPUT_<NAME>.
 func IsRecipeValue(name string) bool { return name == "BARN_RECIPE" || inputName.MatchString(name) }
@@ -26,12 +23,12 @@ func IsValue(name string, inRecipe bool) bool {
 			return true
 		}
 	}
-	return varName.MatchString(name) || inRecipe && IsRecipeValue(name)
+	return inRecipe && IsRecipeValue(name)
 }
 
 // ValueList names Barn's values, for messages.
 func ValueList(inRecipe bool) string {
-	names := append(append([]string{}, valueNames...), "BARN_VAR_<KEY>")
+	names := append([]string{}, valueNames...)
 	if inRecipe {
 		names = append(names, "BARN_RECIPE", "BARN_INPUT_<NAME>")
 	}
@@ -79,7 +76,7 @@ func Names(s string) []string {
 
 // ExpandArgs expands each of args, each item staying one argument: from values (a launch's BARN_TASK,
 // BARN_TASK_PATH and BARN_ACCOUNT, and in a recipe its own), else from Barn's environment. Args show in the process list, so Barn's other
-// values, BARN_VAR_<KEY> among them, stay as written, and so does a name that's unset.
+// values stay as written, and so does a name that's unset.
 func ExpandArgs(args []string, values map[string]string) []string {
 	out := make([]string, len(args))
 	for i, arg := range args {

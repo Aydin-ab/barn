@@ -110,40 +110,6 @@ notes = { description = "the notes folder", default = "~/notes" }
 
 You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and in a `shell` command. Barn sends the file's contents as written, without filling in variables.
 
-## Pass a value for one command
-
-A var is like an [input](reference/config/recipes.md#inputs) that lasts for one command only. You pass it with `--var`.
-
-`--var confirm=staging` gives `$BARN_VAR_CONFIRM` to each handler whose file declares `confirm`:
-
-```sh
-barn start fix-login --recipe guard --var confirm=staging
-```
-
-A recipe declares the vars it reads under `[vars]`. Here a `guard` recipe's `launch` step refuses every launch unless `$BARN_VAR_CONFIRM` is `staging`:
-
-```toml
-description = "Check the environment before each launch"
-
-[vars]
-confirm = { description = "the environment to allow" }
-
-[steps]
-launch = { shell = 'test "$BARN_VAR_CONFIRM" = staging || { echo "add --var confirm=staging" >&2; exit 1; }' }
-```
-
-`barn switch`, `reopen` and `restore` need the var too because they also launch the task. `barn watch` can't switch the task at a limit because it takes no `--var`.
-
-Your config can declare its own vars under `[vars]` the same way.
-
-A var can carry a secret because Barn never logs it or keeps it on disk. Keep such a var out of prompts and messages so it never reaches a session.
-
-A var you give to `barn new --start` also reaches the handlers that run when the task starts:
-
-```sh
-barn new fix-login --recipe guard --start --var confirm=staging
-```
-
 ## Put steps back to their defaults
 
 A recipe can put steps back to Barn's defaults with `false`:
@@ -193,11 +159,10 @@ account = "claude-code:work"
 | `barn-cookbook/auto-switch` | Moves tasks to the account in `to` at a usage limit |
 | `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
-You can still pick a recipe such as `quick` or `guard` for one task. The `quick` recipe brings back Barn's own intake so that `--start` can start the task at once:
+You can still pick a recipe such as `quick` for one task. It brings back Barn's own intake so that `--start` can start the task at once:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start
-barn start fix-login --recipe guard --var confirm=staging
 ```
 
 ## Share it in a cookbook

@@ -21,32 +21,18 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields]
 
 ## Your own variables
 
-| Name | Value | When it's set |
-|---|---|---|
-| `BARN_VAR_<KEY>` | A `--var`: `--var ticket=AB-12` gives `BARN_VAR_TICKET` | When the command got it and the handler's file [declares it](#vars) |
-| `BARN_INPUT_<NAME>` | One of the recipe's [inputs](recipes.md#inputs) | In a recipe that declares it |
-
-### `[vars]`
-
-Your config and each recipe declare their handlers' `--var` keys under `[vars]`, one per line:
-
-```toml
-[vars]
-ticket = { description = "the ticket the task is for" }
-```
-
-A handler gets only the vars its own file declares. A var has no default, so it's empty when the command didn't get it.
+A recipe's [inputs](recipes.md#inputs) are its own variables. An input named `notes` is `$BARN_INPUT_NOTES` in that recipe.
 
 ## Scope
 
 | Where | Variables |
 |---|---|
-| A shell command | Every variable is in its environment, except a `--var` that the command doesn't name |
+| A shell command | Every variable is in its environment |
 | A prompt handler's `prompt`, a message's `text` or `file` path | Every variable |
 | A message's `skill`, a handler's `account` or `switch_to` | Only a recipe's own: `BARN_RECIPE` and `BARN_INPUT_<NAME>` |
 | `args` | Only `BARN_TASK`, `BARN_TASK_PATH`, `BARN_ACCOUNT` and a recipe's own, because [arguments](accounts.md#harness-arguments) show in the process list |
 
 - A name with no value is empty, such as `$BARN_TEXT` outside `intake`.
 - Outside a shell command, `$$` is a literal `$`, so `$$BARN_TASK` sends the text `$BARN_TASK`.
-- A `--var` reaches only the shell commands that name it and the programs they start. It never reaches a session's environment.
-- Keep a secret `--var` out of prompts and messages too, since the harness keeps each session's prompts on disk.
+- To give a shell command a secret, have the command fetch it, such as from your password manager's command-line tool. Sessions inherit your environment, so a secret you export reaches them too.
+- Keep secrets out of prompts and messages, since the harness keeps each session's prompts on disk.

@@ -128,7 +128,6 @@ type Recipe struct {
 	Match       *model.Dict
 	Includes    []string
 	Inputs      []RecipeInput
-	Vars        []Var
 	Steps       *model.Dict
 	Events      *model.Dict
 	Args        *model.Dict
@@ -142,12 +141,6 @@ type RecipeInput struct {
 	Description string
 	Value       string
 	Source      string
-}
-
-// Var is one of a file's [vars]: a --var key its handlers take, with what it's for.
-type Var struct {
-	Name        string
-	Description string
 }
 
 // Included is a recipe with the recipes it includes, in order: a tree of includes.
@@ -294,10 +287,6 @@ func readRecipe(name, dir string, values *model.Dict, env map[string]string) (*R
 				errs.DidYouMean("$"+ref, r.inputRefs())), path)
 		}
 	}
-	if ref := undeclaredVars(raw, r.Vars); ref != "" {
-		return nil, errs.New("E005", fmt.Sprintf("recipe %s uses $%s, which it doesn't declare under [vars]%s", name, ref,
-			errs.DidYouMean("$"+ref, varRefs(r.Vars))), path)
-	}
 	return r, nil
 }
 
@@ -348,13 +337,13 @@ func declares(inputs []RecipeInput, input string) bool {
 	return false
 }
 
-var recipeKeys = []string{"description", "match", "includes", "inputs", "vars", "harness", "steps", "events"}
+var recipeKeys = []string{"description", "match", "includes", "inputs", "harness", "steps", "events"}
 
 func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]string) (*Recipe, error) {
 	r := &Recipe{Name: name, Dir: dir, Match: &model.Dict{}, Steps: &model.Dict{}, Events: &model.Dict{}}
 	for _, key := range raw.Keys() {
 		if !contains(recipeKeys, fmt.Sprint(key)) {
-			return nil, problem(fmt.Sprintf("unknown key %s%s; a recipe has description, match, includes, inputs, vars, harness, steps and events",
+			return nil, problem(fmt.Sprintf("unknown key %s%s; a recipe has description, match, includes, inputs, harness, steps and events",
 				Repr(key), errs.DidYouMean(fmt.Sprint(key), recipeKeys)))
 		}
 	}
@@ -394,9 +383,6 @@ func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]strin
 	if r.Inputs, err = inputs(raw, values, env); err != nil {
 		return nil, err
 	}
-	if r.Vars, err = vars(raw); err != nil {
-		return nil, err
-	}
 	if r.Args, err = recipeArgs(raw, r); err != nil {
 		return nil, err
 	}
@@ -426,7 +412,6 @@ func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]strin
 		}
 		r.Events.Set(e.Key, specs)
 	}
-	withVars(r.Steps, r.Events, r.Vars)
 	return r, nil
 }
 
@@ -544,155 +529,6 @@ func inputs(raw, values *model.Dict, env map[string]string) ([]RecipeInput, erro
 		out = append(out, in)
 	}
 	return out, nil
-}
-
-// vars are a file's [vars], in the file's order: the --var keys its handlers take.
-func vars(raw *model.Dict) ([]Var, error) {
-	declared, err := table(raw, "vars")
-	if err != nil {
-		return nil, err
-	}
-	var out []Var
-	for _, it := range declared.Items() {
-		key := fmt.Sprint(it.Key)
-		if !inputName.MatchString(key) {
-			return nil, problem(fmt.Sprintf("vars: %s isn't a var name (lowercase letters, digits and _)", Repr(key)))
-		}
-		bad := problem(fmt.Sprintf("vars.%s must be { description = \"…\" }", tomlKey(key)))
-		spec, ok := it.Value.(*model.Dict)
-		if !ok || spec.Len() != 1 {
-			return nil, bad
-		}
-		description, ok := spec.Get("description").(string)
-		if !ok {
-			return nil, bad
-		}
-		out = append(out, Var{Name: key, Description: description})
-	}
-	return out, nil
-}
-
-// withVars gives each handler in steps and events the names of the vars its file declares.
-func withVars(steps, events *model.Dict, declared []Var) {
-	var names []string
-	for _, v := range declared {
-		names = append(names, v.Name)
-	}
-	for _, it := range steps.Items() {
-		for i := range it.Value.(RecipeStep).Handlers {
-			it.Value.(RecipeStep).Handlers[i].Vars = names
-		}
-	}
-	for _, it := range events.Items() {
-		for i := range it.Value.([]HandlerSpec) {
-			it.Value.([]HandlerSpec)[i].Vars = names
-		}
-	}
-}
-
-// varShellRef is $BARN_VAR_<KEY> or ${BARN_VAR_<KEY> in a shell command.
-var varShellRef = regexp.MustCompile(`\$\{?BARN_VAR_([A-Z0-9_]+)`)
-
-// shellVarRefs are the vars a shell command refers to, as BARN_VAR_<KEY>. $$BARN_VAR_<KEY> is the shell's process
-// id and then plain text, so it's left out.
-func shellVarRefs(command string) []string {
-	var out []string
-	for _, m := range varShellRef.FindAllStringSubmatchIndex(command, -1) {
-		if m[0] > 0 && command[m[0]-1] == '$' {
-			continue
-		}
-		out = append(out, "BARN_VAR_"+command[m[2]:m[3]])
-	}
-	return out
-}
-
-// undeclaredVars is the first BARN_VAR_<KEY> in the handlers of a file's steps and events that names no var in
-// declared, or "".
-func undeclaredVars(raw *model.Dict, declared []Var) string {
-	for _, key := range []string{"steps", "events"} {
-		table, ok := raw.Get(key).(*model.Dict)
-		if !ok {
-			continue
-		}
-		for _, it := range table.Items() {
-			if name := undeclaredVar(it.Value, declared); name != "" {
-				return name
-			}
-		}
-	}
-	return ""
-}
-
-// undeclaredVar is undeclaredVars for one step's or event's value: a handler, a message or a list of them. args keep
-// a var's name as written, so they're left out.
-func undeclaredVar(value any, declared []Var) string {
-	switch v := value.(type) {
-	case string:
-		for _, name := range run.Names(v) {
-			if key, ok := strings.CutPrefix(name, "BARN_VAR_"); ok && !declaresVar(declared, strings.ToLower(key)) {
-				return name
-			}
-		}
-	case []any:
-		for _, x := range v {
-			if name := undeclaredVar(x, declared); name != "" {
-				return name
-			}
-		}
-	case *model.Dict:
-		for _, it := range v.Items() {
-			if it.Key == "args" {
-				continue
-			}
-			if command, ok := it.Value.(string); ok && it.Key == "shell" {
-				for _, name := range shellVarRefs(command) {
-					if !declaresVar(declared, strings.ToLower(strings.TrimPrefix(name, "BARN_VAR_"))) {
-						return name
-					}
-				}
-				continue
-			}
-			if name := undeclaredVar(it.Value, declared); name != "" {
-				return name
-			}
-		}
-	}
-	return ""
-}
-
-func declaresVar(declared []Var, key string) bool {
-	for _, v := range declared {
-		if v.Name == key {
-			return true
-		}
-	}
-	return false
-}
-
-// DeclaredVars are the vars the config and every installed recipe declare, each once, the config's first.
-func (c *Config) DeclaredVars() []Var {
-	out := append([]Var{}, c.Vars...)
-	for _, name := range c.FoundRecipes() {
-		r, err := c.LoadRecipe(name, "--var")
-		if err != nil {
-			continue
-		}
-		for _, v := range r.Vars {
-			if !declaresVar(out, v.Name) {
-				out = append(out, v)
-			}
-		}
-	}
-	return out
-}
-
-// varRefs are the vars in declared as fields write them: $BARN_VAR_<KEY>.
-func varRefs(declared []Var) []string {
-	out := make([]string, len(declared))
-	for i, v := range declared {
-		out[i] = "$BARN_VAR_" + strings.ToUpper(v.Name)
-	}
-	return out
 }
 
 // loadFields are the handler fields filled when the config or recipe loads, with a recipe's own values only,

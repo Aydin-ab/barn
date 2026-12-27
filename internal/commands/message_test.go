@@ -35,15 +35,14 @@ func TestDoctorChecksMessageFiles(t *testing.T) {
 		ok     bool
 		detail string
 	}{
-		"$BARN_TASK_PATH/m.md":    {true, "not checked"},
-		"${NOTES}/$BARN_VAR_K.md": {true, "not checked"},
-		"${NOTES}/a{b}.md":        {true, filepath.Join(dir, "a{b}.md")},
-		"${NOTES}/nope.md":        {false, filepath.Join(dir, "nope.md") + " doesn't exist"},
-		"${task}/m.md":            {false, "${task}/m.md doesn't exist"},
-		"{nope}/m.md":             {false, filepath.Join(dir, "{nope}/m.md") + " doesn't exist"},
-		"a$$b.md":                 {false, filepath.Join(dir, "a$b.md") + " doesn't exist"},
+		"$BARN_TASK_PATH/m.md": {true, "not checked"},
+		"${NOTES}/a{b}.md":     {true, filepath.Join(dir, "a{b}.md")},
+		"${NOTES}/nope.md":     {false, filepath.Join(dir, "nope.md") + " doesn't exist"},
+		"${task}/m.md":         {false, "${task}/m.md doesn't exist"},
+		"{nope}/m.md":          {false, filepath.Join(dir, "{nope}/m.md") + " doesn't exist"},
+		"a$$b.md":              {false, filepath.Join(dir, "a$b.md") + " doesn't exist"},
 	} {
-		write(t, path, "[vars]\nk = { description = \"k\" }\n[steps]\nprompt = { file = \""+file+"\" }\n")
+		write(t, path, "[steps]\nprompt = { file = \""+file+"\" }\n")
 		_, checks, _ = checksOf(t, "doctor")
 		if c := checks["step prompt"]; c == nil || !strings.Contains(c.Get("detail").(string), want.detail) || ok(c) != want.ok {
 			t.Errorf("%s: %s", file, model.Dumps(c))

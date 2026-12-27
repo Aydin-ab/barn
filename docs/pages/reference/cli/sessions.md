@@ -12,7 +12,7 @@ These commands start, open and stop a task's [session](../../explanation/what-ba
 | [`barn restore`](#barn-restore) | stays *in progress* | `task.restored` |
 | [`barn reset`](#barn-reset) | *in progress* → *to do* | `task.reset` |
 
-See [Shared options](index.md#shared-options) for `--recipe`, `--var`, `--no-open` and `-- <args>`.
+See [Shared options](index.md#shared-options) for `--recipe`, `--no-open` and `-- <args>`.
 
 ## `barn start`
 
@@ -104,7 +104,7 @@ If the session's folder is gone, `setup` picks a new one first.
 `barn restore` brings back sessions that stopped on their own, such as after a reboot.
 
 ```text
-barn restore [<task> ...] [--var KEY=VALUE]
+barn restore [<task> ...]
 ```
 
 You can restore every stopped session or only the tasks you name:

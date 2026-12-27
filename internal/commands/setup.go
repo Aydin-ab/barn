@@ -197,10 +197,6 @@ func configData(cfg *config.Config) *model.Dict {
 	for _, item := range cfg.Events.Items() {
 		events.Set(item.Key, handlerValues(item.Value.([]config.HandlerSpec)))
 	}
-	vars := model.NewDict()
-	for _, v := range cfg.Vars {
-		vars.Set(v.Name, model.NewDict("description", v.Description))
-	}
 	return model.NewDict(
 		"tasks_dir", cfg.TasksDir,
 		"state_dir", cfg.StateDir,
@@ -210,7 +206,6 @@ func configData(cfg *config.Config) *model.Dict {
 		"harness", cfg.Harness,
 		"steps", steps,
 		"events", events,
-		"vars", vars,
 		"watch", model.NewDict("interval", cfg.WatchInterval, "auto", cfg.WatchAuto),
 		"recipes_dir", cfg.RecipesDir,
 		"cookbooks_dir", cfg.CookbooksDir,
@@ -441,9 +436,7 @@ func configText(path string, cfg *config.Config) string {
 	for _, item := range cfg.Events.Items() {
 		lines = append(lines, fmt.Sprintf("events.%s = %s", config.Repr(model.PyStr(item.Key)), tomlValue(handlerValues(item.Value.([]config.HandlerSpec)))))
 	}
-	for _, v := range cfg.Vars {
-		lines = append(lines, fmt.Sprintf("vars.%s.description = %s", tomlKey(v.Name), config.Repr(v.Description)))
-	}
+
 	for _, table := range inputValues(cfg).Items() {
 		for _, item := range table.Value.(*model.Dict).Items() {
 			lines = append(lines, fmt.Sprintf("recipe.%s.%s = %s", tomlKey(model.PyStr(table.Key)), tomlKey(model.PyStr(item.Key)), tomlValue(item.Value)))

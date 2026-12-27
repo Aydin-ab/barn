@@ -9,7 +9,7 @@ Barn reads the file each time you run a command, so a change applies from the ne
 | [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments |
 | [Steps and events](steps.md) | `[steps]` and `[events]` |
 | [Handlers](handlers.md) | The ways to write a handler, prompt handlers and messages |
-| [Variables](variables.md) | The `$BARN_` variables that handlers get, and `[vars]` |
+| [Variables](variables.md) | The `$BARN_` variables that handlers get |
 | [Recipes](recipes.md) | `[recipe."<name>"]` and `recipe.toml` |
 | [Views](views.md) | `[view."<name>"]` and `view.toml` |
 | [Watch](watch.md) | `[watch]` |

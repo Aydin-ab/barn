@@ -90,12 +90,8 @@ func barnErr(t *testing.T, err error, code string) *errs.Error {
 	return e
 }
 
-// withVars is the payload a handler reads for event when the command has no vars.
-func withVars(event model.Event) string {
-	d := event.ToDict()
-	d.Set("vars", model.NewDict())
-	return model.Dumps(d)
-}
+// stdinOf is the JSON a shell handler reads for event: the event itself.
+func stdinOf(event model.Event) string { return model.Dumps(event.ToDict()) }
 
 func none() (string, error) { return "", nil }
 
@@ -178,7 +174,7 @@ func TestShellHandlerGetsFolderStdinAndVariables(t *testing.T) {
 	if parts[1] != "task.started|fix-auth|"+path+"|fake:a|setup" {
 		t.Error(parts[1])
 	}
-	if parts[2] != withVars(event) {
+	if parts[2] != stdinOf(event) {
 		t.Error(parts[2])
 	}
 }
@@ -221,7 +217,7 @@ func TestTheRunnerGetsArgvEnvStdinAndTheStepTimeout(t *testing.T) {
 	if *call.Env["BARN_STEP"] != "setup" || *call.Env["BARN_EVENT"] != "task.started" {
 		t.Error(call.Env)
 	}
-	if *call.Stdin != withVars(event) {
+	if *call.Stdin != stdinOf(event) {
 		t.Error(*call.Stdin)
 	}
 }

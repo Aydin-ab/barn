@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
@@ -37,7 +36,6 @@ func TestMessages(t *testing.T) {
 		`{ shell = "say" }`:                            "Do $BARN_TASK.",
 		`{ skill = "/work", shell = "say" }`:           "/work Do $BARN_TASK.",
 		`{ text = "" }`:                                "",
-		`{ text = "$BARN_VAR_UNSET" }`:                 "",
 		`{ file = "blank.md" }`:                        "",
 		`{ shell = "quiet" }`:                          "",
 		`{ skill = "/work", text = "" }`:               "/work",
@@ -45,7 +43,7 @@ func TestMessages(t *testing.T) {
 		`{ skill = "/work", shell = "quiet" }`:         "/work",
 	} {
 		for _, step := range []string{"prompt", "handoff"} {
-			h := f.make("[vars]\nunset = { description = \"u\" }\n[steps]\n"+step+" = "+value+"\n", script("say", "\n Do $BARN_TASK. \n", "quiet", " \n"))
+			h := f.make("[steps]\n"+step+" = "+value+"\n", script("say", "\n Do $BARN_TASK. \n", "quiet", " \n"))
 			got, err := h.RunStep(step, f.taskEvent("step."+step), answer("unused"))
 			if err != nil || got != want {
 				t.Errorf("%s = %s: %q, %v; want %q", step, value, got, err, want)
@@ -59,14 +57,13 @@ func TestMessagesGetTheRunsValues(t *testing.T) {
 	f := setup(t)
 	event := f.taskEvent("step.handoff")
 	path := event.Data.Get("path").(string)
-	f.file("fix-auth/s1/AB-12.md", "from the file")
+	f.file("fix-auth/s1.md", "from the file")
 	t.Setenv("MESSAGES", f.dir)
 	for value, want := range map[string]string{
-		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION $BARN_VAR_TICKET [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 AB-12 [] step.handoff handoff {{x}}",
-		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION/$BARN_VAR_TICKET.md" }`:                                                                        "from the file",
+		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 [] step.handoff handoff {{x}}",
+		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION.md" }`:                                                                        "from the file",
 	} {
-		h := f.make("[vars]\nticket = { description = \"t\" }\n[steps]\nhandoff = "+value+"\n", nil)
-		h.Vars = model.NewDict("ticket", "AB-12")
+		h := f.make("[steps]\nhandoff = "+value+"\n", nil)
 		got, err := h.RunStepFor("handoff", event, "s1", none)
 		if err != nil || got != want {
 			t.Errorf("%s: %q, %v; want %q", value, got, err, want)
@@ -134,7 +131,7 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	}
 }
 
-// A value is filled in once: a var, an input, a recipe's folder or a variable that holds a name, $$ or half
+// A value is filled in once: an input, a recipe's folder or a variable that holds a name, $$ or half
 // of a reference is used as written, and never joins the text around it into another name.
 func TestAFilledValueIsNeverExpanded(t *testing.T) {
 	f := setup(t)
@@ -143,17 +140,16 @@ func TestAFilledValueIsNeverExpanded(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("HOOKS_TEST_REF", "$BARN_ACCOUNT")
-	f.file("recipes/r/$BARN_ACCOUNT/~/$HOME.md", "from the file")
-	inputs := "[inputs]\nref = { description = \"r\", default = \"$HOME\" }\nname = { description = \"n\", default = \"BARN_TASK\" }\n[vars]\nv = { description = \"v\" }\ntilde = { description = \"t\" }\n[steps]\n"
+	f.file("recipes/r/$BARN_ACCOUNT/$HOME.md", "from the file")
+	inputs := "[inputs]\nref = { description = \"r\", default = \"$HOME\" }\nname = { description = \"n\", default = \"BARN_TASK\" }\n[steps]\n"
 	for value, want := range map[string]string{
-		`{ text = "$BARN_VAR_V $BARN_INPUT_REF" }`:                        "$BARN_TASK $$ $HOME",
-		`{ text = "$BARN_RECIPE" }`:                                       filepath.Join(f.dir, "recipes", "r"),
-		`{ text = "${$BARN_INPUT_NAME} $BARN_TASK${BARN_INPUT_NAME}" }`:   "${BARN_TASK} fix-authBARN_TASK",
-		`{ skill = "/s $BARN_INPUT_REF" }`:                                "/s $HOME",
-		`{ file = "$HOOKS_TEST_REF/$BARN_VAR_TILDE/$BARN_INPUT_REF.md" }`: "from the file",
+		`{ text = "$BARN_INPUT_REF" }`:                                  "$HOME",
+		`{ text = "$BARN_RECIPE" }`:                                     filepath.Join(f.dir, "recipes", "r"),
+		`{ text = "${$BARN_INPUT_NAME} $BARN_TASK${BARN_INPUT_NAME}" }`: "${BARN_TASK} fix-authBARN_TASK",
+		`{ skill = "/s $BARN_INPUT_REF" }`:                              "/s $HOME",
+		`{ file = "$HOOKS_TEST_REF/$BARN_INPUT_REF.md" }`:               "from the file",
 	} {
 		h := f.layered("", nil, "r", inputs+"prompt = "+value+"\n")
-		h.Vars = model.NewDict("v", "$BARN_TASK $$", "tilde", "~")
 		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), none)
 		if err != nil || got != want {
 			t.Errorf("%s: %q, %v; want %q", value, got, err, want)

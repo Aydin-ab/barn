@@ -375,19 +375,6 @@ func viewNames(l *line) ([]candidate, directive) {
 	return out, 0
 }
 
-// varKeys are --var's keys, the ones the config and the recipes declare, each with = after it.
-func varKeys(l *line) ([]candidate, directive) {
-	cfg := l.config()
-	if cfg == nil {
-		return nil, 0
-	}
-	var out []candidate
-	for _, v := range cfg.DeclaredVars() {
-		out = append(out, candidate{v.Name + "=", v.Description})
-	}
-	return out, 0
-}
-
 // shownRecipe is barn recipe's name, which only show takes.
 func shownRecipe(l *line) ([]candidate, directive) {
 	if !slices.Equal(l.args, []string{"show"}) {

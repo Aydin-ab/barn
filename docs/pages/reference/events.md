@@ -50,8 +50,6 @@ A harness can add kinds of its own, and a `"*"` handler gets every kind includin
 
 A shell handler reads the event as JSON on stdin. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
 
-The JSON adds a `vars` key with the `--var` values its file declares. Barn never writes `vars` to the event log.
-
 ## Step events
 
 A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup` reads this one:
@@ -59,8 +57,7 @@ A step's shell handler reads an event that Barn makes for it and never logs. For
 ```json
 {"schema_version": 1, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
- "data": {"path": "/home/you/barn-tasks/fix-login"},
- "vars": {"ticket": "AB-12"}}
+ "data": {"path": "/home/you/barn-tasks/fix-login"}}
 ```
 
 `account` is null until `choose` has picked one.

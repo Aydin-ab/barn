@@ -115,7 +115,7 @@ func attachJSON(args *Args, b *app.Barn) (int, error) {
 }
 
 func Finish(args *Args) (int, error) {
-	barn, err := loadVars(args)
+	barn, err := load(args)
 	if err != nil {
 		return 1, err
 	}
@@ -149,7 +149,7 @@ func Reopen(args *Args) (int, error) {
 }
 
 func Reset(args *Args) (int, error) {
-	barn, err := loadVars(args)
+	barn, err := load(args)
 	if err != nil {
 		return 1, err
 	}
