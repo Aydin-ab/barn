@@ -24,6 +24,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/render"
 	"github.com/Aydin-ab/barn/internal/run"
+	"github.com/Aydin-ab/barn/internal/store"
 )
 
 const template = `#:schema ./{schema}
@@ -935,35 +936,69 @@ func plural(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
-func tasksCheck(barn *app.Barn) (*model.Dict, error) {
+// tasksCheck checks every task's TASK.md: one passing check when none has an error, else a failing check per
+// error, and a warning per warning.
+func tasksCheck(barn *app.Barn) ([]*model.Dict, []string, error) {
 	tasks, err := tasksIn(barn.Store, nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var problems []string
-	warnings := 0
+	var fails []*model.Dict
+	var warnings []string
 	for _, task := range tasks {
 		found, err := barn.Store.Validate(task)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		for _, p := range found {
-			if p.Level == "error" {
-				problems = append(problems, task.Name+": "+p.Message)
-			} else {
-				warnings++
-			}
+		f, w := taskProblems(task, found)
+		fails, warnings = append(fails, f...), append(warnings, w...)
+	}
+	if len(fails) > 0 {
+		return fails, warnings, nil
+	}
+	counts := plural(len(tasks), "task") + ", " + plural(len(warnings), "warning")
+	return []*model.Dict{check("tasks valid", true, counts)}, warnings, nil
+}
+
+// taskProblems is a failing check for each of a task's errors and a warning line for each of its warnings.
+func taskProblems(task *model.Task, found []store.Problem) ([]*model.Dict, []string) {
+	var fails []*model.Dict
+	var warnings []string
+	for _, p := range found {
+		if p.Level == "error" {
+			fails = append(fails, check("task "+task.Name, false, p.Message))
+		} else {
+			warnings = append(warnings, task.Name+": "+p.Message)
 		}
 	}
-	counts := plural(len(tasks), "task") + ", " + plural(warnings, "warning")
-	if len(problems) == 0 {
-		return check("tasks valid", true, counts), nil
+	return fails, warnings
+}
+
+// doctorTask checks one task's TASK.md, found by its name or a unique start of it, even in a folder that has none.
+func doctorTask(args *Args) (int, error) {
+	barn, err := load(args)
+	if err != nil {
+		return 1, err
 	}
-	first := strings.Join(problems[:min(3, len(problems))], "; ")
-	if len(problems) > 3 {
-		first += "; …"
+	task, err := barn.Store.FindExact(args.Task)
+	if err != nil {
+		task, err = barn.Store.Find(args.Task)
 	}
-	return check("tasks valid", false, fmt.Sprintf("%s: %s (%s)", plural(len(problems), "error"), first, counts)), nil
+	if err != nil {
+		return 1, err
+	}
+	found, err := barn.Store.Validate(task)
+	if err != nil {
+		return 1, err
+	}
+	checks, warnings := taskProblems(task, found)
+	for _, w := range warnings {
+		errs.Warn(w)
+	}
+	if len(checks) == 0 {
+		checks = []*model.Dict{check("task "+task.Name, true, "valid")}
+	}
+	return replyChecks(args, checks)
 }
 
 func modeCheck(path string) *model.Dict {
@@ -992,6 +1027,9 @@ func modeCheck(path string) *model.Dict {
 }
 
 func Doctor(args *Args) (int, error) {
+	if args.Task != "" {
+		return doctorTask(args)
+	}
 	path := configFile(args)
 	var checks []*model.Dict
 	barn, err := load(args)
@@ -1052,25 +1090,32 @@ func Doctor(args *Args) (int, error) {
 				errs.Warn(fmt.Sprintf("%s folder %s is mode %04o, readable by others (chmod 700)", f[0], f[1], info.Mode().Perm()))
 			}
 		}
-		tasks, err := tasksCheck(barn)
+		tasks, taskWarnings, err := tasksCheck(barn)
 		if err != nil {
 			return 1, err
 		}
-		checks = append(checks, tasks)
+		for _, w := range taskWarnings {
+			errs.Warn(w)
+		}
+		checks = append(checks, tasks...)
 	}
 	for _, file := range schemaFiles(path) {
 		if text, err := os.ReadFile(file[0]); err == nil && string(text) != file[1] {
 			errs.Warn(fmt.Sprintf("schema file %s isn't the one this Barn writes, so an editor may check by old rules; run barn init", file[0]))
 		}
 	}
+	return replyChecks(args, checks)
+}
+
+// replyChecks prints each check as a line, "ok" or "fail" first, and exits 1 when one fails.
+func replyChecks(args *Args, checks []*model.Dict) (int, error) {
 	items := []any{}
 	var lines []string
 	failed := false
 	for _, c := range checks {
 		items = append(items, c)
-		ok := c.Get("ok").(bool)
 		word := "ok"
-		if !ok {
+		if !c.Get("ok").(bool) {
 			word, failed = "fail", true
 		}
 		lines = append(lines, fmt.Sprintf("%-4s %s: %s", word, c.Get("name"), c.Get("detail")))

@@ -8,7 +8,7 @@ Notable changes to Barn, newest first.
 
 The first public release.
 
-- Each task is a folder in `~/barn-tasks` with a `TASK.md`. It stays in that folder whether it's *to do*, *in progress* or *done*. `barn new`, `barn validate` and `barn rm` manage them.
+- Each task is a folder in `~/barn-tasks` with a `TASK.md`. It stays in that folder whether it's *to do*, *in progress* or *done*. `barn new` and `barn rm` manage them, and `barn doctor` checks them.
 - `barn` shows what's in progress, on which account and for how long, what's to do, and each account's usage and limits.
 - A view replaces the dashboard with your own: a script that reads Barn's tasks and accounts as JSON. `default_view` makes `barn` show it, and `barn status --live` redraws it as things change.
 - A task starts as Claude Code's, Codex's or Grok Build's own background session, on the account you pick. `barn attach` opens it again. `barn switch` moves it to another account, by hand or at a usage limit. After a reboot, the dashboard marks the Claude Code sessions that stopped, and `barn restore` resumes them. `barn attach --session` opens any earlier session of a task, even a *done* one.

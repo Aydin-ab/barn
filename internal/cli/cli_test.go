@@ -147,7 +147,7 @@ func TestEveryCommandParses(t *testing.T) {
 			t.Errorf("%s has no parser", name)
 		}
 	}
-	for _, name := range []string{"new", "list", "show", "cd", "validate", "rm", "start", "attach", "switch",
+	for _, name := range []string{"new", "list", "show", "cd", "rm", "start", "attach", "switch",
 		"finish", "reopen", "reset", "status", "accounts", "events", "watch", "init", "doctor", "config"} {
 		if !contains(known, name) {
 			t.Errorf("%s has no parser", name)
@@ -215,9 +215,6 @@ func TestUsageErrorsAreTwoLinesAndExit2(t *testing.T) {
 		{"barn events: error: argument --tail: must be 0 or more", []string{"events", "--tail", "-1"}},
 		{"barn events: error: argument --tail: must be 0 or more", []string{"events", "--tail=-3"}},
 		{"barn events: error: argument --until: not allowed with argument --follow", []string{"events", "--follow", "--until", "2h"}},
-		{"barn validate: error: argument --status: not allowed with argument task", []string{"validate", "x", "--status", "done"}},
-		{"barn validate: error: argument --all: not allowed with argument task", []string{"validate", "--all", "x"}},
-		{"barn validate: error: argument --status: invalid choice: 'later'", []string{"validate", "--status", "later"}},
 		{"barn events: error: argument --kind: expected one argument", []string{"events", "--kind", "--follow"}},
 		{"barn: error: argument --config: expected one argument", []string{"--config"}},
 	}
@@ -258,8 +255,8 @@ func TestOptionsGoBeforeOrAfterPositionals(t *testing.T) {
 		{[]string{"events", "--tail=0"}, commands.Args{Command: "events", Tail: ptr(0)}},
 		{[]string{"start", "x", "--work-dir", "-3"}, commands.Args{Command: "start", Task: "x", WorkDir: "-3"}},
 		{[]string{"start", "x", "--work-dir="}, commands.Args{Command: "start", Task: "x"}},
-		{[]string{"validate"}, commands.Args{Command: "validate"}},
-		{[]string{"validate", "--json", "ui"}, commands.Args{Command: "validate", JSON: true, Task: "ui"}},
+		{[]string{"doctor"}, commands.Args{Command: "doctor"}},
+		{[]string{"doctor", "--json", "ui"}, commands.Args{Command: "doctor", JSON: true, Task: "ui"}},
 		{[]string{"--js", "list", "--conf", "c"}, commands.Args{Command: "list", JSON: true, Config: "c"}},
 		{[]string{"finish", "--f", "x"}, commands.Args{Command: "finish", Task: "x", Force: true}},
 		{[]string{"show", "-1"}, commands.Args{Command: "show", Task: "-1"}},

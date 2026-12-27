@@ -410,12 +410,9 @@ func TestTaskCommands(t *testing.T) {
 		t.Fatal("refs was made")
 	}
 
-	equal(t, w.ok("validate")["results"], []any{
-		map[string]any{"task": "fix-auth", "problems": []any{}},
-		map[string]any{"task": "fix-docs", "problems": []any{}},
-	})
-	code, out, errOut = w.run("validate", "fix-auth")
-	equal(t, []any{code, out, errOut}, []any{0, "fix-auth is valid.\n", ""})
+	equal(t, w.ok("doctor", "fix-docs")["checks"], []any{map[string]any{"name": "task fix-docs", "ok": true, "detail": "valid"}})
+	code, out, errOut = w.run("doctor", "fix-auth")
+	equal(t, []any{code, out, errOut}, []any{0, "ok   task fix-auth: valid\n", ""})
 
 	w.fails("E001", "rm", "fix-d")
 	if !isDir(filepath.Join(w.tasks, "fix-docs")) {
@@ -434,13 +431,13 @@ func TestTaskCommands(t *testing.T) {
 	equal(t, column(w.events("kind", "task.created"), "task"), []any{"fix-auth", "fix-docs", "deploy"})
 }
 
-func TestValidateFailsOnABrokenTask(t *testing.T) {
+func TestDoctorFailsOnABrokenTask(t *testing.T) {
 	w := readyWorld(t)
 	w.ok("new", "broken")
 	taskMD := filepath.Join(w.tasks, "broken", "TASK.md")
 	w.write(taskMD, "---\ntype: [broken\n---\n"+w.read(taskMD))
-	code, out, _ := w.run("validate")
-	if code != 1 || !strings.Contains(out, "broken: error:") {
+	code, out, _ := w.run("doctor", "broken")
+	if code != 1 || !strings.HasPrefix(out, "fail task broken: ") {
 		t.Fatal(code, out)
 	}
 }

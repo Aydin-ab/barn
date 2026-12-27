@@ -130,7 +130,7 @@ func startsOn(args *Args, cfg *config.Config) string {
 	return cfg.DefaultOn
 }
 
-// pickedStatuses are the statuses --status and --all pick, for list and validate: to do and in progress
+// pickedStatuses are the statuses --status and --all pick, for list: to do and in progress
 // without them.
 func pickedStatuses(args *Args) []model.Status {
 	switch {
@@ -294,15 +294,6 @@ func tasksIn(s *store.TaskStore, statuses []model.Status) ([]*model.Task, error)
 	return tasks, nil
 }
 
-// statusList is statuses as text: to do, in progress and done.
-func statusList(statuses []model.Status) string {
-	labels := make([]string, len(statuses))
-	for i, s := range statuses {
-		labels[i] = s.Label()
-	}
-	return andList(labels)
-}
-
 // andList is items as text: a, b and c.
 func andList(items []string) string {
 	last := len(items) - 1
@@ -310,55 +301,6 @@ func andList(items []string) string {
 		return strings.Join(items, "")
 	}
 	return strings.Join(items[:last], ", ") + " and " + items[last]
-}
-
-func Validate(args *Args) (int, error) {
-	barn, err := load(args)
-	if err != nil {
-		return 1, err
-	}
-	var tasks []*model.Task
-	if args.Task != "" {
-		task, err := barn.Store.FindExact(args.Task)
-		if err != nil {
-			task, err = barn.Store.Find(args.Task)
-		}
-		if err != nil {
-			return 1, err
-		}
-		tasks = []*model.Task{task}
-	} else if tasks, err = tasksIn(barn.Store, pickedStatuses(args)); err != nil {
-		return 1, err
-	}
-	results := []any{}
-	var lines []string
-	failed := false
-	for _, t := range tasks {
-		found, err := barn.Store.Validate(t)
-		if err != nil {
-			return 1, err
-		}
-		problems := []any{}
-		for _, p := range found {
-			problems = append(problems, model.NewDict("level", p.Level, "message", p.Message))
-			lines = append(lines, fmt.Sprintf("%s: %s: %s", t.Name, p.Level, p.Message))
-			failed = failed || p.Level == "error"
-		}
-		results = append(results, model.NewDict("task", t.Name, "problems", problems))
-	}
-	text := strings.Join(lines, "\n")
-	switch {
-	case text != "":
-	case args.Task != "":
-		text = tasks[0].Name + " is valid."
-	default:
-		text = "All tasks in " + statusList(pickedStatuses(args)) + " are valid."
-	}
-	Reply(args, model.NewDict("results", results), text)
-	if failed {
-		return 1, nil
-	}
-	return 0, nil
 }
 
 func Rm(args *Args) (int, error) {

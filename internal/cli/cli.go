@@ -30,7 +30,6 @@ var Commands = map[string]commands.Func{
 	"list":     commands.List,
 	"show":     commands.Show,
 	"cd":       commands.Cd,
-	"validate": commands.Validate,
 	"rm":       commands.Rm,
 	"start":    commands.Start,
 	"attach":   commands.Attach,
@@ -181,12 +180,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	session := value([]string{"--session"}, "an earlier session: its id, or a unique start of one", func(a *commands.Args, v string) { a.Session = v })
 	session.metavar, session.complete = "ID", taskSessions
 	cmd("attach", "opens the task's current session here, or an earlier one with --session", []*option{session}, attached)
-	cmd("validate", "checks TASK.md in to do and in progress; --all adds done; or one task's", which("check done tasks too"),
-		&positional{name: "task", nargs: "?", complete: taskNames, set: func(a *commands.Args, vs []string) {
-			if len(vs) > 0 {
-				a.Task = vs[0]
-			}
-		}})
 	removed := taskArg()
 	removed.complete = taskFolders
 	cmd("rm", "deletes a task from to do or done", []*option{}, removed)
@@ -259,7 +252,12 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("init", "writes a starter config and makes the tasks folder", []*option{
 		flag([]string{"--force"}, "overwrite an existing config", func(a *commands.Args) { a.Force = true }),
 	})
-	cmd("doctor", "checks config, tasks folder, accounts, handlers, recipes, views and every TASK.md", nil)
+	cmd("doctor", "checks config, tasks folder, accounts, handlers, recipes, views and every TASK.md, or one task's TASK.md", nil,
+		&positional{name: "task", nargs: "?", complete: taskNames, set: func(a *commands.Args, vs []string) {
+			if len(vs) > 0 {
+				a.Task = vs[0]
+			}
+		}})
 	cmd("config", "prints the effective config, its path or its JSON Schema, or opens it in $EDITOR", []*option{
 		flag([]string{"--path"}, "print the config file's path", func(a *commands.Args) { a.Path = true }),
 		flag([]string{"--edit"}, "open the config in $EDITOR", func(a *commands.Args) { a.Edit = true }),
@@ -430,14 +428,6 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 					sub.fail("the following arguments are required: repo")
 				case a.Action == "rm" && len(a.Cookbooks) == 0:
 					sub.fail("the following arguments are required: name")
-				}
-			}
-			if a.Command == "validate" && a.Task != "" {
-				switch {
-				case a.Status != "":
-					sub.fail("argument --status: not allowed with argument task")
-				case a.All:
-					sub.fail("argument --all: not allowed with argument task")
 				}
 			}
 			if a.Command == "events" && a.Follow && !a.Until.IsZero() {

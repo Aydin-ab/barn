@@ -197,8 +197,8 @@ func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 			t.Errorf("%v: %d %q", argv, code, errOut)
 		}
 	}
-	if code, out, _ := barn(t, "validate", "half"); code != 1 || !strings.Contains(out, "half: error: no TASK.md") {
-		t.Errorf("validate: %d %q", code, out)
+	if code, out, _ := barn(t, "doctor", "half"); code != 1 || out != "fail task half: no TASK.md\n" {
+		t.Errorf("doctor: %d %q", code, out)
 	}
 	if code, _, errOut := barn(t, "rm", "half", "--json"); code != 0 {
 		t.Errorf("rm: %d %q", code, errOut)
@@ -442,69 +442,31 @@ func TestCd(t *testing.T) {
 	}
 }
 
-func TestValidate(t *testing.T) {
+// barn doctor <task> checks one task's TASK.md, found by a unique start of its name, and says why it fails.
+func TestDoctorChecksOneTask(t *testing.T) {
 	b := populated(t)
-	if code, out, errOut := barn(t, "validate"); code != 0 || out != "All tasks in to do and in progress are valid.\n" || errOut != "" {
+	if code, out, errOut := barn(t, "doctor", "ap"); code != 0 || out != "ok   task api: valid\n" || errOut != "" {
 		t.Errorf("got %d %q %q", code, out, errOut)
-	}
-	if code, out, errOut := barn(t, "validate", "ap"); code != 0 || out != "api is valid.\n" || errOut != "" {
-		t.Errorf("one task: got %d %q %q", code, out, errOut)
 	}
 	root := b.Store.Root
 	if _, err := b.Store.MakeFolder("empty"); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\nworkdir: x\n---\n")
-	code, out, _ := barn(t, "validate")
-	if code != 1 || !reflect.DeepEqual(lines(out), []string{"empty: error: no TASK.md", "ui: warning: unknown key workdir (did you mean work_dir?)"}) {
-		t.Errorf("got %d %q", code, out)
+	code, out, errOut := barn(t, "doctor", "ui")
+	if code != 0 || out != "ok   task ui: valid\n" || errOut != "barn: warning: ui: unknown key workdir (did you mean work_dir?)\n" {
+		t.Errorf("a warning: got %d %q %q", code, out, errOut)
 	}
-	code, data := runJSON(t, "validate", "ui")
-	want := `[{"task": "ui", "problems": [{"level": "warning", "message": "unknown key workdir (did you mean work_dir?)"}]}]`
-	if code != 0 || model.Dumps(data.Get("results")) != want {
+	if code, out, _ := barn(t, "doctor", "empty"); code != 1 || out != "fail task empty: no TASK.md\n" {
+		t.Errorf("an error: got %d %q", code, out)
+	}
+	code, data := runJSON(t, "doctor", "empty")
+	want := `[{"name": "task empty", "ok": false, "detail": "no TASK.md"}]`
+	if code != 1 || model.Dumps(data.Get("checks")) != want {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
-}
-
-// validate checks to do and in progress as list does; --status picks one folder and --all every one, and a
-// task's name is found in any.
-func TestValidateScopes(t *testing.T) {
-	b := tasksBarn(t, nil, "")
-	for status, name := range map[string]string{"todo": "a", "in_progress": "b", "done": "c"} {
-		write(t, filepath.Join(b.Store.Root, name, "TASK.md"), "---\ntype: coding\n---\n")
-		write(t, filepath.Join(b.Store.Root, name, ".barn.json"), `{"schema_version": 1, "status": "`+status+`"}`)
-	}
-	for _, c := range []struct {
-		argv, checked []string
-		text          string
-	}{
-		{nil, []string{"a", "b"}, "All tasks in to do and in progress are valid.\n"},
-		{[]string{"--status", "todo"}, []string{"a"}, "All tasks in to do are valid.\n"},
-		{[]string{"--status", "in_progress"}, []string{"b"}, "All tasks in in progress are valid.\n"},
-		{[]string{"--status", "done"}, []string{"c"}, "All tasks in done are valid.\n"},
-		{[]string{"--all"}, []string{"a", "b", "c"}, "All tasks in to do, in progress and done are valid.\n"},
-		{[]string{"c"}, []string{"c"}, "c is valid.\n"},
-	} {
-		argv := append([]string{"validate"}, c.argv...)
-		expect(t, argv, 0, c.text, "")
-		_, data := runJSON(t, argv...)
-		var got []string
-		for _, r := range data.Get("results").([]any) {
-			got = append(got, r.(*model.Dict).Get("task").(string))
-		}
-		if !reflect.DeepEqual(got, c.checked) {
-			t.Errorf("%v: checked %v, want %v", argv, got, c.checked)
-		}
-	}
-	write(t, filepath.Join(b.Store.Root, "c", "TASK.md"), "---\nwork_dir: [soon]\n---\n")
-	if code, out, _ := barn(t, "validate"); code != 0 {
-		t.Errorf("a bad done task: %d %q", code, out)
-	}
-	if code, out, _ := barn(t, "validate", "--all"); code != 1 || !strings.HasPrefix(out, "c: error: ") {
-		t.Errorf("--all: %d %q", code, out)
-	}
-	if code, out, _ := barn(t, "doctor"); code != 1 || !strings.Contains(out, "soon") {
-		t.Errorf("doctor checks done tasks: %d %q", code, out)
+	if code, _, errOut := barn(t, "doctor", "nope"); code != 1 || !strings.Contains(errOut, "E001") {
+		t.Errorf("no such task: %d %q", code, errOut)
 	}
 }
 

@@ -76,8 +76,7 @@ var flow = [][]string{
 	{"ls", "--all"},
 	{"show", "fix-auth"},
 	{"cd", "fix-auth"},
-	{"validate"},
-	{"validate", "fix-auth"},
+	{"doctor", "fix-auth"},
 	{"start", "fix-auth", "--no-open"},
 	{"attach", "fix-auth"},
 	{"status"},
@@ -122,7 +121,7 @@ func sweep(t *testing.T, withJSON bool) []ran {
 func helps(t *testing.T) []ran {
 	w := readyWorld(t)
 	all := []ran{w.runOpen("--help"), w.runOpen("--version")}
-	for _, name := range []string{"new", "list", "ls", "show", "cd", "validate", "rm", "start", "attach", "switch",
+	for _, name := range []string{"new", "list", "ls", "show", "cd", "rm", "start", "attach", "switch",
 		"finish", "reopen", "reset", "status", "accounts", "events", "watch", "init", "doctor", "config"} {
 		all = append(all, w.runOpen(name, "--help"))
 	}

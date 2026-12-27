@@ -51,14 +51,10 @@ To move there instead, [add a function to your shell](install.md#change-folder-w
 Check that a task's `TASK.md` is valid:
 
 ```sh
-barn validate fix-login
+barn doctor fix-login
 ```
 
-With no name, it checks every task *to do* and *in progress*:
-
-```sh
-barn validate
-```
+With no name, [`barn doctor`](reference/cli/setup.md#barn-doctor) checks your whole setup, every task's `TASK.md` included.
 
 ## Start a task
 

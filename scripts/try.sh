@@ -136,7 +136,7 @@ show 8 "barn watch --once" "raises harness.limit for fake:demo; on_limit moves $
 show 9 "barn" "$t2 is on fake:second now; fake:demo is at limit"
 show 10 "barn finish $t" "marks it done and stops its session; ship-release stops waiting"
 show 11 "barn events" "what happened, newest last: harness.limit, then task.switched for $t2"
-show 12 "barn validate" "each TASK.md in to do and in progress checks out"
+show 12 "barn doctor $t2" "checks $t2's TASK.md"
 echo
 echo "Start over any time with: $0 \"$dir\""
 
@@ -185,7 +185,7 @@ step 10 "barn finish $t" "Finished $t; session f0002 stopped" run_barn finish "$
 step 11 "barn events: harness.limit" "harness\.limit +fake:demo" run_barn events
 step 11 "barn events: task.switched" "task\.switched +$t2" run_barn events
 step 11 "barn events: task.finished" "task\.finished +$t" run_barn events
-step 12 "barn validate" "All tasks in to do and in progress are valid" run_barn validate
+step 12 "barn doctor $t2" "ok +task $t2: valid" run_barn doctor "$t2"
 step 12 "barn status --json" '"api_version": 1' run_barn status --json
 
 echo "All steps passed."

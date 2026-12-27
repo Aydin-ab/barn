@@ -45,8 +45,8 @@ func TestBadValuesListShowRm(t *testing.T) {
 					t.Errorf("%v: got %d %q", argv, code, errOut)
 				}
 			}
-			if code, out, _ := barn(t, "validate", "a"); code != 1 && !strings.HasPrefix(line, "work_dir") {
-				t.Errorf("validate: %d %q", code, out)
+			if code, out, _ := barn(t, "doctor", "a"); code != 1 && !strings.HasPrefix(line, "work_dir") {
+				t.Errorf("doctor: %d %q", code, out)
 			}
 			code, out, errOut := barn(t, "rm", "a", "--json")
 			if code != 0 || errOut != "" || !strings.Contains(out, `"name": "a"`) {
@@ -69,8 +69,8 @@ func TestBadValuesAsPlainText(t *testing.T) {
 	if fm := data.Get("frontmatter").(*model.Dict); fm.Get("created") != "soon" {
 		t.Errorf("show: %s", model.Dumps(data))
 	}
-	if _, got, _ := barn(t, "validate", "a"); got != "a is valid.\n" {
-		t.Errorf("validate: %q", got)
+	if _, got, _ := barn(t, "doctor", "a"); got != "ok   task a: valid\n" {
+		t.Errorf("doctor: %q", got)
 	}
 }
 
@@ -92,7 +92,7 @@ func TestBomIsIgnored(t *testing.T) {
 	if err != nil || task.Meta.Get("priority") != "high" || task.Body != "# a\n" {
 		t.Errorf("got %+v %v", task, err)
 	}
-	if code, out, errOut := barn(t, "validate", "a"); code != 0 || out != "a is valid.\n" || errOut != "" {
+	if code, out, errOut := barn(t, "doctor", "a"); code != 0 || out != "ok   task a: valid\n" || errOut != "" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
@@ -261,12 +261,12 @@ func TestATaskWithoutTypeOrCreated(t *testing.T) {
 	if code != 0 || task.Get("type") != nil || !task.Has("created_at") || task.Get("created_at") != nil {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
-	if code, out, _ := barn(t, "validate", "bare"); code != 0 {
-		t.Errorf("validate: %d %q", code, out)
+	if code, out, _ := barn(t, "doctor", "bare"); code != 0 {
+		t.Errorf("doctor: %d %q", code, out)
 	}
 	writeTaskMD(t, b, "todo", "empty", "---\ntype:\ncreated:\n---\n# empty\n")
-	if code, out, _ := barn(t, "validate", "empty"); code != 0 || out != "empty is valid.\n" {
-		t.Errorf("validate empty: %d %q", code, out)
+	if code, out, _ := barn(t, "doctor", "empty"); code != 0 || out != "ok   task empty: valid\n" {
+		t.Errorf("doctor empty: %d %q", code, out)
 	}
 	_, data = runJSON(t, "show", "empty")
 	if task := data.Get("task").(*model.Dict); task.Get("type") != nil || !task.Has("created_at") || task.Get("created_at") != nil {

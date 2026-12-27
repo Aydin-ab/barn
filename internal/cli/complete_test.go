@@ -110,7 +110,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"rm", ""}, []string{"empty" + todo, "plan" + todo, "write" + todo, "ship" + done}, ":0"},
 		{[]string{"show", ""}, all, ":0"},
 		{[]string{"cd", ""}, all, ":0"},
-		{[]string{"validate", ""}, all, ":0"},
+		{[]string{"doctor", ""}, all, ":0"},
 		{[]string{"events", "--task", ""}, all, ":0"},
 		{[]string{"start", "--no-open", "--var", "a=b", ""}, []string{"plan" + todo, "write" + todo}, ":0"},
 		{[]string{"show", "fix", ""}, nil, ":0"},

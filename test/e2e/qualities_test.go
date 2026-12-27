@@ -71,7 +71,7 @@ func TestEveryCommandAnswersAnErrorAsJSON(t *testing.T) {
 	w := readyWorld(t)
 	want := `{"api_version": 1, "error": {"code": "E001", "message": "no task named nope"}}` + "\n"
 	for _, argv := range [][]string{
-		{"show", "nope"}, {"cd", "nope"}, {"validate", "nope"}, {"rm", "nope"}, {"start", "nope"}, {"attach", "nope"},
+		{"show", "nope"}, {"cd", "nope"}, {"doctor", "nope"}, {"rm", "nope"}, {"start", "nope"}, {"attach", "nope"},
 		{"finish", "nope"}, {"reopen", "nope"}, {"reset", "nope"}, {"switch", "nope", "fake:second"},
 	} {
 		code, out, errOut := w.run(append(argv, "--json")...)
@@ -103,7 +103,7 @@ func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	w.ok("list")
 	w.ok("show", "fix-auth")
 	w.run("cd", "fix-auth")
-	w.ok("validate")
+	w.ok("doctor", "fix-auth")
 	w.ok("start", "fix-auth")
 	w.ok("status")
 	w.ok("accounts", "--refresh")

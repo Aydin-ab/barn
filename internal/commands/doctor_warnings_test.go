@@ -122,7 +122,7 @@ func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 	write(t, recipeFile(b, "r"), "match = { craeted = \"*\", team = \"*\", repo = \"*\", workdir = \"x\" }\n")
 	same(t, doctorWarnings(t), `recipe r match.workdir: no TASK.md has "workdir" (did you mean "work_dir"?)`)
 	write(t, filepath.Join(b.Config.TasksDir, "old", "TASK.md"), "---\nworkdir: x\n---\n# old\n")
-	same(t, doctorWarnings(t))
+	same(t, doctorWarnings(t), "old: unknown key workdir (did you mean work_dir?)")
 }
 
 func TestDoctorPrintsTheConfigsWarnings(t *testing.T) {

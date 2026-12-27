@@ -10,7 +10,6 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | [`barn list` (`barn ls`)](tasks.md#barn-list-barn-ls) | Lists tasks |
 | [`barn show`](tasks.md#barn-show) | Shows one task |
 | [`barn cd`](tasks.md#barn-cd) | Prints a task's folder |
-| [`barn validate`](tasks.md#barn-validate) | Checks tasks' `TASK.md` files |
 | [`barn rm`](tasks.md#barn-rm) | Deletes a task |
 | [`barn start`](sessions.md#barn-start) | Starts a task |
 | [`barn attach`](sessions.md#barn-attach) | Opens a task's session in this terminal |
@@ -29,7 +28,7 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks |
 | [`barn cookbook rm`](recipes.md#barn-cookbook-rm) | Deletes a cookbook |
 | [`barn init`](setup.md#barn-init) | Sets Barn up |
-| [`barn doctor`](setup.md#barn-doctor) | Checks your setup |
+| [`barn doctor`](setup.md#barn-doctor) | Checks your setup, or one task's `TASK.md` |
 | [`barn config`](setup.md#barn-config) | Prints your config |
 | [`barn completion`](setup.md#barn-completion) | Prints a tab-completion script |
 
