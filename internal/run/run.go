@@ -494,7 +494,9 @@ type ScriptedRunner struct {
 	Detaches []Detached
 	Running  map[int][]bool
 	Calls    []Call
-	mu       sync.Mutex
+	// SignalErr is what each Signal returns, nil by default.
+	SignalErr error
+	mu        sync.Mutex
 }
 
 func (r *ScriptedRunner) answer(argv []string) Completed {
@@ -574,7 +576,7 @@ func (r *ScriptedRunner) Signal(pid int, sig syscall.Signal) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.Calls = append(r.Calls, Call{Method: "Signal", Pid: pid, Sig: sig})
-	return nil
+	return r.SignalErr
 }
 
 func (r *ScriptedRunner) Alive(pid int) bool {

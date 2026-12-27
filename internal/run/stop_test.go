@@ -41,6 +41,57 @@ func TestStopGroupScripted(t *testing.T) {
 	}
 }
 
+// macOS refuses to signal (EPERM) a group whose processes have all exited but aren't reaped yet, as when another
+// command stopped it a moment before: that group is stopped. A refused signal to a live group stays an error.
+func TestStopGroupWhenTheSignalIsRefused(t *testing.T) {
+	for _, c := range []struct {
+		name, stat string
+		code       int
+		wantErr    bool
+	}{
+		{"exited", "Z\n", 0, false},
+		{"gone", "", 1, false},
+		{"alive", "S\nZ\n", 0, true},
+	} {
+		r := &ScriptedRunner{Script: map[string][]Completed{
+			"ps -o lstart= -p 42": {{Stdout: at42 + "\n"}},
+			"ps -o stat= -g 42":   {{Stdout: c.stat, Returncode: c.code}},
+		}, SignalErr: syscall.EPERM}
+		err := StopGroup(r, Detached{Pid: 42, StartedAt: at42}, 5*time.Second)
+		if (err != nil) != c.wantErr || c.wantErr && !errors.Is(err, syscall.EPERM) {
+			t.Errorf("%s: got %v", c.name, err)
+		}
+		if got := calls(r); got != "-p42,Signal-42/15,-g42" {
+			t.Errorf("%s: calls %v", c.name, got)
+		}
+	}
+}
+
+// The real state behind a refused signal: a group whose only process has exited and isn't reaped yet. Stopping
+// it is a no-op on every system.
+func TestStopGroupOfAnExitedUnreapedGroupIsStopped(t *testing.T) {
+	cmd := exec.Command("sh", "-c", "exit 0")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cmd.Wait() })
+	pid := cmd.Process.Pid
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		out, _ := exec.Command("ps", "-o", "stat=", "-p", strconv.Itoa(pid)).Output()
+		if strings.HasPrefix(strings.TrimSpace(string(out)), "Z") {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("process %d didn't exit: %q", pid, out)
+		}
+	}
+	r := SubprocessRunner{}
+	if err := StopGroup(r, Detached{Pid: pid, StartedAt: StartTime(r, pid)}, 300*time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestStopGroupWhenPsCantTellIsAnError(t *testing.T) {
 	for name, script := range map[string]map[string][]Completed{
 		"no ps":      {},
