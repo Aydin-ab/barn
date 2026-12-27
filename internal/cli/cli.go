@@ -242,7 +242,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		value([]string{"--task"}, "", func(a *commands.Args, v string) { a.Task = v }).completes(taskNames),
 		flag([]string{"--follow"}, "keep printing new events", func(a *commands.Args) { a.Follow = true }),
 	})
-	cmd("watch", "polls each account's harness events, logs them and runs their handlers", []*option{
+	cmd("watch", "watches accounts for usage limits and sessions for stops, logs each event and runs its handlers", []*option{
 		flag([]string{"--once"}, "", func(a *commands.Args) { a.Once = true }),
 		checked([]string{"--interval"}, "30s, 15m, 2h40m (default: [watch] interval, or 60s)", func(v string) error {
 			_, err := config.ParseDuration(v)

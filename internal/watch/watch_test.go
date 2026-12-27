@@ -47,39 +47,6 @@ func makeBarn(t *testing.T, extra string) *app.Barn {
 	return app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{}})
 }
 
-func limit(account string, at time.Time, resetsAt time.Time, window string) model.Event {
-	return model.Event{
-		Kind:    "harness.limit",
-		Source:  "fake",
-		At:      at,
-		Account: "fake:" + account,
-		Data: model.NewDict("window", window, "used_percent", 100.0, "resets_at", model.IsoFormat(resetsAt),
-			"status", "rejected"),
-	}
-}
-
-func limit5h(account string, at time.Time) model.Event { return limit(account, at, reset5h, "5-hour") }
-
-func writeEvents(t *testing.T, b *app.Barn, account string, events ...model.Event) {
-	t.Helper()
-	h, err := b.Harness("fake")
-	if err != nil {
-		t.Fatal(err)
-	}
-	folder := h.(interface{ Folder() string }).Folder()
-	if err := os.MkdirAll(folder, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	f, err := os.OpenFile(filepath.Join(folder, "events-"+account+".jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	for _, e := range events {
-		fmt.Fprintln(f, model.Dumps(e.ToDict()))
-	}
-}
-
 func moveClock(minutes float64) time.Time {
 	at := clock.Now().Add(time.Duration(minutes * float64(time.Minute)))
 	clock.Set(at)
@@ -182,7 +149,7 @@ func handlerCalls(b *app.Barn, command string) []run.Call {
 
 func TestNewEventsAreLoggedAndReturned(t *testing.T) {
 	b := makeBarn(t, "")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	found := poll(t, b)
 	if len(found) != 1 || found[0].Kind != "harness.limit" || found[0].Account != "fake:work" {
 		t.Fatalf("found %v", found)
@@ -205,7 +172,7 @@ func TestUsageIntervalPacesTheCalls(t *testing.T) {
 	b := makeBarn(t, "")
 	poll(t, b)
 	moveClock(5)
-	writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-10*time.Second)))
+	writeUsage(t, b, "work", full5h)
 	if found := poll(t, b); len(found) != 0 {
 		t.Fatalf("found %v", found)
 	}
@@ -216,31 +183,21 @@ func TestUsageIntervalPacesTheCalls(t *testing.T) {
 	}
 }
 
-func TestFirstCallLooksBackUsageInterval(t *testing.T) {
-	b := makeBarn(t, "")
-	writeEvents(t, b, "work",
-		limit("work", fixedNow.Add(-20*time.Minute), resetLater, "weekly"),
-		limit5h("work", fixedNow.Add(-10*time.Minute)),
-	)
-	found := poll(t, b)
-	if len(found) != 1 || found[0].Data.Get("window") != "5-hour" {
-		t.Fatalf("found %v", found)
-	}
-}
-
 func TestRepeatsDroppedThenANewResetRaisesAgain(t *testing.T) {
 	b := makeBarn(t, "")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
 	moveClock(16)
-	writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 0 {
 		t.Fatalf("found %d", n)
 	}
 	moveClock(16)
-	writeEvents(t, b, "work", limit("work", clock.Now().Add(-time.Minute), resetLater, "5-hour"))
+	later := full5h
+	later.ResetsAt = resetLater
+	writeUsage(t, b, "work", later)
 	found := poll(t, b)
 	if len(found) != 1 || found[0].Data.Get("resets_at") != model.IsoFormat(resetLater) {
 		t.Fatalf("found %v", found)
@@ -250,19 +207,9 @@ func TestRepeatsDroppedThenANewResetRaisesAgain(t *testing.T) {
 	}
 }
 
-func TestOtherKindsCompareKindAndAt(t *testing.T) {
-	b := makeBarn(t, "")
-	other := model.Event{Kind: "harness.note", Source: "fake", At: fixedNow.Add(-time.Minute), Account: "fake:work",
-		Data: model.NewDict("x", 1)}
-	writeEvents(t, b, "work", other, other)
-	if n := len(poll(t, b)); n != 1 {
-		t.Fatalf("found %d", n)
-	}
-}
-
 func TestPassedResetsAreDropped(t *testing.T) {
 	b := makeBarn(t, "")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	clock.Set(reset5h.Add(time.Minute))
 	poll(t, b)
@@ -280,7 +227,7 @@ func TestSwitchToSwitchesOnlyThatAccountsTasks(t *testing.T) {
 	if _, err := b.Store.Create("d", model.NewDict("type", "other", "created", model.Date{Year: 2026, Month: 12, Day: 18}), "# d\n"); err != nil {
 		t.Fatal(err)
 	}
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	want := []switchCall{{"a", "fake:second", false}, {"c", "fake:second", false}}
 	if !slices.Equal(*switches, want) {
@@ -292,7 +239,7 @@ func TestSwitchToTheSameAccountIsSkipped(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { switch_to = \"fake:work\" }\n")
 	switches := fakeSwitches(t)
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	if len(*switches) != 0 {
 		t.Fatalf("switches %v", *switches)
@@ -305,7 +252,7 @@ func TestSwitchFailureWarnsAndGoesOn(t *testing.T) {
 	errOut := captureStderr(t)
 	inProgress(t, b, "a", "fake:work")
 	inProgress(t, b, "broken", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
@@ -335,7 +282,7 @@ func TestHandlerOnLimit(t *testing.T) {
 	switches := fakeSwitches(t)
 	runnerOf(b).Script["sh -c notify-limit"] = []run.Completed{{Returncode: 0, Stdout: "ok\n"}}
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	calls := handlerCalls(b, "notify-limit")
 	if len(calls) != 1 {
@@ -358,7 +305,7 @@ func TestHandlerOnLimitFailureIsLogged(t *testing.T) {
 	errOut := captureStderr(t)
 	runnerOf(b).Script["sh -c bad-limit"] = []run.Completed{{Returncode: 1, Stderr: "nope\n"}}
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
@@ -382,7 +329,7 @@ func TestOnLimitFailureLogsNoHandlerTextOrStderr(t *testing.T) {
 	errOut := captureStderr(t)
 	runnerOf(b).Script["sh -c"] = []run.Completed{{Returncode: 2, Stderr: "api_key=SECRET\n"}}
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	failed := logged(t, b, "barn.handler_failed")
 	if len(failed) != 1 {
@@ -414,7 +361,7 @@ func TestNoOnLimitDoesNothing(t *testing.T) {
 	b := makeBarn(t, "")
 	switches := fakeSwitches(t)
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	if len(*switches) != 0 {
 		t.Fatalf("switches %v", *switches)
@@ -427,7 +374,7 @@ func TestNoOnLimitDoesNothing(t *testing.T) {
 func TestEventsHandlersRun(t *testing.T) {
 	b := makeBarn(t, "[events]\n\"harness.limit\" = [{ shell = \"on-event\" }]\n")
 	runnerOf(b).Script["sh -c on-event"] = []run.Completed{{Returncode: 0}}
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	calls := handlerCalls(b, "on-event")
 	if len(calls) != 1 || calls[0].Env["BARN_EVENT"] == nil || *calls[0].Env["BARN_EVENT"] != "harness.limit" {
@@ -435,9 +382,9 @@ func TestEventsHandlersRun(t *testing.T) {
 	}
 }
 
-func TestAccountsWithoutEventsAreSkipped(t *testing.T) {
+func TestAccountsNotInstalledAreSkipped(t *testing.T) {
 	b := makeBarn(t, "installed = false\n")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if found := poll(t, b); len(found) != 0 {
 		t.Fatalf("found %v", found)
 	}
@@ -450,16 +397,13 @@ func TestAccountsWithoutEventsAreSkipped(t *testing.T) {
 
 func TestWatchOncePrintsLines(t *testing.T) {
 	b := makeBarn(t, "")
-	at := fixedNow.Add(-time.Minute)
-	note := model.Event{Kind: "harness.note", Source: "fake", At: at, Account: "fake:work", Data: model.NewDict("x", 1)}
-	writeEvents(t, b, "work", limit5h("work", at), note)
+	writeUsage(t, b, "work", full5h)
 	var out bytes.Buffer
 	if err := Watch(b, true, 0, &out); err != nil {
 		t.Fatal(err)
 	}
-	hm := at.Local().Format("15:04")
-	want := fmt.Sprintf("%s harness.limit fake:work 5-hour 100%%, resets %s\n%s harness.note fake:work x=1\n",
-		hm, reset5h.Local().Format("Mon 15:04"), hm)
+	want := fmt.Sprintf("%s harness.limit fake:work 5-hour 100%%, resets %s\n",
+		fixedNow.Local().Format("15:04"), reset5h.Local().Format("Mon 15:04"))
 	if out.String() != want {
 		t.Fatalf("out %q, want %q", out.String(), want)
 	}
@@ -502,7 +446,7 @@ func TestAFailedSwitchIsRaisedAgain(t *testing.T) {
 	switches := fakeSwitches(t)
 	captureStderr(t)
 	inProgress(t, b, "broken", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
@@ -510,7 +454,7 @@ func TestAFailedSwitchIsRaisedAgain(t *testing.T) {
 		t.Fatalf("raised %v", raised)
 	}
 	moveClock(16)
-	writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
@@ -523,13 +467,13 @@ func TestASuccessfulSwitchStaysRaised(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { switch_to = \"fake:second\" }\n")
 	fakeSwitches(t)
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	if raised := readWatchState(t, b).Get("raised").([]any); len(raised) != 1 {
 		t.Fatalf("raised %v", raised)
 	}
 	moveClock(16)
-	writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if found := poll(t, b); len(found) != 0 {
 		t.Fatalf("found %v", found)
 	}
@@ -540,10 +484,10 @@ func TestAFailedHandlerIsRaisedAgain(t *testing.T) {
 	captureStderr(t)
 	runnerOf(b).Script["sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "x\n"}}
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	moveClock(16)
-	writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
@@ -598,29 +542,26 @@ func TestPollingKeepsTheCachedUsage(t *testing.T) {
 	}
 }
 
-func limitNoReset(account string, at time.Time) model.Event {
-	e := limit5h(account, at)
-	e.Data.Set("resets_at", nil)
-	return e
-}
-
 func TestALimitWithNoResetExpiresAfterADay(t *testing.T) {
 	b := makeBarn(t, "")
-	writeEvents(t, b, "work", limitNoReset("work", fixedNow.Add(-time.Minute)))
+	noReset := full5h
+	noReset.ResetsAt = time.Time{}
+	writeUsage(t, b, "work", noReset)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("found %d", n)
 	}
 	moveClock(23 * 60)
-	writeEvents(t, b, "work", limitNoReset("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", noReset)
 	if n := len(poll(t, b)); n != 0 {
 		t.Fatalf("raised again within the day: %d", n)
 	}
 	moveClock(61)
-	writeEvents(t, b, "work", limitNoReset("work", clock.Now().Add(-time.Minute)))
+	writeUsage(t, b, "work", noReset)
 	if n := len(poll(t, b)); n != 1 {
 		t.Fatalf("not raised again after a day: %d", n)
 	}
 	moveClock(24*60 + 1)
+	writeUsage(t, b, "work")
 	poll(t, b)
 	if raised := readWatchState(t, b).Get("raised").([]any); len(raised) != 0 {
 		t.Fatalf("raised %v", raised)
@@ -650,7 +591,7 @@ func TestAnOldNoResetKeyExpiresADayAfterItIsRead(t *testing.T) {
 func TestAnInterruptedOnLimitRaisesAgainOnTheNextPoll(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { switch_to = \"fake:second\" }\n")
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	switches := fakeSwitches(t)
 	recording := switchTask
 	switchTask = func(*app.Barn, string, string, bool, []string) (*model.Task, error) { panic("interrupted") }
@@ -742,17 +683,6 @@ func TestLimitsComeFromEachWindowAtItsLimit(t *testing.T) {
 		if got := model.Dumps(e.ToDict()); got != model.Dumps(w.ToDict()) {
 			t.Errorf("got  %s\nwant %s", got, model.Dumps(w.ToDict()))
 		}
-	}
-}
-
-func TestFileEventsAndUsageLimitsAreRaisedTogether(t *testing.T) {
-	b := makeBarn(t, "")
-	note := model.Event{Kind: "harness.note", Source: "fake", At: fixedNow.Add(-time.Minute), Account: "fake:work", Data: model.NewDict()}
-	writeEvents(t, b, "work", note, limit5h("work", fixedNow.Add(-time.Minute)))
-	writeUsage(t, b, "work", full5h)
-	poll(t, b)
-	if got := kinds(t, b); !slices.Equal(got, []string{"harness.note", Limit}) {
-		t.Fatalf("kinds %v", got)
 	}
 }
 

@@ -19,20 +19,15 @@ import (
 	"github.com/Aydin-ab/barn/internal/watch"
 )
 
-// watchBarn is test_watch_cmd.py's barn fixture: the account fake:work with one limit event to raise.
+// watchBarn is the account fake:work with its 5-hour window at its limit, so a poll raises one harness.limit.
 func watchBarn(t *testing.T) *app.Barn {
 	t.Helper()
 	b := overviewBarn(t, func(tmp string) string {
 		return "[accounts.fake]\nwork = \"" + filepath.Join(tmp, "w") + "\"\n"
 	})
-	event := model.Event{
-		Kind:    "harness.limit",
-		Source:  "fake",
-		At:      testutil.FixedNow.Add(-time.Minute),
-		Account: "fake:work",
-		Data:    model.NewDict("window", "5-hour", "used_percent", 100.0, "resets_at", model.IsoFormat(reset5h), "status", "rejected"),
-	}
-	write(t, filepath.Join(fakeFolder(t, b), "events-work.jsonl"), model.Dumps(event.ToDict())+"\n")
+	usage := model.Usage{Windows: []model.UsageWindow{{Name: "5-hour", UsedPct: 100, ResetsAt: reset5h, Status: "rejected"}},
+		ReadAt: testutil.FixedNow}
+	write(t, filepath.Join(fakeFolder(t, b), "usage-work.json"), model.Dumps(usage.CacheJSON()))
 	return b
 }
 

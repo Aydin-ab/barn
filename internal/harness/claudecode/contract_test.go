@@ -37,14 +37,8 @@ func fakeSubject(t *testing.T) subject {
 		t.Fatal(err)
 	}
 	usage := model.Usage{Windows: []model.UsageWindow{{Name: "weekly", UsedPct: 81, ResetsAt: clock.Now(), Status: "allowed_warning"}}, ReadAt: clock.Now()}
-	event := model.Event{Kind: "harness.limit", Source: "fake", At: clock.Now().Add(time.Minute), Account: account.On()}
-	for name, text := range map[string]string{
-		"usage-work.json":   model.Dumps(usage.CacheJSON()),
-		"events-work.jsonl": model.Dumps(event.ToDict()) + "\n",
-	} {
-		if err := os.WriteFile(filepath.Join(folder, name), []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	if err := os.WriteFile(filepath.Join(folder, "usage-work.json"), []byte(model.Dumps(usage.CacheJSON())), 0o644); err != nil {
+		t.Fatal(err)
 	}
 	return subject{h, account, tmp, nil}
 }
@@ -307,24 +301,6 @@ func TestContractUsage(t *testing.T) {
 		}
 		if _, err := s.harness.(harness.UsageReader).Usage(s.account); err != nil {
 			t.Fatal(err)
-		}
-	})
-}
-
-func TestContractEvents(t *testing.T) {
-	eachSubject(t, func(t *testing.T, s subject) {
-		p := probe(t, s)
-		if !harness.Can(s.harness, "events", &p) {
-			t.Skip("no events")
-		}
-		events, err := s.harness.(harness.EventReader).Events(s.account, clock.Now().Add(-24*time.Hour))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, e := range events {
-			if !strings.HasPrefix(e.Kind, "harness.") || e.Account != s.account.On() {
-				t.Errorf("bad event %s", model.Dumps(e.ToDict()))
-			}
 		}
 	})
 }

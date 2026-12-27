@@ -219,8 +219,8 @@ func TestUsageLimit(t *testing.T) {
 
 func TestProbeJSON(t *testing.T) {
 	yes := true
-	p := Probe{true, &yes, "2.1", map[string]bool{"stop": true, "events": true}, map[string]bool{"harness.limit": true}, ""}
-	want := `{"installed": true, "signed_in": true, "version": "2.1", "capabilities": ["events", "stop"], "event_kinds": ["harness.limit"], "detail": ""}`
+	p := Probe{true, &yes, "2.1", map[string]bool{"stop": true, "usage": true}, map[string]bool{"harness.limit": true}, ""}
+	want := `{"installed": true, "signed_in": true, "version": "2.1", "capabilities": ["stop", "usage"], "event_kinds": ["harness.limit"], "detail": ""}`
 	if Dumps(p.ToJSON()) != want {
 		t.Fatalf("got %s", Dumps(p.ToJSON()))
 	}
@@ -240,7 +240,7 @@ func TestAccountAndSessionOn(t *testing.T) {
 	if (Account{"claude-code", "work", "/c"}).On() != "claude-code:work" || (SessionRef{Harness: "fake", Account: "a"}).On() != "fake:a" {
 		t.Fatal("on")
 	}
-	if strings.Join(Capabilities, ",") != "stop,resume,send,usage,events,status" {
+	if strings.Join(Capabilities, ",") != "stop,resume,send,usage,status" {
 		t.Fatal("capabilities")
 	}
 }
