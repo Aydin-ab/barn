@@ -17,7 +17,6 @@ You can replace a step under `[steps]`. For example, this handler opens every se
 open = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-
 Barn sets [variables](reference/config/variables.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` in the command's environment.
 
 ## Choose the account or the folder
@@ -31,8 +30,6 @@ setup = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
 Print only the answer on stdout and send everything else to stderr. If the command prints nothing, Barn uses its default.
-
-A `setup` script can also [make a worktree for each task](recipes.md#make-a-recipe).
 
 ## Refuse a launch or a finish
 
