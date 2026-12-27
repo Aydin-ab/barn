@@ -164,8 +164,8 @@ func TestAccountsNoteSaysWhyAnAccountIsntUsable(t *testing.T) {
 		{Installed: true, SignedIn: &yes, Detail: "my-org"}:    "",
 		{Installed: false, Detail: "not installed"}:            "not installed",
 		{Installed: true, SignedIn: &no, Detail: "signed out"}: "not signed in",
-		{Installed: true}: "can't tell if signed in",
-		{Detail: "[Errno 2] No such file or directory: 'claude'"}: "not installed",
+		{Installed: true}:                "can't tell if signed in",
+		{Detail: "claude isn't on PATH"}: "not installed",
 	} {
 		if got := commands.Label(*probe); got != want {
 			t.Errorf("%+v: got %q, want %q", *probe, got, want)
@@ -173,7 +173,8 @@ func TestAccountsNoteSaysWhyAnAccountIsntUsable(t *testing.T) {
 	}
 }
 
-// A harness whose program isn't on PATH reads "not installed" in the table; --json keeps the OS's detail.
+// A harness whose program isn't on PATH reads "not installed" in the table, and doctor and --json say why in plain
+// words.
 func TestAccountsWithAHarnessMissingFromPath(t *testing.T) {
 	testutil.Isolated(t)
 	t.Setenv("PATH", t.TempDir())
@@ -193,10 +194,14 @@ func TestAccountsWithAHarnessMissingFromPath(t *testing.T) {
 	}
 	_, data := runJSON(t, "accounts")
 	for i, program := range []string{"claude", "codex"} {
-		want := "[Errno 2] No such file or directory: '" + program + "'"
+		want := program + " isn't on PATH"
 		if detail := dig(data, "accounts", i, "detail"); detail != want {
 			t.Errorf("%s: detail %v, want %q", program, detail, want)
 		}
+	}
+	_, out, _ = barn(t, "doctor")
+	if !strings.Contains(out, "account claude-code:work: not installed: claude isn't on PATH\n") {
+		t.Errorf("doctor said %q", out)
 	}
 }
 

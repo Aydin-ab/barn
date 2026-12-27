@@ -90,7 +90,7 @@ func TestDetachStartsANewSessionAndRecordsTheStartTime(t *testing.T) {
 
 func TestDetachMissingProgram(t *testing.T) {
 	_, err := SubprocessRunner{}.Detach([]string{"/no/such/program"}, DetachOptions{})
-	if err == nil || err.Error() != "[Errno 2] No such file or directory: '/no/such/program'" {
+	if err == nil || err.Error() != "/no/such/program: no such file or directory" {
 		t.Fatalf("got %v", err)
 	}
 }

@@ -90,10 +90,10 @@ func TestMissingProgramIs127(t *testing.T) {
 	if done.Returncode != 127 || !strings.Contains(done.Stderr, "/no/such/program") {
 		t.Fatalf("got %+v", done)
 	}
-	if done.Stderr != "[Errno 2] No such file or directory: '/no/such/program'" {
+	if done.Stderr != "/no/such/program: no such file or directory" {
 		t.Fatalf("got %q", done.Stderr)
 	}
-	if done := (SubprocessRunner{}).Run([]string{"no-such-program-barn"}, Options{}); done.Returncode != 127 {
+	if done := (SubprocessRunner{}).Run([]string{"no-such-program-barn"}, Options{}); done.Returncode != 127 || done.Stderr != "no-such-program-barn isn't on PATH" {
 		t.Fatalf("got %+v", done)
 	}
 }
@@ -131,11 +131,11 @@ func TestExecNotExecutableIs126(t *testing.T) {
 	path := plain(t)
 	var code int
 	stderr := captureStderr(t, func() { code = SubprocessRunner{}.Exec([]string{path}, Options{}) })
-	if code != 126 || !strings.Contains(stderr, path) {
+	if code != 126 || stderr != "barn: "+path+": permission denied\n" {
 		t.Fatalf("got %d %q", code, stderr)
 	}
 	stderr = captureStderr(t, func() { code = SubprocessRunner{}.Exec([]string{"/no/such/program"}, Options{}) })
-	if code != 127 || stderr != "barn: [Errno 2] No such file or directory: '/no/such/program'\n" {
+	if code != 127 || stderr != "barn: /no/such/program: no such file or directory\n" {
 		t.Fatalf("got %d %q", code, stderr)
 	}
 }
