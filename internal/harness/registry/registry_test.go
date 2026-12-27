@@ -208,10 +208,10 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 		}
 		var flags []string
 		for _, line := range strings.Split(page, "\n") {
-			if !strings.HasPrefix(line, "| "+display+" |") || row.MatchString(line) {
+			cells := strings.Split(strings.Trim(line, "| "), "|")
+			if len(cells) < 2 || strings.TrimSpace(cells[0]) != display || row.MatchString(line) {
 				continue
 			}
-			cells := strings.Split(strings.Trim(line, "| "), "|")
 			for _, f := range flag.FindAllStringSubmatch(cells[len(cells)-1], -1) {
 				flags = append(flags, f[1])
 			}
