@@ -317,8 +317,9 @@ func osError(argv []string, err error) Completed {
 	return Completed{argv, code, "", msg}
 }
 
-// describe turns an OS error starting a program into its exit code (127: not found, 126: can't run)
-// and a message in Python's form, "[Errno 2] No such file or directory: 'prog'".
+// describe turns an OS error starting a program into its exit code (127: not found, 126: can't run) and a
+// message: "claude isn't on PATH" for a program PATH lacks, else the file and the OS's reason, such as
+// "/opt/x: permission denied".
 func describe(err error) (int, string) {
 	errno := syscall.EIO
 	var name string
@@ -342,15 +343,13 @@ func describe(err error) (int, string) {
 	if errno == syscall.ENOENT {
 		code = 127
 	}
-	msg := errno.Error()
-	if msg != "" {
-		msg = strings.ToUpper(msg[:1]) + msg[1:]
+	switch {
+	case name == "":
+		return code, errno.Error()
+	case errors.Is(err, exec.ErrNotFound):
+		return code, name + " isn't on PATH"
 	}
-	msg = fmt.Sprintf("[Errno %d] %s", int(errno), msg)
-	if name != "" {
-		msg += ": " + pyQuote(name)
-	}
-	return code, msg
+	return code, name + ": " + errno.Error()
 }
 
 func pyQuote(s string) string {
