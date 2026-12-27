@@ -3,7 +3,6 @@ package harness
 
 import (
 	"errors"
-	"time"
 
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -11,8 +10,8 @@ import (
 
 // Harness is an adapter for one harness. Build one with a Constructor.
 //
-// Stop, Resume, Send, Usage, Events and Running are optional: an adapter has one when it implements Stopper,
-// Resumer, Sender, UsageReader, EventReader or StatusReader and its Probe's Capabilities name it.
+// Stop, Resume, Send, Usage and Running are optional: an adapter has one when it implements Stopper, Resumer,
+// Sender, UsageReader or StatusReader and its Probe's Capabilities name it.
 type Harness interface {
 	Name() string
 	// Probe finds out: installed, signed in, version, capabilities and the harness.* event kinds it raises.
@@ -61,12 +60,6 @@ type UsageReader interface {
 	Usage(account model.Account) (*model.Usage, error)
 }
 
-// EventReader is an adapter with the "events" capability: the harness's own events after since. barn watch
-// raises harness.limit from Usage, so an adapter doesn't need Events for it.
-type EventReader interface {
-	Events(account model.Account, since time.Time) ([]model.Event, error)
-}
-
 // StatusReader is an adapter with the "status" capability, for a harness whose sessions run until stopped, so
 // that one which no longer runs has ended. Running answers, in order, whether each of refs' sessions still runs,
 // asking the harness once per account. It's an error when the harness can't tell.
@@ -91,9 +84,6 @@ func Can(h Harness, capability string, probe *model.Probe) bool {
 		return ok
 	case "usage":
 		_, ok := h.(UsageReader)
-		return ok
-	case "events":
-		_, ok := h.(EventReader)
 		return ok
 	case "status":
 		_, ok := h.(StatusReader)

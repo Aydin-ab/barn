@@ -10,7 +10,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
@@ -252,42 +251,6 @@ func (h *FakeHarness) Usage(account model.Account) (*model.Usage, error) {
 		return nil, err
 	}
 	return &usage, nil
-}
-
-func (h *FakeHarness) Events(account model.Account, since time.Time) ([]model.Event, error) {
-	found := []model.Event{}
-	text, err := os.ReadFile(filepath.Join(h.Folder(), "events-"+account.Name+".jsonl"))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
-	for _, line := range splitLines(string(text)) {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		d, err := model.LoadsDict(line)
-		if err != nil {
-			return nil, err
-		}
-		event, err := model.EventFromDict(d)
-		if err != nil {
-			return nil, err
-		}
-		if event.At.After(since) {
-			found = append(found, event)
-		}
-	}
-	return found, nil
-}
-
-// splitLines is Python's str.splitlines for the line ends a JSONL file has.
-func splitLines(text string) []string {
-	text = strings.ReplaceAll(text, "\r\n", "\n")
-	text = strings.ReplaceAll(text, "\r", "\n")
-	lines := strings.Split(text, "\n")
-	if lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	return lines
 }
 
 // cleanPath is str(Path(p)): repeated slashes and "." parts go, as does a trailing slash.

@@ -40,7 +40,7 @@ Every `task.*` event's `data` has the task's folder in `path` and its current se
 | `task.stopped` | `barn watch`, when a session stops on its own on a harness that [can restore](harnesses.md) | `session_id` (the one that stopped) |
 | `task.reset` | `barn reset` | `session_id`, `stopped` and `work_dir`, as for `task.finished` |
 | `task.removed` | `barn rm` | `session_id` (the task's last, or null), `work_dir` (as for `task.finished`) and `path` (the folder the task was in) |
-| `harness.limit` | The harness, through `barn watch` | `window` (such as `5-hour` or `weekly`), `used_percent`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
+| `harness.limit` | `barn watch`, when an account's usage reaches a limit | `window` (such as `5-hour` or `weekly`), `used_percent`, `resets_at`, `status` (`allowed`, `allowed_warning`, `rejected` or `unknown`) |
 | `harness.reset` | `barn watch`, once the `resets_at` of a `harness.limit` it raised has passed | `window` and `resets_at`, as in that limit |
 | `barn.handler_failed` | A handler that failed | `handler` (where it's set, such as `events."task.finished"[0] (shell)`), `step` or `event`, and `exit`. Never the handler's text or output |
 

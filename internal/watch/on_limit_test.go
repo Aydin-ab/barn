@@ -6,10 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
-	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/harness/fake"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -44,7 +42,7 @@ func TestAShellOnLimitRunsOncePerTaskWithItsValues(t *testing.T) {
 	inProgress(t, b, "a", "fake:work")
 	inProgress(t, b, "b", "fake:work")
 	inProgress(t, b, "c", "fake:second")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	calls := handlerCalls(b, "notify")
 	if len(calls) != 2 {
@@ -70,7 +68,7 @@ func TestWithNoTaskOnTheAccountOnlyTheEventHandlersRun(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"notify\" }\n[events]\n\"harness.limit\" = { shell = \"on-event\" }\n")
 	runnerOf(b).Script["sh -c on-event"] = []run.Completed{{}}
 	inProgress(t, b, "c", "fake:second")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	if n, m := len(handlerCalls(b, "notify")), len(handlerCalls(b, "on-event")); n != 0 || m != 1 {
 		t.Fatalf("on_limit ran %d times, the event handler %d", n, m)
@@ -91,7 +89,7 @@ func TestAFailedOnLimitRunsAgainForItsTaskAlone(t *testing.T) {
 	inProgress(t, b, "b", "fake:work")
 	remembers(t, b, "b", "flaky")
 	for i, want := range []int{1, 1, 0} {
-		writeEvents(t, b, "work", limit5h("work", clock.Now().Add(-time.Minute)))
+		writeUsage(t, b, "work", full5h)
 		if n := len(poll(t, b)); n != want {
 			t.Fatalf("pass %d raised %d", i, n)
 		}
@@ -125,7 +123,7 @@ func TestATaskWhoseRecipeIsGoneDoesntHoldTheOthers(t *testing.T) {
 	if need, err := Needs(b); need != "on_limit" || err != nil {
 		t.Fatalf("got %q %v", need, err)
 	}
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	if !slices.Equal(*switches, []switchCall{{"b", "fake:second", false}}) {
 		t.Fatalf("switches %v", *switches)
@@ -183,7 +181,7 @@ func TestAnEmptyOnLimitAnswerFallsBack(t *testing.T) {
 			runnerOf(b).Script["sh -c handle"] = []run.Completed{c.result}
 			inProgress(t, b, "a", "fake:work")
 			remembers(t, b, "a", "r")
-			writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+			writeUsage(t, b, "work", full5h)
 			poll(t, b)
 			if n := len(handlerCalls(b, "handle")); n != c.runs {
 				t.Errorf("the shell handler ran %d times", n)
@@ -203,7 +201,7 @@ func TestAnOnLimitPromptRunsOnDefaultAccount(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { prompt = \"/limit\" }\n")
 	b.Config.DefaultOn = "fake:second"
 	inProgress(t, b, "a", "fake:work")
-	writeEvents(t, b, "work", limit5h("work", fixedNow.Add(-time.Minute)))
+	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	h, err := b.Harness("fake")
 	if err != nil {

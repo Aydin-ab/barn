@@ -1,4 +1,5 @@
-// Package watch is barn watch: poll each account's usage and harness events, log them and run their handlers.
+// Package watch is barn watch: poll each account's usage for limits and each session for stops, log the events and
+// run their handlers.
 //
 // Usage comes through the account cache, which the dashboard shares, and each window at its limit is a
 // harness.limit.
@@ -138,15 +139,13 @@ func parse(value any) (time.Time, bool) {
 	return t, err == nil
 }
 
+// key is what marks a harness.limit as raised: its account, window and reset.
 func key(account string, event model.Event) *model.Dict {
-	if event.Kind == Limit {
-		resetsAt := event.Data.Get("resets_at")
-		if t, ok := resetsAt.(time.Time); ok {
-			resetsAt = model.IsoFormat(t)
-		}
-		return model.NewDict("account", account, "window", event.Data.Get("window"), "resets_at", resetsAt)
+	resetsAt := event.Data.Get("resets_at")
+	if t, ok := resetsAt.(time.Time); ok {
+		resetsAt = model.IsoFormat(t)
 	}
-	return model.NewDict("account", account, "kind", event.Kind, "at", model.IsoFormat(event.At))
+	return model.NewDict("account", account, "window", event.Data.Get("window"), "resets_at", resetsAt)
 }
 
 func resetPassed(k *model.Dict, now time.Time) bool {
@@ -168,14 +167,6 @@ func stamp(k *model.Dict, now time.Time) *model.Dict {
 		k.Set("at", model.IsoFormat(now))
 	}
 	return k
-}
-
-func olderThan(k *model.Dict, account string, since time.Time) bool {
-	if !k.Has("kind") || !model.Equal(k.Get("account"), account) {
-		return false
-	}
-	at, ok := parse(k.Get("at"))
-	return ok && !at.After(since)
 }
 
 // readsUsage is whether the account's limits come from its usage: usage = "off" stops them at once, even when
@@ -219,8 +210,7 @@ func seconds(s float64) time.Duration {
 	return time.Duration(s * float64(time.Second))
 }
 
-// Poll makes one pass over every configured account whose adapter reads usage or raises events, and returns the
-// new events. An account is due once per usage_interval, and as soon as the cache has a read newer than its last
+// Poll makes one pass over every configured account whose adapter reads usage, and returns the new events. An account is due once per usage_interval, and as soon as the cache has a read newer than its last
 // poll, so a limit the dashboard read is raised on the next pass, and an account near a limit is polled at each
 // of its more frequent reads.
 func Poll(b *app.Barn) ([]model.Event, error) {
@@ -251,8 +241,7 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 			}
 			return nil, err
 		}
-		usage, raises := readsUsage(b, account, h, &probe), harness.Can(h, "events", &probe)
-		if !usage && !raises {
+		if !readsUsage(b, account, h, &probe) {
 			continue
 		}
 		// The time after the read, so the read isn't newer than the poll that made it.
@@ -262,32 +251,9 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 		if hasLast && now.Sub(last) < interval && !view.ReadAt.After(last) {
 			continue
 		}
-		since := now.Add(-interval)
-		if hasLast {
-			since = last
-		}
-		var events []model.Event
-		if raises {
-			events, err = h.(harness.EventReader).Events(account, since)
-			if err != nil {
-				var e *errs.Error
-				if !errors.As(err, &e) {
-					return nil, err
-				}
-				fmt.Fprintf(errs.Stderr, "barn: warning: %s: %s %s\n", account.On(), e.Code, e.Message)
-				continue
-			}
-		}
-		if usage {
-			events = append(events, limits(account, view.Usage, now)...)
-		}
 		called = true
 		s.last.Set(account.On(), model.IsoFormat(now))
-		s.drop(func(k *model.Dict) bool { return olderThan(k, account.On(), since) })
-		for _, event := range events {
-			if event.Account == "" {
-				event.Account = account.On()
-			}
+		for _, event := range limits(account, view.Usage, now) {
 			k := key(account.On(), event)
 			if s.has(k) {
 				continue

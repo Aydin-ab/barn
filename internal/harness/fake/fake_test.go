@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
@@ -69,18 +68,6 @@ func must[T any](v T, err error) func(*testing.T) T {
 		}
 		return v
 	}
-}
-
-func eventsEqual(a, b []model.Event) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if !model.Equal(a[i].ToDict(), b[i].ToDict()) {
-			return false
-		}
-	}
-	return true
 }
 
 func TestFolderOrder(t *testing.T) {
@@ -229,20 +216,6 @@ func TestUsage(t *testing.T) {
 	got := must(h.Usage(account))(t)
 	if got == nil || !model.Equal(got.ToJSON(), usage.ToJSON()) {
 		t.Fatalf("usage %+v", got)
-	}
-}
-
-func TestEventsAfterSince(t *testing.T) {
-	h, _ := setup(t)
-	if got := must(h.Events(account, clock.Now()))(t); len(got) != 0 {
-		t.Fatalf("events %+v", got)
-	}
-	old := model.Event{Kind: "harness.limit", Source: "fake", At: clock.Now().Add(-time.Hour), Account: "fake:work"}
-	recent := model.Event{Kind: "harness.limit", Source: "fake", At: clock.Now().Add(time.Hour), Account: "fake:work", Data: model.NewDict("w", 1)}
-	lines := []string{model.Dumps(old.ToDict()), model.Dumps(recent.ToDict())}
-	write(t, filepath.Join(h.Folder(), "events-work.jsonl"), strings.Join(lines, "\n")+"\n")
-	if got := must(h.Events(account, clock.Now()))(t); !eventsEqual(got, []model.Event{recent}) {
-		t.Fatalf("events %+v", got)
 	}
 }
 

@@ -8,9 +8,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
-	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -239,24 +237,6 @@ func TestContractUsage(t *testing.T) {
 		}
 		if _, err := s.harness.(harness.UsageReader).Usage(s.account); err != nil {
 			t.Fatal(err)
-		}
-	})
-}
-
-func TestContractEvents(t *testing.T) {
-	eachSubject(t, func(t *testing.T, s subject) {
-		p := probe(t, s)
-		if !harness.Can(s.harness, "events", &p) {
-			t.Skip("no events")
-		}
-		events, err := s.harness.(harness.EventReader).Events(s.account, clock.Now().Add(-24*time.Hour))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, e := range events {
-			if !strings.HasPrefix(e.Kind, "harness.") || e.Account != s.account.On() {
-				t.Errorf("bad event %s", model.Dumps(e.ToDict()))
-			}
 		}
 	})
 }
