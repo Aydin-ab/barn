@@ -11,7 +11,7 @@ A [task](../config/tasks.md) is a folder in your [tasks folder](../files.md#your
 barn new <name> ["<text>"] [--start [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]]
 ```
 
-It runs the `intake` step, which makes `<name>/` in your tasks folder and writes its `TASK.md` from the text:
+It runs the `intake` [step](../config/steps.md#all-steps), which makes `<name>/` in your tasks folder and writes its `TASK.md` from the text:
 
 ```sh
 barn new fix-login "Fix the login redirect"
@@ -49,7 +49,7 @@ You can add the *done* tasks with `--all` or show only one status with `--status
 barn show <task>
 ```
 
-It also lists the recipes in effect and gives the reason for each one as `default`, `match: <key>`, `picked`, `dropped` or `included by <name>`.
+It also lists the recipes in effect and the reason for each one.
 
 ## `barn cd`
 

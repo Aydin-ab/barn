@@ -11,7 +11,7 @@
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Barn runs coding agents on several tasks at once across your accounts and harnesses. It starts each agent in the background and keeps track of every task for you.
+Barn runs coding agents on several tasks at once across your [accounts](https://aydin-ab.github.io/barn/reference/config/accounts/) and harnesses. It starts each agent in the background and keeps track of every task for you.
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
@@ -88,17 +88,17 @@ You can customize the dashboard with a [view](https://aydin-ab.github.io/barn/vi
 
 A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/reference/files/). Barn keeps its status in the folder's `.barn.json`, so the folder never moves.
 
-| Command | What it does |
-|---|---|
-| `barn new <name> "<text>"` | Creates it in *to do* |
-| `barn start <task>` | Marks it *in progress* and starts its session |
-| `barn attach <task>` | Opens its session, or an earlier one with `--session` |
-| `barn switch <task> <account>` | Moves it to a new session on another account |
-| `barn reset <task>` | Puts it back in *to do* and stops its session |
-| `barn finish <task>` | Marks it *done* and stops its session |
-| `barn reopen <task>` | Puts it back *in progress* |
-| `barn restore` | Resumes sessions that stopped after a reboot or a crash |
-| `barn rm <task>` | Deletes it |
+| Command                        | What it does                                            |
+| ------------------------------ | ------------------------------------------------------- |
+| `barn new <name> "<text>"`     | Creates it in *to do*                                   |
+| `barn start <task>`            | Marks it *in progress* and starts its session           |
+| `barn attach <task>`           | Opens its session, or an earlier one with `--session`   |
+| `barn switch <task> <account>` | Moves it to a new session on another account            |
+| `barn reset <task>`            | Puts it back in *to do* and stops its session           |
+| `barn finish <task>`           | Marks it *done* and stops its session                   |
+| `barn reopen <task>`           | Puts it back *in progress*                              |
+| `barn restore`                 | Resumes sessions that stopped after a reboot or a crash |
+| `barn rm <task>`               | Deletes it                                              |
 
 ## Handlers
 

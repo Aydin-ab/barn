@@ -2,7 +2,7 @@
 
 A task is a folder with a `TASK.md` that describes a piece of work for an agent. Its status is *to do*, *in progress* or *done*.
 
-Barn's commands change that status and start, switch or stop the agent's session along the way.
+Barn's commands change that status and start, switch or stop the agent's [session](explanation/tasks-and-sessions.md) along the way.
 
 ## Create a task
 
@@ -150,7 +150,7 @@ A Codex or Grok Build session ends after each turn, so Barn leaves its task alon
 barn attach fix-login
 ```
 
-Add a handler for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops:
+Add a [handler](handlers.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a Claude Code session stops:
 
 ```toml
 [events]

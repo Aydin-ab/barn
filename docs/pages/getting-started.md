@@ -25,6 +25,8 @@ Open your config:
 barn config --edit
 ```
 
+An [account](reference/config/accounts.md) is one sign-in to a [harness](reference/harnesses.md), the program an agent runs in.
+
 `barn init` gave each harness it found a `default` account. Rename them, add the others you sign in with, and pick a default:
 
 ```toml

@@ -30,7 +30,7 @@ It continues in [a new session](tasks.md#switch-a-task-to-another-account) on th
 
 ## Move tasks to another account at a limit
 
-To have Barn move tasks off an account that hits a limit, set the `on_limit` step in [your config](reference/files.md):
+To have Barn move tasks off an account that hits a limit, set the `on_limit` [step](reference/config/steps.md#steps) in [your config](reference/files.md):
 
 ```toml
 [steps]
@@ -61,7 +61,7 @@ A task with no `on_limit` stays where it is.
 
 ## Get notified at a limit
 
-A handler for the `harness.limit` event runs once per limit no matter how many tasks are on the account. A handler for `harness.reset` runs once the limit's reset time passes:
+A [handler](handlers.md) for the `harness.limit` [event](events.md) runs once per limit no matter how many tasks are on the account. A handler for `harness.reset` runs once the limit's reset time passes:
 
 ```toml
 [events]

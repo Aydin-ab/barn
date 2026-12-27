@@ -17,12 +17,12 @@ team = "web"
 
 This file lives in the view's [folder](../files.md#your-views-folder) with the script the view runs.
 
-| Key | Default | Meaning |
-|---|---|---|
-| `description` | none | A short summary of what the view shows |
-| `shell` | required | The command that prints the dashboard. It runs in the view's folder |
-| `interval` | `"30s"` | How often `barn status --live` [checks for changes](../cli/status.md#barn-status-barn), as a [duration](index.md#durations) |
-| `[inputs]` | none | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs) |
+| Key           | Default  | Meaning                                                                                                                     |
+| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `description` | none     | A short summary of what the view shows                                                                                      |
+| `shell`       | required | The command that prints the dashboard. It runs in the view's folder                                                         |
+| `interval`    | `"30s"`  | How often `barn status --live` [checks for changes](../cli/status.md#barn-status-barn), as a [duration](index.md#durations) |
+| `[inputs]`    | none     | One line per input: `name = { description = "…", default = "…" }`. See [Inputs](#inputs)                                    |
 
 ## Inputs
 
@@ -96,21 +96,21 @@ A view's command reads one JSON object on stdin:
 }
 ```
 
-| Key | Holds |
-|---|---|
-| `tasks` | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list-barn-ls), with `running` added |
-| `running` | Whether the task's session still runs. It's `null` when the task isn't *in progress* or its harness can't tell |
-| `accounts` | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts) |
-| `generated_at` | When Barn read them |
+| Key            | Holds                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `tasks`        | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list-barn-ls), with `running` added    |
+| `running`      | Whether the task's session still runs. It's `null` when the task isn't *in progress* or its harness can't tell |
+| `accounts`     | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts)                           |
+| `generated_at` | When Barn read them                                                                                            |
 
 ## Environment
 
-| Variable | Holds |
-|---|---|
-| `BARN_VIEW` | The view's folder |
-| `BARN_INPUT_<NAME>` | Each input's value |
-| `COLUMNS` | The width to fit, when Barn prints to a terminal |
-| `NO_COLOR` | `1` when Barn's output is [plain](../cli/index.md#output-styling), such as through a pipe |
+| Variable            | Holds                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `BARN_VIEW`         | The view's folder                                                                         |
+| `BARN_INPUT_<NAME>` | Each input's value                                                                        |
+| `COLUMNS`           | The width to fit, when Barn prints to a terminal                                          |
+| `NO_COLOR`          | `1` when Barn's output is [plain](../cli/index.md#output-styling), such as through a pipe |
 
 ## Output
 

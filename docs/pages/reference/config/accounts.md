@@ -1,6 +1,6 @@
 # Accounts and harnesses
 
-An account is one sign-in to a harness, such as your work account on Claude Code. You can use several to keep tasks running when one hits its usage limit or to keep work and personal tasks apart.
+An account is one sign-in to a [harness](../harnesses.md), such as your work account on Claude Code. You can use several to keep tasks running when one hits its usage limit or to keep work and personal tasks apart.
 
 Your config lists your accounts and can also set how Barn reads each harness's usage and which arguments its sessions get.
 
@@ -22,15 +22,15 @@ An account whose folder is empty shows as signed out.
 
 ## `[harness.<harness>]`
 
-| Key | Default | Meaning |
-|---|---|---|
-| `usage` | `"probe"` | Whether Barn reads each account's usage. Barn can't see or react to limits when this is `"off"` |
-| `usage_interval` | `"15m"` | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). It drops to 2 minutes when a window would reach its limit within 30 minutes |
-| `args` | `[]` | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments) |
+| Key              | Default   | Meaning                                                                                                                                                                                                           |
+| ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage`          | `"probe"` | Whether Barn reads each account's usage. Barn can't see or react to limits when this is `"off"`                                                                                                                   |
+| `usage_interval` | `"15m"`   | How long Barn reuses a [usage read](#usage-reads) before it reads again, as a [duration](index.md#durations). It drops to 2 minutes when a [usage window](../glossary.md) would reach its limit within 30 minutes |
+| `args`           | `[]`      | Arguments for every session on this harness, as a list of strings. See [Harness arguments](#harness-arguments)                                                                                                    |
 
 ### Usage reads
 
-The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_interval`. Barn judges how soon a window reaches its limit by the faster of its recent rise and its average, so a burst counts as well as a steady climb.
+The dashboard, `barn accounts` and `barn watch` share each account's usage read.
 
 An account that isn't installed or signed in is checked every time.
 

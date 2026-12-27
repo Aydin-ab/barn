@@ -9,7 +9,13 @@ flowchart LR
     default["Barn's default"] --> config["Your config"] --> defaults["Default recipes"] --> picked["Recipes you pick"]
 ```
 
-Each layer is more specific to the task than the one before it, so it wins. A step that answers a question, such as which folder to start in, takes the last answer. A step that acts, such as opening the session, runs every layer's handlers in turn. So a recipe can handle the cases it knows and leave the rest to the layers before it. [How layers combine](../reference/config/recipes.md#how-layers-combine) has the rules.
+Each layer is more specific to the task than the one before it, so it wins.
+
+A step that answers a question takes the last answer. Choosing the folder to start in is such a step.
+
+A step that acts runs every layer's handlers in turn. Opening the session is such a step.
+
+So a recipe can handle the cases it knows and leave the rest to the layers before it. [How layers combine](../reference/config/recipes.md#how-layers-combine) has the rules.
 
 ## Why some steps take one handler
 

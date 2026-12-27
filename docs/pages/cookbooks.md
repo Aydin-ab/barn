@@ -1,6 +1,6 @@
 # Install or share a cookbook
 
-A cookbook is a collection of recipes and [views](views.md), shared in a repository for example. You can install one to use recipes someone else wrote or write one to share your own.
+A cookbook is a collection of [recipes](recipes.md) and [views](views.md), shared in a repository for example. You can install one to use recipes someone else wrote or write one to share your own.
 
 A cookbook's recipes and views work like your own.
 
@@ -74,7 +74,7 @@ barn cookbook add <her repo> alice
               alice/auto-switch
     ```
 
-    Do the same for each recipe it includes:
+    Do the same for each recipe it [includes](#include-recipes-in-another-recipe):
 
     ```sh
     barn recipe show alice/auto-switch

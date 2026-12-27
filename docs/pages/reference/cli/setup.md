@@ -39,7 +39,7 @@ ok   tasks valid: 0 tasks, 0 warnings
 It checks:
 
 - your config, your tasks folder and whether each account is installed and signed in.
-- the handlers: each script must exist and be executable, and each bare command must be on your `PATH`.
+- your handlers' scripts and commands.
 - each recipe: its folder, `recipe.toml`, scripts and `match`.
 - each listed recipe's inputs and accounts, with its includes.
 - each view: its folder, `view.toml`, script and inputs.
@@ -51,7 +51,7 @@ With a task's name, it checks only that task's `TASK.md`:
 ok   task fix-login: valid
 ```
 
-It also warns about a key that looks like a misspelling of one Barn reads, and never flags any other key you add:
+Any other key you add is fine. It warns only about a key that looks like a misspelling of one Barn reads:
 
 ```text
 barn: warning: fix-login: unknown key workdir (did you mean work_dir?)
@@ -67,7 +67,7 @@ barn config [--path] [--edit]
 
 It prints the config Barn uses with its defaults, as TOML you could paste back.
 
-Paths show as Barn uses them, with `~` for your home folder. Comments after the config list every recipe with its description and `match`, then every view.
+Comments after the config list every recipe with its description and `match`, then every view.
 
 - `--path` prints the config file's path.
 - `--edit` opens it in `$EDITOR`.
@@ -80,6 +80,6 @@ Paths show as Barn uses them, with `~` for your home folder. Comments after the 
 barn completion fish|zsh
 ```
 
-Put the script [where your shell looks](../../install.md#set-up-tab-completion). You never need to regenerate it because it asks `barn` each time.
+Put the script [where your shell looks](../../install.md#set-up-tab-completion). You never need to regenerate it.
 
 With `--json`, the script is in `script` and the shell in `shell`.

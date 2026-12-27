@@ -10,22 +10,22 @@
 barn status [--view NAME] [--live] [--interval DURATION]
 ```
 
-| Section | Shows |
-|---|---|
-| *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped |
-| *To do* | Each task, oldest first |
-| *Done* | The last 5 tasks |
-| Accounts | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
+| Section       | Shows                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| *In progress* | Each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped   |
+| *To do*       | Each task, oldest first                                                                                              |
+| *Done*        | The last 5 tasks                                                                                                     |
+| Accounts      | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
 
 With `--json`, each task *in progress* has a `running` key that says whether its session still runs. It's `null` when the harness can't tell.
 
 On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
 
-| Option | Does |
-|---|---|
-| `--view NAME` | Shows that view for this run |
-| `--live` | Redraws the dashboard whenever it changes until you press Ctrl-C. It checks every 30 seconds unless the view sets another [interval](../config/views.md#viewtoml) |
-| `--interval DURATION` | Turns on `--live` and checks this often instead |
+| Option                | Does                                                                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--view NAME`         | Shows that view for this run                                                                                                                                      |
+| `--live`              | Redraws the dashboard whenever it changes until you press Ctrl-C. It checks every 30 seconds unless the view sets another [interval](../config/views.md#viewtoml) |
+| `--interval DURATION` | Turns on `--live` and checks this often instead                                                                                                                   |
 
 `--json` always prints Barn's board, so you can't combine it with these options.
 
@@ -43,13 +43,13 @@ The `Note` column shows why an account can't run tasks, such as `at limit` or `n
 
 ## Usage columns
 
-The dashboard's Accounts table and `barn accounts` have one column per usage window the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
+The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
 
-| Cell | Means |
-|---|---|
-| A percent and a time | How much is used, and when the window resets |
-| `-` | The account reports usage, but not that window |
-| `unknown` | Its usage couldn't be read |
+| Cell                 | Means                                          |
+| -------------------- | ---------------------------------------------- |
+| A percent and a time | How much is used, and when the window resets   |
+| `-`                  | The account reports usage, but not that window |
+| `unknown`            | Its usage couldn't be read                     |
 
 When no account reports a window, there's a single `Usage` column of `unknown`.
 
@@ -77,16 +77,16 @@ Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs o
 barn watch [--once] [--interval DURATION]
 ```
 
-It watches accounts for usage limits until you stop it. Each event it logs also runs the handlers for that event:
+Until you end it, it watches accounts for usage limits and sessions that stop on their own. Each event it logs also runs the handlers for that event:
 
-| When | It |
-|---|---|
+| When                    | It                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------- |
 | An account hits a limit | Logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account |
-| A limit resets | Logs `harness.reset` |
-| A task's session stops | Logs `task.stopped` |
+| A limit resets          | Logs `harness.reset`                                                                   |
+| A task's session stops  | Logs `task.stopped`                                                                    |
 
 - `--once` checks once and stops.
 - `--interval` sets how often it checks, in place of the `[watch] interval` [setting](../config/watch.md#watch).
 - With `--once`, `--json` prints one object, with the events under `events`.
 
-Only one watcher runs at a time, even with `--once`. Barn refuses a second one and names the running one's log.
+Only one watcher runs at a time, even with `--once`.

@@ -1,6 +1,8 @@
 # React to events
 
-An event is a record of one change, such as a task finishing. You can run your own command or prompt each time one happens.
+You can run your own command or prompt each time something changes, such as a task finishing.
+
+An event is a record of one such change.
 
 Event [handlers](handlers.md) go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
 
@@ -38,7 +40,9 @@ A prompt handler starts a new session by default. Set `session = "task"` to send
 "task.finished" = { prompt = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-Barn continues the session if it has stopped. A Claude Code session that's still running gets the prompt live, as a message. See [where it works](reference/config/handlers.md#a-prompt-handlers-session).
+Barn continues the session if it has stopped. A Claude Code session that's still running gets the prompt live, as a message.
+
+See [where it works](reference/config/handlers.md#a-prompt-handlers-session).
 
 ## Look through the event log
 
@@ -66,7 +70,7 @@ Add `--task` to see one task's events:
 barn events --task fix-login
 ```
 
-To pick one kind or a time span, filter the JSON, where each event has its `kind` and `time`:
+To pick one kind or a time span, filter the JSON. Each event has its `kind` and `time`:
 
 ```sh
 barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'

@@ -13,7 +13,9 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
 
     `shell` runs in the view's folder.
 
-2. Write the script, which reads [the JSON](reference/config/views.md#standard-input) on stdin and prints your dashboard. This example lists the tasks in progress with their account, then the tasks to do sorted by their `priority` key from high to low:
+2. Write the script. It reads [the JSON](reference/config/views.md#standard-input) on stdin and prints your dashboard.
+
+    This example lists the tasks *in progress* with their account. Then it lists the tasks *to do*, sorted by their `priority` key from high to low:
 
     ```sh
     #!/bin/sh
