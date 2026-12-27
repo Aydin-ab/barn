@@ -154,7 +154,7 @@ A Codex or Grok Build session ends after each turn, so Barn leaves its task alon
 barn attach fix-login
 ```
 
-Add a handler for `task.stopped` to have Barn's background [watcher](explanation/usage-and-limits.md#the-background-watcher) tell you when a session stops:
+Add a handler for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops:
 
 ```toml
 [events]
@@ -169,7 +169,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder to continue where the old one stopped.
+Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder to continue where the old one stopped. The new session sees the task's files but not the old conversation, so have your agents keep their notes in the task folder.
 
 You can also switch to another harness:
 
