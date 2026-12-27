@@ -66,7 +66,6 @@ interval = "60s"
 | `state_dir` | `$XDG_STATE_HOME/barn`, else `~/.local/state/barn` | [State folder](../files.md#the-state-folder) for the event log and `barn watch` |
 | `cache_dir` | `$XDG_CACHE_HOME/barn`, else `~/.cache/barn` | [Cache folder](../files.md#the-cache-folder) for each account's last usage read |
 | `default_account` | none, but `barn init` sets it | The `harness:account` that `barn start` uses without `--account` |
-| `recent_done` | `5` | How many *done* tasks the dashboard shows |
 | `recipes` | `[]` | Recipes to [apply to matching tasks](../../recipes.md#choose-which-tasks-get-it) in order, such as `["repo-folder"]` |
 | `recipes_dir` | `recipes/` next to the config | Your recipes folder, one folder per recipe |
 | `cookbooks_dir` | `cookbooks/` next to the config | Your cookbooks folder, one folder per cookbook |

@@ -32,8 +32,7 @@ const template = `#:schema {schema}
 tasks_dir = "~/barn-tasks"
 # state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
 # cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
-{default_account}recent_done = 5
-{accounts}
+{default_account}{accounts}
 # Steps replace Barn's naive defaults. A handler is a shell command or a prompt.
 # [steps]
 # setup = { shell = "~/.config/barn/setup.sh" }
@@ -207,7 +206,6 @@ func configData(cfg *config.Config) *model.Dict {
 		"state_dir", cfg.StateDir,
 		"cache_dir", cfg.CacheDir,
 		"default_account", defaultOn,
-		"recent_done", cfg.RecentDone,
 		"accounts", accountDirs,
 		"harness", cfg.Harness,
 		"steps", steps,
@@ -416,7 +414,6 @@ func configText(path string, cfg *config.Config) string {
 		"state_dir = " + config.Repr(render.Tilde(cfg.StateDir)),
 		"cache_dir = " + config.Repr(render.Tilde(cfg.CacheDir)),
 		defaultOn,
-		fmt.Sprintf("recent_done = %d", cfg.RecentDone),
 		fmt.Sprintf(`watch.interval = "%ss"`, seconds(cfg.WatchInterval)),
 		fmt.Sprintf("watch.auto = %t", cfg.WatchAuto),
 		"recipes_dir = " + config.Repr(render.Tilde(cfg.RecipesDir)),

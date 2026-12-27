@@ -29,7 +29,7 @@ import (
 var Steps = []string{"intake", "choose", "launch", "setup", "prompt", "open", "handoff", "on_limit", "finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
-var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "recent_done", "accounts", "harness", "steps", "events",
+var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "accounts", "harness", "steps", "events",
 	"vars", "recipes", "recipes_dir", "cookbooks_dir", "recipe", "default_view", "views_dir", "view", "watch"}
 
 // HandlerSpec is one handler from config. Kind is "shell", "prompt" or "switch_to"; Value is the shell
@@ -69,7 +69,6 @@ type Config struct {
 	StateDir      string
 	CacheDir      string
 	DefaultOn     string
-	RecentDone    int
 	Accounts      *model.Dict
 	Harness       *model.Dict
 	Steps         *model.Dict
@@ -608,14 +607,6 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		}
 		defaultOn = s
 	}
-	recentDone := 5
-	if v, ok := raw.Lookup("recent_done"); ok {
-		n, isInt := v.(int)
-		if !isInt || n < 0 {
-			return nil, problem("recent_done must be a whole number, 0 or more")
-		}
-		recentDone = n
-	}
 
 	accountTables, err := table(raw, "accounts")
 	if err != nil {
@@ -801,7 +792,6 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		StateDir:      stateDir,
 		CacheDir:      cacheDir,
 		DefaultOn:     defaultOn,
-		RecentDone:    recentDone,
 		Accounts:      accounts,
 		Harness:       harnessTables,
 		Steps:         steps,

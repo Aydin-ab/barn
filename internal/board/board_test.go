@@ -39,7 +39,7 @@ func stubViews(t *testing.T) *[]bool {
 	return seen
 }
 
-func makeBarn(t *testing.T, recentDone int) (*app.Barn, string) {
+func makeBarn(t *testing.T) (*app.Barn, string) {
 	t.Helper()
 	testutil.Isolated(t)
 	berlin(t)
@@ -49,7 +49,6 @@ func makeBarn(t *testing.T, recentDone int) (*app.Barn, string) {
 		TasksDir:      filepath.Join(tmp, "Tasks"),
 		StateDir:      filepath.Join(tmp, "state"),
 		CacheDir:      filepath.Join(tmp, "cache"),
-		RecentDone:    recentDone,
 		Accounts:      model.NewDict(),
 		Harness:       model.NewDict(),
 		Steps:         model.NewDict(),
@@ -142,7 +141,7 @@ func sameTime(t *testing.T, got any, want time.Time) {
 }
 
 func TestEmptyBoard(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	calls := stubViews(t)
 	board := build(t, b, false)
 	if len(board.InProgress)+len(board.Todo)+len(board.Done) != 0 {
@@ -158,7 +157,7 @@ func TestEmptyBoard(t *testing.T) {
 }
 
 func TestRefreshUsageIsPassedOn(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	calls := stubViews(t)
 	build(t, b, true)
 	if len(*calls) != 1 || !(*calls)[0] {
@@ -167,7 +166,7 @@ func TestRefreshUsageIsPassedOn(t *testing.T) {
 }
 
 func TestInProgress(t *testing.T) {
-	b, tmp := makeBarn(t, 5)
+	b, tmp := makeBarn(t)
 	stubViews(t)
 	started(t, b, make_(t, b, "a", model.InProgress), now.Add(-2*time.Hour-5*time.Minute), filepath.Join(tmp, "w"), "s1")
 	started(t, b, make_(t, b, "b", model.InProgress), now.Add(-3*time.Minute), "", "")
@@ -205,7 +204,7 @@ func madeAt(t *testing.T, b *app.Barn, task *model.Task, at time.Time) {
 }
 
 func TestTodoSortsOldestFirst(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	stubViews(t)
 	madeAt(t, b, make_(t, b, "new", model.Todo, "priority", "high"), time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC))
 	madeAt(t, b, make_(t, b, "same-day-b", model.Todo), time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC))
@@ -229,7 +228,7 @@ func touch(t *testing.T, path string, at time.Time) {
 }
 
 func TestDoneNewestFirstWithMtimeFallback(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	stubViews(t)
 	finished(t, b, make_(t, b, "old", model.Done), now.Add(-72*time.Hour))
 	finished(t, b, make_(t, b, "new", model.Done), now.Add(-time.Hour))
@@ -246,7 +245,7 @@ func TestDoneNewestFirstWithMtimeFallback(t *testing.T) {
 }
 
 func TestDoneWithoutFinishedAtIsNullInJSONWithAnEstimate(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	stubViews(t)
 	task := make_(t, b, "by-mtime", model.Done)
 	touch(t, task.Path, now.Add(-24*time.Hour))
@@ -256,7 +255,7 @@ func TestDoneWithoutFinishedAtIsNullInJSONWithAnEstimate(t *testing.T) {
 }
 
 func TestInProgressLongestRunningFirst(t *testing.T) {
-	b, _ := makeBarn(t, 5)
+	b, _ := makeBarn(t)
 	stubViews(t)
 	started(t, b, make_(t, b, "a-recent", model.InProgress), now.Add(-5*time.Minute), "", "s1")
 	started(t, b, make_(t, b, "b-oldest", model.InProgress), now.Add(-5*time.Hour), "", "s1")
@@ -265,21 +264,18 @@ func TestInProgressLongestRunningFirst(t *testing.T) {
 	same(t, names(build(t, b, false).InProgress), []any{"b-oldest", "d-middle", "a-recent", "c-unstarted"})
 }
 
-func TestRecentDoneLimitsTheList(t *testing.T) {
-	b, _ := makeBarn(t, 2)
+// The board lists the five tasks done last, newest first.
+func TestTheBoardShowsTheLastFiveDone(t *testing.T) {
+	b, _ := makeBarn(t)
 	stubViews(t)
-	for i := range 4 {
+	for i := range 7 {
 		finished(t, b, make_(t, b, "t"+string(rune('0'+i)), model.Done), now.Add(-time.Duration(i)*time.Hour))
 	}
-	same(t, names(build(t, b, false).Done), []any{"t0", "t1"})
-	b.Config.RecentDone = 0
-	if len(build(t, b, false).Done) != 0 {
-		t.Fatal("done rows with recent_done = 0")
-	}
+	same(t, names(build(t, b, false).Done), []any{"t0", "t1", "t2", "t3", "t4"})
 }
 
 func TestToJSON(t *testing.T) {
-	b, tmp := makeBarn(t, 5)
+	b, tmp := makeBarn(t)
 	stubViews(t)
 	started(t, b, make_(t, b, "a", model.InProgress), now.Add(-5*time.Minute), filepath.Join(tmp, "w"), "s1")
 	make_(t, b, "b", model.Todo)
@@ -308,7 +304,7 @@ func TestToJSON(t *testing.T) {
 }
 
 func TestAccountsThroughTheRealViews(t *testing.T) {
-	b, tmp := makeBarn(t, 5)
+	b, tmp := makeBarn(t)
 	b.Config.Accounts = model.NewDict("fake", model.NewDict("work", model.Account{Harness: "fake", Name: "work", ConfigDir: filepath.Join(tmp, "fw")}))
 	view := build(t, b, false).Accounts
 	if len(view) != 1 || view[0].Account.On() != "fake:work" {
@@ -353,7 +349,7 @@ func countRunning(t *testing.T) *int {
 // A task in progress says whether its session still runs, when its harness can tell. Each account is asked once,
 // and one that can't answer leaves its own tasks unmarked.
 func TestInProgressSaysWhetherItsSessionRuns(t *testing.T) {
-	b, tmp := makeBarn(t, 5)
+	b, tmp := makeBarn(t)
 	b.Config.Accounts = model.NewDict("fake", model.NewDict(
 		"work", model.Account{Harness: "fake", Name: "work", ConfigDir: filepath.Join(tmp, "fw")},
 		"second", model.Account{Harness: "fake", Name: "second", ConfigDir: filepath.Join(tmp, "fs")},
