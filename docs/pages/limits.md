@@ -61,6 +61,27 @@ barn start fix-login --recipe auto-switch
 
 A task with no `on_limit` stays where it is.
 
+## Write your own rule
+
+`switch_to` always moves a task to the same account. For a rule of your own, give `on_limit` a shell command that runs `barn switch` itself:
+
+```toml
+[steps]
+on_limit = { shell = '~/.config/barn/scripts/on-limit.sh' }
+```
+
+This script switches tasks only during work hours, so at night they wait for the reset:
+
+```sh
+#!/bin/sh
+hour=$(date +%H)
+if [ "$hour" -ge 9 ] && [ "$hour" -lt 18 ]; then
+  barn switch "$BARN_TASK" claude-code:personal --no-open
+fi
+```
+
+It runs once for each task *in progress* on the account. When it prints nothing, the task falls back to [the layer before](reference/config/recipes.md#how-layers-combine), or stays where it is.
+
 ## Get notified at a limit
 
 A [handler](handlers.md) for the `harness.limit` [event](events.md) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
@@ -117,7 +138,7 @@ Turn off the watcher Barn starts on its own:
 auto = false
 ```
 
-Barn then raises `harness.limit`, `harness.reset` and `task.stopped` only while you run `barn watch` yourself.
+Barn then runs `on_limit` and raises `harness.limit`, `harness.reset` and `task.stopped` only while you run `barn watch` yourself.
 
 ## Read usage more or less often
 
