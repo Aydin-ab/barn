@@ -86,7 +86,7 @@ Or with the `--interval` flag:
 barn status --interval 10s
 ```
 
-Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](explanation/usage-and-limits.md#how-usage-is-read).
+Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](reference/config/accounts.md#usage-reads).
 
 ## Share it in a cookbook
 

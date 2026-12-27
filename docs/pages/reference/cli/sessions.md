@@ -1,6 +1,6 @@
 # Session commands
 
-These commands start, open and stop a task's [session](../../explanation/tasks-and-sessions.md#barn-starts-sessions-and-the-harness-runs-them).
+These commands start, open and stop a task's [session](../../explanation/what-barn-is.md#barn-and-the-harness).
 
 | Command | Status change | Event |
 |---|---|---|

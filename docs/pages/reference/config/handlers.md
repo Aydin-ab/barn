@@ -20,7 +20,7 @@ Handlers go under [steps and events](steps.md), and each one gets [variables](va
 | `intake` | The `TASK.md` it writes |
 | `launch`, `finish` | Its exit status: non-zero refuses |
 
-An empty answer falls back to the default, or to [the layer before](../../explanation/steps-and-recipes.md#how-layers-combine).
+An empty answer falls back to the default, or to [the layer before](recipes.md#how-layers-combine).
 
 ## Failures
 
@@ -51,7 +51,7 @@ The `choose`, `setup`, `prompt`, `handoff`, `launch` and `finish` steps refuse a
 
 A Claude Code session that's still running gets the prompt live, as a message from another session named `barn`. The agent weighs it as a teammate's request rather than your own prompt, so it may decline one that doesn't fit its task. The session's permission prompts and rules still apply.
 
-Codex and Grok Build can't take a prompt while a session runs, so there the handler fails with `E010`. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep`.
+Codex and Grok Build can't take a prompt while a session runs, so there the handler fails with `E010`. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
 
 > [!NOTE]
 > To reach a running Codex or Grok Build session anyway, wait for its run to end and then continue it, or stop it and continue it at once, which interrupts the agent mid-step. A shell handler can do either with the harness's own commands and `$BARN_SESSION`.

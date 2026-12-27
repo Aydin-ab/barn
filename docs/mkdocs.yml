@@ -48,7 +48,11 @@ markdown_extensions:
       permalink: true
   - pymdownx.highlight
   - pymdownx.inlinehilite
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.details
 
 nav:
@@ -84,11 +88,13 @@ nav:
       - Recipes and cookbooks: reference/cli/recipes.md
       - Setup: reference/cli/setup.md
   - Reference:
+      - Glossary: reference/glossary.md
       - Events: reference/events.md
       - Errors: reference/errors.md
       - Files and folders: reference/files.md
       - Supported harnesses: reference/harnesses.md
   - Explanation:
+      - What Barn is and isn't: explanation/what-barn-is.md
       - Tasks and sessions: explanation/tasks-and-sessions.md
       - Steps, handlers and recipes: explanation/steps-and-recipes.md
       - Usage and limits: explanation/usage-and-limits.md

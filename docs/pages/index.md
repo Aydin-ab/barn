@@ -40,4 +40,4 @@ barn finish fix-login                              # mark it done and stop its s
 
 - [Install Barn](install.md) on macOS or Linux.
 - [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.
-- Read [how Barn works](explanation/tasks-and-sessions.md) for the ideas behind it.
+- Read [what Barn is and isn't](explanation/what-barn-is.md) for the ideas behind it.

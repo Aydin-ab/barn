@@ -30,7 +30,7 @@ An account whose folder is empty shows as signed out.
 
 ### Usage reads
 
-The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_interval`.
+The dashboard, `barn accounts` and `barn watch` share each account's usage read and reuse it for `usage_interval`. Barn judges how soon a window reaches its limit by the faster of its recent rise and its average, so a burst counts as well as a steady climb.
 
 An account that isn't installed or signed in is checked every time.
 
