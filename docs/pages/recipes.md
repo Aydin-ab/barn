@@ -51,7 +51,9 @@ You can list recipes in your config to apply them to every task they match, or p
 
 ## Clean up after a task
 
-A recipe can also clean up after itself. `barn rm` deletes the task's folder and raises a `task.removed` event with the folder the session ran in. This handler uses it to remove the worktree:
+A recipe can also clean up after itself. `barn rm` deletes the task's folder and raises a `task.removed` event with the folder the session ran in.
+
+This handler uses it to remove the worktree:
 
 ```toml
 [events]

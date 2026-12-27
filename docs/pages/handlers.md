@@ -1,6 +1,8 @@
 # Replace steps with handlers
 
-A [step](reference/config/steps.md#steps) is one decision or action in a command, such as opening a new session. Each step has a default that you can replace with a handler.
+You can change what Barn does at each step of a command, such as how it opens a new session.
+
+A [step](reference/config/steps.md#steps) is one decision or action in a command. Each step has a default that you can replace with a handler.
 
 A [handler](reference/config/handlers.md) is your own shell command or prompt that runs at a step or after an [event](events.md). You can put handlers in [your config](reference/files.md) or in a [recipe](recipes.md) to reuse and share them.
 
@@ -89,7 +91,7 @@ A prompt can handle the `intake` step, so an agent writes each new task in a bac
 intake = { prompt = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
 ```
 
-To have an agent act after something happens, such as a summary when a task finishes, put a prompt under [`[events]`](events.md).
+To have an agent act after something happens, put a prompt under [`[events]`](events.md). For example, it can write a summary when a task finishes.
 
 ## Go back to a default
 

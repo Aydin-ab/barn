@@ -21,7 +21,7 @@ Barn can start, stop and resume sessions in each of these:
 | Harness | How Barn reads it | Cost |
 |---|---|---|
 | Claude Code | Asks Haiku to reply "ok", since Claude Code reports its limits only alongside a model reply | A little of the account's usage |
-| Codex | Asks `codex app-server` for the account's rate limits | None |
+| Codex | Asks Codex for the account's rate limits | None |
 | Grok Build | Barn can't read its usage | None |
 
 ## Commands

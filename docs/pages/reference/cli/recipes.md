@@ -1,7 +1,7 @@
 # Recipe and cookbook commands
 
 
-A [recipe](../config/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a collection of recipes, shared in a repository for example.
+A [recipe](../config/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.
 
 ## `barn recipe show`
 
@@ -32,7 +32,7 @@ See [Recipes](../config/recipes.md) for each part.
 
 ## `barn cookbook add`
 
-`barn cookbook add` installs a cookbook such as `barn-cookbook`.
+Run `barn cookbook add` to use recipes and views someone else wrote. It installs their cookbook, such as `barn-cookbook`.
 
 ```text
 barn cookbook add <repo> [<name>]
@@ -52,7 +52,7 @@ With `--json`, it prints `name`, `path`, `recipes` and `views`.
 barn cookbook update [<name>...]
 ```
 
-It runs `git pull --ff-only` in every cookbook, or only in the ones you name.
+It updates every cookbook, or only the ones you name.
 
 It prints one line per cookbook. With `--json`, `cookbooks` lists the `name` and `status` of each one:
 
@@ -65,7 +65,7 @@ It prints one line per cookbook. With `--json`, `cookbooks` lists the `name` and
 
 ## `barn cookbook rm`
 
-`barn cookbook rm` deletes a cookbook.
+Run `barn cookbook rm` to delete a cookbook you no longer use.
 
 ```text
 barn cookbook rm [-f] <name>

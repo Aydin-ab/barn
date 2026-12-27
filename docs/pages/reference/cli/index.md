@@ -21,7 +21,7 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | [`barn status` (`barn`)](status.md#barn-status-barn) | Prints the dashboard |
 | [`barn accounts`](status.md#barn-accounts) | Shows each account's state and usage |
 | [`barn events`](status.md#barn-events) | Prints the event log |
-| [`barn watch`](status.md#barn-watch) | Watches accounts for usage limits |
+| [`barn watch`](status.md#barn-watch) | Watches accounts for usage limits and sessions that stop |
 | [`barn recipe show`](recipes.md#barn-recipe-show) | Shows what a recipe would run |
 | [`barn cookbook add`](recipes.md#barn-cookbook-add) | Installs a cookbook |
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks |

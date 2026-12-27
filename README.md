@@ -11,7 +11,7 @@
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Barn runs coding agents on several tasks at once across your accounts and harnesses. It starts each agent in the background and keeps track of every task for you.
+Barn runs coding agents on several tasks at once across your [accounts](https://aydin-ab.github.io/barn/reference/config/accounts/) and harnesses. It starts each agent in the background and keeps track of every task for you.
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 

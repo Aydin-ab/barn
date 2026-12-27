@@ -1,6 +1,6 @@
 # Session commands
 
-These commands start, open and stop a task's [session](../../explanation/what-barn-is.md#barn-and-the-harness).
+A [session](../../explanation/what-barn-is.md#barn-and-the-harness) is one run of an agent on a task, in a harness.
 
 | Command | Status change | Event |
 |---|---|---|
@@ -22,7 +22,7 @@ See [Shared options](index.md#shared-options) for `--recipe`, `--no-open` and `-
 barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
 ```
 
-It runs the steps `choose` → `launch` → `setup` → `prompt` before it starts the session and the `open` step after.
+It runs the [steps](../config/steps.md#all-steps) `choose` → `launch` → `setup` → `prompt` before it starts the session and the `open` step after.
 
 `--account` skips `choose`, and `--work-dir` skips `setup`.
 
@@ -76,7 +76,7 @@ barn finish <task> [--force] [--keep-session]
 
 It first runs the `finish` step and stops the current session if the harness can.
 
-A `finish` handler that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
+A `finish` [handler](../config/handlers.md) that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
 
 It then says what happened to the session:
 
@@ -95,7 +95,11 @@ It prints the second line with `--keep-session` or when the session couldn't be 
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It runs `launch` and then resumes the task's last session with the `handoff` prompt. A Claude Code session you kept running at `barn finish` gets the prompt as a message. A Codex or Grok Build one fails with `E010` until its run ends. If you add `--fresh` or the harness can't resume the last session, it starts a new one instead.
+It runs `launch` and then resumes the task's last session with the `handoff` prompt.
+
+A Claude Code session you kept running at `barn finish` gets the prompt as a message. With a Codex or Grok Build one, the command fails until its run ends.
+
+If you add `--fresh` or the harness can't resume the last session, `barn reopen` starts a new one instead.
 
 If the session's folder is gone, `setup` picks a new one first.
 

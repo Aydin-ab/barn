@@ -1,6 +1,6 @@
 # Variables
 
-Variables tell a handler which task it runs for and anything else it needs. Their names start with `BARN_`, such as `BARN_TASK` for the task's name.
+Variables tell a [handler](handlers.md) which task it runs for and anything else it needs. Their names start with `BARN_`, such as `BARN_TASK` for the task's name.
 
 Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#scope).
 

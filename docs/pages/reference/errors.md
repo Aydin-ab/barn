@@ -12,7 +12,9 @@ An error prints its code and a message that says what to fix. For a config or re
 barn: E005 config: watch.auto = "yes": write true or false (in /home/you/.config/barn/config.toml)
 ```
 
-A config or recipe problem stops the command before it changes anything. With `--json`, the code and message also go to stdout as JSON.
+A config or recipe problem stops the command before it changes anything.
+
+With `--json`, the code and message also go to stdout as JSON.
 
 A warning prints `barn: warning: …` on stderr, and the command still succeeds. Bad arguments print the command's usage.
 

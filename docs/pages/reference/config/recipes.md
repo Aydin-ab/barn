@@ -30,8 +30,6 @@ This file lives in the recipe's [folder](../files.md#your-recipes-folder) with a
 | `[steps]` | Steps, written as in the config |
 | `[events]` | Event handlers, written as in the config |
 
-See [which recipes a task gets](#which-recipes-a-task-gets) and [how layers combine](#how-layers-combine).
-
 ### `match`
 
 ```toml
@@ -65,15 +63,19 @@ open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 
 ## Which recipes a task gets
 
-The `recipes` list in your config holds the defaults. A default with a [`match`](#match) applies only to the tasks it matches, and one without applies to every task. A `match` doesn't apply to `intake`, because `barn new` has no `TASK.md` to match yet.
+The `recipes` list in your config holds the defaults. A default with a [`match`](#match) applies only to the tasks it matches, and one without applies to every task.
 
-`--recipe` picks a recipe for one task even if it doesn't match, and `--no-recipe` drops one. A pick on `barn new` or `barn start` lasts until the task is done. A pick on [any other command](../cli/index.md#shared-options) holds for that command only.
+A `match` doesn't apply to `intake`, because `barn new` has no `TASK.md` to match yet.
+
+`--recipe` picks a recipe for one task even if it doesn't match, and `--no-recipe` drops one.
+
+A pick on `barn new` or `barn start` lasts until the task is done. A pick on [any other command](../cli/index.md#shared-options) holds for that command only.
 
 `barn show` lists the recipes a task gets and [why it gets each one](../cli/tasks.md#barn-show).
 
 ## How layers combine
 
-A task's layers come in this order: your config, then the defaults that apply in their list order, then the recipes you picked. A later layer wins:
+A task's layers come in this order: your config, then the defaults that apply in their list order, then the recipes you picked.
 
 | Kind                                                                              | What happens                                                                                                          |
 |-----------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
@@ -81,10 +83,12 @@ A task's layers come in this order: your config, then the defaults that apply in
 | A step that acts: `launch`, `open`, `finish`                                      | Every layer's handlers run in order                                                                                   |
 | An event                                                                          | Every layer's handlers run                                                                                            |
 
-Setting a step to `false` brings back Barn's default. A step that answers then ignores every layer before it, and `open` drops the earlier handlers and opens the session in this terminal.
+Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default. For `open`, the default opens the session in this terminal.
 
 ## How includes apply
 
 A recipe's [includes](#recipetoml) apply before it, and theirs before them, so a recipe can override anything it includes. Each recipe applies once, at its first place in that order.
 
-An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task with no repo when another recipe includes it. Picking a recipe bypasses only that recipe's own `match`. A recipe brings its includes only when it applies.
+An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task with no repo when another recipe includes it.
+
+Picking a recipe bypasses only that recipe's own `match`. A recipe brings its includes only when it applies.

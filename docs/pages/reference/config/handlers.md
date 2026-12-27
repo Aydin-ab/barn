@@ -1,6 +1,6 @@
 # Handlers
 
-A handler runs your own command or prompt in place of a step's default or after an event. You write it as a table in one of three forms:
+A handler runs your own command or prompt in place of a [step](steps.md)'s default or after an [event](../events.md).
 
 | Form | Runs |
 |---|---|
@@ -37,13 +37,13 @@ A step handler times out after 600 seconds, and an event handler after 60.
 | `account` | The account a new session runs on. It defaults to the task's account, or to `default_account` for a task without one |
 | `args` | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them with `"task"` |
 
-A prompt handler works on `intake` and on events. Every other step refuses one, since a separate session can't give it an answer or an exit status, open the task's session or move the task.
+A prompt handler works on `intake` and on events. Every other step refuses one.
 
 ## A prompt handler's session
 
 | `session` | Where the prompt goes |
 |---|---|
-| `"new"` | A new background session in the task's folder (the default) |
+| `"new"` | A new background session in the task's folder |
 | `"task"` | The task's own session, which Barn continues if it has stopped |
 
 - `"task"` runs on the task's account in its session's folder, so it takes no `account`.
@@ -51,10 +51,13 @@ A prompt handler works on `intake` and on events. Every other step refuses one, 
 
 A Claude Code session that's still running gets the prompt live, as a message from another session named `barn`. The agent weighs it as a teammate's request rather than your own prompt, so it may decline one that doesn't fit its task. The session's permission prompts and rules still apply.
 
-Codex and Grok Build can't take a prompt while a session runs, so there the handler fails with `E010`. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
+Codex and Grok Build can't take a prompt while a session runs, so the handler fails there. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
 
-> [!NOTE]
-> To reach a running Codex or Grok Build session anyway, wait for its run to end and then continue it, or stop it and continue it at once, which interrupts the agent mid-step. A shell handler can do either with the harness's own commands and `$BARN_SESSION`.
+!!! note
+
+    To reach a running Codex or Grok Build session anyway, wait for its run to end and then continue it. You can also stop it and continue it at once, but that interrupts the agent mid-step.
+
+    A shell handler can do either with the harness's own commands and `$BARN_SESSION`.
 
 ## Messages
 

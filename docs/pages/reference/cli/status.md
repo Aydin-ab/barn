@@ -43,7 +43,7 @@ The `Note` column shows why an account can't run tasks, such as `at limit` or `n
 
 ## Usage columns
 
-The dashboard's Accounts table and `barn accounts` have one column per usage window the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
+The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
 
 | Cell | Means |
 |---|---|
@@ -77,7 +77,7 @@ Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs o
 barn watch [--once] [--interval DURATION]
 ```
 
-It watches accounts for usage limits until you stop it. Each event it logs also runs the handlers for that event:
+Until you end it, it watches accounts for usage limits and sessions that stop on their own. Each event it logs also runs the handlers for that event:
 
 | When | It |
 |---|---|
@@ -89,4 +89,4 @@ It watches accounts for usage limits until you stop it. Each event it logs also 
 - `--interval` sets how often it checks, in place of the `[watch] interval` [setting](../config/watch.md#watch).
 - With `--once`, `--json` prints one object, with the events under `events`.
 
-Only one watcher runs at a time, even with `--once`. Barn refuses a second one and names the running one's log.
+Only one watcher runs at a time, even with `--once`.
