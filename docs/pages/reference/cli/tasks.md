@@ -23,7 +23,7 @@ If you give only a sentence, Barn names the task after its first words and adds 
 barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 ```
 
-`--start` also starts the task and lets you use the `--account`, `--work-dir`, `--no-open` and `-- <args>` options of `barn start`. See [Shared options](index.md#shared-options) for `--recipe` and `--var`.
+`--start` also starts the task and lets you use the `--account`, `--work-dir`, `--no-open` and `-- <args>` options of `barn start`. See [Shared options](index.md#shared-options) for `--recipe`.
 
 If you set an `intake` handler, it writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
 

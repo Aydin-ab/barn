@@ -51,11 +51,10 @@ barn list --json
 |---|---|---|
 | `--recipe <name>` | `new`, `start`, `switch`, `reopen`, `finish`, `reset` | Picks a recipe, even one that doesn't match the task. `new` and `start` remember it until the task is done, and other commands use it once |
 | `--no-recipe <name>` | The same | Drops a recipe and its includes, wherever it comes from. It's remembered the same way, and a later drop removes an earlier pick |
-| `--var KEY=VALUE` | The same, and `restore` | Gives the value to each handler whose file [declares](../config/variables.md#vars) `KEY` under `[vars]`. The last value wins for a repeated key |
 | `--no-open` | `start`, `switch`, `reopen`, `new --start` | Skips the `open` [step](../config/steps.md#all-steps), as `--json` does |
 | `-- <args>` | `start`, `switch`, `reopen`, `new --start` | Passes the arguments to the harness, after the [arguments](../config/accounts.md#harness-arguments) your config and recipes set. See [Pass arguments to a harness](../../arguments.md) |
 
-You can give `--recipe`, `--no-recipe` and `--var` several times.
+You can give `--recipe` and `--no-recipe` several times.
 
 ## Giving a task
 

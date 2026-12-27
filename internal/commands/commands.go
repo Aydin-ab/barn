@@ -8,7 +8,6 @@ package commands
 import (
 	"fmt"
 	"io"
-	"slices"
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/errs"
@@ -48,15 +47,14 @@ type Args struct {
 	Path        bool
 	Edit        bool
 	Start       bool
-	Vars        *model.Dict // --var key=value, for this command's handlers only; never written anywhere
-	Action      string      // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or rm
-	Repo        string      // barn cookbook add's repo
-	Cookbooks   []string    // barn cookbook's cookbook names
-	Shell       string      // barn completion's shell: fish or zsh
-	Recipes     []string    // --recipe, in the order given
-	NoRecipes   []string    // --no-recipe
-	View        string      // status --view
-	Live        bool        // status --live
+	Action      string   // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or rm
+	Repo        string   // barn cookbook add's repo
+	Cookbooks   []string // barn cookbook's cookbook names
+	Shell       string   // barn completion's shell: fish or zsh
+	Recipes     []string // --recipe, in the order given
+	NoRecipes   []string // --no-recipe
+	View        string   // status --view
+	Live        bool     // status --live
 
 	Stdin  io.Reader
 	Stdout io.Writer
@@ -79,38 +77,16 @@ var load = func(args *Args) (*app.Barn, error) {
 	return b, nil
 }
 
-// loadStarts is loadVars for a command that puts a task in progress: barn watch then runs in the background, when
+// loadStarts is load for a command that puts a task in progress: barn watch then runs in the background, when
 // a task's on_limit needs it. The task has started, so a watcher that can't is only a warning.
 func loadStarts(args *Args) (*app.Barn, error) {
-	b, err := loadVars(args)
+	b, err := load(args)
 	if err != nil {
 		return nil, err
 	}
 	b.Started = func() {
 		if err := watch.Ensure(b); err != nil {
 			errs.Warn(fmt.Sprintf("can't start barn watch in the background: %s", err))
-		}
-	}
-	return b, nil
-}
-
-// loadVars is load, with the command's vars given to its handlers. It warns about a var that no recipe or
-// config declares, since no handler gets it.
-func loadVars(args *Args) (*app.Barn, error) {
-	b, err := load(args)
-	if err != nil {
-		return nil, err
-	}
-	b.Hooks.Vars = args.Vars
-	if args.Vars != nil {
-		var declared []string
-		for _, v := range b.Config.DeclaredVars() {
-			declared = append(declared, v.Name)
-		}
-		for _, item := range args.Vars.Items() {
-			if key := model.PyStr(item.Key); !slices.Contains(declared, key) {
-				errs.Warn(fmt.Sprintf("--var %s reaches no handler: nothing declares it under [vars]%s", key, errs.DidYouMean(key, declared)))
-			}
 		}
 	}
 	return b, nil

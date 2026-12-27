@@ -23,7 +23,7 @@ func TestMessagesReachTheSession(t *testing.T) {
 
 func TestEmptyMessagesAreBarnsDefault(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[vars]\nunset = { description = \"u\" }\n[steps]\nprompt = { text = \" \" }\nhandoff = { text = \"$BARN_VAR_UNSET\" }\n", nil)
+	b := f.make("[steps]\nprompt = { text = \" \" }\nhandoff = { text = \"\" }\n", nil)
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", true, nil))
 	eqList(t, strs(f.session("f0001").Get("prompts")), []string{strings.ReplaceAll(DefaultPrompt, "$BARN_TASK_PATH", task.Path)})

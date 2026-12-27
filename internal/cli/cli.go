@@ -13,7 +13,6 @@ import (
 	"github.com/Aydin-ab/barn/internal/commands"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
-	"github.com/Aydin-ab/barn/internal/hooks"
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
@@ -121,21 +120,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	noOpen := func(help string) *option {
 		return flag([]string{"--no-open"}, help, func(a *commands.Args) { a.NoOpen = true })
 	}
-	vars := func() *option {
-		o := &option{flags: []string{"--var"}, value: true, metavar: "KEY=VALUE", repeat: true, complete: varKeys, help: "a value for this command's handlers: $BARN_VAR_KEY, or vars on stdin (repeatable)",
-			set: func(a *commands.Args, v string) error {
-				key, val, ok := strings.Cut(v, "=")
-				if !ok || !hooks.ValidVarKey(key) {
-					return fmt.Errorf("invalid value: '%s' (want KEY=VALUE, KEY of a-z, 0-9 and _)", v)
-				}
-				if a.Vars == nil {
-					a.Vars = model.NewDict()
-				}
-				a.Vars.Set(key, val)
-				return nil
-			}}
-		return o
-	}
 	recipe := func() []*option {
 		pick := value([]string{"--recipe"}, "use this recipe too (repeatable)", func(a *commands.Args, v string) { a.Recipes = append(a.Recipes, v) })
 		drop := value([]string{"--no-recipe"}, "leave out this default recipe (repeatable)", func(a *commands.Args, v string) { a.NoRecipes = append(a.NoRecipes, v) })
@@ -153,7 +137,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--work-dir"}, "folder the session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session, with --start"),
-		vars(),
 	}, recipe()...),
 		&positional{name: "name", complete: nothing, set: func(a *commands.Args, vs []string) { a.Name = vs[0] }},
 		&positional{name: "text", nargs: "?", help: "what the task is, in quotes", complete: nothing, set: func(a *commands.Args, vs []string) {
@@ -183,23 +166,20 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--work-dir"}, "folder the session works in", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session after launching it"),
-		vars(),
 	}, recipe()...), taskArg())
-	switches := cmd("switch", "stays in progress: handoff, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen(""), vars()}, recipe()...), taskArg(),
+	switches := cmd("switch", "stays in progress: handoff, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen("")}, recipe()...), taskArg(),
 		&positional{name: "account", help: "harness:account", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
 	cmd("finish", "in progress → done: finish step; stops the current session unless --keep-session; then the move", append([]*option{
 		flag([]string{"--force"}, "finish even when the finish step fails", func(a *commands.Args) { a.Force = true }),
 		keepSession(),
-		vars(),
 	}, recipe()...), taskArg())
 	reopens := cmd("reopen", "done → in progress: resumes the last session with the handoff prompt where it can; else, or with --fresh, a new one", append([]*option{
 		flag([]string{"--fresh"}, "a new session instead of resuming the last one", func(a *commands.Args) { a.Fresh = true }),
 		noOpen(""),
-		vars(),
 	}, recipe()...), taskArg())
-	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", []*option{vars()},
+	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", []*option{},
 		&positional{name: "task", nargs: "*", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Tasks = vs }})
-	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession(), vars()}, recipe()...), taskArg())
+	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession()}, recipe()...), taskArg())
 	view := value([]string{"--view"}, "show this view (default: default_view)", func(a *commands.Args, v string) { a.View = v })
 	view.metavar, view.complete = "NAME", viewNames
 	cmd("status", "the dashboard: In progress, To do, Done, Accounts", []*option{

@@ -207,7 +207,7 @@ handoff = { skill = "$BARN_INPUT_GO", text = "x" }
 	if got := r.Steps.Get("prompt").(RecipeStep).Handlers[0].Skill; got != "$BARN_INPUT_WHO" {
 		t.Error(got)
 	}
-	for _, name := range []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_VAR_X", "BARN_TEXT", "BARN_STEP", "HOME"} {
+	for _, name := range []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_STEP", "HOME"} {
 		refused(t, "[steps]\nprompt = { skill = \"/work $"+name+"\" }\n", "skill takes no $"+name+": put it in text")
 		refused(t, "[steps]\nprompt = { skill = \"/work ${"+name+"}\" }\n", "skill takes no $"+name+": put it in text")
 	}

@@ -8,8 +8,6 @@ import (
 	"io/fs"
 	"maps"
 	"os"
-	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -37,16 +35,13 @@ var (
 const handlerFailed = "barn.handler_failed"
 
 // Hooks runs the configured handlers. HarnessFor gives the adapter a prompt handler launches on;
-// Stderr gets the warnings (os.Stderr when nil). Vars are the command's --var values: a handler gets those
-// its file declares under [vars]: in its payload, as the BARN_VAR_ variables its command names, and filled into
-// a prompt or message. They are never logged or kept on disk.
+// Stderr gets the warnings (os.Stderr when nil).
 type Hooks struct {
 	Config     *config.Config
 	Runner     run.Runner
 	Log        *events.EventLog
 	HarnessFor func(name string) (harness.Harness, error)
 	Stderr     io.Writer
-	Vars       *model.Dict
 
 	// Recipes are the recipes in effect after the config's own handlers, in layer order, set by a command
 	// for its task. When nil, Resolve gives each event's task its recipes ("" for no task).
@@ -206,7 +201,7 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	if label == "" {
 		label = event.Kind
 	}
-	values := scoped(h.values(event, session, step), spec.Vars)
+	values := h.values(event, session, step)
 	switch {
 	case spec.Kind == "shell":
 		out, err := h.shell(spec, event, values, timeout, step, label)
@@ -229,7 +224,7 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 }
 
 // values are the run's values by name, as every field gets them: BARN_TEXT only for intake, BARN_COMMAND only
-// for launch, BARN_ATTACH only for open, and BARN_VAR_<KEY> for each --var given.
+// for launch and BARN_ATTACH only for open.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
 		session = dataText(event, "session_id")
@@ -250,11 +245,6 @@ func (h *Hooks) values(event model.Event, session, step string) map[string]strin
 	case "step.open":
 		values["BARN_ATTACH"] = dataText(event, "attach")
 	}
-	if h.Vars != nil {
-		for _, item := range h.Vars.Items() {
-			values[varPrefix+strings.ToUpper(model.PyStr(item.Key))] = model.PyStr(item.Value)
-		}
-	}
 	return values
 }
 
@@ -263,37 +253,6 @@ func dataText(event model.Event, key string) string {
 		return model.PyStr(v)
 	}
 	return ""
-}
-
-// scoped is values with only the vars a handler's file declares: each one given, or empty.
-func scoped(values map[string]string, declared []string) map[string]string {
-	out := make(map[string]string, len(values))
-	for name, value := range values {
-		if !strings.HasPrefix(name, varPrefix) {
-			out[name] = value
-		}
-	}
-	for _, key := range declared {
-		name := varPrefix + strings.ToUpper(key)
-		out[name] = values[name]
-	}
-	return out
-}
-
-// payload is the JSON a shell handler reads on stdin: the event, plus the vars its file declares that the
-// command was given.
-func (h *Hooks) payload(event model.Event, declared []string) string {
-	d := event.ToDict()
-	vars := model.NewDict()
-	if h.Vars != nil {
-		for _, item := range h.Vars.Items() {
-			if slices.Contains(declared, model.PyStr(item.Key)) {
-				vars.Set(item.Key, item.Value)
-			}
-		}
-	}
-	d.Set("vars", vars)
-	return model.Dumps(d)
 }
 
 // HandlerFailed is E009, carrying the handler's exit code (nil when it had none) for barn.handler_failed.
@@ -453,32 +412,18 @@ func (h *Hooks) folder(event model.Event) string {
 	return h.Config.TasksDir
 }
 
-const varPrefix = "BARN_VAR_"
-
-// varRef is a reference to a var's variable in a shell command.
-var varRef = regexp.MustCompile(varPrefix + `[A-Z0-9_]+`)
-
-// handlerEnv is a shell handler's environment: the run's values as BARN_ variables, and each var its file declares
-// that its command names, empty when not given. Every program the handler starts inherits these and a var may
-// carry a secret, so a script reads the other declared vars from the JSON on stdin.
-func handlerEnv(values map[string]string, command string) map[string]*string {
+// handlerEnv is a shell handler's environment: the run's values as BARN_ variables.
+func handlerEnv(values map[string]string) map[string]*string {
 	env := map[string]*string{}
 	for name, value := range values {
-		if !strings.HasPrefix(name, varPrefix) {
-			env[name] = ptr(value)
-		}
-	}
-	for _, name := range varRef.FindAllString(command, -1) {
-		if value, ok := values[name]; ok {
-			env[name] = ptr(value)
-		}
+		env[name] = ptr(value)
 	}
 	return env
 }
 
 func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
-	stdin := h.payload(event, spec.Vars)
-	env := handlerEnv(values, spec.Value)
+	stdin := model.Dumps(event.ToDict())
+	env := handlerEnv(values)
 	for name, value := range spec.Env {
 		env[name] = ptr(value)
 	}
