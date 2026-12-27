@@ -85,7 +85,7 @@ var flow = [][]string{
 	{"switch", "fix-auth", "fake:second", "--no-open"},
 	{"watch", "--once"},
 	{"events"},
-	{"events", "--tail", "3", "--kind", "task.started"},
+	{"events", "--tail", "3", "--task", "fix-auth"},
 	{"finish", "fix-auth"},
 	{"reopen", "fix-auth", "--no-open"},
 	{"reset", "fix-auth"},

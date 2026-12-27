@@ -60,10 +60,16 @@ Add `--follow` to keep printing new ones:
 barn events --follow
 ```
 
-Add `--since`, `--kind` or `--task` to narrow it down:
+Add `--task` to see one task's events:
 
 ```sh
-barn events --since 2h --kind task.finished --task fix-login
+barn events --task fix-login
+```
+
+To pick one kind or a time span, filter the JSON, where each event has its `kind` and `time`:
+
+```sh
+barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'
 ```
 
 A failed handler appears in the log as a `barn.handler_failed` event that names its step or event.

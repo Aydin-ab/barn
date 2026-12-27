@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"time"
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/errs"
@@ -42,10 +41,7 @@ type Args struct {
 	KeepSession bool
 	Fresh       bool
 	Refresh     bool
-	Tail        *int      // events --tail, nil unless given
-	Since       time.Time // events --since, zero unless given
-	Until       time.Time // events --until, zero unless given
-	Kind        string
+	Tail        *int // events --tail, nil unless given
 	Follow      bool
 	Once        bool
 	Interval    *string

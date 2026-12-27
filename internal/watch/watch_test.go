@@ -98,9 +98,15 @@ func captureStderr(t *testing.T) *bytes.Buffer {
 
 func logged(t *testing.T, b *app.Barn, kind string) []model.Event {
 	t.Helper()
-	events, err := b.Log.Read(nil, kind, "")
+	all, err := b.Log.Read(nil, "")
 	if err != nil {
 		t.Fatal(err)
+	}
+	events := []model.Event{}
+	for _, e := range all {
+		if kind == "" || e.Kind == kind {
+			events = append(events, e)
+		}
 	}
 	return events
 }

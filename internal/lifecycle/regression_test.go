@@ -104,7 +104,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 	must[*model.Task](t)(Reopen(b, "a", false, false, nil))
 	must[*model.Task](t)(Finish(b, "a", false, false))
 	must[*model.Task](t)(Remove(b, "a"))
-	evs := must[[]model.Event](t)(b.Log.Read(nil, "", ""))
+	evs := must[[]model.Event](t)(b.Log.Read(nil, ""))
 	got := []string{}
 	for _, e := range evs {
 		if strings.HasPrefix(e.Kind, "task.") {

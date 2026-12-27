@@ -218,13 +218,25 @@ func (w *world) fails(code string, argv ...string) string {
 }
 
 // events reads the log through barn events, filtered by pairs of flag and value.
+// events are the logged events, of one kind or task when filters name them, as "kind", "task.started".
 func (w *world) events(filters ...string) []map[string]any {
 	w.t.Helper()
-	argv := []string{"events", "--tail", "100"}
+	argv := []string{"events", "--tail", "1000"}
+	kind := ""
 	for i := 0; i < len(filters); i += 2 {
-		argv = append(argv, "--"+filters[i], filters[i+1])
+		if filters[i] == "kind" {
+			kind = filters[i+1]
+		} else {
+			argv = append(argv, "--"+filters[i], filters[i+1])
+		}
 	}
-	return objs(w.ok(argv...)["events"])
+	found := []map[string]any{}
+	for _, e := range objs(w.ok(argv...)["events"]) {
+		if kind == "" || e["kind"] == kind {
+			found = append(found, e)
+		}
+	}
+	return found
 }
 
 func (w *world) kinds() []string {

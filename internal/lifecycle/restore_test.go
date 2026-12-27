@@ -34,7 +34,7 @@ func outcomes(results []Restored) string {
 
 func lastEvent(t *testing.T, b *app.Barn) model.Event {
 	t.Helper()
-	evs, err := b.Log.Read(nil, "", "")
+	evs, err := b.Log.Read(nil, "")
 	if err != nil || len(evs) == 0 {
 		t.Fatal("no events", err)
 	}

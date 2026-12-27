@@ -39,7 +39,7 @@ func tasksBarn(t *testing.T, runner run.Runner, extra string) *app.Barn {
 
 func emitted(t *testing.T, b *app.Barn) []model.Event {
 	t.Helper()
-	events, err := b.Log.Read(nil, "", "")
+	events, err := b.Log.Read(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}

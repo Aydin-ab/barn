@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/commands"
-	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/lifecycle"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/testutil"
@@ -91,10 +90,6 @@ func TestCompleteValues(t *testing.T) {
 	accounts := []string{"claude-code:work\t/a/work (default)", "fake:demo\t/a/demo"}
 	recipes := []string{"bad\t", "quick\tSmall fixes: fast", "alice/daily\t"}
 	statuses := []string{"todo\t", "in_progress\t", "done\t"}
-	var kinds []string
-	for _, k := range config.EventKinds() {
-		kinds = append(kinds, k+"\t")
-	}
 	for _, c := range []struct {
 		words []string
 		want  []string
@@ -128,7 +123,6 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"recipe", "show", ""}, recipes, ":0"},
 		{[]string{"recipe", "nope", ""}, nil, ":0"},
 
-		{[]string{"events", "--kind", ""}, kinds, ":0"},
 		{[]string{"list", "--status", ""}, statuses, ":0"},
 		{[]string{"ls", "--status", ""}, statuses, ":0"},
 		{[]string{"ls", "--status="}, []string{"--status=todo\t", "--status=in_progress\t", "--status=done\t"}, ":0"},
@@ -145,7 +139,6 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"new", "x", ""}, nil, ":0"},
 		{[]string{"start", "--var", ""}, nil, ":0"},
 		{[]string{"start", "--var=a"}, nil, ":0"},
-		{[]string{"events", "--since", ""}, nil, ":0"},
 		{[]string{"events", "--tail", ""}, nil, ":0"},
 		{[]string{"start", "--json="}, nil, ":0"},
 		{[]string{"nope", ""}, nil, ":0"},
