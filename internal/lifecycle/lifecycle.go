@@ -473,9 +473,28 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	if task, err = b.Store.SetStatus(task, model.InProgress); err != nil {
 		return nil, err
 	}
+	stopped := false
+	if fresh && current != nil && current.Ended == "" {
+		warning := fmt.Sprintf("session %s on %s is still running: {message}", current.ID, current.On())
+		if stopped, err = stop(b, *current, warning); err != nil {
+			rollback(b, task, model.Done)
+			return nil, err
+		}
+	}
 	at, ref, err := relaunch(b, task, current, account, h, probe, fresh, args)
+	if cur := task.State.Current(); stopped && cur != nil {
+		cur.Ended = "stopped"
+	}
 	if err != nil {
+		if stopped {
+			if serr := b.Store.SaveState(task); serr != nil {
+				warn("session %s was stopped but %s couldn't record it: %v", current.ID, store.Sidecar, serr)
+			}
+		}
 		rollback(b, task, model.Done)
+		if e, ok := barnError(err); ok && e.Code == "E010" && strings.HasSuffix(e.Message, sendWhileRunning) {
+			return nil, errs.New("E010", h.Name(), sendWhileRunning+": try again once its turn ends, or add --fresh")
+		}
 		return nil, err
 	}
 
@@ -1026,6 +1045,9 @@ func shlexJoin(argv []string) string {
 	return strings.Join(quoted, " ")
 }
 
+// sendWhileRunning is what a harness without live messages can't do for a session that still runs.
+const sendWhileRunning = "send a prompt to a session that's still running"
+
 // relaunch brings a task's session back on account: in the task's folder, after setup when that folder is gone,
 // with the continue_message. It resumes current where the harness can, unless fresh, and else starts a new session.
 // It gives the folder and the session.
@@ -1059,7 +1081,7 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 		} else if errors.Is(err, harness.ErrRunning) {
 			// A session kept running at finish takes the continue_message live.
 			if !harness.Can(h, "send", &probe) {
-				return "", model.SessionRef{}, errs.New("E010", h.Name(), "send a prompt to a session that's still running")
+				return "", model.SessionRef{}, errs.New("E010", h.Name(), sendWhileRunning)
 			}
 			return at, *current, h.(harness.Sender).Send(*current, spec)
 		} else if e, ok := barnError(err); ok && e.Code == "E010" {

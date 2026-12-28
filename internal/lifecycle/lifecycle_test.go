@@ -377,6 +377,36 @@ func TestReopenSendsTheHandoffToASessionKeptRunning(t *testing.T) {
 	sameExecs(t, b, attachArgv("f0001"))
 }
 
+// reopen --fresh stops a session kept running at finish before it launches the new one, as switch does, so two
+// agents never work in the task's folder at once.
+func TestReopenFreshStopsASessionKeptRunning(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	must[*model.Task](t)(Finish(b, "fix-auth", false, true))
+	task := must[*model.Task](t)(Reopen(b, "fix-auth", true, false, nil))
+	eq(t, ids(task), "f0001 f0002")
+	eq(t, f.session("f0001").Get("state"), any("stopped"))
+	eq(t, endeds(find(t, b, "fix-auth")), "f0001:stopped f0002:None")
+	eq(t, f.stderr.String(), "")
+}
+
+// A harness that can't take a message mid-run, like Codex or Grok Build, makes reopen refuse while the kept session
+// still runs. The refusal says what to do, and the task stays done.
+func TestReopenSaysWhatToDoWhenTheKeptSessionCantTakeAMessage(t *testing.T) {
+	f := newFixture(t)
+	f.patch.noSend = true
+	b := f.make("", nil)
+	started(t, b)
+	must[*model.Task](t)(Finish(b, "fix-auth", false, true))
+	_, err := Reopen(b, "fix-auth", false, false, nil)
+	if err == nil || err.Error() != "E010 fake can't send a prompt to a session that's still running: try again once its turn ends, or add --fresh" {
+		t.Fatalf("got %v", err)
+	}
+	eq(t, find(t, b, "fix-auth").Status, model.Done)
+	eq(t, f.session("f0001").Get("state"), any("running"))
+}
+
 func TestReopenFreshLaunches(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)

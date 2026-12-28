@@ -30,9 +30,11 @@ var descriptions = map[string]string{
 	"reopen": "It moves the task from *done* back to *in progress*. It runs `check_launch`, then resumes the task's last " +
 		"session with the `continue_message` message.\n\n" +
 		"It starts a new session instead with `--fresh`, or when the harness can't resume the last one. " +
+		"`--fresh` first stops a session that's still running, as `barn switch` does. " +
 		"`setup_folder` picks a new folder first if the session's folder is gone.\n\n" +
 		"A session you kept running at `barn finish` gets the message only on a harness that " +
-		"[takes messages mid-run](../harnesses.md). `barn reopen` fails while that session runs on any other harness.",
+		"[takes messages mid-run](../harnesses.md). `barn reopen` refuses while that session runs on any other harness: " +
+		"try again once its turn ends, or add `--fresh`.",
 	"restore": "It resumes each task *in progress* whose session stopped, such as after a reboot, or only the tasks you name. " +
 		"It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. " +
 		"It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.\n\n" +

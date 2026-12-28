@@ -41,7 +41,7 @@ var Fixes = map[string]string{
 	"E007": "Add the account to your [config](config/index.md#accountsharness)",
 	"E008": "Install the harness, or sign in to the account",
 	"E009": "Read the handler's reason in the message",
-	"E010": "Use a harness that can. See [Supported harnesses](harnesses.md)",
+	"E010": "Do what the message says, or use a harness that can. See [Supported harnesses](harnesses.md)",
 	"E011": "Fix the task's `TASK.md`, then run `barn doctor <task>`",
 	"E013": "Start the task first, or fix the `--session` id",
 	"E014": "Read the harness's reason, and [trust your tasks folder](../install.md#trust-your-tasks-folder-in-claude-code) on Claude Code",
