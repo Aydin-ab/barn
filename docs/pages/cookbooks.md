@@ -20,15 +20,15 @@ barn cookbook add <repo> alice
 
 Barn doesn't install a cookbook's dependencies, so follow its README to install them. Install a harness's plugins on every account a task may run on.
 
-## Add the official cookbook
+## Add the community cookbook
 
-[barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook, with starter recipes such as:
+[barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's community cookbook, with recipes its users share. [Its catalog](https://aydin-ab.github.io/barn-cookbook/) describes each one, such as:
 
-- `tmux-window`: a tmux window for each session
-- `auto-switch`: a switch to another account at a usage limit
-- `worktree`: a git worktree for each task
+- [`tmux-window`](https://aydin-ab.github.io/barn-cookbook/recipes/tmux-window/): a tmux window for each session
+- [`auto-switch`](https://aydin-ab.github.io/barn-cookbook/recipes/auto-switch/): a switch to another account at a usage limit
+- [`worktree`](https://aydin-ab.github.io/barn-cookbook/recipes/worktree/): a git worktree for each task
 
-Install it:
+Install the cookbook:
 
 ```sh
 barn cookbook add https://github.com/Aydin-ab/barn-cookbook

@@ -2,7 +2,7 @@
 
 A cookbook is a git repository of [recipes](recipes.md) and [views](views.md). `barn cookbook add` [clones](../reference/cli/recipes.md#barn-cookbook-add) one into your [cookbooks folder](../reference/files.md#cookbooks-folder), and its recipes and views then work like your own.
 
-[barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook.
+[barn-cookbook](https://aydin-ab.github.io/barn-cookbook/) is Barn's community cookbook, with recipes its users share.
 
 ## Names
 
