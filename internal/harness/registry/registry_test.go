@@ -188,7 +188,7 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 			t.Errorf("%s doesn't name %s", where, name)
 		}
 	}
-	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(✅|❌) *\\| *(✅|❌) *\\| *(✅|❌) *\\|$")
+	row := regexp.MustCompile("(?m)^\\| *([^|]+?) *\\| *`([a-z-]+)` *\\|[^|]*\\| *(✅|❌) *\\| *(✅|❌) *\\| *(✅|❌) *\\| *(✅|❌) *\\|$")
 	flag := regexp.MustCompile("`(-[^`]+)`")
 	rows := row.FindAllStringSubmatch(page, -1)
 	if len(rows) < 3 {
@@ -205,6 +205,9 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 			if harness.Can(h, capability, nil) != can {
 				t.Errorf("the harnesses page says %s %s: %v", name, capability, can)
 			}
+		}
+		if _, keeps := h.(harness.ArgsKeeper); keeps == (m[6] == "✅") {
+			t.Errorf("the harnesses page says %s takes new args on resume: %v", name, m[6] == "✅")
 		}
 		var flags []string
 		for _, line := range strings.Split(page, "\n") {

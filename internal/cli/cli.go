@@ -186,7 +186,10 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	}, recipe()...), taskArg())
 	switches := cmd("switch", "moves a task to another account", append([]*option{noOpen("don't open the new session")}, recipe()...), taskArg(),
 		&positional{name: "account", help: "the account to move it to, such as codex:work", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
-	restarts := cmd("restart", "stops a task's session and resumes it", append([]*option{noOpen("don't open the session")}, recipe()...), taskArg())
+	restarts := cmd("restart", "stops a task's session and resumes it", append([]*option{
+		flag([]string{"--fresh"}, "start a new session instead of resuming this one", func(a *commands.Args) { a.Fresh = true }),
+		noOpen("don't open the session"),
+	}, recipe()...), taskArg())
 	cmd("finish", "marks a task done", append([]*option{
 		flag([]string{"--force"}, "finish even when the check_finish step refuses", func(a *commands.Args) { a.Force = true }),
 		keepSession(),

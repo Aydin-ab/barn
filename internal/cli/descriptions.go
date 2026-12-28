@@ -26,9 +26,11 @@ var descriptions = map[string]string{
 		"if the harness can, and starts a new session on the other account in the same folder.\n\n" +
 		"`setup_folder` picks a new folder first if that folder is gone.",
 	"restart": "The task stays *in progress*. Barn runs `check_launch`, stops the session, then resumes it on the same account " +
-		"with the `continue_message` message. The session then picks up a harness update or a change to its " +
-		"[arguments](../../arguments.md).\n\n" +
-		"It starts a new session instead when the harness can't resume the last one. " +
+		"with the `continue_message` message. The session then picks up a harness update, and new " +
+		"[arguments](../../arguments.md) on a harness that [takes them on resume](../harnesses.md).\n\n" +
+		"`--fresh` starts a new session instead, which gets the current arguments on every harness. `barn restart` refuses " +
+		"`-- <args>` without it on a harness that can't take them on resume.\n\n" +
+		"Barn also starts a new session when the harness can't resume the last one. " +
 		"`setup_folder` picks a new folder first if the session's folder is gone.",
 	"finish": "It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) " +
 		"that exits non-zero keeps the task *in progress* unless you add `--force`.\n\n" +
@@ -41,7 +43,8 @@ var descriptions = map[string]string{
 		"`setup_folder` picks a new folder first if the session's folder is gone.\n\n" +
 		"A session you kept running at `barn finish` gets the message only on a harness that " +
 		"[takes messages mid-run](../harnesses.md). `barn reopen` refuses while that session runs on any other harness: " +
-		"try again once its turn ends, or add `--fresh`.",
+		"try again once its turn ends, or add `--fresh`. It also refuses `-- <args>` without `--fresh` on a harness that " +
+		"can't [take them on resume](../harnesses.md).",
 	"restore": "Run it after a reboot or a crash. It resumes each task *in progress* whose session stopped, or only the tasks you name.\n\n" +
 		"It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. " +
 		"It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.\n\n" +

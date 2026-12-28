@@ -30,6 +30,20 @@ Put the arguments after `--`:
 barn start fix-login -- --model haiku
 ```
 
+## Change a running task's arguments
+
+Restart the task's session with the new arguments:
+
+```sh
+barn restart fix-login -- --model opus
+```
+
+Claude Code [can't give a resumed session](reference/harnesses.md) new arguments. Add `--fresh` there to start a new session with them, which doesn't see the old conversation:
+
+```sh
+barn restart fix-login --fresh -- --model opus
+```
+
 ## Set arguments for a new session
 
 A [message](concepts/handlers.md#targets) that starts a new session can take `args` for that session only:

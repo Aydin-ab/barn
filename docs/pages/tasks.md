@@ -161,13 +161,13 @@ Barn's background [watcher](concepts/usage-and-limits.md#watcher) logs `task.sto
 
 ## Restart a session
 
-Restart a task's session to have it pick up a harness update or new [arguments](arguments.md):
+Restart a task's session to have it pick up a harness update or [new arguments](arguments.md#change-a-running-tasks-arguments):
 
 ```sh
 barn restart fix-login
 ```
 
-The session stops, then resumes where it was on the same account.
+The session stops, then resumes where it was on the same account. Add `--fresh` to start a new session instead.
 
 ## Switch accounts
 
