@@ -75,3 +75,7 @@ A bare name such as `worktree` means a recipe next to this one, in the same cook
 An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task with no repo when another recipe includes it.
 
 Picking a recipe skips only its own `match`. A recipe brings its includes only when it applies.
+
+## Next
+
+- [Cookbooks](cookbooks.md): git repositories that share recipes and views.

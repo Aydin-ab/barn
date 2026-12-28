@@ -24,3 +24,7 @@ Each account keeps its sessions in its own config folder. That's how two account
 So `barn switch` starts a new session on the other account and points it at `TASK.md`. The new session doesn't see the old conversation.
 
 `barn reopen` stays on the same account, so it can resume the last session with its history.
+
+## Next
+
+- [Why every decision is a step](steps-and-recipes.md): why each of Barn's defaults is yours to replace.

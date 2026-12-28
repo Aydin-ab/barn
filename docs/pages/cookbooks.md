@@ -260,3 +260,7 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
 !!! tip
 
     You can ship a setup script that installs everything your recipes need so that users set up the whole cookbook with one command.
+
+## Next
+
+- [Script Barn](scripting.md): drive Barn from a program, a scheduled job or another agent.

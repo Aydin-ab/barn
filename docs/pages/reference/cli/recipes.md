@@ -58,3 +58,7 @@ Edits you made in the cookbook's folder go with it. Barn deletes only the link f
 | Option          | Description                                |
 | --------------- | ------------------------------------------ |
 | `-f`, `--force` | Delete it even when its recipes are in use |
+
+## Next
+
+- [Setup commands](setup.md): write a starter config, check your setup and add tab completion.

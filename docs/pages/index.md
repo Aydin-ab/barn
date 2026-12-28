@@ -37,8 +37,8 @@ barn switch fix-login claude-code:personal         # move it to another account
 barn finish fix-login                              # mark it done and stop its session
 ```
 
-## Next steps
+## Next
 
-- [Install Barn](install.md) on macOS or Linux.
+- [Install Barn](install.md): get it running on macOS or Linux.
 - [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.
-- Read [why Barn works this way](explanation/what-barn-is.md).
+- [Why Barn works this way](explanation/what-barn-is.md): the ideas behind the commands.

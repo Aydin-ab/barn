@@ -29,3 +29,7 @@ Barn adds a session's arguments in this order:
 Some flags belong to Barn, such as Claude Code's `--resume`, so `args` can't [set them](../reference/harnesses.md#commands).
 
 [Set arguments](../arguments.md) for every session, in a recipe or for one launch.
+
+## Next
+
+- [Steps](steps.md): the decisions inside each command, and how to replace them.

@@ -109,3 +109,6 @@ Its users pick it by its full name:
 default_view = "my-cookbook/focus"
 ```
 
+## Next
+
+- [Write a recipe](recipes.md): bundle your handlers to reuse them across tasks.

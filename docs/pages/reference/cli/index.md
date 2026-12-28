@@ -66,3 +66,7 @@ Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TE
 | 1    | An error, printed on stderr as `barn: E### <message>`. See [Errors](../errors.md) |
 | 2    | Bad arguments                                                                     |
 | 130  | Escape or Ctrl-C in the [picker](#picking-from-a-list)                            |
+
+## Next
+
+- [Task commands](tasks.md): create, list, show, edit and remove tasks.

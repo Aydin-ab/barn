@@ -70,3 +70,7 @@ Put the script [where your shell looks](../../install.md#set-up-tab-completion).
 | Argument  | Description |
 | --------- | ----------- |
 | `<shell>` | Fish or zsh |
+
+## Next
+
+- [Configuration files](../config/index.md): every key in your config, recipes and views.

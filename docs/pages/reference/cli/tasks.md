@@ -105,3 +105,7 @@ It deletes the task's folder. The task must be *to do* or *done*.
 | Argument | Description           |
 | -------- | --------------------- |
 | `<task>` | The task's exact name |
+
+## Next
+
+- [Session commands](sessions.md): start, switch, restart and finish a task's sessions.

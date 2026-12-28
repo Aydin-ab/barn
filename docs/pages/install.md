@@ -128,3 +128,7 @@ Also trust each folder that `--work-dir` or a `setup_folder` step starts session
 3. Optionally, remove [Barn's files](reference/files.md): your config, your recipes, views and cookbooks folders, and the state and cache folders.
 
 You can keep your task folders and the `.barn.json` in each.
+
+## Next
+
+- [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.

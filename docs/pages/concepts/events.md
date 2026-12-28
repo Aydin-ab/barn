@@ -23,3 +23,6 @@ An event handler runs after the change, so it can't stop it. A handler that fail
 
 The [watcher](usage-and-limits.md#the-watcher) logs `harness.limit`, `harness.reset` and `task.stopped`, so their handlers run only while it runs.
 
+## Next
+
+- [Recipes](recipes.md): bundles of handlers for some of your tasks, or all of them.

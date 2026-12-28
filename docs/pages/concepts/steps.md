@@ -39,3 +39,7 @@ open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 `false` puts a step back to Barn's own default. [Customize Barn](../customize/index.md#replace-a-default) with a handler for each step.
 
 A step's shell handler reads a [step event](../reference/events.md#step-events), which Barn never logs.
+
+## Next
+
+- [Handlers](handlers.md): the commands and messages that replace a step or react to an event.

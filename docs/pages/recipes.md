@@ -192,3 +192,7 @@ barn doctor --config scratch.toml
 ```
 
 Every line of `barn doctor` should say `ok`.
+
+## Next
+
+- [Install or share a cookbook](cookbooks.md): use recipes others wrote, or share your own.
