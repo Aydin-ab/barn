@@ -106,7 +106,7 @@ barn finish <task> [--force] [--keep-session] [--recipe NAME] [--no-recipe NAME]
 
 It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) that exits non-zero keeps the task *in progress* unless you add `--force`.
 
-It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.
+It then stops the session unless you add `--keep-session`, and prints whether the session stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.
 
 | Argument | Description                         |
 | -------- | ----------------------------------- |
@@ -153,7 +153,9 @@ Brings back sessions that stopped.
 barn restore [<task>...]
 ```
 
-It resumes each task *in progress* whose session stopped, such as after a reboot, or only the tasks you name. It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.
+Run it after a reboot or a crash. It resumes each task *in progress* whose session stopped, or only the tasks you name.
+
+It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.
 
 The sessions stay in the background until you open them with `barn attach`. Tasks on harnesses that [can't restore](../harnesses.md) are skipped unless you name them.
 
@@ -171,7 +173,7 @@ Puts a task back in to do.
 barn reset <task> [--keep-session] [--recipe NAME] [--no-recipe NAME]
 ```
 
-It moves the task from *in progress* back to *to do*. It stops the session and prints what happened to it, as `barn finish` does, unless you add `--keep-session`.
+It moves the task from *in progress* back to *to do*. It stops the session unless you add `--keep-session`, and prints whether it stopped or still runs.
 
 | Argument | Description                         |
 | -------- | ----------------------------------- |

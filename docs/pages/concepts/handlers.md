@@ -8,7 +8,7 @@ A shell command is the general form of a handler: it runs any command, on any st
 | ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | A [shell command](#shell-commands) | Runs your command                                                         | Every step and event                                         |
 | A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
-| A [switch](#switch_to)             | Switches the task to another account                                      | `on_limit`                                                   |
+| A [switch](#switches)              | Switches the task to another account                                      | `on_limit`                                                   |
 
 Fall back to a shell command for anything the shortcuts don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
 
@@ -20,7 +20,7 @@ Fall back to a shell command for anything the shortcuts don't cover, such as cal
 
     Barn uses `/bin/sh` whatever your own shell is, so a recipe runs the same for everyone. Call a script for anything that needs another shell.
 
-A step takes [something back](steps.md#all-steps) from its shell command, such as the account it prints.
+A step takes [its answer](steps.md#all-steps) from its shell command, such as the account it prints.
 
 ## Messages
 
@@ -36,7 +36,7 @@ Barn sends it as `/skill <text>`, where `<text>` is the `text` or the file's con
 
 Barn fills in its [variables](../reference/variables.md#scope) in the text and in a file's contents.
 
-### Where a message goes
+### Targets
 
 A message on `start_message` or `continue_message` goes to the session Barn starts for the task. A message on `write_task` or an event says where it goes with `session`:
 
@@ -52,9 +52,9 @@ write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BAR
 
 The handler fails and starts nothing when its message comes out empty, such as from a blank file.
 
-### The task's session
+### Task session
 
-`session = "task"` sends the message to [the task's current session](sessions.md), on its account and in its folder, so it takes no `account`. Barn continues the session first if it has stopped.
+`session = "task"` sends the message to [the task's current session](sessions.md). That session keeps its own account and folder, so the message takes no `account`. Barn continues the session first if it has stopped.
 
 It fails on a task without a session. Barn refuses it on `write_task`, `task.created`, `task.removed`, `harness.limit` and `harness.reset`.
 
@@ -72,7 +72,7 @@ A session that's still running gets the message only on a harness that can take 
 
     Continuing the session once its run ends still reaches it. Stopping and continuing it at once also works, but interrupts the agent mid-step. A shell command can do either with the harness's own commands and `$BARN_SESSION`.
 
-## `switch_to`
+## Switches
 
 `{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`. [Switch tasks at a limit](../customize/limits.md#switch-tasks-at-a-limit) with it.
 

@@ -4,9 +4,9 @@ A harness is the program an agent runs in: [Claude Code, Codex or Grok Build](..
 
 Several accounts keep tasks running when one hits its [usage limit](usage-and-limits.md). They also keep work and personal tasks apart.
 
-## Where an account lives
+## Config folders
 
-Each account has its own config folder, which holds its sign-in and its sessions. Barn sets the harness's sign-in variable, such as `CLAUDE_CONFIG_DIR`, to that folder for each session. So two accounts on one harness stay signed in side by side.
+Each account has its own config folder, which holds its sign-in and its sessions. Barn points each session at that folder through the harness's sign-in variable, such as `CLAUDE_CONFIG_DIR`. Two accounts on one harness then stay signed in side by side.
 
 Your [config](../reference/config/index.md#accountsharness) lists your accounts, in one table per harness:
 
@@ -26,7 +26,7 @@ Barn adds a session's arguments in this order:
 2. Each recipe's `args`, in the order the recipes apply. Only a task's own session gets them
 3. The command's `-- <args>`, or a message's own `args` for its session
 
-Some flags belong to Barn, such as Claude Code's `--resume`, so `args` can't [set them](../reference/harnesses.md#commands).
+`args` can't [set the flags](../reference/harnesses.md#commands) that belong to Barn, such as Claude Code's `--resume`.
 
 [Set arguments](../arguments.md) for every session, in a recipe or for one launch.
 

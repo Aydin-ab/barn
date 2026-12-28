@@ -1,6 +1,6 @@
 # Recipes
 
-A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with a `recipe.toml` and any scripts it runs. Its keys are in [Configuration files](../reference/config/index.md#recipetoml).
+A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with any scripts it runs and a `recipe.toml` of [settings](../reference/config/index.md#recipetoml).
 
 Barn applies the recipes your config lists to the tasks they match. A single task can also take one with `--recipe`.
 
@@ -31,7 +31,7 @@ to = "claude-code:personal"
 
     An input belongs to its recipe, so setting one doesn't set it for the recipes it includes. Barn also leaves a `$BARN_` name inside an input's value as written.
 
-## Match
+## Matching
 
 `match` names the `TASK.md` keys a task must have for a default recipe to apply:
 
@@ -44,7 +44,7 @@ team = "web"                    # this value
 
 A task must match every key, and a key its `TASK.md` lacks never matches.
 
-## Which recipes a task gets
+## Default recipes
 
 The `recipes` list in your config holds the defaults. A default with a `match` applies only to the tasks it matches, and one without applies to every task.
 
@@ -54,7 +54,7 @@ A `match` doesn't apply to `write_task`, because `barn new` has no `TASK.md` to 
 
 `barn show` lists the recipes a task gets and why it gets each one.
 
-## How layers combine
+## Layers
 
 A task's layers come in this order: your config, then the defaults that apply in their list order, then the recipes you picked.
 
@@ -66,7 +66,7 @@ A task's layers come in this order: your config, then the defaults that apply in
 
 Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default.
 
-## How includes apply
+## Includes
 
 A recipe's `includes` apply before it, and theirs before them, so a recipe can override anything it includes. Each recipe applies once, at its first place in that order.
 

@@ -4,21 +4,21 @@ A step is one decision or action inside a command, such as the account a task st
 
 ## All steps
 
-| Step               | When                                                                                                                    | Default                                                                    | Its handler's answer                          |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| `write_task`       | `barn new`                                                                                                              | Writes `TASK.md` from the command's text                                   | The `TASK.md` it writes                       |
-| `choose_account`   | `barn start` without `--account`                                                                                        | `default_account`                                                          | The account it prints                         |
-| `check_launch`     | Before anything changes when `barn start`, `switch`, `reopen`, `restore` or a switch by `barn watch` launches a session | No check, so every launch goes ahead                                       | Its exit status: non-zero refuses the launch  |
-| `setup_folder`     | `barn start`, and `switch`, `reopen` and `restore` when the session's folder is gone                                    | `--work-dir`, else the task's `work_dir`, else the task folder             | The folder it prints                          |
-| `start_message`    | `barn start`                                                                                                            | "Do the task in TASK.md at `<path>`."                                      | The message it prints                         |
-| `open_session`     | After `barn start`, `switch` or `reopen` launches, unless `--no-open` or `--json`                                       | Opens the session in this terminal                                         | None, since it acts                           |
-| `continue_message` | `switch`, `reopen`, `restore`                                                                                           | `start_message`'s default, plus "Continue where the last session stopped." | The message it prints                         |
-| `on_limit`         | When `barn watch` finds an account at a limit, once for each task *in progress* on it                                   | Nothing, so the task stays on its account                                  | Any output, which says it dealt with the task |
-| `check_finish`     | `barn finish`                                                                                                           | No check, so the task always finishes                                      | Its exit status: non-zero refuses the finish  |
+| Step               | When                                                                                                           | Default                                                                    | Its handler's answer                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| `write_task`       | `barn new`                                                                                                     | Writes `TASK.md` from the command's text                                   | The `TASK.md` it writes                       |
+| `choose_account`   | `barn start` without `--account`                                                                               | `default_account`                                                          | The account it prints                         |
+| `check_launch`     | `barn start`, `switch`, `restart`, `reopen`, `restore` or a switch by `barn watch`, before it changes anything | No check, so every launch goes ahead                                       | Its exit status: non-zero refuses the launch  |
+| `setup_folder`     | `barn start`, and `switch`, `restart`, `reopen` and `restore` when the session's folder is gone                | `--work-dir`, else the task's `work_dir`, else the task folder             | The folder it prints                          |
+| `start_message`    | `barn start`                                                                                                   | "Do the task in TASK.md at `<path>`."                                      | The message it prints                         |
+| `open_session`     | After `barn start`, `switch`, `restart` or `reopen` launches, unless `--no-open` or `--json`                   | Opens the session in this terminal                                         | None, since it acts                           |
+| `continue_message` | `switch`, `restart`, `reopen`, `restore`                                                                       | `start_message`'s default, plus "Continue where the last session stopped." | The message it prints                         |
+| `on_limit`         | When `barn watch` finds an account at a limit, once for each task *in progress* on it                          | Nothing, so the task stays on its account                                  | Any output, which says it dealt with the task |
+| `check_finish`     | `barn finish`                                                                                                  | No check, so the task always finishes                                      | Its exit status: non-zero refuses the finish  |
 
-An empty answer falls back to the default, or to [the layer before](recipes.md#how-layers-combine).
+An empty answer falls back to the default, or to [the layer before](recipes.md#layers).
 
-## Steps that answer and steps that act
+## Step types
 
 A step that answers a question takes one handler, since a question has one answer. A step that acts takes a handler or a list of them, run in order:
 
@@ -27,7 +27,7 @@ A step that answers a question takes one handler, since a question has one answe
 | `write_task`, `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | One handler                 |
 | `check_launch`, `open_session`, `check_finish`                                                  | A handler or a list of them |
 
-## Replace a step
+## Replacing a step
 
 Set a step under `[steps]` in your [config](../reference/config/index.md#steps) or a [recipe](recipes.md):
 

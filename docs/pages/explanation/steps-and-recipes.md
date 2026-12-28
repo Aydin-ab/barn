@@ -1,10 +1,10 @@
-# Why every decision is a step
+# Steps and recipes
 
 People disagree on how to name a task, where a session should start and what to do at a usage limit. A tool that picks one answer for everyone fits no one.
 
 So Barn makes each decision a [step](../concepts/steps.md) with a plain default. A [handler](../concepts/handlers.md) replaces a step, and a [recipe](../concepts/recipes.md) bundles handlers to turn a whole setup on at once.
 
-## Why the most specific layer wins
+## Layer precedence
 
 ```mermaid
 flowchart LR
@@ -17,14 +17,14 @@ So a step that answers takes the last layer's answer, such as the folder to star
 
 A recipe can handle the cases it knows and leave the rest to the layers before it.
 
-## Why some steps take one handler
+## Single-handler steps
 
 A question has one answer, so a step that answers takes a single handler. Actions can follow one another, so a step that acts takes a list.
 
-## Why recipes include others
+## Recipe includes
 
 A recipe can include other recipes, so a whole setup goes under one name. Its own handlers apply last, so it can override anything it includes.
 
 ## Next
 
-- [Why Barn watches usage](usage-and-limits.md): why Barn reads each account's usage and acts at a limit.
+- [Watching usage](usage-and-limits.md): why Barn reads each account's usage and acts at a limit.

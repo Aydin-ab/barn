@@ -14,7 +14,7 @@ barn recipe show <name>
 
 It runs nothing. The name can be a cookbook's recipe, such as `alice/daily`.
 
-It prints the recipe's description, folder, `match`, includes, inputs, args, steps and events. Each input is marked `yours`, `default` or `missing` to show where its value comes from, and includes show as a tree in the order they apply.
+It prints the recipe's description, folder, `match`, includes, inputs, args, steps and events. Each input is marked `yours`, `default` or `missing` to show where its value comes from. Includes show as a tree in the order they apply.
 
 ## `barn cookbook add`
 
@@ -24,7 +24,7 @@ Installs a cookbook.
 barn cookbook add <repo> [<name>]
 ```
 
-It clones the repo with your `git` into your [cookbooks folder](../files.md#your-cookbooks-folder), named `<name>` or after the repo. It prints the cookbook's recipes and views, and warns when the cookbook has neither a `recipes/` nor a `views/` folder.
+It clones the repo with your `git` into your [cookbooks folder](../files.md#cookbooks-folder). The cookbook is named `<name>`, or after the repo. It prints the cookbook's recipes and views, and warns when the cookbook has neither a `recipes/` nor a `views/` folder.
 
 Nothing in it runs until you turn its recipes and views on.
 
@@ -36,7 +36,7 @@ Updates cookbooks.
 barn cookbook update [<name>...]
 ```
 
-It pulls every cookbook, or the ones you name, and prints one line for each:
+It pulls every cookbook, or only the ones you name. It prints one line for each:
 
 - `updated`, with the recipes and views that changed.
 - `up to date` when there was nothing new.
@@ -51,9 +51,9 @@ Deletes a cookbook.
 barn cookbook remove <name> [-f]
 ```
 
-It refuses while one of the cookbook's recipes is in use, or while `default_view` names one of its views, unless you add `-f`. A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`.
+It refuses while one of the cookbook's recipes is in use or `default_view` names one of its views. `-f` removes it anyway. A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`.
 
-Edits you made in the cookbook's folder go with it. Barn deletes only the link for a cookbook you linked in.
+It deletes the cookbook's folder with any edits you made in it. Barn deletes only the link for a cookbook you linked in.
 
 | Option          | Description                                |
 | --------------- | ------------------------------------------ |

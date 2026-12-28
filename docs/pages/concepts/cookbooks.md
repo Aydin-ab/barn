@@ -1,6 +1,6 @@
 # Cookbooks
 
-A cookbook is a git repository of [recipes](recipes.md) and [views](views.md). `barn cookbook add` [clones](../reference/cli/recipes.md#barn-cookbook-add) one into your [cookbooks folder](../reference/files.md#your-cookbooks-folder), and its recipes and views then work like your own.
+A cookbook is a git repository of [recipes](recipes.md) and [views](views.md). `barn cookbook add` [clones](../reference/cli/recipes.md#barn-cookbook-add) one into your [cookbooks folder](../reference/files.md#cookbooks-folder), and its recipes and views then work like your own.
 
 [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook.
 
@@ -14,7 +14,7 @@ A cookbook keeps each recipe in its own folder under `recipes/`, and each view u
 
 [Write a cookbook](../cookbooks.md#write-a-cookbook) to share your own.
 
-## Nothing runs until you pick it
+## Activation
 
 Installing a cookbook runs nothing, and it installs none of what the recipes need. A recipe runs once your config lists it or a task picks it with `--recipe`. A view shows once you name it.
 

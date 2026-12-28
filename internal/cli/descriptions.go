@@ -5,9 +5,9 @@ package cli
 // docs/pages/reference/cli. A "### " heading starts a section, which --help prints after the options.
 var descriptions = map[string]string{
 	"new": "It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your " +
-		"[tasks folder](../files.md#your-tasks-folder) and writes its `TASK.md` from the text.\n\n" +
+		"[tasks folder](../files.md#tasks-folder) and writes its `TASK.md` from the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
-		"`--start` then starts the task, as `barn start` [does](sessions.md#barn-start).",
+		"`--start` also [starts the task](sessions.md#barn-start).",
 	"list": "It sorts them by status, oldest first within each status.",
 	"show": "It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. " +
 		"The recipes in effect come last, each with the reason it applies.",
@@ -32,7 +32,7 @@ var descriptions = map[string]string{
 		"`setup_folder` picks a new folder first if the session's folder is gone.",
 	"finish": "It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) " +
 		"that exits non-zero keeps the task *in progress* unless you add `--force`.\n\n" +
-		"It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session " +
+		"It then stops the session unless you add `--keep-session`, and prints whether the session " +
 		"stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.",
 	"reopen": "It moves the task from *done* back to *in progress*. It runs `check_launch`, then resumes the task's last " +
 		"session with the `continue_message` message.\n\n" +
@@ -42,15 +42,15 @@ var descriptions = map[string]string{
 		"A session you kept running at `barn finish` gets the message only on a harness that " +
 		"[takes messages mid-run](../harnesses.md). `barn reopen` refuses while that session runs on any other harness: " +
 		"try again once its turn ends, or add `--fresh`.",
-	"restore": "It resumes each task *in progress* whose session stopped, such as after a reboot, or only the tasks you name. " +
+	"restore": "Run it after a reboot or a crash. It resumes each task *in progress* whose session stopped, or only the tasks you name.\n\n" +
 		"It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. " +
 		"It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.\n\n" +
 		"The sessions stay in the background until you open them with `barn attach`. " +
 		"Tasks on harnesses that [can't restore](../harnesses.md) are skipped unless you name them.\n\n" +
 		"It prints a line for each task it restores, and `Nothing to restore.` when there's none. " +
 		"A failed task prints its error and the others go on, then Barn exits 1.",
-	"reset": "It moves the task from *in progress* back to *to do*. It stops the session and prints what happened to it, " +
-		"as `barn finish` does, unless you add `--keep-session`.",
+	"reset": "It moves the task from *in progress* back to *to do*. It stops the session unless you add `--keep-session`, " +
+		"and prints whether it stopped or still runs.",
 	"status": "It shows Barn's board, or the [view](../../concepts/views.md) that `--view` or `default_view` names. " +
 		"The board has four sections:\n\n" +
 		"- *In progress*: each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped.\n" +
@@ -70,15 +70,15 @@ var descriptions = map[string]string{
 		"A single `Usage` column of `unknown` shows when no account reports a window. " +
 		"Percentages round down, so only a window at its limit reads `100%`. `--json` keeps the exact number.",
 	"events": "It prints [the event log](../events.md), newest last. `--json --follow` prints one event per line.\n\n" +
-		"[Filter `--json`'s output](../../customize/index.md#look-through-the-event-log) to pick one kind or a time span.",
-	"watch": "Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#the-watcher) when a task needs one, so you rarely run it yourself. " +
-		"It runs until you end it and logs each event it sees, which runs that event's handlers:\n\n" +
+		"[Filter](../../customize/index.md#read-the-event-log) the `--json` output to pick one kind or a time span.",
+	"watch": "Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#watcher) when a task needs one, so you rarely run it yourself. " +
+		"It runs until you end it. It logs each event it sees and runs that event's handlers:\n\n" +
 		"- An account hits a limit: it logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account.\n" +
 		"- A limit resets: it logs `harness.reset`.\n" +
 		"- A task's session stops: it logs `task.stopped`.\n\n" +
 		"Only one watcher runs at a time, even with `--once`. `--json` prints each event on its own line, or one object with `--once`.",
 	"init": "Run it once after you install Barn. Each [supported harness](../harnesses.md) on your `PATH` gets a `default` " +
-		"account at its usual folder, such as `claude-code:default` at `~/.claude`, and the first one becomes your default account.\n\n" +
+		"account at its usual folder, such as `claude-code:default` at `~/.claude`. The first one becomes your default account.\n\n" +
 		"It also creates your tasks folder if it's missing. It keeps a config you already have and says so, unless you add `--force`.",
 	"doctor": "It checks these:\n\n" +
 		"- Your config, your tasks folder, and whether each account is installed and signed in.\n" +
@@ -87,27 +87,27 @@ var descriptions = map[string]string{
 		"- Each view: its folder, `view.toml`, script and inputs.\n" +
 		"- Every `TASK.md`.\n\n" +
 		"It prints an `ok` or `fail` line for each check and exits 1 on any `fail`. Give a task's name to check only its `TASK.md`.\n\n" +
-		"A `TASK.md` key that looks like a misspelling of one Barn reads gets a warning, such as " +
+		"A `TASK.md` key that looks misspelled gets a warning, such as " +
 		"`unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.",
-	"config": "It prints the config Barn uses, with its defaults, as TOML you could paste back. " +
+	"config": "It fills in Barn's defaults and prints TOML you could paste back. " +
 		"Comments after it list every recipe with its description and `match`, then every view.",
 	"recipe show": "It runs nothing. The name can be a cookbook's recipe, such as `alice/daily`.\n\n" +
 		"It prints the recipe's description, folder, `match`, includes, inputs, args, steps and events. " +
-		"Each input is marked `yours`, `default` or `missing` to show where its value comes from, " +
-		"and includes show as a tree in the order they apply.",
-	"cookbook add": "It clones the repo with your `git` into your [cookbooks folder](../files.md#your-cookbooks-folder), " +
-		"named `<name>` or after the repo. It prints the cookbook's recipes and views, and warns when the cookbook has " +
+		"Each input is marked `yours`, `default` or `missing` to show where its value comes from. " +
+		"Includes show as a tree in the order they apply.",
+	"cookbook add": "It clones the repo with your `git` into your [cookbooks folder](../files.md#cookbooks-folder). " +
+		"The cookbook is named `<name>`, or after the repo. It prints the cookbook's recipes and views, and warns when the cookbook has " +
 		"neither a `recipes/` nor a `views/` folder.\n\n" +
 		"Nothing in it runs until you turn its recipes and views on.",
-	"cookbook update": "It pulls every cookbook, or the ones you name, and prints one line for each:\n\n" +
+	"cookbook update": "It pulls every cookbook, or only the ones you name. It prints one line for each:\n\n" +
 		"- `updated`, with the recipes and views that changed.\n" +
 		"- `up to date` when there was nothing new.\n" +
 		"- `skipped` for a cookbook you [linked in](../../cookbooks.md#write-a-cookbook), or that isn't a git repo.\n" +
 		"- git's reason when git can't update it. The others still update.",
-	"cookbook remove": "It refuses while one of the cookbook's recipes is in use, or while `default_view` names one of its views, " +
-		"unless you add `-f`. A recipe is in use when your config lists it, another recipe includes it, or a task " +
+	"cookbook remove": "It refuses while one of the cookbook's recipes is in use or `default_view` names one of its views. " +
+		"`-f` removes it anyway. A recipe is in use when your config lists it, another recipe includes it, or a task " +
 		"*to do* or *in progress* picked it with `--recipe`.\n\n" +
-		"Edits you made in the cookbook's folder go with it. Barn deletes only the link for a cookbook you linked in.",
+		"It deletes the cookbook's folder with any edits you made in it. Barn deletes only the link for a cookbook you linked in.",
 	"completion": "Put the script [where your shell looks](../../install.md#set-up-tab-completion). " +
 		"It asks Barn for every completion, so you never need to regenerate it.",
 }

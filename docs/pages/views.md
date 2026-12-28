@@ -4,7 +4,7 @@ A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashbo
 
 ## Make a view
 
-1. Write the view's `view.toml` in a new folder of your [views folder](reference/files.md#your-views-folder), such as `~/.config/barn/views/focus/`:
+1. Write the view's `view.toml` in a new folder of your [views folder](reference/files.md#views-folder), such as `~/.config/barn/views/focus/`:
 
     ```toml
     description = "What's running, and what's next by priority"
@@ -13,7 +13,7 @@ A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashbo
 
     `shell` runs in the view's folder.
 
-2. Write the script. It reads [the JSON](concepts/views.md#what-a-view-reads) on stdin and prints your dashboard.
+2. Write the script. It reads [the JSON](concepts/views.md#stdin-and-environment) on stdin and prints your dashboard.
 
     This example lists the tasks *in progress* with their account. Then it lists the tasks *to do*, sorted by their `priority` key from high to low:
 
@@ -31,7 +31,7 @@ A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashbo
 
     !!! warning
 
-        Don't forget to make the script executable:
+        Make the script executable:
 
         ```sh
         chmod +x ~/.config/barn/views/focus/focus.sh
@@ -66,7 +66,7 @@ default_view = "focus"
 
 `barn status --view` still prints another view.
 
-## Keep it on screen
+## Show a live dashboard
 
 Add `--live` to keep the dashboard up:
 
@@ -74,7 +74,7 @@ Add `--live` to keep the dashboard up:
 barn status --live
 ```
 
-Change how often it checks in the view's `view.toml`:
+Set the check `interval` in the view's `view.toml`:
 
 ```toml
 description = "What's running, and what's next by priority"
@@ -88,9 +88,9 @@ Or with the `--interval` flag:
 barn status --interval 10s
 ```
 
-Watching costs no extra usage, since every check reuses the latest [usage reads](concepts/usage-and-limits.md#how-barn-reads-usage).
+Watching costs no extra usage, since every check reuses the latest [usage reads](concepts/usage-and-limits.md#usage-reads).
 
-## Share it in a cookbook
+## Share a view
 
 Put the view in a `views/` folder next to `recipes/` in [your cookbook](cookbooks.md#write-a-cookbook):
 

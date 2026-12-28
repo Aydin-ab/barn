@@ -2,7 +2,7 @@
 
 # Task commands
 
-A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#your-tasks-folder) that holds a `TASK.md`.
+A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.
 
 ## `barn new`
 
@@ -12,11 +12,11 @@ Creates a task.
 barn new <name> [<text>] [--start] [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your [tasks folder](../files.md#your-tasks-folder) and writes its `TASK.md` from the text.
+It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your [tasks folder](../files.md#tasks-folder) and writes its `TASK.md` from the text.
 
 Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.
 
-`--start` then starts the task, as `barn start` [does](sessions.md#barn-start).
+`--start` also [starts the task](sessions.md#barn-start).
 
 | Argument    | Description                                                   |
 | ----------- | ------------------------------------------------------------- |

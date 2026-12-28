@@ -1,8 +1,8 @@
 # Work around usage limits
 
-A usage limit caps how much an account can use a harness over a window such as 5 hours or a week. Barn shows how close each account is to its limits and can move a task to another account when its own hits one.
+A usage limit caps how much an account can use a harness over a window such as 5 hours or a week. Barn shows how close each account is to its limits and can move tasks off an account that hits one.
 
-## Check each account's usage
+## Check usage
 
 See how much of each window an account has used, when the window resets and whether the account is `at limit`:
 
@@ -10,7 +10,7 @@ See how much of each window an account has used, when the window resets and whet
 barn accounts
 ```
 
-The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](../concepts/usage-and-limits.md#how-barn-reads-usage):
+The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](../concepts/usage-and-limits.md#usage-reads):
 
 ```sh
 barn accounts --refresh
@@ -20,7 +20,7 @@ barn accounts --refresh
 
     A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](../reference/harnesses.md), so its accounts show `unknown`.
 
-## Switch one task by hand
+## Switch a task manually
 
 Switch a task yourself when its account nears a limit:
 
@@ -28,20 +28,20 @@ Switch a task yourself when its account nears a limit:
 barn switch fix-login claude-code:personal
 ```
 
-It continues in [a new session](../tasks.md#switch-a-task-to-another-account) on the other account.
+It continues in [a new session](../tasks.md#switch-accounts) on the other account.
 
 ## Switch tasks at a limit
 
-Set the `on_limit` [step](../concepts/steps.md#replace-a-step) in [your config](../reference/files.md) to have Barn move tasks off an account that hits a limit:
+Set the `on_limit` [step](../concepts/steps.md#replacing-a-step) in [your config](../reference/files.md) to have Barn move tasks off an account that hits a limit:
 
 ```toml
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal`, as `barn switch` would. The [watcher](../concepts/usage-and-limits.md#the-watcher) catches the limit even while you're away.
+Each task *in progress* on that account then switches to `claude-code:personal`, as `barn switch` would. The [watcher](../concepts/usage-and-limits.md#watcher) catches the limit even while you're away.
 
-## Choose which tasks switch
+## Select tasks to switch
 
 Put `on_limit` in a [recipe](../recipes.md) instead of your config to switch only the tasks you pick:
 
@@ -53,7 +53,7 @@ description = "Move tasks to another account at a usage limit"
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Then pick it for those tasks:
+Start those tasks with the recipe:
 
 ```sh
 barn start fix-login --recipe auto-switch
@@ -61,9 +61,9 @@ barn start fix-login --recipe auto-switch
 
 A task with no `on_limit` stays where it is.
 
-## Write your own rule
+## Write a custom rule
 
-`switch_to` always moves a task to the same account. Your own rule is a shell command on `on_limit` that runs `barn switch` itself:
+`switch_to` always moves a task to the same account. Write any other rule as a shell command on `on_limit` that runs `barn switch` itself:
 
 ```toml
 [steps]
@@ -92,7 +92,7 @@ A [handler](index.md) for the `harness.limit` [event](../concepts/events.md) tel
 "harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
 ```
 
-## Run the watcher yourself
+## Run the watcher manually
 
 Run the watcher in a terminal to see limits as it finds them:
 
@@ -123,7 +123,7 @@ interval = "5m"
 
     Restart your watcher after you change your config. Barn's own watcher picks up the change the next time it starts.
 
-## Stop Barn from starting the watcher
+## Disable the automatic watcher
 
 Turn off the watcher Barn starts on its own:
 
@@ -134,9 +134,9 @@ auto = false
 
 Barn then catches limits and stopped sessions only while you run `barn watch` yourself.
 
-## Read usage more or less often
+## Configure usage reads
 
-Change how long Barn reuses a usage read, for each harness:
+Change how long Barn reuses a harness's usage read:
 
 ```toml
 [harness.claude-code]

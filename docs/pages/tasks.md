@@ -1,6 +1,6 @@
 # Manage tasks
 
-Barn's commands move a [task](concepts/tasks.md) through its statuses, and start, switch or stop its [session](concepts/sessions.md) on the way.
+Barn's commands move a [task](concepts/tasks.md) through its statuses. They start, switch or stop its [session](concepts/sessions.md) on the way.
 
 ## Create a task
 
@@ -22,9 +22,9 @@ Open a task's `TASK.md` in your editor to add detail:
 barn edit fix-login
 ```
 
-Add your own keys to its `TASK.md`, such as a priority or a link, and have a recipe [match](recipes.md#choose-which-tasks-get-it) them.
+Add your own keys to its `TASK.md`, such as a priority or a link. A recipe can [match](recipes.md#choose-matching-tasks) them.
 
-## Find and check tasks
+## List and inspect tasks
 
 List the tasks *to do* and *in progress*:
 
@@ -104,13 +104,13 @@ barn
 
 `barn status` does the same. A [view](views.md) customizes the dashboard.
 
-To see [the accounts alone](customize/limits.md#check-each-accounts-usage):
+Show only [each account's usage](customize/limits.md#check-usage):
 
 ```sh
 barn accounts
 ```
 
-## Open a task's session
+## Attach to a session
 
 Open a task's current session in this terminal:
 
@@ -130,9 +130,9 @@ List the task's sessions to find a session's id:
 barn show fix-login
 ```
 
-## Bring sessions back after a reboot
+## Restore sessions after a reboot
 
-A reboot or a crash [stops every session](concepts/sessions.md#when-a-session-stops-on-its-own) but leaves the tasks *in progress*. Resume them all where they stopped:
+A reboot or a crash [stops every session](concepts/sessions.md#unexpected-stops) but leaves the tasks *in progress*. Resume them all where they stopped:
 
 ```sh
 barn restore
@@ -152,7 +152,7 @@ barn restore fix-login
     barn attach fix-login
     ```
 
-Add a [handler](customize/index.md) for `task.stopped` to have Barn's background [watcher](concepts/usage-and-limits.md#the-watcher) tell you when a session stops on a harness that can restore:
+Barn's background [watcher](concepts/usage-and-limits.md#watcher) logs `task.stopped` when a session stops on a harness that can restore. A [handler](customize/index.md) for it can notify you:
 
 ```toml
 [events]
@@ -169,7 +169,7 @@ barn restart fix-login
 
 The session stops, then resumes where it was on the same account.
 
-## Switch a task to another account
+## Switch accounts
 
 Switching a task moves it to a new session on another account:
 
@@ -177,7 +177,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-The task continues in a [new session](concepts/sessions.md#new-session-or-the-same-one) on that account, in the same folder. Have your agents keep their notes in the task folder, since the new session doesn't see the old conversation.
+The [new session](concepts/sessions.md#new-or-resumed-sessions) works in the same folder but doesn't see the old conversation. Have your agents keep their notes in the task folder.
 
 Switching to another harness works the same way:
 
@@ -209,7 +209,7 @@ The task stays *in progress* if your `check_finish` [handler](customize/index.md
 barn finish fix-login --force
 ```
 
-## Reopen a finished task
+## Reopen a task
 
 Reopening a task moves it back to *in progress* and resumes its last session:
 
@@ -223,7 +223,7 @@ Add `--fresh` to start a new session instead:
 barn reopen fix-login --fresh
 ```
 
-## Put a task back in *to do*
+## Reset a task
 
 Resetting a task moves it back to *to do* and stops its session:
 
@@ -237,7 +237,7 @@ Add `--keep-session` to leave the session running:
 barn reset fix-login --keep-session
 ```
 
-## Delete a task
+## Remove a task
 
 Deleting a task removes its folder:
 

@@ -28,7 +28,7 @@ cd barn
 make install      # builds ~/.local/bin/barn
 ```
 
-### Check it worked
+### Verify the installation
 
 ```sh
 barn --version
@@ -40,7 +40,7 @@ Next, [run your first task](getting-started.md) to set up your config and accoun
 
 !!! tip
 
-    With [fzf](https://github.com/junegunn/fzf) installed, leave the task out of a command to [pick one from a list](reference/cli/index.md#picking-from-a-list) instead.
+    Leave the task out of a command to [pick one from a list](reference/cli/index.md#picking-from-a-list) when [fzf](https://github.com/junegunn/fzf) is installed.
 
 === "fish"
 
@@ -111,7 +111,7 @@ Add this function to your shell to move there instead.
 
 Claude Code starts only in a folder the account trusts.
 
-Run `claude` in [your tasks folder](reference/files.md#your-tasks-folder) once for each account in `[accounts.claude-code]` and accept its prompt:
+Run `claude` in [your tasks folder](reference/files.md#tasks-folder) once per Claude Code account and accept the trust prompt:
 
 ```sh
 cd ~/barn-tasks
@@ -119,7 +119,7 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-Also trust each folder that `--work-dir` or a `setup_folder` step starts sessions in. Trusting one of its parents works too.
+Also trust each folder where `--work-dir` or a `setup_folder` step starts sessions. Trusting one of its parents works too.
 
 ## Uninstall Barn
 

@@ -14,7 +14,7 @@ type cliPage struct {
 }
 
 var cliPages = []cliPage{
-	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#your-tasks-folder) that holds a `TASK.md`.",
+	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
 		[]string{"new", "list", "show", "edit", "cd", "remove"},
 		"- [Session commands](sessions.md): start, switch, restart and finish a task's sessions."},
 	{"sessions.md", "Session commands", "A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.",
@@ -41,7 +41,7 @@ The picker needs ` + "`fzf`" + ` and a terminal. It works inside ` + "`cd \"$(ba
 
 ## Output styling
 
-Barn drops bold and dim text when output doesn't go to a terminal. ` + "`--json`" + `, ` + "`TERM=dumb`" + ` and the [` + "`NO_COLOR`" + `](https://no-color.org) variable drop it too.
+Barn drops bold and dim text when output doesn't go to a terminal. ` + "`--json`" + `, ` + "`TERM=dumb`" + ` and the ` + "`NO_COLOR`" + ` [variable](https://no-color.org) drop it too.
 
 ## Exit codes
 
@@ -79,14 +79,14 @@ func referencePages() map[string]string {
 		globals = append(globals, optionRow(o))
 	}
 	pages["index.md"] = generatedNote + "# CLI\n\n" +
-		"Each action is a subcommand of `barn`, such as `barn start`. `barn <command> --help` prints the same details as these pages.\n\n" +
+		"`barn <command> --help` prints the same details as these pages.\n\n" +
 		"## Commands\n\n" + docgen.Table(commands) + "\n" +
 		"## Global options\n\n" + docgen.Table(globals) + "\n" +
 		"`--json` and `--config` go before or after the command.\n\n" + cliConventions +
 		docgen.Table([][]string{
 			{"Code", "Meaning"},
 			{"0", "Success"},
-			{"1", "An error, printed on stderr as `barn: E### <message>`. See [Errors](../errors.md)"},
+			{"1", "An [error](../errors.md), printed on stderr as `barn: E### <message>`"},
 			{"2", "Bad arguments"},
 			{"130", "Escape or Ctrl-C in the [picker](#picking-from-a-list)"},
 		}) + "\n## Next\n\n- [Task commands](tasks.md): create, list, show, edit and remove tasks.\n"

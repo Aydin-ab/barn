@@ -1,14 +1,14 @@
 # Customize Barn
 
-Barn works out of the box: it starts each session in the task's folder, tells it to do the task and opens it in your terminal. This page shows how to change any of that, and how to run your own commands when something happens.
+Barn works out of the box: it starts each session in the task's folder, tells it to do the task and opens it in your terminal.
 
-What you write is a [handler](../concepts/handlers.md): a shell command, or a message Barn sends to a session. Handlers go in [your config](../reference/files.md), or in a [recipe](../recipes.md) to reuse and share them.
+A [handler](../concepts/handlers.md) replaces any of that or runs when something changes. It's a shell command or a message Barn sends to a session. Handlers go in [your config](../reference/files.md), or in a [recipe](../recipes.md) to reuse and share them.
 
 Harness flags such as `--model` are set as [arguments](../arguments.md), and a [view](../views.md) replaces the dashboard.
 
 ## Replace a default
 
-A command runs a few [steps](../concepts/steps.md#replace-a-step), such as choosing the account or opening the session. Each step has a default that a handler under `[steps]` can replace.
+A command runs a few [steps](../concepts/steps.md#replacing-a-step), such as choosing the account or opening the session. Each step has a default that a handler under `[steps]` can replace.
 
 This handler opens every session in a new tmux window instead of your terminal:
 
@@ -60,9 +60,9 @@ Save it as `~/.config/barn/scripts/check-api.sh` and set it as your `check_launc
 check_launch = { shell = '~/.config/barn/scripts/check-api.sh' }
 ```
 
-### Set the messages a session gets
+### Set session messages
 
-`start_message` sets what a new session is told, and `continue_message` sets what a session is told after a switch, a reopen or a restore:
+`start_message` sets what a new session is told. `continue_message` sets what a session is told after a switch, a restart, a reopen or a restore:
 
 ```toml
 [steps]
@@ -78,16 +78,16 @@ Now `barn start` sends `/work-on-task <task folder>` and a switch sends the cont
 
     Write `$$` for a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 
-A shell handler can work out the message instead: whatever it prints is the message.
+A shell handler can print the message instead:
 
 ```toml
 [steps]
 start_message = { shell = '~/.config/barn/scripts/start-message.sh' }
 ```
 
-### Have an agent write the task
+### Write tasks with an agent
 
-A [message](../concepts/handlers.md#where-a-message-goes) on `write_task` can start a new session that writes each new task:
+A [message](../concepts/handlers.md#targets) on `write_task` can start a new session that writes each new task:
 
 ```toml
 [steps]
@@ -96,7 +96,7 @@ write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BAR
 
 A message can also start a session after something happens, such as [when a task finishes](#start-a-session-on-an-event).
 
-### Go back to a default
+### Restore a default
 
 Set a step to `false` in a recipe to go back to Barn's default and ignore any handlers set before it:
 
@@ -105,11 +105,11 @@ Set a step to `false` in a recipe to go back to Barn's default and ignore any ha
 open_session = false
 ```
 
-The [fast-track recipe](../recipes.md#put-steps-back-to-their-defaults) does this for three steps.
+The [fast-track recipe](../recipes.md#restore-default-steps) does this for three steps.
 
-## React to a change
+## React to events
 
-Barn logs an [event](../concepts/events.md) each time something changes, such as a task finishing. A handler under `[events]` runs after it, for one [kind](../reference/events.md#kinds) of event or for every event with `"*"`.
+Barn logs an [event](../concepts/events.md) each time something changes, such as a task finishing. A handler under `[events]` runs after each event of the [kind](../reference/events.md#kinds) it names. A `"*"` handler runs after every event.
 
 These handlers add each finished task to a log and post every event to a webhook:
 
@@ -123,7 +123,7 @@ Each handler reads the event as JSON on stdin.
 
 ### Start a session on an event
 
-A [message](../concepts/handlers.md#where-a-message-goes) with `session = "new"` starts a new background session:
+A [message](../concepts/handlers.md#targets) with `session = "new"` starts a new background session:
 
 ```toml
 [events]
@@ -132,14 +132,14 @@ A [message](../concepts/handlers.md#where-a-message-goes) with `session = "new"`
 
 It runs on the task's account unless you set `account`.
 
-A longer message can live in a file, which gets the same variables:
+A longer message can live in a file:
 
 ```toml
 [events]
 "task.finished" = { file = "~/prompts/summary.md", session = "new" }
 ```
 
-### Send a message to the task's own session
+### Message the task's session
 
 Set `session = "task"` to send the message to the task's own session, which already knows what the agent did:
 
@@ -150,9 +150,9 @@ Set `session = "task"` to send the message to the task's own session, which alre
 
 !!! note
 
-    A Claude Code session that's still running gets the message live. Codex and Grok Build can't take one mid-run, so there [the handler fails](../concepts/handlers.md#the-tasks-session) until the run ends.
+    `barn finish` stops the session before this handler runs, so it works on every harness. A session kept running with `--keep-session` gets it live on Claude Code only, and [the handler fails](../concepts/handlers.md#task-session) on Codex and Grok Build until the run ends.
 
-### Look through the event log
+### Read the event log
 
 `barn events` prints the latest changes, newest last:
 
@@ -178,7 +178,7 @@ Add `--task` to see one task's events:
 barn events --task fix-login
 ```
 
-Filter the JSON to pick one kind or a time span. Each event has its `kind` and `time`:
+Filter the JSON on each event's `kind` or `time`:
 
 ```sh
 barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'

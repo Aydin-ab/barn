@@ -1,6 +1,6 @@
 # Configuration files
 
-Barn reads four kinds of file, each time you run a command, so a change applies from the next one:
+Barn reads these files on every command, so a change applies from the next one:
 
 | File                         | Holds                                                     |
 | ---------------------------- | --------------------------------------------------------- |
@@ -65,7 +65,7 @@ interval = "60s"
 
 ### `[accounts.<harness>]`
 
-Each line names an [account](../../concepts/accounts.md) and the folder it signs in with, such as `work = "~/.claude"`. The folder is the harness's own:
+Each line names an [account](../../concepts/accounts.md) and the folder it signs in with, such as `work = "~/.claude"`.
 
 <!-- generated:accounts -->
 
@@ -95,7 +95,7 @@ Each key is a [step](../../concepts/steps.md#all-steps), set to a [handler](#han
 
 ### `[events]`
 
-Each key is an [event kind](../events.md#kinds), or `"*"` for every kind, set to a [handler](#handlers) or a list of them.
+Each key is an [event kind](../events.md#kinds), set to a [handler](#handlers) or a list of them. The key `"*"` matches every kind.
 
 ### `[recipe."<name>"]` and `[view."<name>"]`
 
@@ -133,7 +133,7 @@ A [handler](../../concepts/handlers.md) is a table in one of three forms: a shel
 
 ## `recipe.toml`
 
-The file lives in the recipe's [folder](../files.md#your-recipes-folder). Its `[steps]`, `[events]` and handlers are written as in `config.toml`.
+The file lives in the recipe's [folder](../files.md#recipes-folder). Its `[steps]`, `[events]` and handlers are written as in `config.toml`.
 
 <!-- generated:recipe-keys -->
 
@@ -149,11 +149,11 @@ The file lives in the recipe's [folder](../files.md#your-recipes-folder). Its `[
 
 <!-- /generated:recipe-keys -->
 
-Each input is `name = { description = "…", default = "…" }`, and one without a `default` is required.
+Each input is `name = { description = "…", default = "…" }`. An input without a `default` is required.
 
 ## `view.toml`
 
-The file lives in the view's [folder](../files.md#your-views-folder).
+The file lives in the view's [folder](../files.md#views-folder).
 
 | Key           | Type     | Meaning                                                                                                |
 | ------------- | -------- | ------------------------------------------------------------------------------------------------------ |
@@ -170,7 +170,7 @@ The file lives in the view's [folder](../files.md#your-views-folder).
 | ---------- | ---- | -------------------------------------------------------------- |
 | `work_dir` | path | The folder sessions start in, unless `--work-dir` overrides it |
 
-Every other key is yours, and a recipe can [match](../../concepts/recipes.md#match) it.
+Every other key is yours, and a recipe can [match](../../concepts/recipes.md#matching) it.
 
 ## Formats
 
@@ -188,7 +188,7 @@ Barn fills in a `$VAR` or `${VAR}` in a path from your environment, and leaves i
 
 ### Editor schemas
 
-An editor whose TOML support reads `#:schema` lines, such as Even Better TOML in VS Code, checks your config as you type. `barn init` writes this as your config's first line:
+Even Better TOML in VS Code and other editors that read `#:schema` lines check your config as you type. `barn init` writes this as your config's first line:
 
 ```toml
 #:schema https://github.com/Aydin-ab/barn/releases/latest/download/config.schema.json
