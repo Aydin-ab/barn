@@ -37,7 +37,7 @@ A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so y
         chmod +x ~/.config/barn/recipes/repo-folder/make-folder.sh
         ```
 
-3. Check what it runs with its inputs filled in, without running anything:
+3. Preview what the recipe runs:
 
     ```sh
     barn recipe show repo-folder
