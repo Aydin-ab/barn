@@ -197,7 +197,3 @@ Start a `recipe.toml` with this line for the same checks:
 ```toml
 #:schema https://github.com/Aydin-ab/barn/releases/latest/download/recipe.schema.json
 ```
-
-## Next
-
-- [Events](../events.md): every event kind a handler can react to.

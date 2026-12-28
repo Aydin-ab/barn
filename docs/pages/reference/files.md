@@ -105,7 +105,3 @@ Barn keeps its working files in `~/.cache/barn/` unless you set `cache_dir`:
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `accounts/<harness>-<account>.json` | The account's last usage read                                                                                                                                |
 | `harness/<harness>/`                | The harness's working files, such as the prompt and logs of a Codex or Grok Build launch, and the mod that sends a prompt into a running Claude Code session |
-
-## Next
-
-- [Supported harnesses](harnesses.md): what each harness can do.

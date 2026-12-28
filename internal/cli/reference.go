@@ -10,23 +10,17 @@ import (
 type cliPage struct {
 	file, title, intro string
 	commands           []string
-	next               string
 }
 
 var cliPages = []cliPage{
-	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"},
-		"- [Task commands](tasks.md): create, list, show, edit and remove tasks."},
+	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"}},
 	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
-		[]string{"new", "list", "show", "edit", "cd", "remove"},
-		"- [Session commands](sessions.md): start, switch, restart and finish a task's sessions."},
+		[]string{"new", "list", "show", "edit", "cd", "remove"}},
 	{"sessions.md", "Session commands", "A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.",
-		[]string{"start", "attach", "switch", "restart", "finish", "reopen", "restore", "reset"},
-		"- [Status and usage commands](status.md): the dashboard, each account's usage, the event log and the watcher."},
-	{"status.md", "Status and usage commands", "", []string{"status", "accounts", "events", "watch"},
-		"- [Recipe and cookbook commands](recipes.md): check what a recipe runs, and install cookbooks."},
+		[]string{"start", "attach", "switch", "restart", "finish", "reopen", "restore", "reset"}},
+	{"status.md", "Status and usage commands", "", []string{"status", "accounts", "events", "watch"}},
 	{"recipes.md", "Recipe and cookbook commands", "A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.",
-		[]string{"recipe", "cookbook"},
-		"- [Configuration files](../config/index.md): every key in your config, recipes and views."},
+		[]string{"recipe", "cookbook"}},
 }
 
 const generatedNote = "<!-- Generated from Barn's CLI parser by make docs. Edit internal/cli, not this page. -->\n\n"
@@ -71,8 +65,7 @@ func referencePages() map[string]string {
 				b.WriteString(s.markdown())
 			}
 		}
-		b.WriteString("## Next\n\n" + page.next + "\n")
-		pages[page.file] = b.String()
+		pages[page.file] = strings.TrimRight(b.String(), "\n") + "\n"
 	}
 	globals := [][]string{{"Option", "Does"}}
 	for _, o := range main.opts {
@@ -89,7 +82,7 @@ func referencePages() map[string]string {
 			{"1", "An [error](../errors.md), printed on stderr as `barn: E### <message>`"},
 			{"2", "Bad arguments"},
 			{"130", "Escape or Ctrl-C in the [picker](#picking-from-a-list)"},
-		}) + "\n## Next\n\n- [Setup commands](setup.md): write a starter config, check your setup and add tab completion.\n"
+		})
 	return pages
 }
 

@@ -70,7 +70,3 @@ Put the script [where your shell looks](../../install.md#set-up-tab-completion).
 | Argument  | Description |
 | --------- | ----------- |
 | `<shell>` | Fish or zsh |
-
-## Next
-
-- [Task commands](tasks.md): create, list, show, edit and remove tasks.
