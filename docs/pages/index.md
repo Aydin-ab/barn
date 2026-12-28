@@ -12,9 +12,9 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 ## What you can do
 
 - [Start tasks](getting-started.md) in the background, each on the account you choose.
-- [See every task](tasks.md#view-the-dashboard) and each account's usage on one dashboard.
 - [Switch accounts](customize/limits.md) by hand, or automatically at a usage limit.
 - [Customize each step](customize/index.md) with your own commands and messages.
+- [See every task](tasks.md#view-the-dashboard) and each account's usage on one dashboard.
 - [Replace the dashboard](views.md) with your own.
 - [Write recipes](recipes.md) and share them as cookbooks.
 
