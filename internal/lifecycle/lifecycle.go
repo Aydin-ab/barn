@@ -50,8 +50,8 @@ func hasCode(err error, code string) bool {
 }
 
 // New is the write_task step, then task.created. A nil task when a message on write_task launched a session that
-// will write it. A zero due means none. With no write_task handler, a name that isn't a valid one but holds two or more
-// words is the start of the text, and the task is named from the text.
+// will write it. With no write_task handler, a name that isn't a valid one but holds two or more words is the start
+// of the text, and the task is named from the text.
 func New(b *app.Barn, name, text string) (*model.Task, error) {
 	var task *model.Task
 	restore, err := useRecipes(b, nil)
@@ -799,11 +799,11 @@ type badArg string
 func (e badArg) Error() string { return string(e) }
 func (e badArg) Usage() string { return string(e) }
 
-// CheckArgs refuses a flag in args, the command line's after --, that Barn sets itself on the harness of on.
+// CheckArgs refuses a flag after -- that Barn sets itself on the harness of on.
 func CheckArgs(on string, args []string) error {
 	harnessName, _, _ := strings.Cut(on, ":")
 	if flag := registry.ReservedArg(harnessName, args); flag != "" {
-		return badArg(fmt.Sprintf("args after --: %s is set by Barn; remove it", flag))
+		return badArg(fmt.Sprintf("args after --: Barn sets %s, so remove it", flag))
 	}
 	return nil
 }
@@ -820,8 +820,7 @@ func useRecipes(b *app.Barn, task *model.Task) (func(), error) {
 	return func() { b.Hooks.Recipes = previous }, nil
 }
 
-// remember saves the command's picks and drops in task's sidecar, as new does; nothing when there are none.
-// park keeps the picks for a task whose intake is still running in its parked sidecar, so its folder stays empty.
+// park keeps the picks in the parked sidecar of a task whose intake still runs, so its folder stays empty.
 func park(b *app.Barn, task *model.Task) error {
 	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
 		return nil
@@ -830,6 +829,7 @@ func park(b *app.Barn, task *model.Task) error {
 	return b.Store.Park(task)
 }
 
+// remember saves the command's picks and drops, if any, in task's sidecar, as new does.
 func remember(b *app.Barn, task *model.Task) error {
 	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
 		return nil
@@ -839,7 +839,7 @@ func remember(b *app.Barn, task *model.Task) error {
 }
 
 // rollback sets task back to status after a failure past the status change. The caller returns the original
-// error; a failed rollback is a warning.
+// error. A failed rollback only warns.
 func rollback(b *app.Barn, task *model.Task, status model.Status) {
 	if _, err := b.Store.SetStatus(task, status); err != nil {
 		warn("couldn't set %s back to %s (%v)", task.Name, status.Label(), err)
@@ -883,7 +883,7 @@ func sessionID(task *model.Task) string {
 	return ""
 }
 
-// TaskStatuses are the statuses each command takes its task in; a command that isn't here takes any.
+// TaskStatuses are the statuses each command takes its task in. A command that isn't here takes any.
 var TaskStatuses = map[string][]model.Status{
 	"start":   {model.Todo},
 	"switch":  {model.InProgress},
@@ -907,7 +907,6 @@ func need(task *model.Task, command string) error {
 	return errs.New("E004", task.Name, task.Status.Label(), strings.Join(labels, " or "))
 }
 
-// stepEvent is the event a step's handler gets: kind step.<step>, never logged. data is key, value pairs.
 // checkLaunch runs the check_launch step before command launches a session on on: every layer's handlers, and the
 // first that exits non-zero refuses the launch.
 func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
@@ -917,6 +916,7 @@ func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
 	return nil
 }
 
+// stepEvent is the event a step's handler gets: kind step.<step>, never logged. data is key, value pairs.
 func stepEvent(step string, task *model.Task, on string, data ...string) model.Event {
 	d := model.NewDict("path", task.Path)
 	for i := 0; i+1 < len(data); i += 2 {

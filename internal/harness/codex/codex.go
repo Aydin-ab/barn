@@ -33,13 +33,13 @@ const (
 	pollEvery     = 200 * time.Millisecond
 )
 
-// SettingKeys are the keys of the harness's table in the config.
 // Program is the command this harness runs, and DefaultHome its sign-in folder when CODEX_HOME isn't set.
 const (
 	Program     = "codex"
 	DefaultHome = "~/.codex"
 )
 
+// SettingKeys are the keys [harness.codex] takes.
 var SettingKeys = []string{"usage", "args"}
 
 // ReservedArgs are the flags Barn sets on every session it launches or resumes, which its args can't set again.
@@ -59,7 +59,7 @@ var (
 // validID tells whether id has the form of a Codex thread id, a UUID: no other text reaches argv.
 func validID(id string) bool { return uuidRe.MatchString(id) }
 
-const unusable = "the session id in .barn.json isn't a Codex thread id; Barn doesn't use that session"
+const unusable = "the session id in .barn.json isn't a Codex thread id, so Barn ignores it"
 
 var sleep = time.Sleep
 
@@ -130,7 +130,7 @@ func (c *Codex) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
 	return c.detach(append(argv, "-"), spec)
 }
 
-// ValidID tells whether id has the form of a session id AttachArgv takes; barn attach refuses any other.
+// ValidID tells whether id has the form of a session id AttachArgv takes. barn attach refuses any other.
 func (c *Codex) ValidID(id string) bool { return validID(id) }
 
 // AttachArgv leaves out an id that isn't a thread id, so Codex offers its own list.
@@ -256,7 +256,7 @@ func (c *Codex) detach(argv []string, spec model.LaunchSpec) (model.SessionRef, 
 	}
 }
 
-// writeNew creates path, 0600, with text; it fails when path exists.
+// writeNew creates path, 0600, with text, and fails when path exists.
 func writeNew(path, text string) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {

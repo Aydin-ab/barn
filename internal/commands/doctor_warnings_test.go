@@ -77,8 +77,8 @@ func TestDoctorWarnsAboutASkillOnlySomeAccountsHave(t *testing.T) {
 	write(t, filepath.Join(home, "has", "skills", "tasks", "SKILL.md"), "---\nname: work-on-task\n---\nx\n")
 	write(t, filepath.Join(home, "has", "commands", "pick-up.md"), "")
 	same(t, doctorWarnings(t),
-		"steps.start_message starts with /work-on-task, which claude-code:lacks doesn't have; claude-code:has does",
-		"recipe r steps.continue_message starts with /pick-up, which claude-code:lacks doesn't have; claude-code:has does")
+		"steps.start_message starts with /work-on-task, which claude-code:lacks doesn't have but claude-code:has does",
+		"recipe r steps.continue_message starts with /pick-up, which claude-code:lacks doesn't have but claude-code:has does")
 	write(t, filepath.Join(home, "lacks", "skills", "work-on-task", "SKILL.md"), "")
 	write(t, filepath.Join(home, "lacks", "commands", "pick-up.md"), "")
 	same(t, doctorWarnings(t))

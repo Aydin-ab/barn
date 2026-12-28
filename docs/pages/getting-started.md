@@ -112,7 +112,7 @@ barn finish fix-login
 ```
 
 ```text
-Finished fix-login; session 46457969 stopped.
+Finished fix-login. Session 46457969 stopped.
 ```
 
 Run `barn` once more to see the task under *Done*.

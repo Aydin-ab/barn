@@ -3,7 +3,7 @@ package config
 import _ "embed"
 
 // Schema and RecipeSchema are the JSON Schemas of config.toml and recipe.toml, which each release publishes for
-// editors. They say no to the keys and types that the loader refuses; the loader alone checks the rest, such as
+// editors. They refuse the keys and types the loader refuses, and the loader alone checks the rest, such as
 // $BARN_ names.
 var (
 	//go:embed schemas/config.schema.json

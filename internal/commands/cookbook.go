@@ -14,8 +14,8 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// Cookbook is barn cookbook add, update and rm. Each runs the user's own git, so a private repo works as it does
-// with git itself, and none changes the config: a recipe applies only once the config lists it or a command picks it.
+// Cookbook is barn cookbook add, update and remove. Each runs the user's own git, so a private repo works as it
+// does with git itself. None changes the config: a recipe applies only once the config lists it or a command picks it.
 func Cookbook(args *Args) (int, error) {
 	b, err := load(args)
 	if err != nil {
@@ -45,13 +45,13 @@ func addCookbook(args *Args, b *app.Barn) (int, error) {
 	if !config.IsCookbookName(name) {
 		problem := cookbookNameRule
 		if !given {
-			problem += "; give one: " + addWithName
+			problem += ". Give one: " + addWithName
 		}
 		return 1, errs.New("E018", name, problem)
 	}
 	dir := filepath.Join(cfg.CookbooksDir, name)
 	if _, err := os.Lstat(dir); err == nil {
-		return 1, errs.New("E018", name, "exists already; give another name: "+addWithName)
+		return 1, errs.New("E018", name, "exists already. Give another name: "+addWithName)
 	}
 	if err := os.MkdirAll(cfg.CookbooksDir, 0o755); err != nil {
 		return 1, errs.New("E018", name, err.Error())
@@ -84,8 +84,8 @@ func repoName(repo string) string {
 	return strings.TrimSuffix(name, ".git")
 }
 
-// updateCookbooks pulls each cookbook args names, or every one. A failure is an error on stderr, as barn restore
-// gives, and the rest go on; it makes the exit code 1.
+// updateCookbooks pulls each cookbook args names, or every one. A failure prints an error on stderr, as in barn
+// restore, and sets the exit code to 1. The rest go on.
 func updateCookbooks(args *Args, b *app.Barn) (int, error) {
 	names := args.Cookbooks
 	for _, name := range names {
@@ -220,7 +220,7 @@ func removeCookbook(args *Args, b *app.Barn) (int, error) {
 			return 1, err
 		}
 		if len(users) > 0 {
-			return 1, errs.New("E018", name, "in use: "+andList(users)+"; -f removes it anyway")
+			return 1, errs.New("E018", name, "in use: "+andList(users)+" (-f removes it anyway)")
 		}
 	}
 	dir := filepath.Join(b.Config.CookbooksDir, name)
@@ -301,7 +301,7 @@ func knownCookbook(cfg *config.Config, name string) error {
 	}
 	info, err := os.Lstat(filepath.Join(cfg.CookbooksDir, name))
 	if err != nil || !info.IsDir() && info.Mode()&os.ModeSymlink == 0 {
-		return errs.New("E018", name, "there's no such cookbook"+errs.DidYouMean(name, cfg.Cookbooks()))
+		return errs.New("E018", name, "no such cookbook"+errs.DidYouMean(name, cfg.Cookbooks()))
 	}
 	return nil
 }

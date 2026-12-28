@@ -37,12 +37,12 @@
 
 ## Global options
 
-| Option            | Does                                                                        |
-| ----------------- | --------------------------------------------------------------------------- |
-| `-h`, `--help`    | Show this help message and exit                                             |
-| `--version`       | Show program's version number and exit                                      |
-| `--json`          | Print JSON for scripts                                                      |
-| `--config CONFIG` | Read the config from this file instead of `BARN_CONFIG` or the default path |
+| Option            | Does                                                              |
+| ----------------- | ----------------------------------------------------------------- |
+| `-h`, `--help`    | Show this help message and exit                                   |
+| `--version`       | Show program's version number and exit                            |
+| `--json`          | Print JSON for scripts                                            |
+| `--config CONFIG` | Use this config file instead of `BARN_CONFIG` or the default path |
 
 `--json` and `--config` go before or after the command.
 

@@ -74,8 +74,7 @@ func TestBadValuesAsPlainText(t *testing.T) {
 	}
 }
 
-// Python checked that Task.to_json ran while the folder was still there; here the reply carries what only
-// TASK.md knew.
+// The reply is built while the folder is still there, so it carries what only TASK.md knew.
 func TestRmRepliesBeforeItDeletes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	path := writeTaskMD(t, b, "todo", "a", "---\ntype: coding\npriority: high\n---\n")
@@ -113,8 +112,8 @@ func TestShowDoneTask(t *testing.T) {
 	}
 }
 
-// regressionBarn is their barn: the fake on tmp, the accounts fake:work and fake:other, the
-// status folders made. It returns the Barn and tmp.
+// regressionBarn is the fake on tmp with the accounts fake:work and fake:other and the tasks folder made. It
+// returns the Barn and tmp.
 func regressionBarn(t *testing.T) (*app.Barn, string) {
 	t.Helper()
 	home := testutil.Isolated(t)
@@ -139,7 +138,7 @@ func regressionBarn(t *testing.T) (*app.Barn, string) {
 	return b, tmp
 }
 
-// The start and finish halves of test_bad_values_list_show_start_finish_rm.
+// The start and finish half of TestBadValuesListShowRm.
 func TestBadValuesStartFinish(t *testing.T) {
 	for _, line := range badValues {
 		t.Run(line, func(t *testing.T) {

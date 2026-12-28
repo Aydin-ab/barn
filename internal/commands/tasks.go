@@ -67,7 +67,7 @@ func New(args *Args) (int, error) {
 	}
 	if task == nil {
 		if args.Start {
-			errs.Warn(fmt.Sprintf("%s isn't started: its TASK.md is still being written; barn start %s once it's done", args.Name, args.Name))
+			errs.Warn(fmt.Sprintf("%s isn't started: its TASK.md is still being written (barn start %s once it's done)", args.Name, args.Name))
 		}
 		data := model.NewDict("task", nil, "write_task", "running")
 		return Reply(args, data, fmt.Sprintf("%s's TASK.md is being written.", args.Name)), nil
@@ -103,8 +103,8 @@ func New(args *Args) (int, error) {
 	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil
 }
 
-// startsOn is the account new --start will launch on, so that bad args are refused before the task is made; ""
-// when a choose handler, in the config or a listed or picked recipe, could pick another.
+// startsOn is the account new --start will launch on, so bad args are refused before the task is made. It's ""
+// when a choose_account handler in the config or a listed or picked recipe could pick another.
 func startsOn(args *Args, cfg *config.Config) string {
 	if args.Account != "" {
 		return args.Account

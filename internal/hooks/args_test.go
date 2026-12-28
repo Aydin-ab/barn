@@ -45,7 +45,7 @@ func TestAnAgentsSessionGetsTheConfigsHarnessArgs(t *testing.T) {
 	}
 }
 
-// A recipe's agent fills the recipe's own values in its args, once; the config's harness args don't
+// A recipe's agent fills the recipe's own values in its args, once. The config's harness args don't
 // get them, and the run's other values stay as written.
 func TestARecipesAgentArgsGetItsValues(t *testing.T) {
 	f := setup(t)

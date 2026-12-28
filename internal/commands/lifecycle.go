@@ -127,7 +127,7 @@ func Finish(args *Args) (int, error) {
 	text := fmt.Sprintf("Finished %s.", task.Name)
 	ref := task.State.Current()
 	if ref != nil && ref.Ended == "stopped" {
-		text = fmt.Sprintf("Finished %s; session %s stopped.", task.Name, ref.ID)
+		text = fmt.Sprintf("Finished %s. Session %s stopped.", task.Name, ref.ID)
 	} else if ref != nil {
 		text += fmt.Sprintf(" Session %s on %s is still running.", ref.ID, ref.On())
 	}
@@ -175,7 +175,7 @@ func Reset(args *Args) (int, error) {
 	text := fmt.Sprintf("Reset %s.", task.Name)
 	ref := task.State.Current()
 	if ref != nil && ref.Ended == "stopped" {
-		text = fmt.Sprintf("Reset %s; session %s stopped.", task.Name, ref.ID)
+		text = fmt.Sprintf("Reset %s. Session %s stopped.", task.Name, ref.ID)
 	} else if ref != nil {
 		text += fmt.Sprintf(" Session %s on %s is still running.", ref.ID, ref.On())
 	}
@@ -208,7 +208,7 @@ func Switch(args *Args) (int, error) {
 	}
 	text := fmt.Sprintf("Switched %s from %s to %s (session %s).", task.Name, from, task.State.On, session(task))
 	if old != nil && !stopped {
-		text += fmt.Sprintf("\nSession %s on %s is still running; stop it there.", old.ID, old.On())
+		text += fmt.Sprintf("\nSession %s on %s is still running. Stop it there.", old.ID, old.On())
 	}
 	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil
 }

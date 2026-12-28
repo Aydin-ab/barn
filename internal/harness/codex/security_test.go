@@ -79,7 +79,7 @@ func TestNoPromptOrTranscriptIsKept(t *testing.T) {
 	}
 }
 
-// A thread id that isn't a UUID isn't taken; the process is stopped and the launch fails.
+// A thread id that isn't a UUID isn't taken: the process is stopped and the launch fails.
 func TestLaunchRefusesAThreadIdThatIsntAUUID(t *testing.T) {
 	quickSleep(t)
 	for _, bad := range []string{"x'$(:>PWNED)'y", "--help", "../../x", threadID1 + "\n"} {

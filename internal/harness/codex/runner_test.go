@@ -63,10 +63,10 @@ func result(t *testing.T, key string) *model.Dict {
 // output is what one detached codex process writes to its log files.
 type output struct{ stdout, stderr string }
 
-// recorder is a ScriptedRunner whose Detach also writes the recorded output to the process's log files,
-// each in turn (the last one repeats) or, when outputFor is set, the one it gives for the argv, and, as
-// Codex does, the session's rollout file under CODEX_HOME unless noRollout is set. A pid it SIGKILLed is
-// gone, to ps, until a Detach starts it again.
+// recorder is a ScriptedRunner whose Detach also writes the process's log files: outputFor's output for the
+// argv when it's set, else each of outputs in turn, the last one repeating. It writes the session's rollout
+// file under CODEX_HOME as Codex does, unless noRollout is set. A pid it SIGKILLed is gone to ps until a
+// Detach starts it again.
 type recorder struct {
 	*run.ScriptedRunner
 	outputs   []output

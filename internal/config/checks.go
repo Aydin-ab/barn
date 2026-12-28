@@ -66,7 +66,7 @@ func likeAccount(on string, names []string) string {
 // reservedArg refuses a flag in args, the ones at where, that Barn sets itself on harness.
 func reservedArg(where, harness string, args []string) error {
 	if flag := registry.ReservedArg(harness, args); flag != "" {
-		return problem(fmt.Sprintf("%s: %s is set by Barn; remove it", where, flag))
+		return problem(fmt.Sprintf("%s: Barn sets %s, so remove it", where, flag))
 	}
 	return nil
 }
@@ -152,12 +152,12 @@ func sessionProblem(where string, spec HandlerSpec) error {
 	if spec.Session != "task" {
 		return nil
 	}
-	return problem(fmt.Sprintf(`%s can't take session = %s: there's no task session there; write session = "new"`, where, Repr(spec.Session)))
+	return problem(fmt.Sprintf(`%s needs session = "new", not %s: there's no task session there`, where, Repr(spec.Session)))
 }
 
 // handlerArgsProblem refuses a message that starts a new session with args that set a flag Barn sets on its
-// account's harness, or without an account on default_account's. A task's session can be on any harness, so its args are checked only
-// when the handler runs.
+// account's harness, or on default_account's when it names none. A task's session can be on any harness, so its
+// args are checked only when the handler runs.
 func (c *Config) handlerArgsProblem(steps, events *model.Dict) error {
 	return eachHandler(steps, events, func(at place, spec HandlerSpec) error {
 		if spec.Session != "new" || pending(spec.On) {
@@ -251,7 +251,6 @@ func (c *Config) undeclaredValue(r *Recipe, values *model.Dict) error {
 	return nil
 }
 
-// inputRefs are r's inputs as its fields write them: $BARN_INPUT_<NAME>.
 func (r *Recipe) inputRefs() []string {
 	return inputRefs(r.Inputs)
 }

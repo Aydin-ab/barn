@@ -33,7 +33,7 @@ func TestTaskSessionArgsOrder(t *testing.T) {
 }
 
 // Each item is filled for this launch: BARN_TASK, BARN_TASK_PATH and BARN_ACCOUNT are the session's own, other
-// names come from Barn's environment, and the rest stay as written; nothing is split or run.
+// names come from Barn's environment, and the rest stay as written. Nothing is split or run.
 func TestTaskSessionArgsExpand(t *testing.T) {
 	f := newFixture(t)
 	t.Setenv("LIFECYCLE_ARGS_TEST", "from env")
@@ -48,7 +48,7 @@ args = ["--name=$BARN_TASK", "${BARN_TASK_PATH}/out", "$BARN_ACCOUNT", "$LIFECYC
 		"$BARN_SESSION", "~/x", "$(touch x)", "a; rm b", "a b", "*", "'q'", "$", "${bad"})
 }
 
-// Each recipe's args get its own folder and inputs, never another recipe's, on start and on a switch; a run
+// Each recipe's args get its own folder and inputs, never another recipe's, on start and on a switch. A run
 // value that args don't take stays as written.
 func TestRecipeArgsGetTheirRecipesValues(t *testing.T) {
 	f := newFixture(t)

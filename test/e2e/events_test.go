@@ -101,7 +101,7 @@ func TestDoctorWarnsWhenNoWatcherRunsForAHandler(t *testing.T) {
 	w.ok("start", "a", "--no-open")
 	w.kill(w.running())
 	_, _, errOut := w.run("doctor")
-	if !strings.Contains(errOut, "barn: warning: a task in progress has a task.stopped handler, but no barn watch is running, so it never fires; run barn watch\n") {
+	if !strings.Contains(errOut, "barn: warning: a task in progress has a task.stopped handler, but no barn watch is running to fire it (run barn watch)\n") {
 		t.Fatal(errOut)
 	}
 }

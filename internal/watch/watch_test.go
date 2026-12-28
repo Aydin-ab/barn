@@ -328,7 +328,7 @@ func TestHandlerOnLimitFailureIsLogged(t *testing.T) {
 	}
 }
 
-// Neither the handler's text nor its stderr reaches the log; the warning keeps the stderr line.
+// Neither the handler's text nor its stderr reaches the log, but the warning keeps the stderr line.
 func TestOnLimitFailureLogsNoHandlerTextOrStderr(t *testing.T) {
 	handler := "notify --header 'Authorization: Bearer SECRET'"
 	b := makeBarn(t, "[steps]\non_limit = { shell = \""+handler+"\" }\n")
@@ -757,7 +757,7 @@ func TestUsageOffRaisesNoLimitFromTheCache(t *testing.T) {
 	}
 }
 
-// The dashboard and barn watch --once read again 2 minutes after a read near a limit, and 15 after any other.
+// The dashboard and barn watch --once read again 5 minutes after a read near a limit, and 15 after any other.
 func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
 	near := model.UsageWindow{Name: "5-hour", UsedPct: 95, ResetsAt: fixedNow.Add(time.Hour), Status: "allowed", Minutes: 300}
 	calm := near

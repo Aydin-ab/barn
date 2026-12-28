@@ -28,14 +28,14 @@ var Builtins = map[string]harness.Constructor{
 	},
 }
 
-// reserved are each adapter's flags that a session's args can't set; the fake harness runs no command.
+// reserved are each adapter's flags that a session's args can't set. The fake harness runs no command.
 var reserved = map[string][]string{
 	"claude-code": claudecode.ReservedArgs,
 	"codex":       codex.ReservedArgs,
 	"grok":        grok.ReservedArgs,
 }
 
-// homes are each adapter's command and default sign-in folder; the fake harness runs no command.
+// homes are each adapter's command and default sign-in folder. The fake harness runs no command.
 var homes = map[string][2]string{
 	"claude-code": {claudecode.Program, claudecode.DefaultHome},
 	"codex":       {codex.Program, codex.DefaultHome},
@@ -106,7 +106,7 @@ func HarnessClass(name string) (harness.Constructor, error) {
 	return nil, errs.New("E006", name)
 }
 
-// GetHarness builds the adapter called name. cacheDir is Barn's cache folder; the adapter gets
+// GetHarness builds the adapter called name. cacheDir is Barn's cache folder, and the adapter gets
 // <cacheDir>/harness/<name>.
 func GetHarness(name string, settings map[string]any, runner run.Runner, cacheDir string) (harness.Harness, error) {
 	c, err := HarnessClass(name)

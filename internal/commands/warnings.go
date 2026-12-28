@@ -57,13 +57,13 @@ func watchWarnings(b *app.Barn) ([]string, error) {
 		return nil, err
 	}
 	if need == "on_limit" {
-		return []string{"a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch"}, nil
+		return []string{"a task in progress has an on_limit, but no barn watch is running to see a limit (run barn watch)"}, nil
 	}
-	return []string{"a task in progress has a " + need + " handler, but no barn watch is running, so it never fires; run barn watch"}, nil
+	return []string{"a task in progress has a " + need + " handler, but no barn watch is running to fire it (run barn watch)"}, nil
 }
 
 // accountProblems are the recipes that name an account the config doesn't define: a failure for a listed recipe or
-// one it includes, whatever their when says, and a warning for any other, which applies only when picked.
+// one it includes, whatever their match says, and a warning for any other, which applies only when picked.
 func accountProblems(cfg *config.Config) (failures []*model.Dict, warnings []string) {
 	listed := map[string]bool{}
 	for _, name := range cfg.Recipes {
@@ -126,7 +126,7 @@ func skillWarnings(b *app.Barn) []string {
 					continue
 				}
 				for _, on := range lacks {
-					out = append(out, fmt.Sprintf("%ssteps.%s starts with /%s, which %s doesn't have; %s does",
+					out = append(out, fmt.Sprintf("%ssteps.%s starts with /%s, which %s doesn't have but %s does",
 						in, step, name, on, has[0]))
 				}
 			}
@@ -157,7 +157,7 @@ func skillName(spec config.HandlerSpec) (string, bool) {
 	return words[0], true
 }
 
-// whenWarnings are the recipes' when keys that no TASK.md has and that are a typo away from a key Barn reads.
+// whenWarnings are the recipes' match keys that no TASK.md has and that are a typo away from a key Barn reads.
 func whenWarnings(b *app.Barn) ([]string, error) {
 	tasks, err := tasksIn(b.Store, nil)
 	if err != nil {

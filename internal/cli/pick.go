@@ -96,7 +96,7 @@ func (l *line) offered(ps *positional) string {
 	return listing(found)
 }
 
-// choose asks for one of the lines in found. The code is 130 when nothing was chosen; the value is "" when fzf
+// choose asks for one of the lines in found. The code is 130 when nothing was chosen. The value is "" when fzf
 // failed, which it says itself.
 func (l *line) choose(fzf string, ps *positional, found string) (value string, code int) {
 	widest := 0
@@ -135,9 +135,8 @@ func (l *line) choose(fzf string, ps *positional, found string) (value string, c
 	return value, 0
 }
 
-// preview is the command that shows fzf's current task: this barn's show, with the same config. "" when Barn can't
-// tell where it is. fzf fills in {}, {1} and {q} wherever they are in the command, so both paths, which may hold
-// them, go in env instead.
+// preview is the command that shows fzf's current task: this barn's show, with the same config, or "" when Barn
+// can't tell where it is. Both paths go in env, since fzf would fill in any {}, {1} or {q} they hold.
 func (l *line) preview(env map[string]*string) string {
 	self, err := os.Executable()
 	if err != nil || !filepath.IsAbs(self) {

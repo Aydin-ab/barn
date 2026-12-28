@@ -71,7 +71,7 @@ const (
 	cancel = `exit 130`
 )
 
-// ran replaces command and returns the args it gets; nil until it runs.
+// ran replaces command and returns the args it gets, nil until it runs.
 func ran(t *testing.T, command string) func() *commands.Args {
 	var got *commands.Args
 	replace(t, command, func(a *commands.Args) (int, error) { got = a; return 0, nil })
@@ -161,7 +161,7 @@ func TestPickForSwitch(t *testing.T) {
 	}
 }
 
-// Escape, Ctrl-C and enter on no match all leave without a word; so does leaving the second of two pickers.
+// Escape, Ctrl-C and enter on no match all leave without a word, as does leaving the second of two pickers.
 func TestPickCancelled(t *testing.T) {
 	completeWorld(t)
 	for _, script := range []string{cancel, "exit 1", `[ $n = 0 ] && ` + first + ` || exit 130`} {
@@ -264,7 +264,7 @@ func TestPickPreview(t *testing.T) {
 	}
 }
 
-// Where Barn can't ask, or asking wouldn't make the command right, the usage error is the one it always was.
+// The usage error stays as it always was where Barn can't ask or asking wouldn't fix the command.
 func TestNoPickerKeepsTheUsageError(t *testing.T) {
 	completeWorld(t)
 	type usage struct {

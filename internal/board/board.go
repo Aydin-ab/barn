@@ -13,7 +13,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// Board's rows hold Go values: a time.Time or model.Date for a date, a string for a path, nil for None.
+// Board's rows hold Go values: a time.Time or model.Date for a date, a string for a path, nil for null.
 type Board struct {
 	At         time.Time
 	InProgress []*model.Dict
@@ -153,7 +153,7 @@ func MarkRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []a
 // recentDone is how many done tasks the board lists.
 const recentDone = 5
 
-// views is every account's view; tests replace it, as Python's monkeypatch of accounts.views.
+// views is every account's view. Tests replace it.
 var views = func(b *app.Barn, refresh bool) ([]accounts.AccountView, error) {
 	return accounts.Views(b, refresh, true)
 }

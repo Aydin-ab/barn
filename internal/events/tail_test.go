@@ -11,7 +11,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
-// barn events -n reads the log from its end, so a huge log costs no more than its last lines.
+// barn events --tail reads the log from its end, so a huge log costs only its last lines.
 func TestReadLastNDoesNotLoadTheWholeLog(t *testing.T) {
 	testutil.Isolated(t)
 	path := filepath.Join(t.TempDir(), "events.jsonl")

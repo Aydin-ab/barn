@@ -15,7 +15,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// Frontmatter matches a frontmatter block at the start of TASK.md; group 1 is its YAML.
+// Frontmatter matches a frontmatter block at the start of TASK.md. Group 1 is its YAML.
 var Frontmatter = regexp.MustCompile(`(?sm)\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$\n?`)
 
 func split(text, name string) (*model.Dict, string, error) {
@@ -50,7 +50,7 @@ func Join(meta *model.Dict, body string) string {
 	return "---\n" + dump(meta) + "---\n" + body
 }
 
-// Read reads the TASK.md at path; an error names the task by its folder.
+// Read reads the TASK.md at path. An error names the task by its folder.
 func Read(path string) (*model.Dict, string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -62,7 +62,7 @@ func Read(path string) (*model.Dict, string, error) {
 	return split(string(data), filepath.Base(filepath.Dir(path)))
 }
 
-// Write writes atomically: a temp file in the same folder, then a rename.
+// Write writes Join(meta, body) to path with WriteAtomic.
 func Write(path string, meta *model.Dict, body string) error {
 	return WriteAtomic(path, []byte(Join(meta, body)))
 }

@@ -6,7 +6,7 @@ Small fixes can go straight to a pull request. Open an issue first for anything 
 
 ## Build and test
 
-You need the Go version in [`go.mod`](../go.mod).
+Requires the Go version in [`go.mod`](../go.mod).
 
 ```sh
 make build     # builds bin/barn
@@ -34,7 +34,7 @@ The docs site is built from `docs/` with [Zensical](https://zensical.org). Previ
 uvx zensical serve -f docs/mkdocs.yml
 ```
 
-The CLI reference, the configuration keys and the error codes are generated from the code: the help in `internal/cli`, the JSON Schemas in `internal/config/schemas` and the catalog in `internal/errs`. Run `make docs` after you change one of them, or `make check` fails.
+The CLI reference, configuration keys and error codes are generated from the help in `internal/cli`, the JSON Schemas in `internal/config/schemas` and the catalog in `internal/errs`. Run `make docs` after you change one of them, or `make check` fails.
 
 Run `make demo` to render the README's GIF and screenshot again (needs [VHS](https://github.com/charmbracelet/vhs)).
 

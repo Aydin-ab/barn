@@ -63,7 +63,7 @@ func TestSwitchKeepsTheFolderAndPassesArgs(t *testing.T) {
 	eq(t, find(t, b, "fix-auth").State.Folder, work)
 }
 
-// The commands package prints the text ("Session f0001 on fake:work is still running; stop it there."); here, the
+// The commands package prints the text ("Session f0001 on fake:work is still running. Stop it there."); here, the
 // stopped flag it reads.
 func TestAdapterWithoutStop(t *testing.T) {
 	f := newFixture(t)
@@ -147,7 +147,7 @@ func TestSwitchToTheSameAccount(t *testing.T) {
 	f := newFixture(t)
 	b := f.makeStarted("", nil)
 	_, err := Switch(b, "fix-auth", "fake:work", true, nil)
-	eq(t, code(t, err, "E004").Message, "fix-auth is in progress; this needs another harness:account")
+	eq(t, code(t, err, "E004").Message, "fix-auth is in progress, but this needs another harness:account")
 	eq(t, f.session("f0001").Get("state"), any("running"))
 }
 
@@ -156,7 +156,7 @@ func TestSwitchNeedsInProgress(t *testing.T) {
 	b := f.makeStarted("", nil)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	_, err := Switch(b, "fix-auth", "fake:other", true, nil)
-	eq(t, code(t, err, "E004").Message, "fix-auth is done; this needs in progress")
+	eq(t, code(t, err, "E004").Message, "fix-auth is done, but this needs in progress")
 }
 
 func TestHandoffHandler(t *testing.T) {

@@ -13,8 +13,8 @@ import (
 )
 
 // Main runs a package's tests with HOME, the XDG folders and TMPDIR in a scratch folder, and fails the run when a
-// real Barn folder (~/.config/barn, ~/.local/state/barn, ~/.cache/barn) gained anything that names that scratch folder, or was
-// created. Every package's TestMain is os.Exit(testutil.Main(m)).
+// real Barn folder (~/.config/barn, ~/.local/state/barn, ~/.cache/barn) was created or gained anything naming that
+// scratch folder. Every package's TestMain is os.Exit(testutil.Main(m)).
 func Main(m interface{ Run() int }) int {
 	// Barn starts itself as barn watch in the background. In a test binary that would run every test again.
 	if args := os.Args[1:]; len(args) > 0 && args[len(args)-1] == "watch" {

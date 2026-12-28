@@ -4,7 +4,7 @@
 // The cache is <cache>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage (default 15m),
 // or for 5 minutes near a limit, so `barn` and `barn status` don't run the harness on every call. It also keeps
 // the last good read before the current one, which gives each window's pace. A probe that found the harness not
-// installed or the account not signed in isn't reused, so signing in shows at once. Adapters read live;
+// installed or the account not signed in isn't reused, so signing in shows at once. Adapters read live, and
 // caching is Barn's.
 package accounts
 
@@ -135,7 +135,7 @@ func readCache(path string) *cached {
 	return c
 }
 
-// cachedUsage is the usage in a cache value, nil for none; false when it's malformed.
+// cachedUsage is the usage in a cache value, nil for none, and false when it's malformed.
 func cachedUsage(v any) (*model.Usage, bool) {
 	if !truthy(v) {
 		return nil, true
@@ -289,8 +289,8 @@ func reusable(probe model.Probe) bool {
 
 // View is the account's probe and, when the adapter declares usage and withUsage is set, its usage.
 //
-// From the cache when it is younger than reusedFor, its probe is reusable and refresh is false; otherwise
-// read live and cached.
+// It uses the cache when that is younger than reusedFor, its probe is reusable and refresh is false, else reads live
+// and caches.
 func View(b *app.Barn, account model.Account, refresh, withUsage bool) (AccountView, error) {
 	path := cachePath(b, account)
 	c := readCache(path)

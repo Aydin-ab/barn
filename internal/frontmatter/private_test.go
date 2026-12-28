@@ -56,7 +56,7 @@ func TestMkdirPrivateLeavesATighterFolder(t *testing.T) {
 	}
 }
 
-// A configured state_dir that isn't Barn's default keeps its mode; the folders Barn makes inside it are 0700.
+// A configured state_dir that isn't Barn's default keeps its mode, but the folders Barn makes inside it are 0700.
 func TestMkdirPrivateLeavesACustomStateRoot(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", filepath.Join(t.TempDir(), "xdg"))
 	root := t.TempDir()

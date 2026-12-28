@@ -61,7 +61,7 @@ func recorded(t *testing.T) subject {
 }
 
 // sessionRunner answers as Claude Code does: `claude --bg --resume` of a session that still runs starts a
-// copy, and of a stopped one continues it under its own id; `claude agents --json` doesn't list a stopped one,
+// copy, and of a stopped one continues it under its own id. `claude agents --json` doesn't list a stopped one,
 // and ps finds its process until the stop.
 type sessionRunner struct {
 	*run.ScriptedRunner

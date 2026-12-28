@@ -23,7 +23,7 @@ func mustAcquire(t *testing.T) (*Lock, func() (*Lock, error)) {
 
 func TestOneLockAtATime(t *testing.T) {
 	lock, again := mustAcquire(t)
-	want := fmt.Sprintf("E016 barn watch is already running (process %d, started by hand, so it has no log)", os.Getpid())
+	want := fmt.Sprintf("E016 barn watch is already running (process %d, started by hand, no log)", os.Getpid())
 	if _, err := again(); err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %s", err, want)
 	}

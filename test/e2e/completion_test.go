@@ -23,7 +23,7 @@ func tabWorld(t *testing.T) *world {
 	return w
 }
 
-// shell runs argv in the world's work folder, with barn on PATH; it skips the test when argv[0] isn't installed.
+// shell runs argv in the world's work folder, with barn on PATH. It skips the test when argv[0] isn't installed.
 func (w *world) shell(argv ...string) string {
 	w.t.Helper()
 	if _, err := exec.LookPath(argv[0]); err != nil {

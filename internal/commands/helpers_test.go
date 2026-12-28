@@ -11,7 +11,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// run is cli.Main with argv: the exit code, stdout and stderr.
+// barn is cli.Main with argv: the exit code, stdout and stderr.
 func barn(t *testing.T, argv ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer

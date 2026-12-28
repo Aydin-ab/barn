@@ -19,7 +19,7 @@ func ioctlWidth(fd uintptr) int {
 	return int(size.cols)
 }
 
-// isTTY is whether fd is a terminal, which /dev/null, a character device too, isn't.
+// isTTY is whether fd is a terminal. /dev/null is a character device but isn't one.
 func isTTY(fd uintptr) bool {
 	_, ok := ioctlSize(fd)
 	return ok

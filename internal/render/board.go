@@ -18,8 +18,8 @@ func Board(b board.Board) string {
 	return FitBoard(b, 0, false)
 }
 
-// FitBoard is Board with each table cut so that it fits width with its indent, Folder first; a
-// width of 0 cuts nothing. When styled, the titles are bold and the headers dim.
+// FitBoard is Board with each table cut to fit width with its indent, Folder first. A width of 0 cuts nothing. The
+// titles are bold and the headers dim when styled.
 func FitBoard(b board.Board, width int, styled bool) string {
 	if width > 0 {
 		width = max(1, width-len(indent))

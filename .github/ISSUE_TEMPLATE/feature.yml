@@ -20,4 +20,4 @@ body:
     id: recipe
     attributes:
       label: Could a recipe do it?
-      description: Barn stays general; personal workflows belong in recipes. If a recipe can't express this, say what's missing.
+      description: Personal workflows belong in recipes, not Barn. Say what's missing if a recipe can't express this.

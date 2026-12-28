@@ -38,9 +38,9 @@ func (c Completed) TimedOut() bool {
 	return c.Returncode == 124 && strings.HasPrefix(c.Stderr, "timed out after ")
 }
 
-// Options are a run's optional parts. Env adds variables; a nil value removes one.
-// A nil Stdin inherits Barn's stdin; a zero Timeout waits for ever. Terminal keeps the run on Barn's terminal and in
-// its process group, so the program can ask there, as git does for a password; Run only.
+// Options are a run's optional parts. Env adds variables, and a nil value removes one. A nil Stdin inherits
+// Barn's stdin, and a zero Timeout waits for ever. Terminal keeps the run on Barn's terminal and in its process
+// group, so the program can ask there, as git does for a password. Only Run reads Terminal.
 type Options struct {
 	Cwd      string
 	Env      map[string]*string
@@ -58,7 +58,7 @@ type Runner interface {
 	// Detach starts argv in a new session and doesn't wait.
 	Detach(argv []string, opts DetachOptions) (Detached, error)
 	// Converse writes opts.Stdin, keeps stdin open, reads stdout lines until until(line) is true, the
-	// process exits or opts.Timeout passes; then closes stdin and ends the process.
+	// process exits or opts.Timeout passes. Then it closes stdin and ends the process.
 	Converse(argv []string, opts Options, until func(line string) bool) Completed
 	// Signal is kill(2): a negative pid is a process group.
 	Signal(pid int, sig syscall.Signal) error
@@ -74,7 +74,7 @@ func isRunValue(name string) bool {
 }
 
 // MergedEnv is the environment with env applied: a nil value removes the variable. A run's values aren't
-// inherited; a process gets one only when env sets it.
+// inherited: a process gets one only when env sets it.
 func MergedEnv(env map[string]*string) []string {
 	out := map[string]string{}
 	var order []string
@@ -370,7 +370,7 @@ func seconds(d time.Duration) string {
 }
 
 // unlink removes the temp files' names as soon as the child holds them open, so neither the prompt nor
-// the output outlives the call, even when Barn is killed mid-call; Barn reads its own handles.
+// the output outlives the call, even when Barn is killed mid-call. Barn reads its own handles.
 func unlink(files ...*os.File) {
 	for _, f := range files {
 		if f != nil {
@@ -487,11 +487,11 @@ type Call struct {
 // records the calls.
 //
 // Script maps an argv prefix, its words joined by single spaces, to the replies used in turn (the last one
-// repeats). An argv with no matching prefix gets returncode 127. Run, Exec and Converse use Script;
+// repeats). An argv with no matching prefix gets returncode 127. Run, Exec and Converse use Script, and
 // Converse keeps the stdout lines up to the first that until accepts.
 //
-// Detaches are Detach's replies in turn (the last one repeats); with none, Detach fails. Running maps a pid
-// to Alive's answers in turn (the last one repeats); a pid not in it is not alive. Signal always succeeds.
+// Detaches are Detach's replies in turn (the last one repeats), and Detach fails when there are none. Running
+// maps a pid to Alive's answers in turn (the last one repeats), and a pid not in it isn't alive.
 type ScriptedRunner struct {
 	Script   map[string][]Completed
 	Detaches []Detached

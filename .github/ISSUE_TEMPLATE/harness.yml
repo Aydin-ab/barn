@@ -4,7 +4,7 @@ labels: [enhancement, harness]
 body:
   - type: markdown
     attributes:
-      value: For a harness Barn already supports, say what should change, and write "no change" for the rest. Leave out anything private, such as tokens, account or organization names.
+      value: Say what should change in a supported harness, and write "no change" for the rest. Leave out anything private, such as tokens, account or organization names.
   - type: input
     id: harness
     attributes:
@@ -30,28 +30,28 @@ body:
     id: session
     attributes:
       label: Naming and resuming a session
-      description: Where the session's id comes from (the harness prints it, or you choose it), the command that resumes a session with a new prompt, and the one that opens it in a terminal.
+      description: Whether the harness prints the session's id or you choose it, the command that resumes a session with a new prompt, and the one that opens it in a terminal.
     validations:
       required: true
   - type: textarea
     id: stop
     attributes:
       label: Stopping a session
-      description: The command or signal that stops a running session, and whether it can be resumed after. If it can't be stopped, say so.
+      description: Whether a running session can be stopped, the command or signal that stops it, and whether it can be resumed after.
     validations:
       required: true
   - type: textarea
     id: usage
     attributes:
       label: Usage and limits
-      description: How to read an account's usage (each window, the percentage used, when it resets), and whether that takes a model call. If it doesn't report any, say so.
+      description: Whether it reports an account's usage (each window, the percentage used, when it resets), how to read it, and whether that takes a model call.
     validations:
       required: true
   - type: textarea
     id: accounts
     attributes:
       label: Sign-in, settings and accounts
-      description: The folder it keeps its sign-in and settings in, how to check that it's signed in, and how to keep a second account apart, such as a variable that points to another folder.
+      description: Its sign-in and settings folder, how to check that it's signed in, and how to keep a second account apart, such as a variable that points to another folder.
     validations:
       required: true
   - type: textarea

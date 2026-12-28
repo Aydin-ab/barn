@@ -29,7 +29,7 @@ var (
 
 // valueReason is a refusal that only the loader can give: about a name inside a text, an account that isn't
 // defined, a flag that an adapter reserves, a usage under 5m, or a file that isn't TOML.
-var valueReason = regexp.MustCompile(`unknown \$|takes no \$|which it doesn't declare|bad TOML|can't read it|no account .* under \[accounts\]|is set by Barn; remove it|is under 5m, and each read runs the harness`)
+var valueReason = regexp.MustCompile(`unknown \$|takes no \$|which it doesn't declare|bad TOML|can't read it|no account .* under \[accounts\]|Barn sets \S+, so remove it|write 5m or more, since each read runs the harness`)
 
 // filledReason is a refusal of a field once an input's value is in it, which the schema can't see.
 var filledReason = regexp.MustCompile(`skill must start with /|no account .* in config`)

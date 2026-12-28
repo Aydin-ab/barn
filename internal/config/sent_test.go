@@ -104,9 +104,9 @@ func TestWhereThereIsNoTaskSessionAMessageStartsANewOne(t *testing.T) {
 	testutil.Isolated(t)
 	for toml, want := range map[string]string{
 		"[steps]\nwrite_task = { text = \"x\" }\n":                             `a message on steps.write_task needs session = "new": there's no task session there`,
-		"[steps]\nwrite_task = { text = \"x\", session = \"task\" }\n":         `steps.write_task can't take session = "task": there's no task session there; write session = "new"`,
+		"[steps]\nwrite_task = { text = \"x\", session = \"task\" }\n":         `steps.write_task needs session = "new", not "task": there's no task session there`,
 		"[events]\n\"task.created\" = { text = \"x\" }\n":                      `a message on events."task.created" needs session = "new": there's no task session there`,
-		"[events]\n\"harness.limit\" = { text = \"x\", session = \"task\" }\n": `events."harness.limit" can't take session = "task"`,
+		"[events]\n\"harness.limit\" = { text = \"x\", session = \"task\" }\n": `events."harness.limit" needs session = "new", not "task"`,
 	} {
 		refused(t, toml, want)
 	}

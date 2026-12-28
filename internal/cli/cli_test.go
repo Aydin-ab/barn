@@ -272,7 +272,6 @@ func ptr(n int) *int { return &n }
 
 const quoteText = `quote the text, as in barn new fix-login "Fix the login redirect"`
 
-// A text in several words is a usage error that says to quote it.
 func TestATextInSeveralWordsSaysToQuoteIt(t *testing.T) {
 	for _, c := range []struct {
 		want string

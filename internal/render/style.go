@@ -42,7 +42,6 @@ func Bidi(r rune) bool {
 	return r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069
 }
 
-// printableCells is cells with each one Printable.
 func printableCells(cells []string) []string {
 	out := make([]string, len(cells))
 	for i, c := range cells {

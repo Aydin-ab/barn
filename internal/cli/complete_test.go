@@ -101,7 +101,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"reset", ""}, doingTask, ":0"},
 		{[]string{"attach", ""}, doingTask, ":0"},
 		{[]string{"reopen", ""}, []string{"ship" + done}, ":0"},
-		// rm deletes a folder that has no TASK.md too.
+		// remove deletes a folder with no TASK.md too.
 		{[]string{"remove", ""}, []string{"empty" + todo, "plan" + todo, "write" + todo, "ship" + done}, ":0"},
 		{[]string{"show", ""}, all, ":0"},
 		{[]string{"cd", ""}, all, ":0"},
@@ -204,7 +204,7 @@ func TestCompleteOptions(t *testing.T) {
 	}
 }
 
-// --config on the line wins over BARN_CONFIG, as it does for every command; the last one given counts.
+// --config on the line wins over BARN_CONFIG, as for every command. The last one given counts.
 func TestCompleteReadsTheConfigOnTheLine(t *testing.T) {
 	completeWorld(t)
 	other := filepath.Join(t.TempDir(), "other.toml")
@@ -229,7 +229,7 @@ func TestCompleteReadsTheConfigOnTheLine(t *testing.T) {
 	}
 }
 
-// With a broken config, a missing one or no tasks folder, commands, options and fixed values still complete.
+// Commands, options and fixed values still complete with a broken or missing config, or no tasks folder.
 func TestCompleteWithoutLiveValues(t *testing.T) {
 	dir := completeWorld(t)
 	broken := filepath.Join(dir, "broken.toml")

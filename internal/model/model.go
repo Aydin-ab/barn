@@ -400,9 +400,7 @@ type Task struct {
 	State  TaskState
 }
 
-// Created is the created key: a Date when well formed, else whatever it holds.
-
-// WorkDirKey is TASK.md's optional work_dir key, the folder sessions work in, with ~ expanded; "" when unset.
+// WorkDirKey is TASK.md's optional work_dir key, the folder sessions work in, with ~ expanded, or "" when unset.
 func (t *Task) WorkDirKey() string {
 	if v, ok := t.Meta.Get("work_dir").(string); ok && v != "" {
 		return expandUser(cleanPath(v))
@@ -530,13 +528,13 @@ func stringSet(v any) (map[string]bool, error) {
 }
 
 // UsageWindow is one usage window of an account. Status is "allowed", "allowed_warning", "rejected" or
-// "unknown"; set it, as Go has no default.
+// "unknown". Set it, as Go has no default.
 type UsageWindow struct {
 	Name     string // as the harness's adapter names it: "5-hour", "weekly", "60-minute", "spend limit"
 	UsedPct  float64
 	ResetsAt time.Time
 	Status   string
-	Minutes  int // the window's length, which orders the usage columns; 0 when it has none, as a spend limit
+	Minutes  int // the window's length, which orders the usage columns. It's 0 when it has none, as a spend limit.
 }
 
 func (w UsageWindow) AtLimit() bool { return w.Status == "rejected" || w.UsedPct >= 100 }

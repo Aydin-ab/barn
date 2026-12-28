@@ -217,7 +217,7 @@ func TestParseHandlerRefuses(t *testing.T) {
 func TestPythonHandlersWereRemoved(t *testing.T) {
 	home := testutil.Isolated(t)
 	_, err := ParseHandler(model.NewDict("python", "m:f"))
-	want := `config: bad handler {python = "m:f"}: python handlers were removed; run it as a shell handler, ` +
+	want := `config: bad handler {python = "m:f"}: python handlers were removed, so write a shell handler, ` +
 		`such as { shell = "python3 -m m" } (in ` + filepath.Join(home, ".config", "barn", "config.toml") + ")"
 	if e := code(t, err); e.Code != "E005" || e.Message != want {
 		t.Fatalf("got %v\nwant %s", err, want)
@@ -225,7 +225,7 @@ func TestPythonHandlersWereRemoved(t *testing.T) {
 	dir := t.TempDir()
 	path := write(t, dir, "[events]\n\"*\" = [{ python = \"mymod:on_event\" }]\n")
 	_, err = LoadConfig(path, nil)
-	want = `config: bad handler {python = "mymod:on_event"}: python handlers were removed; run it as a shell ` +
+	want = `config: bad handler {python = "mymod:on_event"}: python handlers were removed, so write a shell ` +
 		`handler, such as { shell = "python3 -m mymod" } (in ` + path + ")"
 	if e := code(t, err); e.Code != "E005" || e.Message != want {
 		t.Fatalf("got %v\nwant %s", err, want)
@@ -395,8 +395,8 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[harness.fake]\nusage = 'soon'\n", `harness.fake.usage = "soon": write how long a read lasts, such as "15m", or "off"`},
 		{"[harness.fake]\nusage = 'probe'\n", `harness.fake.usage = "probe": write how long a read lasts, such as "15m", or "off"`},
 		{"[harness.fake]\nusage = 0\n", `harness.fake.usage = 0: write how long a read lasts, such as "15m", or "off"`},
-		{"[harness.fake]\nusage = '4m'\n", `harness.fake.usage = "4m" is under 5m, and each read runs the harness; write 5m or more`},
-		{"[harness.fake]\nusage = 299\n", `harness.fake.usage = 299 is under 5m, and each read runs the harness; write 5m or more`},
+		{"[harness.fake]\nusage = '4m'\n", `harness.fake.usage = "4m": write 5m or more, since each read runs the harness`},
+		{"[harness.fake]\nusage = 299\n", `harness.fake.usage = 299: write 5m or more, since each read runs the harness`},
 		{"[harness.fake]\nusage_interval = '10m'\n", `harness.fake.usage_interval is now usage: write usage = "15m" in its place`},
 		{"recent_done = 5\n", "recent_done was removed: delete it, since the dashboard shows the last 5 done tasks"},
 		{"tasks_dir = 3\n", "tasks_dir"},

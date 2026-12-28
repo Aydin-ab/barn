@@ -66,8 +66,8 @@ func value(names []string, help string, set func(a *commands.Args, v string)) *o
 	return &option{flags: names, value: true, help: help, set: func(a *commands.Args, v string) error { set(a, v); return nil }}
 }
 
-// checked is a value option whose value must pass check; a value that doesn't is a usage error, with the
-// command's usage line.
+// checked is a value option whose value must pass check. A value that fails is a usage error, with the command's
+// usage line.
 func checked(names []string, help string, check func(string) error, set func(a *commands.Args, v string)) *option {
 	o := value(names, help, set)
 	o.set = func(a *commands.Args, v string) error {
@@ -103,7 +103,7 @@ const defaultCommand = "status"
 
 const (
 	jsonHelp   = "print JSON for scripts"
-	configHelp = "read the config from this file instead of BARN_CONFIG or the default path"
+	configHelp = "use this config file instead of BARN_CONFIG or the default path"
 )
 
 func taskArg() *positional {
@@ -292,7 +292,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 
 func (p *parser) command() string { return strings.TrimPrefix(p.prog, "barn ") }
 
-// find is the parser of the command word names, by its name or an alias, or nil.
+// find is the parser whose name or alias is word, or nil.
 func find(subs []*parser, word string) *parser {
 	for _, p := range subs {
 		if p.command() == word || contains(p.aliases, word) {
@@ -311,7 +311,7 @@ func names(subs []*parser) []string {
 	return out
 }
 
-// allWords is whether args, the ones p left over, are some words and no options.
+// allWords is whether p's leftover args are one or more words and no options.
 func allWords(p *parser, args []string) bool {
 	for _, arg := range args {
 		if _, _, _, _, isOpt := p.lookup(arg); isOpt {
@@ -492,7 +492,7 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	return code
 }
 
-// parse fills a from argv. done is after --help or --version, which it printed on out; bad is a usage error.
+// parse fills a from argv. done means it printed --help or --version on out. bad is a usage error.
 func parse(a *commands.Args, argv []string, out io.Writer) (done bool, bad *usageError) {
 	defer func() {
 		switch r := recover().(type) {

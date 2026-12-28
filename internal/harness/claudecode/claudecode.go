@@ -33,13 +33,13 @@ var UsageArgv = []string{
 	"--no-session-persistence", "--tools", "",
 }
 
-// SettingKeys are the keys of the harness's table in the config.
 // Program is the command this harness runs, and DefaultHome its sign-in folder when CLAUDE_CONFIG_DIR isn't set.
 const (
 	Program     = "claude"
 	DefaultHome = "~/.claude"
 )
 
+// SettingKeys are the keys [harness.claude-code] takes.
 var SettingKeys = []string{"usage", "args"}
 
 // ReservedArgs are the flags a session's args can't set: the ones Barn sets on a session, and the ones that
@@ -85,7 +85,7 @@ func validSessionID(v any) bool {
 
 // unusable is why Barn doesn't use a session whose sidecar id isn't one Claude Code gives.
 func unusable(what string) string {
-	return "the " + what + " in .barn.json isn't a Claude Code id; Barn doesn't use that session"
+	return "the " + what + " in .barn.json isn't a Claude Code id, so Barn ignores it"
 }
 
 func isPySpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f) }
@@ -120,7 +120,7 @@ func firstLine(text string) string {
 	return ""
 }
 
-// pathStr is str(Path(p)): repeated slashes, "." parts and a trailing slash go; ".." stays.
+// pathStr is str(Path(p)): repeated slashes, "." parts and a trailing slash go, but ".." stays.
 func pathStr(p string) string {
 	if p == "" {
 		return "."
@@ -302,7 +302,7 @@ func (c *ClaudeCode) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
 	return c.background(argv, spec, nil)
 }
 
-// ValidID tells whether id has the form of a session id AttachArgv takes; barn attach refuses any other.
+// ValidID tells whether id has the form of a session id AttachArgv takes. barn attach refuses any other.
 func (c *ClaudeCode) ValidID(id string) bool { return validShortID(id) }
 
 // AttachArgv opens the session in this terminal: `claude attach` while it runs, else `claude --resume` with its
@@ -363,7 +363,7 @@ func (c *ClaudeCode) process(id string, env map[string]*string) (int, string) {
 }
 
 // waitExit waits until the session's process exits: Claude Code drops the session from its list at once
-// but its process runs on a while, and a resume meanwhile starts a copy. It only watches the pid; a pid
+// but its process runs on a while, and a resume meanwhile starts a copy. It only watches the pid: a pid
 // that runs with another start time is another process, so the wait ends.
 func (c *ClaudeCode) waitExit(id string, pid int, started string) {
 	for waited := time.Duration(0); ; waited += pollEvery {
@@ -395,7 +395,7 @@ func (c *ClaudeCode) waitGone(id string, env map[string]*string) {
 	}
 }
 
-// entry is the agents list's entry with the id, or nil; output that isn't a list holds none.
+// entry is the agents list's entry with the id, or nil. Output that isn't a list holds none.
 func entry(stdout, id string) *model.Dict {
 	parsed, err := model.Loads(stdout)
 	if err != nil {
@@ -586,7 +586,7 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 	if done.Returncode != 0 || len(ids) == 0 {
 		var reason string
 		if !done.TimedOut() && done.Returncode != 0 && strings.Contains(strings.ToLower(done.Stdout+done.Stderr), "not trusted") {
-			reason = "Claude Code doesn't trust " + spec.Folder + "; run claude there once, " +
+			reason = "Claude Code doesn't trust " + spec.Folder + ": run claude there once, " +
 				"or in a parent such as your tasks folder, and accept its prompt"
 		} else if reason = firstLine(done.Stderr); reason == "" {
 			reason = "no session id"
@@ -718,7 +718,7 @@ func round1(f float64) float64 {
 	return r
 }
 
-// pyFloat is Python's float() of a plain value; false where Python raises.
+// pyFloat is Python's float() of a plain value, or false where Python raises.
 func pyFloat(v any) (float64, bool) {
 	switch v := v.(type) {
 	case float64:
@@ -747,7 +747,7 @@ func pyFloat(v any) (float64, bool) {
 	return 0, false
 }
 
-// fromTimestamp is datetime.fromtimestamp(f).astimezone(): local time, to the microsecond; false where
+// fromTimestamp is datetime.fromtimestamp(f).astimezone(): local time, to the microsecond, or false where
 // Python raises.
 func fromTimestamp(f float64) (time.Time, bool) {
 	if math.IsNaN(f) || math.IsInf(f, 0) || math.Abs(f) > 1e15 {

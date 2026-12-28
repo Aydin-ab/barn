@@ -37,7 +37,7 @@ func TestCatalogIsE000ToE020(t *testing.T) {
 
 func TestNewFillsFieldsInOrder(t *testing.T) {
 	e := New("E004", "fix-auth", "in progress", "to do or done")
-	if e.Error() != "E004 fix-auth is in progress; this needs to do or done" {
+	if e.Error() != "E004 fix-auth is in progress, but this needs to do or done" {
 		t.Fatalf("got %q", e.Error())
 	}
 	if got := New("E009", "pick", errors.New("timed out")).Message; got != "step pick failed: timed out" {

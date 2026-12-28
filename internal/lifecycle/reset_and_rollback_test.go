@@ -11,7 +11,7 @@ import (
 )
 
 // Reset stops the session as finish does, so a start after it launches a second session and
-// the first no longer runs; with --keep-session the first still runs.
+// the first no longer runs. The first still runs with --keep-session.
 func TestResetStopsTheSessionAndStartLaunchesAnother(t *testing.T) {
 	f := newFixture(t)
 	b := f.makeStarted("", nil)
@@ -71,7 +71,7 @@ func setStatusOnDisk(t *testing.T, path string, status model.Status) {
 	}
 }
 
-// When the rollback fails too, the original error stays and a warning says why.
+// A failed rollback keeps the original error and warns why.
 func TestStartRollbackFailureKeepsTheErrorAndWarns(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
@@ -82,8 +82,8 @@ func TestStartRollbackFailureKeepsTheErrorAndWarns(t *testing.T) {
 	}
 	_, err := Start(b, "fix-auth", "", "", nil, false)
 	eq(t, code(t, err, "E014").Message, "launch on fake:work failed: full")
-	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to to do (E004 fix-auth is done; "+
-		"this needs in progress)\n")
+	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to to do (E004 fix-auth is done, "+
+		"but this needs in progress)\n")
 	eq(t, isFile(filepath.Join(path, "TASK.md")), true)
 }
 
@@ -98,8 +98,8 @@ func TestReopenRollbackFailureKeepsTheErrorAndWarns(t *testing.T) {
 	}
 	_, err := Reopen(b, "fix-auth", false, false, nil)
 	code(t, err, "E014")
-	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to done (E004 fix-auth is to do; "+
-		"this needs in progress)\n")
+	eq(t, f.stderr.String(), "barn: warning: couldn't set fix-auth back to done (E004 fix-auth is to do, "+
+		"but this needs in progress)\n")
 	eq(t, isFile(filepath.Join(path, "TASK.md")), true)
 }
 
@@ -115,7 +115,7 @@ func TestStartRollbackMovesBackWithoutAWarning(t *testing.T) {
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
 }
 
-// rm never deletes a task whose sidecar it can't read: its status is unknown, so it may be in progress.
+// remove never deletes a task whose status it can't read from the sidecar: it may be in progress.
 func TestRmRefusesATaskWhoseSidecarIsUnreadable(t *testing.T) {
 	f := newFixture(t)
 	b := f.makeStarted("", nil)

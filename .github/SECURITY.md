@@ -10,4 +10,4 @@ Report it privately through [GitHub's vulnerability reporting](https://github.co
 
 Include what you found, how to reproduce it and your Barn version (`barn --version`).
 
-You'll get a reply in the advisory. Once a fix is released, the advisory is published with credit to you, unless you'd rather stay anonymous.
+Replies come in the advisory. It's published with credit to you once a fix is released, unless you'd rather stay anonymous.

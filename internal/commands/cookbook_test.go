@@ -124,10 +124,10 @@ func TestCookbookAddRefusesATakenNameOrABadOne(t *testing.T) {
 		argv []string
 		want string
 	}{
-		{[]string{src, "community"}, "barn: E018 cookbook community: exists already; give another name: barn cookbook add <repo> <name>\n"},
+		{[]string{src, "community"}, "barn: E018 cookbook community: exists already. Give another name: barn cookbook add <repo> <name>\n"},
 		{[]string{src, "My_Book"}, "barn: E018 cookbook My_Book: isn't a cookbook name (lowercase letters, digits and -)\n"},
 		{[]string{upstream(t, "My_Recipes", "quick")},
-			"barn: E018 cookbook My_Recipes: isn't a cookbook name (lowercase letters, digits and -); give one: barn cookbook add <repo> <name>\n"},
+			"barn: E018 cookbook My_Recipes: isn't a cookbook name (lowercase letters, digits and -). Give one: barn cookbook add <repo> <name>\n"},
 	} {
 		code, out, errOut := barn(t, append([]string{"cookbook", "add"}, c.argv...)...)
 		if code != 1 || out != "" || errOut != c.want {
@@ -224,7 +224,7 @@ func TestCookbookUpdateAndRmRefuseAnUnknownOrBadName(t *testing.T) {
 	write(t, filepath.Join(victim, "keep"), "")
 	for _, action := range []string{"update", "remove"} {
 		for _, c := range []struct{ name, want string }{
-			{"comunity", `barn: E018 cookbook comunity: there's no such cookbook (did you mean "community"?)` + "\n"},
+			{"comunity", `barn: E018 cookbook comunity: no such cookbook (did you mean "community"?)` + "\n"},
 			{"../victim", "barn: E018 cookbook ../victim: isn't a cookbook name (lowercase letters, digits and -)\n"},
 		} {
 			code, out, errOut := barn(t, "cookbook", action, c.name)
@@ -253,7 +253,7 @@ func TestCookbookRmRefusesWhileSomethingUsesItsRecipes(t *testing.T) {
 	dir := filepath.Join(b.Config.CookbooksDir, "community")
 	code, out, errOut := barn(t, "cookbook", "remove", "community")
 	want := "barn: E018 cookbook community: in use: your config lists community/quick, recipe mine includes community/fmt " +
-		"and task fix-auth picked community/worktree; -f removes it anyway\n"
+		"and task fix-auth picked community/worktree (-f removes it anyway)\n"
 	if code != 1 || out != "" || errOut != want || !isDir(dir) {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}

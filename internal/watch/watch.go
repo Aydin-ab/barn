@@ -40,7 +40,7 @@ import (
 // Limit is the kind of the event raised when an account reaches a usage limit.
 const Limit = "harness.limit"
 
-// Reset is the kind of the event raised once the reset time of a limit raised passes.
+// Reset is the kind of the event raised once a raised limit's reset time passes.
 const Reset = "harness.reset"
 
 // Stopped is the kind of the event raised when the session of a task in progress no longer runs.
@@ -51,7 +51,7 @@ const failedKind = "barn.handler_failed"
 // noResetFor is how long a limit with no resets_at stays raised.
 const noResetFor = 24 * time.Hour
 
-// Sleep pauses the loop between polls; tests replace it.
+// Sleep pauses the loop between polls. Tests replace it.
 var Sleep = time.Sleep
 
 var switchTask = lifecycle.SwitchAtLimit
@@ -210,9 +210,10 @@ func seconds(s float64) time.Duration {
 	return time.Duration(s * float64(time.Second))
 }
 
-// Poll makes one pass over every configured account whose adapter reads usage, and returns the new events. An account is due once per usage interval, and as soon as the cache has a read newer than its last
-// poll, so a limit the dashboard read is raised on the next pass, and an account near a limit is polled at each
-// of its more frequent reads.
+// Poll makes one pass over every configured account whose adapter reads usage, and returns the new events. An
+// account is due once per usage interval, or sooner when the cache has a read newer than its last poll. So a limit
+// the dashboard read is raised on the next pass, and an account near a limit is polled at each of its more frequent
+// reads.
 func Poll(b *app.Barn) ([]model.Event, error) {
 	path := statePath(b)
 	s := readState(path)
@@ -375,9 +376,9 @@ func stopped(b *app.Barn, s *state, probes map[string]model.Probe) ([]model.Even
 	return events, nil
 }
 
-// onLimit runs the on_limit step of each task in progress on the limited account, with the task's own recipes; false
-// when one failed. The limit is then raised again, so until none fails, s keeps the tasks whose step ran, which don't
-// run it twice.
+// onLimit runs the on_limit step of each task in progress on the limited account, with the task's own recipes, and
+// gives false when one failed. The limit is then raised again, and s keeps the tasks whose step ran until none fails,
+// so they don't run it twice.
 func onLimit(b *app.Barn, s *state, event model.Event) (bool, error) {
 	tasks, err := b.Store.List([]model.Status{model.InProgress})
 	if err != nil {
@@ -539,8 +540,8 @@ func Line(event model.Event) string {
 // pollEvery is how many seconds the watcher sleeps between polls.
 var pollEvery = 60.0
 
-// Loop polls, shows each new event, and sleeps pollEvery between polls; with once, it polls once. After a poll it
-// returns when lock was lost, or, for a watcher that Barn started in the background, when no task in progress needs it.
+// Loop polls, shows each new event and sleeps pollEvery between polls, or polls only once when once is set. It
+// returns after a poll when lock was lost, or when it runs in the background and no task in progress needs it.
 func Loop(b *app.Barn, once bool, show func(model.Event), lock *Lock) error {
 	for {
 		found, err := Poll(b)

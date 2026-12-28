@@ -24,7 +24,7 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 		code, out, errOut := barn(t, argv...)
 		command := argv[0]
 		if code != 2 || out != "" || !strings.HasPrefix(errOut, "usage: barn "+command+" ") ||
-			!strings.HasSuffix(errOut, "\nbarn "+command+": error: args after --: "+flag+" is set by Barn; remove it\n") {
+			!strings.HasSuffix(errOut, "\nbarn "+command+": error: args after --: Barn sets "+flag+", so remove it\n") {
 			t.Errorf("%v: %d %q %q", argv, code, out, errOut)
 		}
 	}

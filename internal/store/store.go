@@ -43,7 +43,7 @@ var (
 	writeAtomic = frontmatter.WriteAtomic
 )
 
-// Problem is one finding of Validate; Level is "error" or "warning".
+// Problem is one finding of Validate. Level is "error" or "warning".
 type Problem struct {
 	Level   string
 	Message string
@@ -56,7 +56,7 @@ type TaskStore struct {
 	badSidecars map[string]bool
 }
 
-// NewTaskStore is the store of the tasks folder root. It parks intakes' sidecars in stateDir's intakes folder; an
+// NewTaskStore is the store of the tasks folder root. It parks intakes' sidecars in stateDir's intakes folder. An
 // empty stateDir parks none.
 func NewTaskStore(root, stateDir string) *TaskStore {
 	s := &TaskStore{Root: root}
@@ -317,8 +317,8 @@ func (s *TaskStore) exact(name string, tasksOnly bool) (string, error) {
 	return "", nil
 }
 
-// FindExact is the task folder named exactly name, TASK.md or not, so rm can clear a failed intake; E001
-// when there is none.
+// FindExact is the task folder named exactly name, TASK.md or not, so barn remove can clear a failed intake. It
+// gives E001 when there is none.
 func (s *TaskStore) FindExact(name string) (*model.Task, error) {
 	path, err := s.exact(name, false)
 	if err != nil {
@@ -330,7 +330,7 @@ func (s *TaskStore) FindExact(name string) (*model.Task, error) {
 	return s.Load(path), nil
 }
 
-// Find is the task with this name, or the only one starting with it; E001 or E002. Folders with no TASK.md
+// Find is the task with this name, or the only one starting with it, else E001 or E002. Folders with no TASK.md
 // are skipped, as List skips them.
 func (s *TaskStore) Find(name string) (*model.Task, error) {
 	if dotName(name) {
@@ -401,8 +401,8 @@ func less(a, b *model.Task) bool {
 	return a.Name < b.Name
 }
 
-// Create makes a new task, to do, with TASK.md; E003 when the name is taken.
-// It is built under a dot name and renamed into place, so a failure leaves nothing behind.
+// Create makes a new task, to do, with TASK.md. It gives E003 when the name is taken. It is built under a dot name
+// and renamed into place, so a failure leaves nothing behind.
 func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *model.Task, err error) {
 	if err := s.checkNew(name); err != nil {
 		return nil, err
@@ -448,7 +448,7 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 	return s.Load(target), nil
 }
 
-// MakeFolder makes an empty task folder, for a custom intake step to fill; E003 when taken.
+// MakeFolder makes an empty task folder for a custom intake step to fill. It gives E003 when the name is taken.
 func (s *TaskStore) MakeFolder(name string) (string, error) {
 	if err := s.checkNew(name); err != nil {
 		return "", err
@@ -638,7 +638,7 @@ func lockPath(path string) (func(), error) {
 	}, nil
 }
 
-// diskStatus is the status in the sidecar at path, to do when there is none; an error when it can't be read.
+// diskStatus is the status in the sidecar at path, to do when there is none, or an error when it can't be read.
 func diskStatus(path string) (model.Status, error) {
 	if !exists(filepath.Join(path, Sidecar)) {
 		return model.Todo, nil
@@ -778,8 +778,8 @@ func osError(err error) string {
 	return fmt.Sprintf("[Errno %d] %s: %s", int(errno), text, repr(pe.Path))
 }
 
-// Remove deletes the task's folder, only when it is a real folder, not a link, at <root>/<name> once every
-// link is resolved; E001 otherwise.
+// Remove deletes the task's folder only when it is a real folder, not a link, at <root>/<name> once every link is
+// resolved. It gives E001 otherwise.
 func (s *TaskStore) Remove(task *model.Task) error {
 	if dotName(task.Name) || strings.ContainsRune(task.Name, filepath.Separator) {
 		return errs.New("E001", task.Name)

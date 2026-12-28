@@ -1,4 +1,4 @@
-<!-- The title is the commit subject, in conventional-commit form: feat(store): move tasks between status folders -->
+<!-- The title is the commit subject, in conventional-commit form: feat(cli): add barn restart -->
 
 Fixes #
 
