@@ -37,7 +37,7 @@ func (f *fixture) layered(toml string, runner run.Runner, recipes ...string) *Ho
 func script(pairs ...string) *run.ScriptedRunner {
 	s := map[string][]run.Completed{}
 	for i := 0; i+1 < len(pairs); i += 2 {
-		s["sh -c "+pairs[i]] = []run.Completed{{Stdout: pairs[i+1]}}
+		s["/bin/sh -c "+pairs[i]] = []run.Completed{{Stdout: pairs[i+1]}}
 	}
 	return &run.ScriptedRunner{Script: s}
 }
@@ -119,7 +119,7 @@ func TestActStepFirstFailureStopsUnlessKeepGoing(t *testing.T) {
 	f := setup(t)
 	newRunner := func() *run.ScriptedRunner {
 		return &run.ScriptedRunner{Script: map[string][]run.Completed{
-			"sh -c cfg": {{}}, "sh -c bad": {{Returncode: 1, Stderr: "no\n"}}, "sh -c last": {{}},
+			"/bin/sh -c cfg": {{}}, "/bin/sh -c bad": {{Returncode: 1, Stderr: "no\n"}}, "/bin/sh -c last": {{}},
 		}}
 	}
 	r := newRunner()
@@ -140,7 +140,7 @@ func TestActStepFirstFailureStopsUnlessKeepGoing(t *testing.T) {
 func TestLaunchAnyRefusalRefuses(t *testing.T) {
 	f := setup(t)
 	r := &run.ScriptedRunner{Script: map[string][]run.Completed{
-		"sh -c cfg": {{}}, "sh -c busy": {{Returncode: 1, Stderr: "too busy\n"}},
+		"/bin/sh -c cfg": {{}}, "/bin/sh -c busy": {{Returncode: 1, Stderr: "too busy\n"}},
 	}}
 	h := f.layered("[steps]\ncheck_launch = { shell = \"cfg\" }\n", r, "one", "[steps]\ncheck_launch = { shell = \"busy\" }\n")
 	failures := h.RunActs("check_launch", f.taskEvent("step.check_launch"), "", false)
@@ -176,7 +176,7 @@ func TestRecipeEventsRunInLayerOrder(t *testing.T) {
 
 func TestRecipeEventFailureNamesTheRecipe(t *testing.T) {
 	f := setup(t)
-	r := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh -c bad": {{Returncode: 3, Stderr: "oops\n"}}}}
+	r := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh -c bad": {{Returncode: 3, Stderr: "oops\n"}}}}
 	h := f.layered("", r, "one", "[events]\n\"task.started\" = { shell = \"bad\" }\n")
 	h.Emit(f.taskEvent("task.started"))
 	if got := f.stderr.String(); got != "barn: warning: recipe one events.\"task.started\"[0] (shell) failed: oops\n" {

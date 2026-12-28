@@ -130,7 +130,7 @@ func lines(t *testing.T, path string) string {
 }
 
 func scripted(replies ...run.Completed) *run.ScriptedRunner {
-	return &run.ScriptedRunner{Script: map[string][]run.Completed{"sh -c": replies}}
+	return &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh -c": replies}}
 }
 
 func TestNoHandlerRunsTheDefault(t *testing.T) {
@@ -211,7 +211,7 @@ func TestTheRunnerGetsArgvEnvStdinAndTheStepTimeout(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	call := runner.Calls[0]
-	if !reflect.DeepEqual(call.Argv, []string{"sh", "-c", "make-tree"}) || call.Cwd != event.Data.Get("path") {
+	if !reflect.DeepEqual(call.Argv, []string{"/bin/sh", "-c", "make-tree"}) || call.Cwd != event.Data.Get("path") {
 		t.Error(call.Argv, call.Cwd)
 	}
 	if *call.Env["BARN_STEP"] != "setup_folder" || *call.Env["BARN_EVENT"] != "task.started" {

@@ -23,6 +23,7 @@ func TestCodeMarksWhatTheTextNamesInCode(t *testing.T) {
 		"Its CLAUDE_CONFIG_DIR, used as $BARN_INPUT_<NAME> in TASK.md":       "Its `CLAUDE_CONFIG_DIR`, used as `$BARN_INPUT_<NAME>` in `TASK.md`",
 		`one string each, such as ["--model", "opus"], every 5m or 2h40m50s`: "one string each, such as `[\"--model\", \"opus\"]`, every `5m` or `2h40m50s`",
 		"the check_finish step, the task's folder, 100% of a 5-hour window":  "the `check_finish` step, the task's folder, 100% of a 5-hour window",
+		"The command, run by /bin/sh -c in the task's folder":                "The command, run by `/bin/sh -c` in the task's folder",
 	} {
 		if got := Code(in); got != want {
 			t.Errorf("Code(%q)\n got %q\nwant %q", in, got, want)

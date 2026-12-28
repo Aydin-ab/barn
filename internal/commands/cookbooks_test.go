@@ -146,7 +146,7 @@ func TestRecipeShowErrors(t *testing.T) {
 }
 
 func TestShowSaysIncludedBy(t *testing.T) {
-	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}, "key = \"k\"\n")
+	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}, "key = \"k\"\n")
 	if code, _, errOut := barn(t, "new", "fix-auth", "--recipe", "alice/daily"); code != 0 {
 		t.Fatal(errOut)
 	}
@@ -163,7 +163,7 @@ func TestShowSaysIncludedBy(t *testing.T) {
 
 // --no-recipe drops an included recipe, and what it includes, while the recipe that includes it is picked.
 func TestShowSaysDroppedForAnInclude(t *testing.T) {
-	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}, "")
+	cookbookBarn(t, &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}, "")
 	if code, _, errOut := barn(t, "new", "fix-auth", "--recipe", "alice/daily", "--no-recipe", "alice/notify"); code != 0 {
 		t.Fatal(errOut)
 	}
@@ -180,7 +180,7 @@ func TestShowSaysDroppedForAnInclude(t *testing.T) {
 // A shell handler gets an input as BARN_INPUT_<NAME>, whatever it holds, beside BARN_RECIPE and BARN_TASK; a
 // missing input refuses the command and runs nothing.
 func TestInputsAtRunTime(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
 	cookbookBarn(t, runner, "msg = \"it's done; rm -rf ~/x\"\n")
 	code, _, errOut := barn(t, "new", "fix-auth", "--recipe", "alice/notify")
 	want := `barn: E005 config: alice/notify needs input "key" (a key): add  key = "…"  under [recipe."alice/notify"] in your config (in `

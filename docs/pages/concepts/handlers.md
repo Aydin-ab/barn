@@ -14,7 +14,11 @@ A message and `switch_to` use only what each harness supports and spare you its 
 
 ## Shell commands
 
-`{ shell = "cmd" }` runs a command with `sh` in the task's folder. It reads the event as JSON on stdin and gets the variables in its environment.
+`{ shell = "cmd" }` runs a command in the task's folder. It reads the event as JSON on stdin and gets the variables in its environment.
+
+!!! note "Which shell"
+
+    Barn uses `/bin/sh` whatever your own shell is, so a recipe runs the same for everyone. Call a script for anything that needs another shell.
 
 A step takes [something back](steps.md#all-steps) from its shell command, such as the account it prints.
 

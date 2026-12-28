@@ -104,7 +104,7 @@ func (l *line) choose(fzf string, ps *positional, found string) (value string, c
 		v, _, _ := strings.Cut(row, "\t")
 		widest = max(widest, utf8.RuneCountInString(v))
 	}
-	sh := "/bin/sh"
+	sh := run.Shell
 	env := map[string]*string{"SHELL": &sh}
 	preview := ""
 	if ps.name == "task" {

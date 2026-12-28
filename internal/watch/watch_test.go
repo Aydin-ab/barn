@@ -146,7 +146,7 @@ func runnerOf(b *app.Barn) *run.ScriptedRunner { return b.Runner.(*run.ScriptedR
 func handlerCalls(b *app.Barn, command string) []run.Call {
 	var out []run.Call
 	for _, c := range runnerOf(b).Calls {
-		if slices.Equal(c.Argv, []string{"sh", "-c", command}) {
+		if slices.Equal(c.Argv, []string{"/bin/sh", "-c", command}) {
 			out = append(out, c)
 		}
 	}
@@ -286,7 +286,7 @@ func TestSwitchFailureWarnsAndGoesOn(t *testing.T) {
 func TestHandlerOnLimit(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"notify-limit\" }\n")
 	switches := fakeSwitches(t)
-	runnerOf(b).Script["sh -c notify-limit"] = []run.Completed{{Returncode: 0, Stdout: "ok\n"}}
+	runnerOf(b).Script["/bin/sh -c notify-limit"] = []run.Completed{{Returncode: 0, Stdout: "ok\n"}}
 	inProgress(t, b, "a", "fake:work")
 	writeUsage(t, b, "work", full5h)
 	poll(t, b)
@@ -309,7 +309,7 @@ func TestHandlerOnLimit(t *testing.T) {
 func TestHandlerOnLimitFailureIsLogged(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"bad-limit\" }\n")
 	errOut := captureStderr(t)
-	runnerOf(b).Script["sh -c bad-limit"] = []run.Completed{{Returncode: 1, Stderr: "nope\n"}}
+	runnerOf(b).Script["/bin/sh -c bad-limit"] = []run.Completed{{Returncode: 1, Stderr: "nope\n"}}
 	inProgress(t, b, "a", "fake:work")
 	writeUsage(t, b, "work", full5h)
 	if n := len(poll(t, b)); n != 1 {
@@ -333,7 +333,7 @@ func TestOnLimitFailureLogsNoHandlerTextOrStderr(t *testing.T) {
 	handler := "notify --header 'Authorization: Bearer SECRET'"
 	b := makeBarn(t, "[steps]\non_limit = { shell = \""+handler+"\" }\n")
 	errOut := captureStderr(t)
-	runnerOf(b).Script["sh -c"] = []run.Completed{{Returncode: 2, Stderr: "api_key=SECRET\n"}}
+	runnerOf(b).Script["/bin/sh -c"] = []run.Completed{{Returncode: 2, Stderr: "api_key=SECRET\n"}}
 	inProgress(t, b, "a", "fake:work")
 	writeUsage(t, b, "work", full5h)
 	poll(t, b)
@@ -379,7 +379,7 @@ func TestNoOnLimitDoesNothing(t *testing.T) {
 
 func TestEventsHandlersRun(t *testing.T) {
 	b := makeBarn(t, "[events]\n\"harness.limit\" = [{ shell = \"on-event\" }]\n")
-	runnerOf(b).Script["sh -c on-event"] = []run.Completed{{Returncode: 0}}
+	runnerOf(b).Script["/bin/sh -c on-event"] = []run.Completed{{Returncode: 0}}
 	writeUsage(t, b, "work", full5h)
 	poll(t, b)
 	calls := handlerCalls(b, "on-event")
@@ -488,7 +488,7 @@ func TestASuccessfulSwitchStaysRaised(t *testing.T) {
 func TestAFailedHandlerIsRaisedAgain(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"flaky\" }\n")
 	captureStderr(t)
-	runnerOf(b).Script["sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "x\n"}}
+	runnerOf(b).Script["/bin/sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "x\n"}}
 	inProgress(t, b, "a", "fake:work")
 	writeUsage(t, b, "work", full5h)
 	poll(t, b)

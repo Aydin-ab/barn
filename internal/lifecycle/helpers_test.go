@@ -171,7 +171,7 @@ func (f *fixture) make(toml string, script map[string][]run.Completed) *app.Barn
 	return b
 }
 
-func sh(command string) string { return "sh -c " + command }
+func sh(command string) string { return "/bin/sh -c " + command }
 
 func ok(stdout string) []run.Completed { return []run.Completed{{Stdout: stdout}} }
 
