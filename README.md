@@ -15,6 +15,8 @@ Barn runs coding agents on several tasks at once across your [accounts](https://
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
+Barn has [one rule](https://aydin-ab.github.io/barn/explanation/what-barn-is/#one-rule-the-rest-is-yours): each task is a folder with a `TASK.md`. Everything else is yours to change, from which account runs it to what happens at a usage limit.
+
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](docs/pages/assets/demo.gif)
 
 ## What you can do
@@ -102,7 +104,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is a shell command or a prompt that Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
+A handler is what Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/): a shell command, or a message it sends to a session. Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]

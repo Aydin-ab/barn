@@ -12,6 +12,14 @@ flowchart LR
     you -->|any editor| files
 ```
 
+## One rule, the rest is yours
+
+Barn has one rule: each task is a folder with a `TASK.md`. [Tasks and sessions](tasks-and-sessions.md#why-a-task-is-a-folder) explains why.
+
+Everything else is yours: which harness and account run a task, where its session starts, what it's told, what happens at a usage limit and what the dashboard shows. Each has a plain default that you can replace, as [Steps, handlers and recipes](steps-and-recipes.md) explains.
+
+Barn stays a thin layer between your tasks and your harnesses, so it fits how you already work.
+
 ## Barn and the harness
 
 Barn starts a session with the harness's own command and keeps its id. Later it asks the harness to open, stop or resume that session.
@@ -34,10 +42,6 @@ For example, it never sends a prompt to a copy of a session when you asked for t
 
 ## Where your work lives
 
-A task is a folder that you and your agents can read and edit with any tool. `TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it.
+`TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it.
 
 There's no database or server. The only thing Barn runs in the background is a watcher, and only while a task needs one.
-
-## Defaults you can replace
-
-Each decision Barn makes, such as where a session starts, has a plain default that you can replace with your own command. See [Steps, handlers and recipes](steps-and-recipes.md).
