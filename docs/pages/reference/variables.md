@@ -4,19 +4,19 @@ Variables tell a [handler](../concepts/handlers.md) which task it runs for and a
 
 Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#scope).
 
-| Name                | Value                                                                                               | When it's set                               |
-| ------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `BARN_TASK`         | The task's name                                                                                     | Always, but empty for an event with no task |
-| `BARN_TASK_PATH`    | The task's folder                                                                                   | Always, but empty for an event with no task |
-| `BARN_ACCOUNT`      | The account, such as `claude-code:work`. `args` get the account a session launches on               | Once the task or event has one              |
-| `BARN_SESSION`      | The session's id. `continue_message` gets the id of the session being left                          | When there's one                            |
-| `BARN_TEXT`         | The text given to `barn new`                                                                        | The `write_task` step                       |
-| `BARN_COMMAND`      | The launching command: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit   | The `check_launch` step                     |
-| `BARN_ATTACH`       | The command that attaches to the session                                                            | The `open_session` step                     |
-| `BARN_EVENT`        | The event's kind, such as `task.finished`. A step gets `step.<step>`                                | Always                                      |
-| `BARN_STEP`         | The step's name                                                                                     | Always, but empty in an event handler       |
-| `BARN_RECIPE`       | The recipe's folder                                                                                 | In a recipe                                 |
-| `BARN_INPUT_<NAME>` | One of the recipe's [inputs](../concepts/recipes.md#inputs), such as `BARN_INPUT_NOTES` for `notes` | In a recipe that declares it                |
+| Name                | Value                                                                                                        | When it's set                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `BARN_TASK`         | The task's name                                                                                              | Always, but empty for an event with no task |
+| `BARN_TASK_PATH`    | The task's folder                                                                                            | Always, but empty for an event with no task |
+| `BARN_ACCOUNT`      | The account, such as `claude-code:work`. `args` get the account a session launches on                        | Once the task or event has one              |
+| `BARN_SESSION`      | The session's id. `continue_message` gets the id of the session being left                                   | When there's one                            |
+| `BARN_TEXT`         | The text given to `barn new`                                                                                 | The `write_task` step                       |
+| `BARN_COMMAND`      | The launching command: `start`, `switch`, `restart`, `reopen`, `restore`, or `watch` for a switch at a limit | The `check_launch` step                     |
+| `BARN_ATTACH`       | The command that attaches to the session                                                                     | The `open_session` step                     |
+| `BARN_EVENT`        | The event's kind, such as `task.finished`. A step gets `step.<step>`                                         | Always                                      |
+| `BARN_STEP`         | The step's name                                                                                              | Always, but empty in an event handler       |
+| `BARN_RECIPE`       | The recipe's folder                                                                                          | In a recipe                                 |
+| `BARN_INPUT_<NAME>` | One of the recipe's [inputs](../concepts/recipes.md#inputs), such as `BARN_INPUT_NOTES` for `notes`          | In a recipe that declares it                |
 
 ## Scope
 

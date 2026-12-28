@@ -11,11 +11,13 @@ Each action is a subcommand of `barn`, such as `barn start`. `barn <command> --h
 | [`barn new`](tasks.md#barn-new)                           | Creates a task                                |
 | [`barn list`](tasks.md#barn-list)                         | Lists the tasks to do and in progress         |
 | [`barn show`](tasks.md#barn-show)                         | Shows a task                                  |
+| [`barn edit`](tasks.md#barn-edit)                         | Opens a task's `TASK.md` in your editor       |
 | [`barn cd`](tasks.md#barn-cd)                             | Prints a task's folder                        |
 | [`barn remove`](tasks.md#barn-remove)                     | Deletes a task                                |
 | [`barn start`](sessions.md#barn-start)                    | Starts a task                                 |
 | [`barn attach`](sessions.md#barn-attach)                  | Opens a task's session in this terminal       |
 | [`barn switch`](sessions.md#barn-switch)                  | Moves a task to another account               |
+| [`barn restart`](sessions.md#barn-restart)                | Stops a task's session and resumes it         |
 | [`barn finish`](sessions.md#barn-finish)                  | Marks a task done                             |
 | [`barn reopen`](sessions.md#barn-reopen)                  | Takes a done task back to in progress         |
 | [`barn restore`](sessions.md#barn-restore)                | Brings back sessions that stopped             |

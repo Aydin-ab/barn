@@ -16,6 +16,12 @@ Leave out the name and Barn names the task from its text:
 barn new "write the release notes"     # Created write-the-release-notes.
 ```
 
+Open a task's `TASK.md` in your editor to add detail:
+
+```sh
+barn edit fix-login
+```
+
 You can add your own keys to its `TASK.md`, such as a priority or a link, and have a recipe [match](recipes.md#choose-which-tasks-get-it) them.
 
 ## Find and check tasks
@@ -152,6 +158,16 @@ Add a [handler](customize/index.md) for `task.stopped` to have Barn's background
 [events]
 "task.stopped" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_TASK stopped"' }
 ```
+
+## Restart a session
+
+Restart a task's session to have it pick up a harness update or new [arguments](arguments.md):
+
+```sh
+barn restart fix-login
+```
+
+The session stops, then resumes where it was on the same account.
 
 ## Switch a task to another account
 

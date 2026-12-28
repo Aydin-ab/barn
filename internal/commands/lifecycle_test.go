@@ -328,6 +328,21 @@ func TestFinishForce(t *testing.T) {
 	}
 }
 
+func TestRestartPrintsTheSessionAndPassesArgs(t *testing.T) {
+	_, tmp := lifecycleBarn(t)
+	barn(t, "start", "fix-auth", "--no-open")
+	code, out, errOut := barn(t, "restart", "fix-auth", "--no-open", "--", "--model", "y")
+	if code != 0 {
+		t.Fatalf("restart: %d %q", code, errOut)
+	}
+	if out != "Restarted fix-auth on fake:work (session f0001).\n" {
+		t.Errorf("got %q", out)
+	}
+	if got := fakeArgs(t, tmp, "f0001"); !reflect.DeepEqual(got, []any{"--model", "y"}) {
+		t.Errorf("args: %v", got)
+	}
+}
+
 func TestReopenArgsReachTheLaunch(t *testing.T) {
 	_, tmp := lifecycleBarn(t)
 	barn(t, "start", "fix-auth", "--no-open")

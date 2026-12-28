@@ -460,6 +460,19 @@ func configText(path string, cfg *config.Config) string {
 	return strings.Join(lines, "\n")
 }
 
+// editorFor is the command that opens path in $EDITOR, or in vi when it's unset.
+func editorFor(path string) ([]string, error) {
+	editor := os.Getenv("EDITOR")
+	if editor == "" {
+		editor = "vi"
+	}
+	argv, err := shlexSplit(editor)
+	if err != nil {
+		return nil, fmt.Errorf("ValueError: %w", err)
+	}
+	return append(argv, path), nil
+}
+
 func Config(args *Args) (int, error) {
 	path := configFile(args)
 	if args.Path {
@@ -470,15 +483,11 @@ func Config(args *Args) (int, error) {
 		if barn, err := load(args); err == nil {
 			runner = barn.Runner
 		}
-		editor := os.Getenv("EDITOR")
-		if editor == "" {
-			editor = "vi"
-		}
-		argv, err := shlexSplit(editor)
+		argv, err := editorFor(path)
 		if err != nil {
-			return 1, fmt.Errorf("ValueError: %w", err)
+			return 1, err
 		}
-		return runner.Exec(append(argv, path), run.Options{}), nil
+		return runner.Exec(argv, run.Options{}), nil
 	}
 	barn, err := load(args)
 	if err != nil {

@@ -11,6 +11,8 @@ var descriptions = map[string]string{
 	"list": "It sorts them by status, oldest first within each status.",
 	"show": "It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. " +
 		"The recipes in effect come last, each with the reason it applies.",
+	"edit": "It opens the task's `TASK.md` in `$EDITOR`, or in `vi` when `$EDITOR` is unset.\n\n" +
+		"`--json` prints the command it would run instead of running it.",
 	"cd": "Change to it with `cd \"$(barn cd fix-login)\"`, or add [a shell function](../../install.md#change-folder-with-barn-cd) " +
 		"so that `barn cd` changes the folder itself.",
 	"attach": "It opens the session in the folder it works in, and resumes it if it stopped. " +
@@ -23,6 +25,11 @@ var descriptions = map[string]string{
 	"switch": "The task stays *in progress*. Barn runs `check_launch` and `continue_message`, stops the current session " +
 		"if the harness can, and starts a new session on the other account in the same folder.\n\n" +
 		"`setup_folder` picks a new folder first if that folder is gone.",
+	"restart": "The task stays *in progress*. Barn runs `check_launch`, stops the session, then resumes it on the same account " +
+		"with the `continue_message` message. The session then picks up a harness update or a change to its " +
+		"[arguments](../../arguments.md).\n\n" +
+		"It starts a new session instead when the harness can't resume the last one. " +
+		"`setup_folder` picks a new folder first if the session's folder is gone.",
 	"finish": "It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) " +
 		"that exits non-zero keeps the task *in progress* unless you add `--force`.\n\n" +
 		"It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session " +

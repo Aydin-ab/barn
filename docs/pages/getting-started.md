@@ -73,7 +73,7 @@ barn new fix-login "Fix the login redirect loop"
 Created fix-login.
 ```
 
-Open `fix-login/TASK.md` in your tasks folder to add detail:
+Run `barn edit fix-login` to add detail to its `TASK.md`:
 
 ```markdown
 # fix-login

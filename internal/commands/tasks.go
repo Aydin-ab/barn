@@ -164,6 +164,30 @@ func List(args *Args) (int, error) {
 	return ReplyTable(args, data, render.StyledTable([]string{"Task", "Status"}, rows, args.Styled != nil)), nil
 }
 
+// Edit opens the task's TASK.md in $EDITOR, or prints the command it would run under --json.
+func Edit(args *Args) (int, error) {
+	barn, err := load(args)
+	if err != nil {
+		return 1, err
+	}
+	task, err := barn.Store.Find(args.Task)
+	if err != nil {
+		return 1, err
+	}
+	argv, err := editorFor(filepath.Join(task.Path, store.TaskFile))
+	if err != nil {
+		return 1, err
+	}
+	if args.JSON {
+		command := []any{}
+		for _, a := range argv {
+			command = append(command, a)
+		}
+		return Reply(args, model.NewDict("task", task.ToJSON(), "edit", command), ""), nil
+	}
+	return barn.Runner.Exec(argv, run.Options{}), nil
+}
+
 func Show(args *Args) (int, error) {
 	barn, err := load(args)
 	if err != nil {

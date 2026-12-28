@@ -73,6 +73,29 @@ The task stays *in progress*. Barn runs `check_launch` and `continue_message`, s
 | `--recipe NAME`    | Add this recipe to the ones that match (repeatable) |
 | `--no-recipe NAME` | Leave out this recipe and its includes (repeatable) |
 
+## `barn restart`
+
+Stops a task's session and resumes it.
+
+```text
+barn restart <task> [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
+```
+
+The task stays *in progress*. Barn runs `check_launch`, stops the session, then resumes it on the same account with the `continue_message` message. The session then picks up a harness update or a change to its [arguments](../../arguments.md).
+
+It starts a new session instead when the harness can't resume the last one. `setup_folder` picks a new folder first if the session's folder is gone.
+
+| Argument    | Description                                   |
+| ----------- | --------------------------------------------- |
+| `<task>`    | Task name, or a unique start of one           |
+| `-- <args>` | Arguments for the harness, passed as they are |
+
+| Option             | Description                                         |
+| ------------------ | --------------------------------------------------- |
+| `--no-open`        | Don't open the session                              |
+| `--recipe NAME`    | Add this recipe to the ones that match (repeatable) |
+| `--no-recipe NAME` | Leave out this recipe and its includes (repeatable) |
+
 ## `barn finish`
 
 Marks a task done.
