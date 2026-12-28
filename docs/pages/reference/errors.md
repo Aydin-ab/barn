@@ -45,7 +45,3 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E020` | `EDITOR = {value} can't run: {problem}`      | Fix `EDITOR` in your shell, such as `export EDITOR="code --wait"`                                                             |
 
 <!-- /generated:codes -->
-
-## Next
-
-- [Files and folders](files.md): where Barn keeps your tasks, its state and its caches.

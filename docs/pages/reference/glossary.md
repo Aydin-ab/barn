@@ -16,7 +16,3 @@
 | [Usage window](../concepts/usage-and-limits.md#usage-windows) | A span such as five hours or a week, and how much an account may use in it                    |
 | [View](../concepts/views.md)                                  | A script that replaces the dashboard                                                          |
 | [Watcher](../concepts/usage-and-limits.md#watcher)            | `barn watch`, which Barn runs in the background to catch limits and stopped sessions          |
-
-## Next
-
-- [Design principles](../explanation/what-barn-is.md): the ideas behind the commands.

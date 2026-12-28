@@ -69,7 +69,3 @@ A step's shell handler reads an event that Barn makes for it and never logs. For
 | `check_launch`                      | `command`: the launching command, such as `start`                             |
 | `open_session`                      | `work_dir` and `attach`. `attach` is the command that attaches to the session |
 | `on_limit`                          | The `harness.limit` event's `data`                                            |
-
-## Next
-
-- [Variables](variables.md): the values each handler gets.

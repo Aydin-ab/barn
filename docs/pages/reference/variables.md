@@ -39,7 +39,3 @@ A [view](../concepts/views.md)'s command gets these in its environment:
 | `BARN_INPUT_<NAME>` | Each input's value                                                                     |
 | `COLUMNS`           | The width to fit, when Barn prints to a terminal                                       |
 | `NO_COLOR`          | `1` when Barn's output is [plain](cli/index.md#output-styling), such as through a pipe |
-
-## Next
-
-- [Errors](errors.md): what each error code means, and how to fix it.

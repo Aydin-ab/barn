@@ -58,7 +58,3 @@ It deletes the cookbook's folder with any edits you made in it. Barn deletes onl
 | Option          | Description                                |
 | --------------- | ------------------------------------------ |
 | `-f`, `--force` | Delete it even when its recipes are in use |
-
-## Next
-
-- [Configuration files](../config/index.md): every key in your config, recipes and views.

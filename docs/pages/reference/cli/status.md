@@ -88,7 +88,3 @@ Only one watcher runs at a time, even with `--once`. `--json` prints each event 
 | Option   | Description         |
 | -------- | ------------------- |
 | `--once` | Check once and stop |
-
-## Next
-
-- [Recipe and cookbook commands](recipes.md): check what a recipe runs, and install cookbooks.
