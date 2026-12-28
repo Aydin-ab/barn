@@ -1,6 +1,6 @@
 # Install Barn
 
-Barn is a single program for macOS and Linux that works with [Claude Code, Codex and Grok Build](reference/harnesses.md). Install it on each machine where you run coding agents.
+Install Barn on each macOS or Linux machine where you run coding agents on [supported harnesses](reference/harnesses.md).
 
 ## Install the binary
 
@@ -12,7 +12,7 @@ brew install Aydin-ab/tap/barn
 
 ### go install
 
-You need Go 1.27 or later.
+Requires Go 1.27 or later.
 
 ```sh
 go install github.com/Aydin-ab/barn/cmd/barn@latest
@@ -20,7 +20,7 @@ go install github.com/Aydin-ab/barn/cmd/barn@latest
 
 ### From source
 
-You need Go 1.27 or later.
+Requires Go 1.27 or later.
 
 ```sh
 git clone https://github.com/Aydin-ab/barn.git
@@ -40,22 +40,22 @@ Next, [run your first task](getting-started.md) to set up your config and accoun
 
 !!! tip
 
-    With [fzf](https://github.com/junegunn/fzf) installed, you can leave the task out of a command and [pick one from a list](reference/cli/index.md#picking-from-a-list) instead.
+    With [fzf](https://github.com/junegunn/fzf) installed, leave the task out of a command to [pick one from a list](reference/cli/index.md#picking-from-a-list) instead.
 
-### fish
+=== "fish"
 
-```sh
-mkdir -p ~/.config/fish/completions
-barn completion fish > ~/.config/fish/completions/barn.fish
-```
+    ```sh
+    mkdir -p ~/.config/fish/completions
+    barn completion fish > ~/.config/fish/completions/barn.fish
+    ```
 
-### zsh
+=== "zsh"
 
-Save the script as `_barn` in a folder on your `$fpath`, such as Homebrew's:
+    Save the script as `_barn` in a folder on your `$fpath`, such as Homebrew's:
 
-```sh
-barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
-```
+    ```sh
+    barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
+    ```
 
 ## Change folder with `barn cd`
 
@@ -67,45 +67,45 @@ barn cd fix-login
 
 Add this function to your shell to move there instead.
 
-### fish
+=== "fish"
 
-Save it as `~/.config/fish/functions/barn.fish`:
+    Save it as `~/.config/fish/functions/barn.fish`:
 
-```fish
-function barn --wraps barn --description 'barn, with a cd that changes folder'
-    if test "$argv[1]" != cd
-        command barn $argv
+    ```fish
+    function barn --wraps barn --description 'barn, with a cd that changes folder'
+        if test "$argv[1]" != cd
+            command barn $argv
+            return
+        end
+        set -l out (command barn $argv)
+        or return
+        if test (count $out) -eq 1; and test -d "$out"
+            cd $out
+        else
+            printf '%s\n' $out
+        end
+    end
+    ```
+
+=== "zsh"
+
+    Add it to `~/.zshrc`:
+
+    ```zsh
+    barn() {
+      if [[ ${1-} != cd ]]; then
+        command barn "$@"
         return
-    end
-    set -l out (command barn $argv)
-    or return
-    if test (count $out) -eq 1; and test -d "$out"
-        cd $out
-    else
-        printf '%s\n' $out
-    end
-end
-```
-
-### zsh
-
-Add it to `~/.zshrc`:
-
-```zsh
-barn() {
-  if [[ ${1-} != cd ]]; then
-    command barn "$@"
-    return
-  fi
-  local out
-  out=$(command barn "$@") || return
-  if [[ -d $out ]]; then
-    builtin cd "$out"
-  else
-    print -r -- "$out"
-  fi
-}
-```
+      fi
+      local out
+      out=$(command barn "$@") || return
+      if [[ -d $out ]]; then
+        builtin cd "$out"
+      else
+        print -r -- "$out"
+      fi
+    }
+    ```
 
 ## Trust your tasks folder in Claude Code
 
@@ -127,7 +127,7 @@ Also trust each folder that `--work-dir` or a `setup_folder` step starts session
 2. Delete the completion script (`barn.fish` or `_barn`) and the `barn` function if you added them.
 3. Optionally, remove [Barn's files](reference/files.md): your config, your recipes, views and cookbooks folders, and the state and cache folders.
 
-You can keep your task folders and the `.barn.json` in each.
+Task folders and the `.barn.json` in each can stay.
 
 ## Next
 
