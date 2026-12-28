@@ -2,13 +2,13 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](events.md). Each one gets [variables](../reference/variables.md) such as `$BARN_TASK`.
 
-A handler takes one of three forms, and [Configuration files](../reference/config/index.md#handlers) lists their keys:
+A handler takes one of three forms, each with its own [keys](../reference/config/index.md#handlers):
 
 | Form                               | What it does                                                              | Works on                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | A [shell command](#shell-commands) | Runs your command                                                         | Every step and event                                         |
 | A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
-| [`switch_to`](#switch_to)          | Switches the task to another account                                      | `on_limit`                                                   |
+| A [switch](#switch_to)             | Switches the task to another account                                      | `on_limit`                                                   |
 
 A message and `switch_to` use only what each harness supports and spare you its flags. A setup they don't cover can use a shell command that calls the harness itself with `$BARN_SESSION` and the other variables.
 
@@ -16,7 +16,7 @@ A message and `switch_to` use only what each harness supports and spare you its 
 
 `{ shell = "cmd" }` runs a command with `sh` in the task's folder. It reads the event as JSON on stdin and gets the variables in its environment.
 
-A step takes something back from its shell command, such as the account it prints. [All steps](steps.md#all-steps) says what each step takes.
+A step takes [something back](steps.md#all-steps) from its shell command, such as the account it prints.
 
 ## Messages
 
@@ -30,9 +30,7 @@ continue_message = { file = "~/prompts/continue.md" }
 
 Barn sends it as `/skill <text>`, where `<text>` is the `text` or the file's contents. It sends the step's [default](steps.md#all-steps) when there's no skill and the text is empty.
 
-!!! note "Variables in a message"
-
-    Barn fills in only its own variables, so a `$HOME` in a file stays as written. Every `$$` becomes `$`, so write `$$BARN_TASK` to send the text `$BARN_TASK`.
+Barn fills in its [variables](../reference/variables.md#scope) in the text and in a file's contents.
 
 ### Where a message goes
 
@@ -72,7 +70,7 @@ A session that's still running gets the message only on a harness that can take 
 
 ## `switch_to`
 
-`{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`. [Work around usage limits](../customize/limits.md) shows it in use.
+`{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`. [Switch tasks at a limit](../customize/limits.md#switch-tasks-at-a-limit) with it.
 
 ## Failures
 

@@ -1,6 +1,6 @@
 # Recipes
 
-A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with a [`recipe.toml`](../reference/config/index.md#recipetoml) and any scripts it runs.
+A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with a `recipe.toml` and any scripts it runs. Its keys are in [Configuration files](../reference/config/index.md#recipetoml).
 
 Barn applies the recipes your config lists to the tasks they match. You can also pick a recipe for one task.
 
@@ -72,4 +72,6 @@ A recipe's `includes` apply before it, and theirs before them, so a recipe can o
 
 A bare name such as `worktree` means a recipe next to this one, in the same cookbook or recipes folder. A full name such as `alice/worktree` means a recipe from that [cookbook](cookbooks.md).
 
-An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task with no repo when another recipe includes it. Picking a recipe bypasses only that recipe's own `match`, and a recipe brings its includes only when it applies.
+An included recipe keeps its own `match`, so `barn-cookbook/worktree` still skips a task with no repo when another recipe includes it.
+
+Picking a recipe skips only its own `match`. A recipe brings its includes only when it applies.

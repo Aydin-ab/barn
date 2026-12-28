@@ -13,7 +13,7 @@ Fix the login redirect
 
 `TASK.md` is Markdown with an optional YAML header. `barn new` writes it, and you can edit it any time.
 
-Barn reads one key from the header, [`work_dir`](../reference/config/index.md#taskmd). Every other key is yours, and a recipe can [match](recipes.md#match) it. Barn keeps its own record of the task beside it, in `.barn.json`.
+Barn reads one [key](../reference/config/index.md#taskmd) from the header, `work_dir`. Every other key is yours, and a recipe can [match](recipes.md#match) it. Barn keeps its own record of the task beside it, in `.barn.json`.
 
 ## Status
 

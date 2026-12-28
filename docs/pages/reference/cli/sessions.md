@@ -2,7 +2,7 @@
 
 # Session commands
 
-A [session](../../explanation/what-barn-is.md#barn-and-the-harness) is one run of an agent on a task, in a harness.
+A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.
 
 ## `barn start`
 

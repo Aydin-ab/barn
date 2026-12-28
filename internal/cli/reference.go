@@ -15,7 +15,7 @@ type cliPage struct {
 var cliPages = []cliPage{
 	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#your-tasks-folder) that holds a `TASK.md`.",
 		[]string{"new", "list", "show", "cd", "remove"}},
-	{"sessions.md", "Session commands", "A [session](../../explanation/what-barn-is.md#barn-and-the-harness) is one run of an agent on a task, in a harness.",
+	{"sessions.md", "Session commands", "A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.",
 		[]string{"start", "attach", "switch", "finish", "reopen", "restore", "reset"}},
 	{"status.md", "Status and usage commands", "", []string{"status", "accounts", "events", "watch"}},
 	{"recipes.md", "Recipe and cookbook commands", "A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.",

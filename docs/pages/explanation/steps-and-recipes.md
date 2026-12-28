@@ -1,23 +1,21 @@
-# Steps, handlers and recipes
+# Why every decision is a step
 
-People disagree on how to name a task, where a session should start and what to do at a usage limit. So Barn makes each of those decisions a step with a plain default.
+People disagree on how to name a task, where a session should start and what to do at a usage limit. A tool that picks one answer for everyone fits no one.
 
-You can replace any step with a handler of your own: a shell command, or a message Barn sends to a session.
+So Barn makes each decision a [step](../concepts/steps.md) with a plain default. You replace a step with a [handler](../concepts/handlers.md), and bundle handlers into a [recipe](../concepts/recipes.md) to turn a whole setup on at once.
 
-A recipe bundles handlers under one name. You can turn a whole setup on for one task or for every task, and share it in a cookbook.
+## Why the most specific layer wins
 
 ```mermaid
 flowchart LR
     default["Barn's default"] --> config["Your config"] --> defaults["Default recipes"] --> picked["Recipes you pick"]
 ```
 
-Each layer is more specific to the task than the one before it, so it wins.
+Each layer knows more about the task than the one before it. A recipe you pick for one task knows more than your config, which knows more than Barn.
 
-A step that answers a question takes the last answer. Choosing the folder to start in is such a step.
+So a step that answers takes the last layer's answer, such as the folder to start in. A step that acts runs every layer's handlers in turn, such as the ones that open the session.
 
-A step that acts runs every layer's handlers in turn. Opening the session is such a step.
-
-So a recipe can handle the cases it knows and leave the rest to the layers before it. [How layers combine](../concepts/recipes.md#how-layers-combine) has the rules.
+A recipe can handle the cases it knows and leave the rest to the layers before it.
 
 ## Why some steps take one handler
 
@@ -25,4 +23,4 @@ A question has one answer, so a step that answers takes a single handler. Action
 
 ## Why recipes include others
 
-A recipe can include other recipes, which puts a whole setup under one name. Its own settings apply last, so they override what it includes.
+A recipe can include other recipes, so a whole setup goes under one name. Its own handlers apply last, so it can override anything it includes.

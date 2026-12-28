@@ -29,7 +29,7 @@ choose_account = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"'
 setup_folder = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout and send everything else to stderr. Barn uses its default when the command prints nothing.
+Print only the answer on stdout and send everything else to stderr. An [empty answer](../concepts/steps.md#all-steps) keeps the default.
 
 ### Refuse a launch or a finish
 
@@ -45,7 +45,7 @@ Each command runs in the task's folder, where its `TASK.md` is.
 
 Barn shows the reason and changes nothing, so a failed `check_finish` keeps the task *in progress*. You can still [force the finish](../tasks.md#finish-a-task).
 
-`$BARN_COMMAND` names the launching command: `start`, `switch`, `reopen`, `restore` or `watch`. This script checks only `barn start`, so switches, reopens and restores go through:
+The `$BARN_COMMAND` [variable](../reference/variables.md) names the launching command. This script checks only `barn start`, so switches, reopens and restores go through:
 
 ```sh
 #!/bin/sh
@@ -78,7 +78,7 @@ Now `barn start` sends `/work-on-task <task folder>` and a switch sends the cont
 
     Write `$$` for a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 
-A [message](../concepts/handlers.md#messages) can have a `skill`, and a `text` or a `file`. A shell handler can work out the message with a command instead: whatever it prints is the message.
+A shell handler can work out the message instead: whatever it prints is the message.
 
 ```toml
 [steps]
@@ -109,7 +109,7 @@ The [fast-track recipe](../recipes.md#put-steps-back-to-their-defaults) does thi
 
 ## React to a change
 
-Barn logs an event each time something changes, such as a task finishing. A handler under `[events]` runs after it, for one [kind](../reference/events.md) of event or for every event with `"*"`.
+Barn logs an [event](../concepts/events.md) each time something changes, such as a task finishing. A handler under `[events]` runs after it, for one [kind](../reference/events.md#kinds) of event or for every event with `"*"`.
 
 These handlers add each finished task to a log and post every event to a webhook:
 
@@ -121,8 +121,6 @@ These handlers add each finished task to a log and post every event to a webhook
 
 Each handler reads the event as JSON on stdin.
 
-Barn only warns when one fails. The command still succeeds.
-
 ### Start a session on an event
 
 A [message](../concepts/handlers.md#where-a-message-goes) with `session = "new"` starts a new background session:
@@ -132,7 +130,7 @@ A [message](../concepts/handlers.md#where-a-message-goes) with `session = "new"`
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", account = "claude-code:work" }
 ```
 
-It runs on the task's account unless you set `account`. Barn fills in `$BARN_TASK` and the other [variables](../reference/variables.md).
+It runs on the task's account unless you set `account`.
 
 A longer message can live in a file, which gets the same variables:
 
@@ -150,15 +148,13 @@ Set `session = "task"` to send the message to the task's own session, which alre
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-Barn continues a stopped session with the message.
-
 !!! note
 
     A Claude Code session that's still running gets the message live. Codex and Grok Build can't take one mid-run, so there [the handler fails](../concepts/handlers.md#the-tasks-session) until the run ends.
 
 ### Look through the event log
 
-`barn events` prints the last 20 changes from oldest to newest:
+`barn events` prints the latest changes, newest last:
 
 ```sh
 barn events
@@ -188,4 +184,3 @@ Filter the JSON to pick one kind or a time span. Each event has its `kind` and `
 barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'
 ```
 
-A failed handler appears in the log as a `barn.handler_failed` event that names its step or event.

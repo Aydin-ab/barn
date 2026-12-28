@@ -39,7 +39,7 @@ Set the `on_limit` [step](../concepts/steps.md#replace-a-step) in [your config](
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](../concepts/usage-and-limits.md#the-watcher) in the background while a task with an `on_limit` is *in progress*.
+Each task *in progress* on that account then switches to `claude-code:personal`, as `barn switch` would. The [watcher](../concepts/usage-and-limits.md#the-watcher) catches the limit even while you're away.
 
 ## Choose which tasks switch
 
@@ -80,21 +80,17 @@ if [ "$hour" -ge 9 ] && [ "$hour" -lt 18 ]; then
 fi
 ```
 
-It runs once for each task *in progress* on the account. A task whose handler prints nothing falls back to [the layer before](../concepts/recipes.md#how-layers-combine) or stays where it is.
+It runs once for each task *in progress* on the account.
 
 ## Get notified at a limit
 
-A [handler](index.md) for the `harness.limit` [event](index.md#react-to-a-change) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
-
-A handler for `harness.reset` runs once the limit's reset time passes:
+A [handler](index.md) for the `harness.limit` [event](../concepts/events.md) tells you about a limit but moves no task. A handler for `harness.reset` runs once the limit's reset time passes:
 
 ```toml
 [events]
 "harness.limit" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT"' }
 "harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
 ```
-
-Both run even while you're away because Barn keeps the [watcher](../concepts/usage-and-limits.md#the-watcher) running in the background while a task is *in progress*.
 
 ## Run the watcher yourself
 
@@ -110,7 +106,7 @@ Add `--once` to check once and stop:
 barn watch --once
 ```
 
-The watcher checks every minute by default. You can change the interval with the `--interval` flag:
+Change how often it checks with `--interval`:
 
 ```sh
 barn watch --interval 5m
@@ -123,11 +119,9 @@ Or in your config:
 interval = "5m"
 ```
 
-Only one watcher runs at a time.
-
 !!! note
 
-    A watcher keeps the config it started with, so restart yours after a config change. Barn's own watcher picks up the change the next time it starts.
+    Restart your watcher after you change your config. Barn's own watcher picks up the change the next time it starts.
 
 ## Stop Barn from starting the watcher
 
@@ -138,17 +132,16 @@ Turn off the watcher Barn starts on its own:
 auto = false
 ```
 
-Barn then runs `on_limit` and raises `harness.limit`, `harness.reset` and `task.stopped` only while you run `barn watch` yourself.
+Barn then catches limits and stopped sessions only while you run `barn watch` yourself.
 
 ## Read usage more or less often
 
-Barn reuses a usage read for 15 minutes by default. You can change that for each harness:
+Change how long Barn reuses a usage read, for each harness:
 
 ```toml
 [harness.claude-code]
 usage_interval = "10m"
 ```
-
 
 You can also turn off a harness's usage reads:
 

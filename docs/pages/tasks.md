@@ -1,8 +1,6 @@
 # Manage tasks
 
-A task is a folder with a `TASK.md` that describes a piece of work for an agent. Its status is *to do*, *in progress* or *done*.
-
-Barn's commands change that status and start, switch or stop the agent's [session](explanation/tasks-and-sessions.md) along the way.
+Barn's commands move a [task](concepts/tasks.md) through its statuses, and start, switch or stop its [session](concepts/sessions.md) on the way.
 
 ## Create a task
 
@@ -54,7 +52,7 @@ Check that a task's `TASK.md` is valid:
 barn doctor fix-login
 ```
 
-[`barn doctor`](reference/cli/setup.md#barn-doctor) with no name checks your whole setup, including every task's `TASK.md`.
+`barn doctor` with no name [checks your whole setup](reference/cli/setup.md#barn-doctor), including every task's `TASK.md`.
 
 ## Start a task
 
@@ -64,11 +62,9 @@ Starting a task moves it to *in progress* and starts its session on the account 
 barn start fix-login --account claude-code:work
 ```
 
-Barn opens the session in this terminal. It keeps running in the background when you detach.
+The session opens in this terminal, and it keeps running when you detach.
 
-An account is one sign-in to a [harness](reference/harnesses.md) and is written as `harness:name`, such as `claude-code:work`.
-
-Barn uses the default account from your config unless you pass `--account`:
+Barn uses the [default account](concepts/accounts.md) from your config unless you pass `--account`:
 
 ```toml
 default_account = "claude-code:work"
@@ -130,9 +126,7 @@ barn show fix-login
 
 ## Bring sessions back after a reboot
 
-A reboot or a crash stops every session but leaves the tasks *in progress*.
-
-The dashboard marks those tasks `(stopped)` on a harness that [can restore](reference/harnesses.md). You can resume them all where they stopped:
+A reboot or a crash [stops every session](concepts/sessions.md#when-a-session-stops-on-its-own) but leaves the tasks *in progress*. Resume them all where they stopped:
 
 ```sh
 barn restore
@@ -167,7 +161,7 @@ Switching a task moves it to a new session on another account:
 barn switch fix-login claude-code:personal
 ```
 
-Barn stops the old session and starts [a fresh one](explanation/tasks-and-sessions.md#why-a-switch-starts-a-fresh-session) in the same folder to continue where the old one stopped. The new session sees the task's files but not the old conversation, so have your agents keep their notes in the task folder.
+The task continues in a [new session](concepts/sessions.md#new-session-or-the-same-one) on that account, in the same folder. Have your agents keep their notes in the task folder, since the new session doesn't see the old conversation.
 
 You can also switch to another harness:
 
