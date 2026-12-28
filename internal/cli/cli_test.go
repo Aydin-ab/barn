@@ -145,7 +145,7 @@ func TestEveryCommandParses(t *testing.T) {
 			t.Errorf("%s has no parser", name)
 		}
 	}
-	for _, name := range []string{"new", "list", "show", "cd", "rm", "start", "attach", "switch",
+	for _, name := range []string{"new", "list", "show", "cd", "remove", "start", "attach", "switch",
 		"finish", "reopen", "reset", "status", "accounts", "events", "watch", "init", "doctor", "config"} {
 		if !contains(known, name) {
 			t.Errorf("%s has no parser", name)
@@ -256,7 +256,7 @@ func TestOptionsGoBeforeOrAfterPositionals(t *testing.T) {
 		{[]string{"--js", "list", "--conf", "c"}, commands.Args{Command: "list", JSON: true, Config: "c"}},
 		{[]string{"finish", "--f", "x"}, commands.Args{Command: "finish", Task: "x", Force: true}},
 		{[]string{"show", "-1"}, commands.Args{Command: "show", Task: "-1"}},
-		{[]string{"ls", "--all"}, commands.Args{Command: "ls", All: true}},
+		{[]string{"list", "--all"}, commands.Args{Command: "list", All: true}},
 		{[]string{"--json", "--config", "a", "cd", "x", "--config=b"}, commands.Args{Command: "cd", JSON: true, Config: "b", Task: "x"}},
 		{[]string{}, commands.Args{}},
 	}

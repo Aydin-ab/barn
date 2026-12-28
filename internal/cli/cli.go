@@ -25,7 +25,7 @@ var Commands = map[string]commands.Func{
 	"list":     commands.List,
 	"show":     commands.Show,
 	"cd":       commands.Cd,
-	"rm":       commands.Rm,
+	"remove":   commands.Remove,
 	"start":    commands.Start,
 	"attach":   commands.Attach,
 	"switch":   commands.Switch,
@@ -151,7 +151,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 			choice([]string{"--status"}, statuses, func(a *commands.Args, v string) { a.Status = v }),
 		}
 	}
-	cmd("list", "lists to do and in progress; --all adds done", which("include done tasks")).aliases = []string{"ls"}
+	cmd("list", "lists to do and in progress; --all adds done", which("include done tasks"))
 	cmd("show", "shows TASK.md, plus status, account, folder, time since start, sessions and recipes in effect", nil, taskArg())
 	cmd("cd", "prints the folder's path, for cd \"$(barn cd x)\"", nil, taskArg())
 	attached := taskArg()
@@ -161,8 +161,8 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	cmd("attach", "opens the task's current session here, or an earlier one with --session", []*option{session}, attached)
 	removed := taskArg()
 	removed.complete = taskFolders
-	cmd("rm", "deletes a task from to do or done", []*option{}, removed)
-	starts := cmd("start", "to do → in progress: steps choose, launch, setup, prompt; launches; then open", append([]*option{
+	cmd("remove", "deletes a task from to do or done", []*option{}, removed)
+	starts := cmd("start", "to do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session", append([]*option{
 		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--work-dir"}, "folder the session works in", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session after launching it"),
@@ -241,17 +241,17 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		}},
 	)
 	var books *parser
-	books = cmd("cookbook", "cookbook add <repo> [<name>]: clones a cookbook; cookbook update [<name>...]: pulls cookbooks; cookbook rm <name>: deletes one", []*option{
-		flag([]string{"-f", "--force"}, "for rm: even when its recipes are in use", func(a *commands.Args) { a.Force = true }),
+	books = cmd("cookbook", "cookbook add <repo> [<name>]: clones a cookbook; cookbook update [<name>...]: pulls cookbooks; cookbook remove <name>: deletes one", []*option{
+		flag([]string{"-f", "--force"}, "for remove: even when its recipes are in use", func(a *commands.Args) { a.Force = true }),
 	},
-		&positional{name: "action", help: "add, update or rm", choices: []allowed{
+		&positional{name: "action", help: "add, update or remove", choices: []allowed{
 			{"add", "clones a cookbook into your cookbooks folder"},
 			{"update", "pulls each cookbook, or the ones named"},
-			{"rm", "deletes a cookbook"},
+			{"remove", "deletes a cookbook"},
 		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
-		&positional{name: "arg", nargs: "*", help: "add: <repo> [<name>]; update: [<name>...]; rm: <name>", complete: cookbookArg,
+		&positional{name: "arg", nargs: "*", help: "add: <repo> [<name>]; update: [<name>...]; remove: <name>", complete: cookbookArg,
 			set: func(a *commands.Args, vs []string) {
-				if most := map[string]int{"add": 2, "rm": 1}[a.Action]; most > 0 && len(vs) > most {
+				if most := map[string]int{"add": 2, "remove": 1}[a.Action]; most > 0 && len(vs) > most {
 					books.fail("unrecognized arguments: %s", strings.Join(vs[most:], " "))
 				}
 				if a.Action == "add" && len(vs) > 0 {
@@ -347,11 +347,11 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 			}
 			if a.Command == "cookbook" {
 				switch {
-				case a.Force && a.Action != "rm":
+				case a.Force && a.Action != "remove":
 					sub.fail("argument -f/--force: not allowed with action %s", a.Action)
 				case a.Action == "add" && a.Repo == "":
 					sub.fail("the following arguments are required: repo")
-				case a.Action == "rm" && len(a.Cookbooks) == 0:
+				case a.Action == "remove" && len(a.Cookbooks) == 0:
 					sub.fail("the following arguments are required: name")
 				}
 			}
@@ -414,10 +414,7 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 		}
 	}
 	command := a.Command
-	switch command {
-	case "ls":
-		command = "list"
-	case "":
+	if command == "" {
 		command = "status"
 	}
 	if !a.JSON && (command != "cd" || isTerminal(stdout)) {

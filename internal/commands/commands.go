@@ -1,6 +1,6 @@
 // Package commands holds every command's body, one file per command group. Each command is a Func.
 //
-// tasks: new, list, show, cd, rm · setup: init, config, doctor · events: events
+// tasks: new, list, show, cd, remove · setup: init, config, doctor · events: events
 // lifecycle: start, attach, finish, reopen, reset, switch · overview: status, accounts · watch: watch
 // completion: completion
 package commands
@@ -47,7 +47,7 @@ type Args struct {
 	Path        bool
 	Edit        bool
 	Start       bool
-	Action      string   // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or rm
+	Action      string   // barn recipe's subcommand, show or schema, and barn cookbook's: add, update or remove
 	Repo        string   // barn cookbook add's repo
 	Cookbooks   []string // barn cookbook's cookbook names
 	Shell       string   // barn completion's shell: fish or zsh

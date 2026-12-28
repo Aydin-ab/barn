@@ -29,8 +29,9 @@ func TestMainHelpListsTheCommands(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"  list (ls)              lists to do and in progress; --all adds done\n",
-		"  start                  to do → in progress: steps choose, launch, setup, prompt; launches; then open\n",
+		"  list                   lists to do and in progress; --all adds done\n",
+		"  remove                 deletes a task from to do or done\n",
+		"  start                  to do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)
@@ -50,6 +51,20 @@ func TestHelpShowsArgsAfterDoubleDash(t *testing.T) {
 	for _, name := range []string{"finish", "show", "status"} {
 		if _, out, _ := call(name, "--help"); strings.Contains(out, "-- <args>") {
 			t.Errorf("%s:\n%s", name, out)
+		}
+	}
+}
+
+// Barn's commands are whole words: rm, ls and cookbook rm are gone, and Barn lists the real names instead.
+func TestShortCommandNamesAreGone(t *testing.T) {
+	for argv, want := range map[string]string{
+		"rm x":          "invalid choice: 'rm'",
+		"ls":            "invalid choice: 'ls'",
+		"cookbook rm x": "invalid choice: 'rm' (choose from add, update, remove)",
+	} {
+		code, _, errOut := call(strings.Fields(argv)...)
+		if code != 2 || !strings.Contains(errOut, want) {
+			t.Errorf("barn %s: %d %q", argv, code, errOut)
 		}
 	}
 }

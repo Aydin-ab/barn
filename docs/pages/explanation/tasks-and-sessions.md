@@ -13,8 +13,8 @@ stateDiagram-v2
     doing --> done: barn finish
     done --> doing: barn reopen
     doing --> todo: barn reset
-    todo --> [*]: barn rm
-    done --> [*]: barn rm
+    todo --> [*]: barn remove
+    done --> [*]: barn remove
 ```
 
 `barn start` starts a session. `barn switch` starts a new one on another account, and `barn reopen` resumes the last one.

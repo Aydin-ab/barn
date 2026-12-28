@@ -621,7 +621,7 @@ func TestShlexJoin(t *testing.T) {
 	eq(t, shlexJoin([]string{"a", "", "b c", "it's", "x@y%+=:,./-_1"}), `a '' 'b c' 'it'"'"'s' x@y%+=:,./-_1`)
 }
 
-// New and Remove are tested through barn new and barn rm in the commands' tests; these check them directly.
+// New and Remove are tested through barn new and barn remove in the commands' tests; these check them directly.
 
 func TestNewDefaultIntake(t *testing.T) {
 	f := newFixture(t)
@@ -733,7 +733,7 @@ func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	_, err := New(b, "later", "")
 	e := code(t, err, "E009")
 	eq(t, strings.HasPrefix(e.Message, "step write_task failed: "), true)
-	eq(t, strings.HasSuffix(e.Message, "; barn rm later clears it"), true)
+	eq(t, strings.HasSuffix(e.Message, "; barn remove later clears it"), true)
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
 	if made := b.Store.Load(filepath.Join(b.Store.Root, "later")).State.CreatedAt; !made.Equal(clock.Now()) {
 		t.Fatal(made)

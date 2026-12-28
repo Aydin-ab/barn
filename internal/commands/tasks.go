@@ -303,7 +303,7 @@ func andList(items []string) string {
 	return strings.Join(items[:last], ", ") + " and " + items[last]
 }
 
-func Rm(args *Args) (int, error) {
+func Remove(args *Args) (int, error) {
 	barn, err := load(args)
 	if err != nil {
 		return 1, err

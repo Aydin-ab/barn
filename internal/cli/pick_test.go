@@ -89,7 +89,7 @@ func TestPick(t *testing.T) {
 		{[]string{"show"}, "ship", "barn show> "},
 		{[]string{"cd"}, "ship", "barn cd> "},
 		{[]string{"attach"}, "fix", "barn attach> "},
-		{[]string{"rm"}, "ship", "barn rm> "},
+		{[]string{"remove"}, "ship", "barn remove> "},
 		{[]string{"start", "--no-open"}, "write", "barn start> "},
 		{[]string{"finish"}, "fix", "barn finish> "},
 		{[]string{"reopen"}, "ship", "barn reopen> "},
@@ -179,7 +179,7 @@ func TestNothingToPick(t *testing.T) {
 	writeFile(t, empty, fmt.Sprintf("tasks_dir = %q\n", filepath.Join(dir, "none", "Tasks")))
 	runs := fakeFzf(t, first)
 	for command, want := range map[string]string{
-		"show": "No tasks.", "cd": "No tasks.", "attach": "No tasks in progress.", "rm": "No tasks to do or done.",
+		"show": "No tasks.", "cd": "No tasks.", "attach": "No tasks in progress.", "remove": "No tasks to do or done.",
 		"start": "No tasks to do.", "switch": "No tasks in progress.", "finish": "No tasks in progress.",
 		"reset": "No tasks in progress.", "reopen": "No tasks done.", "recipe show": "No recipes.",
 		"switch fix": "No accounts.",
@@ -275,7 +275,7 @@ func TestNoPickerKeepsTheUsageError(t *testing.T) {
 		code, out, errOut := call(argv...)
 		return usage{code, out, errOut}
 	}
-	pickable := [][]string{{"show"}, {"cd"}, {"attach"}, {"rm"}, {"start"}, {"switch"}, {"switch", "fix"}, {"finish"},
+	pickable := [][]string{{"show"}, {"cd"}, {"attach"}, {"remove"}, {"start"}, {"switch"}, {"switch", "fix"}, {"finish"},
 		{"reopen"}, {"reset"}, {"recipe", "show"}}
 	others := [][]string{{"new"}, {"recipe"}, {"recipe", "nope"}, {"completion"}, {"show", "--nope"}, {"show", "--", "x"},
 		{"finish", "--force=1"}, {"show", "--config"}}

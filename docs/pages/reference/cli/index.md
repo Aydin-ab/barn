@@ -7,10 +7,10 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | Command                                                   | Does                                                     |
 | --------------------------------------------------------- | -------------------------------------------------------- |
 | [`barn new`](tasks.md#barn-new)                           | Creates a task                                           |
-| [`barn list` (`barn ls`)](tasks.md#barn-list-barn-ls)     | Lists tasks                                              |
+| [`barn list`](tasks.md#barn-list)                         | Lists tasks                                              |
 | [`barn show`](tasks.md#barn-show)                         | Shows one task                                           |
 | [`barn cd`](tasks.md#barn-cd)                             | Prints a task's folder                                   |
-| [`barn rm`](tasks.md#barn-rm)                             | Deletes a task                                           |
+| [`barn remove`](tasks.md#barn-remove)                     | Deletes a task                                           |
 | [`barn start`](sessions.md#barn-start)                    | Starts a task                                            |
 | [`barn attach`](sessions.md#barn-attach)                  | Opens a task's session in this terminal                  |
 | [`barn switch`](sessions.md#barn-switch)                  | Moves a task to another account                          |
@@ -25,7 +25,7 @@ Each action is a subcommand of `barn`, such as `barn start`.
 | [`barn recipe show`](recipes.md#barn-recipe-show)         | Shows what a recipe would run                            |
 | [`barn cookbook add`](recipes.md#barn-cookbook-add)       | Installs a cookbook                                      |
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks                                        |
-| [`barn cookbook rm`](recipes.md#barn-cookbook-rm)         | Deletes a cookbook                                       |
+| [`barn cookbook remove`](recipes.md#barn-cookbook-remove) | Deletes a cookbook                                       |
 | [`barn init`](setup.md#barn-init)                         | Sets Barn up                                             |
 | [`barn doctor`](setup.md#barn-doctor)                     | Checks your setup, or one task's `TASK.md`               |
 | [`barn config`](setup.md#barn-config)                     | Prints your config                                       |
@@ -66,7 +66,7 @@ barn start fix        # if no other task starts with fix
 barn start            # pick it from a list
 ```
 
-`barn rm` takes only the exact name.
+`barn remove` takes only the exact name.
 
 ## Picking from a list
 

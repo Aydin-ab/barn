@@ -17,11 +17,11 @@ func TestCookbookTakesWhatEachActionNeeds(t *testing.T) {
 	}{
 		{[]string{"cookbook", "add"}, "the following arguments are required: repo"},
 		{[]string{"cookbook", "add", "r", "n", "x"}, "unrecognized arguments: x"},
-		{[]string{"cookbook", "rm"}, "the following arguments are required: name"},
-		{[]string{"cookbook", "rm", "a", "b"}, "unrecognized arguments: b"},
+		{[]string{"cookbook", "remove"}, "the following arguments are required: name"},
+		{[]string{"cookbook", "remove", "a", "b"}, "unrecognized arguments: b"},
 		{[]string{"cookbook", "update", "-f"}, "argument -f/--force: not allowed with action update"},
 		{[]string{"cookbook", "add", "r", "--force"}, "argument -f/--force: not allowed with action add"},
-		{[]string{"cookbook", "remove", "a"}, "argument action: invalid choice: 'remove'"},
+		{[]string{"cookbook", "rm", "a"}, "argument action: invalid choice: 'rm'"},
 	} {
 		code, out, errOut := call(c.argv...)
 		if code != 2 || out != "" || !strings.Contains(errOut, "barn cookbook: error: "+c.want) {
@@ -38,7 +38,7 @@ func TestCookbookTakesWhatEachActionNeeds(t *testing.T) {
 		{[]string{"cookbook", "add", "../b", "mine"}, "../b", []string{"mine"}, false},
 		{[]string{"cookbook", "update"}, "", nil, false},
 		{[]string{"cookbook", "update", "a", "b"}, "", []string{"a", "b"}, false},
-		{[]string{"cookbook", "rm", "-f", "a"}, "", []string{"a"}, true},
+		{[]string{"cookbook", "remove", "-f", "a"}, "", []string{"a"}, true},
 	} {
 		a, code, errOut := parsed(t, c.argv...)
 		if code != -1 || a.Command != "cookbook" || a.Action != c.argv[1] || a.Repo != c.repo || !slices.Equal(a.Cookbooks, c.books) || a.Force != c.force {
@@ -57,8 +57,8 @@ func TestCookbookOffersCookbookNames(t *testing.T) {
 	}{
 		{[]string{"cookbook", "update", ""}, []string{"alice\t", "bob\t"}},
 		{[]string{"cookbook", "update", "alice", ""}, []string{"bob\t"}},
-		{[]string{"cookbook", "rm", ""}, []string{"alice\t", "bob\t"}},
-		{[]string{"cookbook", "rm", "alice", ""}, nil},
+		{[]string{"cookbook", "remove", ""}, []string{"alice\t", "bob\t"}},
+		{[]string{"cookbook", "remove", "alice", ""}, nil},
 		{[]string{"cookbook", "add", ""}, nil},
 	} {
 		if found, more := tab(t, c.words...); !slices.Equal(found, c.want) || more != ":0" {

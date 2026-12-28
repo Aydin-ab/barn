@@ -221,7 +221,7 @@ func TestCdWrapper(t *testing.T) {
 			if got := w.shell(script("barn --version", `barn new "two words" >/dev/null`, "barn cd two-words", "pwd -P")...); got != version+real(t, filepath.Join(w.tasks, "two-words"))+"\n" {
 				t.Errorf("other commands: %q", got)
 			}
-			w.ok("rm", "two-words")
+			w.ok("remove", "two-words")
 			if c.shell[0] == "zsh" {
 				if got := w.shell(script("setopt nounset", "barn")...); !strings.HasPrefix(got, "In progress") {
 					t.Errorf("no argument under nounset: %q", got)

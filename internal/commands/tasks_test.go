@@ -200,7 +200,7 @@ func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 	if code, out, _ := barn(t, "doctor", "half"); code != 1 || out != "fail task half: no TASK.md\n" {
 		t.Errorf("doctor: %d %q", code, out)
 	}
-	if code, _, errOut := barn(t, "rm", "half", "--json"); code != 0 {
+	if code, _, errOut := barn(t, "remove", "half", "--json"); code != 0 {
 		t.Errorf("rm: %d %q", code, errOut)
 	}
 }
@@ -293,7 +293,7 @@ func TestListJSONCarriesEachTasksFrontmatter(t *testing.T) {
 
 func TestListJSONAllAndStatus(t *testing.T) {
 	populated(t)
-	_, data := runJSON(t, "ls", "--all")
+	_, data := runJSON(t, "list", "--all")
 	if got := names(data.Get("tasks")); !reflect.DeepEqual(got, []string{"api", "ui", "base"}) {
 		t.Errorf("all: %v", got)
 	}
@@ -472,7 +472,7 @@ func TestDoctorChecksOneTask(t *testing.T) {
 
 func TestRm(t *testing.T) {
 	b := populated(t)
-	code, out, _ := barn(t, "rm", "base")
+	code, out, _ := barn(t, "remove", "base")
 	if code != 0 || out != "Removed base.\n" {
 		t.Errorf("got %d %q", code, out)
 	}
@@ -483,18 +483,18 @@ func TestRm(t *testing.T) {
 	if last := events[len(events)-1]; last.Kind != "task.removed" || last.Task != "base" {
 		t.Errorf("last event: %+v", last)
 	}
-	if _, data := runJSON(t, "rm", "ui"); dig(data, "task", "name") != "ui" {
+	if _, data := runJSON(t, "remove", "ui"); dig(data, "task", "name") != "ui" {
 		t.Errorf("got %s", model.Dumps(data))
 	}
 }
 
 func TestRmRefusals(t *testing.T) {
 	populated(t)
-	code, _, errOut := barn(t, "rm", "api")
+	code, _, errOut := barn(t, "remove", "api")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E004") {
 		t.Errorf("api: %d %q", code, errOut)
 	}
-	if code, _, errOut := barn(t, "rm", "base", "-f"); code != 2 || !strings.Contains(errOut, "unrecognized arguments: -f") {
+	if code, _, errOut := barn(t, "remove", "base", "-f"); code != 2 || !strings.Contains(errOut, "unrecognized arguments: -f") {
 		t.Errorf("-f: %d %q", code, errOut)
 	}
 }
@@ -503,14 +503,14 @@ func TestRmRefusals(t *testing.T) {
 func TestRmIgnoresDependsOn(t *testing.T) {
 	b := populated(t)
 	writeTaskMD(t, b, "todo", "ui", "---\ndepends_on: [base]\n---\n# ui\n")
-	if code, out, errOut := barn(t, "rm", "base"); code != 0 || out != "Removed base.\n" {
+	if code, out, errOut := barn(t, "remove", "base"); code != 0 || out != "Removed base.\n" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 
 func TestRmTakesExactNamesOnly(t *testing.T) {
 	populated(t)
-	code, _, errOut := barn(t, "rm", "bas")
+	code, _, errOut := barn(t, "remove", "bas")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E001") {
 		t.Errorf("got %d %q", code, errOut)
 	}
@@ -522,13 +522,13 @@ func TestRmTakesExactNamesOnly(t *testing.T) {
 func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	b := tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"false\" }\n")
 	code, _, errOut := barn(t, "new", "later")
-	if code != 1 || errOut != "barn: E009 step write_task failed: exit 1; barn rm later clears it\n" {
+	if code != 1 || errOut != "barn: E009 step write_task failed: exit 1; barn remove later clears it\n" {
 		t.Errorf("got %d %q", code, errOut)
 	}
 	if !isDir(filepath.Join(b.Store.Root, "later")) || len(emitted(t, b)) != 0 {
 		t.Error("intake's folder should stay, with no event")
 	}
-	if code, out, errOut := barn(t, "rm", "later"); code != 0 || out != "Removed later.\n" || errOut != "" {
+	if code, out, errOut := barn(t, "remove", "later"); code != 0 || out != "Removed later.\n" || errOut != "" {
 		t.Errorf("rm: %d %q %q", code, out, errOut)
 	}
 	if exists(filepath.Join(b.Store.Root, "later")) {

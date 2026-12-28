@@ -36,10 +36,10 @@ func TestEndEventsCarryTheSessionFolder(t *testing.T) {
 	w.ok("reset", "b")
 	equal(t, w.lastData("task.reset")["work_dir"], folders["b"])
 	w.ok("finish", "c")
-	w.ok("rm", "c")
+	w.ok("remove", "c")
 	equal(t, w.lastData("task.removed")["work_dir"], folders["c"])
 	w.ok("new", "d")
-	w.ok("rm", "d")
+	w.ok("remove", "d")
 	equal(t, w.lastData("task.removed")["work_dir"], nil)
 }
 

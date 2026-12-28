@@ -98,7 +98,7 @@ A view's command reads one JSON object on stdin:
 
 | Key            | Holds                                                                                                          |
 | -------------- | -------------------------------------------------------------------------------------------------------------- |
-| `tasks`        | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list-barn-ls), with `running` added    |
+| `tasks`        | Every task as `barn list --all --json` [prints it](../cli/tasks.md#barn-list), with `running` added    |
 | `running`      | Whether the task's session still runs. It's `null` when the task isn't *in progress* or its harness can't tell |
 | `accounts`     | Every account, as `barn accounts --json` [prints it](../cli/status.md#barn-accounts)                           |
 | `generated_at` | When Barn read them                                                                                            |
