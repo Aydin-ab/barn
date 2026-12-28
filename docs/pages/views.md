@@ -13,7 +13,7 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
 
     `shell` runs in the view's folder.
 
-2. Write the script. It reads [the JSON](reference/config/views.md#standard-input) on stdin and prints your dashboard.
+2. Write the script. It reads [the JSON](concepts/views.md#what-a-view-reads) on stdin and prints your dashboard.
 
     This example lists the tasks *in progress* with their account. Then it lists the tasks *to do*, sorted by their `priority` key from high to low:
 
@@ -54,7 +54,7 @@ Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can 
       write-changelog  low
     ```
 
-4. Optionally, declare [inputs](reference/config/views.md#inputs) in the `view.toml` for values that each user sets in their config, such as whose tasks to show.
+4. Optionally, declare [inputs](concepts/views.md#inputs) in the `view.toml` for values that each user sets in their config, such as whose tasks to show.
 
 ## Set a default view
 
@@ -88,7 +88,7 @@ Or with the `--interval` flag:
 barn status --interval 10s
 ```
 
-Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](reference/config/accounts.md#usage-reads).
+Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](concepts/usage-and-limits.md#how-barn-reads-usage).
 
 ## Share it in a cookbook
 

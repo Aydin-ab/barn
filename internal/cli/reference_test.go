@@ -1,14 +1,13 @@
 package cli
 
 import (
-	goflag "flag"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-var update = goflag.Bool("update", false, "rewrite the generated reference pages")
+	"github.com/Aydin-ab/barn/internal/testutil"
+)
 
 const cliReference = "../../docs/pages/reference/cli"
 
@@ -19,16 +18,7 @@ func TestCLIReferenceMatchesTheParser(t *testing.T) {
 		t.Fatalf("%d pages for %d groups", len(pages), len(cliPages))
 	}
 	for name, want := range pages {
-		path := filepath.Join(cliReference, name)
-		if *update {
-			if err := os.WriteFile(path, []byte(want), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		if got, err := os.ReadFile(path); err != nil || string(got) != want {
-			t.Errorf("%s is out of date: run make docs", path)
-		}
+		testutil.Golden(t, filepath.Join(cliReference, name), want)
 	}
 	entries, err := os.ReadDir(cliReference)
 	if err != nil {

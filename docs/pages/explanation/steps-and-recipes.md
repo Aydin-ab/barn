@@ -17,7 +17,7 @@ A step that answers a question takes the last answer. Choosing the folder to sta
 
 A step that acts runs every layer's handlers in turn. Opening the session is such a step.
 
-So a recipe can handle the cases it knows and leave the rest to the layers before it. [How layers combine](../reference/config/recipes.md#how-layers-combine) has the rules.
+So a recipe can handle the cases it knows and leave the rest to the layers before it. [How layers combine](../concepts/recipes.md#how-layers-combine) has the rules.
 
 ## Why some steps take one handler
 

@@ -29,6 +29,28 @@ var Catalog = map[string]string{
 	"E019": "sending to session {id} failed: {reason}",
 }
 
+// Fixes says how to fix each error, for the errors reference. Its links are relative to docs/pages/reference.
+var Fixes = map[string]string{
+	"E000": "It's a bug in Barn. Report it with the message",
+	"E001": "Check the name with `barn list --all`",
+	"E002": "Type more of the name",
+	"E003": "Pick another name",
+	"E004": "Use the command for that status, such as `barn finish` before `barn remove`",
+	"E005": "Fix it with `barn config --edit`, then run `barn doctor`",
+	"E006": "Fix the harness's name. See [Supported harnesses](harnesses.md)",
+	"E007": "Add the account under [`[accounts.<harness>]`](config/index.md#accountsharness)",
+	"E008": "Install the harness, or sign in to the account",
+	"E009": "Read the handler's reason in the message",
+	"E010": "Use a harness that can. See [Supported harnesses](harnesses.md)",
+	"E011": "Fix the task's `TASK.md`, then run `barn doctor <task>`",
+	"E013": "Start the task first, or fix the `--session` id",
+	"E014": "Read the harness's reason, and [trust your tasks folder](../install.md#trust-your-tasks-folder-in-claude-code) on Claude Code",
+	"E015": "Check the space and permissions of the [state folder](files.md#the-state-folder)",
+	"E016": "Stop the other watcher, or read its log",
+	"E018": "Do what the message says",
+	"E019": "Read the reason. Update Claude Code if it didn't run Barn's mod",
+}
+
 // Error is a Barn error: a catalog code and its message.
 type Error struct {
 	Code    string

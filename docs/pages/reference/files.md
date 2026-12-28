@@ -37,7 +37,7 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 
 ## Your config
 
-Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#schemas) your editor checks it by.
+Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#editor-schemas) your editor checks it by.
 
 Barn uses the defaults when there's no file at the default path. A file you name with `--config` or `BARN_CONFIG` must exist.
 
@@ -45,10 +45,10 @@ Barn uses the defaults when there's no file at the default path. A file you name
 
 Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`. Each recipe has its own folder:
 
-| Path                 | Holds                                      |
-| -------------------- | ------------------------------------------ |
-| `<name>/recipe.toml` | The [recipe](config/recipes.md#recipetoml) |
-| `<name>/`            | Any scripts and prompt files it needs      |
+| Path                 | Holds                                    |
+| -------------------- | ---------------------------------------- |
+| `<name>/recipe.toml` | The [recipe](config/index.md#recipetoml) |
+| `<name>/`            | Any scripts and prompt files it needs    |
 
 ## Your views folder
 
@@ -56,7 +56,7 @@ Your views sit in `views/` next to your config unless you set `views_dir`. Each 
 
 | Path               | Holds                                |
 | ------------------ | ------------------------------------ |
-| `<name>/view.toml` | The [view](config/views.md#viewtoml) |
+| `<name>/view.toml` | The [view](config/index.md#viewtoml) |
 | `<name>/`          | The script it runs                   |
 
 ## Your cookbooks folder
@@ -80,7 +80,7 @@ Barn leaves alone any folder there that holds other files but no `TASK.md` or `.
 
 | Path         | Holds                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
-| `TASK.md`    | The task, as [Markdown with a YAML header](config/tasks.md)                                            |
+| `TASK.md`    | The task, as [Markdown with a YAML header](../concepts/tasks.md)                                       |
 | `.barn.json` | Barn's own record of the task, such as its status, account and sessions. A task without one is *to do* |
 
 Anything else in the folder is yours, and Barn never reads it.

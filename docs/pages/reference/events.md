@@ -3,7 +3,7 @@
 An event is a record of one change, such as a task finishing or an account hitting its limit. You can react to events as they happen or look back at them later.
 
 
-Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](config/steps.md#events) run on them.
+Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](../concepts/events.md#react-to-an-event) run on them.
 
 ## The record
 
@@ -48,7 +48,7 @@ A harness can add kinds of its own, and a `"*"` handler gets every kind includin
 
 ## Handler input
 
-A shell handler reads the event as JSON on stdin. It also gets [variables](config/variables.md) such as `BARN_TASK` in its environment.
+A shell handler reads the event as JSON on stdin. It also gets [variables](variables.md) such as `BARN_TASK` in its environment.
 
 ## Step events
 

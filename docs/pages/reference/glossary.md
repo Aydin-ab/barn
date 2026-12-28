@@ -1,18 +1,18 @@
 # Glossary
 
-| Term         | Meaning                                                                                                                            |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Account      | A harness sign-in with its own config folder, named like `claude-code:work`. See [Accounts](config/accounts.md)                    |
-| Cookbook     | A git repository of recipes and views that Barn installs. See [Cookbooks](../cookbooks.md)                                         |
-| Event        | A change Barn logs, such as `task.finished`, which a handler can react to. See [Events](events.md)                                 |
-| Handler      | What replaces a step's default or runs after an event: a shell command, a message or switch_to. See [Handlers](config/handlers.md) |
-| Harness      | The program an agent runs in: Claude Code, Codex or Grok Build. See [Supported harnesses](harnesses.md)                            |
-| Message      | The text Barn sends to a session: a skill, and a text or a file's contents. See [Messages](config/handlers.md#messages)            |
-| Recipe       | Handlers bundled under one name, which you turn on for one task or for every task. See [Recipes](config/recipes.md)                |
-| Session      | One run of an agent on a task, in a harness. See [Session commands](cli/sessions.md)                                               |
-| Status       | Where a task stands: *to do*, *in progress* or *done*. See [Task commands](cli/tasks.md)                                           |
-| Step         | A decision or action inside a command, with a plain default that a handler can replace. See [Steps](config/steps.md)               |
-| Task         | A piece of work: a folder in your tasks folder that holds a `TASK.md`. See [Tasks](config/tasks.md)                                |
-| Usage window | A span such as five hours or a week, and how much an account may use in it. See [Work around usage limits](../customize/limits.md) |
-| View         | A script that replaces the dashboard, reading Barn's tasks and accounts as JSON. See [Views](config/views.md)                      |
-| Watcher      | `barn watch`, which Barn runs in the background to catch limits and stopped sessions. See [Watch](config/watch.md)                 |
+| Term         | Meaning                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account      | One sign-in to a harness, named like `claude-code:work`. See [Accounts and harnesses](../concepts/accounts.md)                                       |
+| Cookbook     | A git repository of recipes and views. See [Cookbooks](../concepts/cookbooks.md)                                                                     |
+| Event        | A record of one change, such as `task.finished`. See [Events](../concepts/events.md)                                                                 |
+| Handler      | A shell command, message or `switch_to` that replaces a step's default or runs after an event. See [Handlers](../concepts/handlers.md)               |
+| Harness      | The program an agent runs in: Claude Code, Codex or Grok Build. See [Accounts and harnesses](../concepts/accounts.md)                                |
+| Message      | The text Barn sends to a session. See [Messages](../concepts/handlers.md#messages)                                                                   |
+| Recipe       | Handlers bundled under one name, for one task or every task. See [Recipes](../concepts/recipes.md)                                                   |
+| Session      | One run of an agent on a task, in a harness. See [Sessions](../concepts/sessions.md)                                                                 |
+| Status       | Where a task stands: *to do*, *in progress* or *done*. See [Status](../concepts/tasks.md#status)                                                     |
+| Step         | A decision or action inside a command, with a default a handler can replace. See [Steps](../concepts/steps.md)                                       |
+| Task         | A folder in your tasks folder that holds a `TASK.md`. See [Tasks](../concepts/tasks.md)                                                              |
+| Usage window | A span such as five hours or a week, and how much an account may use in it. See [Usage windows](../concepts/usage-and-limits.md#usage-windows)       |
+| View         | A script that replaces the dashboard. See [Views](../concepts/views.md)                                                                              |
+| Watcher      | `barn watch`, which Barn runs in the background to catch limits and stopped sessions. See [The watcher](../concepts/usage-and-limits.md#the-watcher) |

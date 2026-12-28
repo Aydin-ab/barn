@@ -7,7 +7,7 @@
     "tasks_dir": {
       "$ref": "#/$defs/folder",
       "default": "~/barn-tasks",
-      "description": "The tasks folder, with one folder per task."
+      "description": "Your tasks folder, with one folder per task."
     },
     "state_dir": {
       "$ref": "#/$defs/folder",
@@ -29,11 +29,11 @@
     },
     "recipes_dir": {
       "$ref": "#/$defs/folder",
-      "description": "Where your recipe folders live. recipes/ next to the config by default."
+      "description": "Your recipes folder, with one folder per recipe. recipes/ next to the config by default."
     },
     "cookbooks_dir": {
       "$ref": "#/$defs/folder",
-      "description": "Where cookbooks live, one folder each. cookbooks/ next to the config by default."
+      "description": "Your cookbooks folder, with one folder per cookbook. cookbooks/ next to the config by default."
     },
     "accounts": {
       "type": "object",
@@ -76,7 +76,7 @@
     },
     "views_dir": {
       "$ref": "#/$defs/folder",
-      "description": "Where your view folders live. views/ next to the config by default."
+      "description": "Your views folder, with one folder per view. views/ next to the config by default."
     },
     "view": {
       "type": "object",
@@ -89,7 +89,7 @@
       "additionalProperties": false,
       "properties": {
         "interval": {"$ref": "#/$defs/duration", "default": "60s", "description": "How often barn watch polls."},
-        "auto": {"type": "boolean", "default": true, "description": "Whether Barn starts barn watch in the background while a task with an on_limit is in progress."}
+        "auto": {"type": "boolean", "default": true, "description": "Whether Barn starts barn watch in the background while a task in progress needs it."}
       }
     }
   },
@@ -103,7 +103,7 @@
     "args": {
       "type": "array",
       "items": {"type": "string"},
-      "description": "Command-line arguments for the harness, one string each, such as [\"--model\", \"opus\"]. $NAME and ${NAME} are filled in at launch; there's no shell."
+      "description": "Command-line arguments for the harness, one string each, such as [\"--model\", \"opus\"]. $NAME and ${NAME} are filled in at launch, without a shell."
     },
     "duration": {
       "description": "A duration, more than 0: \"20s\", \"30m\", \"1.5h\", \"3d\", \"2h40m50s\", or a number of seconds.",
@@ -213,7 +213,7 @@
     },
     "steps": {
       "type": "object",
-      "description": "Handlers that replace the steps' defaults; false means Barn's own default.",
+      "description": "Handlers that replace the steps' defaults, or false for Barn's own default.",
       "additionalProperties": false,
       "properties": {
         "write_task": {
@@ -272,7 +272,7 @@
     },
     "events": {
       "type": "object",
-      "description": "Handlers by event kind, such as \"task.finished\"; \"*\" gets every kind.",
+      "description": "Handlers by event kind, such as \"task.finished\", and \"*\" for every kind.",
       "propertyNames": {
         "anyOf": [
           {
@@ -334,7 +334,7 @@
     "usage": {
       "enum": ["probe", "off"],
       "default": "probe",
-      "description": "\"probe\" reads the account's usage and limits; \"off\" doesn't."
+      "description": "\"probe\" reads the account's usage and limits, and \"off\" doesn't."
     },
     "usageInterval": {"$ref": "#/$defs/duration", "default": "15m", "description": "How long a usage read is reused: 5m or more, since each read runs the harness."},
     "harnessArgs": {

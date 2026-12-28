@@ -2,7 +2,7 @@
 
 # Recipe and cookbook commands
 
-A [recipe](../config/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.
+A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.
 
 ## `barn recipe show`
 

@@ -20,23 +20,27 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 
 ## Codes
 
-| Code   | When                                                                                               | Fix                                                                                       |
-| ------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `E000` | A bug in Barn                                                                                      | Report it with the message                                                                |
-| `E001` | No task has that name, or a name that starts with it                                               | Check `barn list --all`                                                                   |
-| `E002` | Several tasks start with the name you gave                                                         | Type more of the name                                                                     |
-| `E003` | `barn new` with a name in use                                                                      | Pick another name                                                                         |
-| `E004` | The command doesn't work on a task with that status, such as `barn remove` on a task *in progress* | Use the command for that status                                                           |
-| `E005` | A bad config value, handler or recipe                                                              | `barn config --edit`, then `barn doctor`                                                  |
-| `E006` | A harness Barn doesn't know                                                                        | Fix its name                                                                              |
-| `E007` | An account your config doesn't list                                                                | Add it under `[accounts]`                                                                 |
-| `E008` | The harness isn't installed, or the account isn't signed in                                        | Install it, or sign in                                                                    |
-| `E009` | A step's handler failed or timed out                                                               | Read the reason in the message                                                            |
-| `E010` | The harness can't do what the command needs, such as taking a prompt while a session runs          | Use another harness                                                                       |
-| `E011` | A bad or missing `TASK.md`                                                                         | Fix the file, then run `barn doctor <task>`                                               |
-| `E013` | The task has no matching session, such as when you run `barn attach` before `barn start`           | Start the task, or fix the `--session` id                                                 |
-| `E014` | The harness refused or crashed at launch                                                           | Read the reason. See [Folder trust](../install.md#trust-your-tasks-folder-in-claude-code) |
-| `E015` | Barn can't write the event log                                                                     | Check the space and permissions of the [state folder](files.md#the-state-folder)          |
-| `E016` | Another `barn watch` is running                                                                    | Stop it, or read its log                                                                  |
-| `E018` | `barn cookbook` couldn't add, update or remove a cookbook                                          | Do what the message says                                                                  |
-| `E019` | Barn couldn't send a prompt into a running session                                                 | Read the reason. Update Claude Code if it didn't run Barn's mod                           |
+<!-- generated:codes -->
+
+| Code   | Message                                    | Fix                                                                                                                           |
+| ------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `E000` | `unexpected error: {problem}`              | It's a bug in Barn. Report it with the message                                                                                |
+| `E001` | `no task named {name}`                     | Check the name with `barn list --all`                                                                                         |
+| `E002` | `{name} matches several tasks: {matches}`  | Type more of the name                                                                                                         |
+| `E003` | `a task named {name} exists`               | Pick another name                                                                                                             |
+| `E004` | `{name} is {status}; this needs {needs}`   | Use the command for that status, such as `barn finish` before `barn remove`                                                   |
+| `E005` | `config: {problem} (in {path})`            | Fix it with `barn config --edit`, then run `barn doctor`                                                                      |
+| `E006` | `no harness named {harness}`               | Fix the harness's name. See [Supported harnesses](harnesses.md)                                                               |
+| `E007` | `no account {account} in config`           | Add the account under [`[accounts.<harness>]`](config/index.md#accountsharness)                                               |
+| `E008` | `{account}: {problem}`                     | Install the harness, or sign in to the account                                                                                |
+| `E009` | `step {step} failed: {reason}`             | Read the handler's reason in the message                                                                                      |
+| `E010` | `{harness} can't {capability}`             | Use a harness that can. See [Supported harnesses](harnesses.md)                                                               |
+| `E011` | `{name}: {problem}`                        | Fix the task's `TASK.md`, then run `barn doctor <task>`                                                                       |
+| `E013` | `{name} has no session`                    | Start the task first, or fix the `--session` id                                                                               |
+| `E014` | `launch on {account} failed: {reason}`     | Read the harness's reason, and [trust your tasks folder](../install.md#trust-your-tasks-folder-in-claude-code) on Claude Code |
+| `E015` | `event log: {problem}`                     | Check the space and permissions of the [state folder](files.md#the-state-folder)                                              |
+| `E016` | `barn watch is already running ({holder})` | Stop the other watcher, or read its log                                                                                       |
+| `E018` | `cookbook {name}: {problem}`               | Do what the message says                                                                                                      |
+| `E019` | `sending to session {id} failed: {reason}` | Read the reason. Update Claude Code if it didn't run Barn's mod                                                               |
+
+<!-- /generated:codes -->

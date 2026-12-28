@@ -10,7 +10,7 @@ See how much of each window an account has used, when the window resets and whet
 barn accounts
 ```
 
-The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](../reference/config/accounts.md#usage-reads):
+The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](../concepts/usage-and-limits.md#how-barn-reads-usage):
 
 ```sh
 barn accounts --refresh
@@ -32,14 +32,14 @@ It continues in [a new session](../tasks.md#switch-a-task-to-another-account) on
 
 ## Switch tasks at a limit
 
-Set the `on_limit` [step](../reference/config/steps.md#steps) in [your config](../reference/files.md) to have Barn move tasks off an account that hits a limit:
+Set the `on_limit` [step](../concepts/steps.md#replace-a-step) in [your config](../reference/files.md) to have Barn move tasks off an account that hits a limit:
 
 ```toml
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](../reference/config/watch.md) in the background while a task with an `on_limit` is *in progress*.
+Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](../concepts/usage-and-limits.md#the-watcher) in the background while a task with an `on_limit` is *in progress*.
 
 ## Choose which tasks switch
 
@@ -80,7 +80,7 @@ if [ "$hour" -ge 9 ] && [ "$hour" -lt 18 ]; then
 fi
 ```
 
-It runs once for each task *in progress* on the account. A task whose handler prints nothing falls back to [the layer before](../reference/config/recipes.md#how-layers-combine) or stays where it is.
+It runs once for each task *in progress* on the account. A task whose handler prints nothing falls back to [the layer before](../concepts/recipes.md#how-layers-combine) or stays where it is.
 
 ## Get notified at a limit
 
@@ -94,7 +94,7 @@ A handler for `harness.reset` runs once the limit's reset time passes:
 "harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
 ```
 
-Both run even while you're away because Barn keeps the [watcher](../reference/config/watch.md) running in the background while a task is *in progress*.
+Both run even while you're away because Barn keeps the [watcher](../concepts/usage-and-limits.md#the-watcher) running in the background while a task is *in progress*.
 
 ## Run the watcher yourself
 
