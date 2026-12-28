@@ -130,9 +130,9 @@ func (p *parser) printHelp(w io.Writer) {
 	if body != "" {
 		fmt.Fprintf(w, "\n%s\n", strings.Join(wrapMarkdown(body, helpWidth), "\n"))
 	}
-	if len(p.subs) > 0 {
-		fmt.Fprintln(w, "\ncommands:")
-		for _, sub := range p.subs {
+	for _, group := range commandGroups(p.subs) {
+		fmt.Fprintf(w, "\n%s:\n", group.title)
+		for _, sub := range group.subs {
 			head := strings.TrimPrefix(sub.prog, p.prog+" ")
 			if len(sub.aliases) > 0 {
 				head += " (" + strings.Join(sub.aliases, ", ") + ")"

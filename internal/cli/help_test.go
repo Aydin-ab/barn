@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -8,7 +9,7 @@ import (
 // barn --help lists every command with its one-line summary.
 func TestMainHelpListsTheCommands(t *testing.T) {
 	code, out, _ := call("--help")
-	if code != 0 || !strings.Contains(out, "\ncommands:\n") {
+	if code != 0 || !strings.Contains(out, "\ntask commands:\n") {
 		t.Fatalf("%d %q", code, out)
 	}
 	_, subs := buildParsers(nil)
@@ -117,5 +118,30 @@ func TestPlainTextFromMarkdown(t *testing.T) {
 	want := "Runs the check_launch step, on to do\ntasks only, which matches { repo = \"*\" }\nhere.\n\n  - one\n  - two\n\n    barn start x\n\nUsage columns:\n\nA cell shows it."
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// barn --help groups the commands like the CLI reference: its pages, in order, each command under its page.
+func TestMainHelpGroupsTheCommandsLikeTheReference(t *testing.T) {
+	_, out, _ := call("--help")
+	start, end := strings.Index(out, "\nsetup commands:\n"), strings.Index(out, "\noptions:\n")
+	if start < 0 || end < start {
+		t.Fatalf("no command groups in:\n%s", out)
+	}
+	var got, want []string
+	for _, line := range strings.Split(out[start:end], "\n") {
+		switch {
+		case strings.HasSuffix(line, ":"):
+			got = append(got, line)
+		case strings.HasPrefix(line, "  ") && !strings.HasPrefix(line, "   "):
+			got = append(got, strings.Fields(line)[0])
+		}
+	}
+	for _, page := range cliPages {
+		want = append(want, strings.ToLower(page.title)+":")
+		want = append(want, page.commands...)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
