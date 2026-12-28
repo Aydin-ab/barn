@@ -29,7 +29,7 @@ The exit code is 0 on success, 1 on an error and 2 on bad arguments. On an error
 {"api_version": 1, "error": {"code": "E001", "message": "…"}}
 ```
 
-Match on `code`.
+In a script, check `code`, such as `E001` when no task has that name. The message is written for people, and its wording can change.
 
 ## Create and start a task
 
