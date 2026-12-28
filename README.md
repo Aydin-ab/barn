@@ -22,9 +22,9 @@ Barn has one rule: each task is a folder with a `TASK.md` that you and your agen
 ## What you can do
 
 - [Start tasks](https://aydin-ab.github.io/barn/getting-started/) in the background, each on the account you choose.
-- [See every task](https://aydin-ab.github.io/barn/tasks/#view-the-dashboard) and each account's usage on one dashboard.
 - [Switch accounts](https://aydin-ab.github.io/barn/customize/limits/) by hand, or automatically at a usage limit.
 - [Customize each step](https://aydin-ab.github.io/barn/customize/) with your own commands and messages.
+- [See every task](https://aydin-ab.github.io/barn/tasks/#view-the-dashboard) and each account's usage on one dashboard.
 - [Replace the dashboard](https://aydin-ab.github.io/barn/views/) with your own.
 - [Write recipes](https://aydin-ab.github.io/barn/recipes/) and share them as cookbooks.
 
