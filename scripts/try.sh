@@ -4,10 +4,10 @@
 #   scripts/try.sh [--check] [FOLDER]
 #
 # Builds barn from this repo into FOLDER/bin, then a scratch Barn in FOLDER (default ${TMPDIR:-/tmp}/barn-try): a config, a tasks folder, two fake
-# accounts and three sample tasks. Then prints the commands to try. With --check it also runs them itself
-# and fails loudly on the first one that doesn't do what it should.
+# accounts and three sample tasks. Then prints the commands to try. --check also runs them and fails loudly
+# on the first one that doesn't do what it should.
 #
-# It never touches ~/Tasks, ~/.config/barn, ~/.local/state/barn, ~/.cache/barn or any harness config:
+# It never touches ~/barn-tasks, ~/.config/barn, ~/.local/state/barn, ~/.cache/barn or any harness config:
 # BARN_CONFIG points into FOLDER, and the config's tasks_dir, state_dir and cache_dir do too.
 
 set -eu
@@ -74,8 +74,7 @@ default_account = "fake:demo"
 demo = "$dir/accounts/demo"
 second = "$dir/accounts/second"
 
-# A real account. Starting a task on it launches a real Claude Code session, which spends that
-# account's tokens.
+# A real account: tasks started on it run real Claude Code sessions that spend its tokens.
 # [accounts.claude-code]
 # work = "~/.claude"
 
@@ -83,7 +82,7 @@ second = "$dir/accounts/second"
 dir = "$dir/fake"
 usage = "5m"
 
-# On a usage limit, switch every in-progress task on the limited account to fake:second.
+# Moves every in-progress task to fake:second when its account hits a usage limit.
 # [steps]
 # on_limit = { switch_to = "fake:second" }
 EOF
@@ -113,7 +112,7 @@ t2=write-notes
 cat <<EOF
 A scratch Barn is ready in $dir, with three tasks on the fake harness.
 
-In your shell (this points barn at the scratch config, for this shell only):
+Point barn at the scratch config, in this shell only:
 
   export BARN_CONFIG="$BARN_CONFIG"
 EOF
@@ -131,10 +130,10 @@ show 4 "barn" "$t is in progress, the other two still to do"
 show 5 "barn switch $t fake:second --no-open" "moves its session to the other account, by hand"
 show 6 "barn start $t2 --no-open" "a second task, on fake:demo"
 show 7 "sh \"$dir/simulate-limit.sh\" demo && barn accounts --refresh" \
-	"first uncomment [steps] on_limit in \$BARN_CONFIG; then fake:demo hits its limit: usage-demo.json at 100%"
+	"first uncomment [steps] on_limit in \$BARN_CONFIG, then fake:demo hits its limit"
 show 8 "barn watch --once" "raises harness.limit for fake:demo; on_limit moves $t2 to fake:second"
 show 9 "barn" "$t2 is on fake:second now; fake:demo is at limit"
-show 10 "barn finish $t" "marks it done and stops its session; ship-release stops waiting"
+show 10 "barn finish $t" "marks it done and stops its session"
 show 11 "barn events" "what happened, newest last: harness.limit, then task.switched for $t2"
 show 12 "barn doctor $t2" "checks $t2's TASK.md"
 echo
@@ -181,7 +180,7 @@ step 7 "uncomment on_limit" "uncommented" uncomment_on_limit
 step 7 "a limit on fake:demo" "fake:demo +fake +yes +100%.*at limit" sh -c "sh '$dir/simulate-limit.sh' demo && '$barn_cmd' accounts --refresh"
 step 8 "barn watch --once" "harness\.limit fake:demo 5-hour 100%" run_barn watch --once
 step 9 "barn" "$t2 +fake:second" run_barn
-step 10 "barn finish $t" "Finished $t; session f0002 stopped" run_barn finish "$t"
+step 10 "barn finish $t" "Finished $t. Session f0002 stopped" run_barn finish "$t"
 step 11 "barn events: harness.limit" "harness\.limit +fake:demo" run_barn events
 step 11 "barn events: task.switched" "task\.switched +$t2" run_barn events
 step 11 "barn events: task.finished" "task\.finished +$t" run_barn events

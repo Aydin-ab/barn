@@ -12,7 +12,7 @@ import (
 // messageSteps answer with the session's message: a message table, or a shell handler that prints it.
 var messageSteps = []string{"start_message", "continue_message"}
 
-// messageSources are where a message's text comes from; a message has at most one.
+// messageSources are where a message's text comes from. A message has at most one.
 var messageSources = []string{"text", "file"}
 
 // stepParser reads one of step's handlers: a message or a shell handler on the message steps, a handler whose message

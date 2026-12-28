@@ -79,7 +79,7 @@ func TestACookbooksViewsAreInItsViewsFolder(t *testing.T) {
 	}
 }
 
-// Every folder in views_dir is a view, so doctor can say what's wrong with one; a cookbook's views are the
+// Every folder in views_dir is a view, so doctor can say what's wrong with one. A cookbook's views are the
 // folders in its views/ that hold a view.toml.
 func TestFoundViews(t *testing.T) {
 	testutil.Isolated(t)

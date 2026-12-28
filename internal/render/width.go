@@ -3,7 +3,7 @@ package render
 const minCut = 8
 
 // fit cuts the cells of the columns named in order, one column after another, until the table is no wider
-// than width; a column keeps at least minCut characters and its header's width. Folder keeps a path's end,
+// than width. A column keeps at least minCut characters and its header's width. Folder keeps a path's end,
 // the others their start. A width of 0 cuts nothing.
 func fit(width int, headers []string, rows [][]string, order []string) [][]string {
 	if width <= 0 || len(rows) == 0 {

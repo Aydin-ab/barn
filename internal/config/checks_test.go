@@ -21,7 +21,7 @@ func loadProblem(t *testing.T, text string) string {
 	return problemIn(t, err, path)
 }
 
-// recipeProblem is why the recipe r with text can't take effect under config, "" when it does; inConfig is whether
+// recipeProblem is why the recipe r with text can't take effect under config, "" when it does. inConfig is whether
 // the config is the file to fix.
 func recipeProblem(t *testing.T, config, text string, inConfig bool) string {
 	t.Helper()
@@ -138,13 +138,13 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 		"grok":        {"--prompt-file", "--output-format", "-s", "--session-id", "--cwd", "-r", "--resume"},
 	} {
 		for _, flag := range flags {
-			want := "harness." + harness + ".args: " + flag + " is set by Barn; remove it"
+			want := "harness." + harness + ".args: Barn sets " + flag + ", so remove it"
 			both("[harness."+harness+"]\nargs = [\"--model\", \"x\", \""+flag+"\"]\n", want)
 			both("[harness."+harness+"]\nargs = [\""+flag+"=x\"]\n", want)
 		}
 	}
 	both("[steps]\nwrite_task = { text = \"p\", account = \"codex:main\", args = [\"--json\"], session = \"new\" }\n",
-		"steps.write_task.args: --json is set by Barn; remove it")
+		"steps.write_task.args: Barn sets --json, so remove it")
 	for _, fine := range []string{
 		"[harness.claude-code]\nargs = [\"--model\", \"opus\", \"--verbose\", \"--json\", \"--resumes\", \"--\", \"-p\"]\n",
 		"[harness.codex]\nargs = [\"-c\", \"model=x\", \"-p\", \"work\"]\n",
@@ -157,11 +157,11 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 	}
 	// With no account of its own, an agent launches on default_account.
 	const onDefault = "[steps]\nwrite_task = { text = \"p\", args = [\"--json\"], session = \"new\" }\n"
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.write_task.args: --json is set by Barn; remove it" {
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.write_task.args: Barn sets --json, so remove it" {
 		t.Error(got)
 	}
 	const input = "[inputs]\nflag = { description = \"d\", default = \"--json\" }\n[harness.codex]\nargs = [\"$BARN_INPUT_FLAG\"]\n"
-	if got := recipeProblem(t, twoAccounts, input, false); got != "recipe r: harness.codex.args: --json is set by Barn; remove it" {
+	if got := recipeProblem(t, twoAccounts, input, false); got != "recipe r: harness.codex.args: Barn sets --json, so remove it" {
 		t.Error(got)
 	}
 }
@@ -182,10 +182,10 @@ func TestASentMessagesSession(t *testing.T) {
 	}
 	for _, session := range []string{"task"} {
 		handler := "{ text = \"p\", session = \"" + session + "\" }"
-		const why = ": there's no task session there; write session = \"new\""
-		both("[steps]\nwrite_task = "+handler+"\n", `steps.write_task can't take session = "`+session+`"`+why)
+		const why = ": there's no task session there"
+		both("[steps]\nwrite_task = "+handler+"\n", `steps.write_task needs session = "new", not "`+session+`"`+why)
 		for _, kind := range []string{"harness.limit", "task.created", "task.removed"} {
-			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" can't take session = "`+session+`"`+why)
+			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" needs session = "new", not "`+session+`"`+why)
 		}
 		both("[events]\n\"task.finished\" = "+handler+"\n\"*\" = "+handler+"\n", "")
 		both("[events]\n\"task.finished\" = { text = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",

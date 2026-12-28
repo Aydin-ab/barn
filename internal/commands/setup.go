@@ -29,10 +29,10 @@ import (
 const template = `#:schema {schema}
 # Barn's config. Every key is optional: ` + "`barn config`" + ` prints the effective values.
 tasks_dir = "~/barn-tasks"
-# state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
-# cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
+# state_dir = "~/.local/state/barn"   # the event log, default $XDG_STATE_HOME/barn
+# cache_dir = "~/.cache/barn"         # account caches, default $XDG_CACHE_HOME/barn
 {default_account}{accounts}
-# Steps replace Barn's defaults. A handler is a shell command, or a message or switch_to that Barn builds in.
+# Steps replace Barn's defaults. A handler is a shell command or a built-in message or switch_to.
 # [steps]
 # setup_folder = { shell = "~/.config/barn/setup.sh" }
 # start_message = { text = "Do the task in $BARN_TASK_PATH/TASK.md" }
@@ -43,7 +43,7 @@ tasks_dir = "~/barn-tasks"
 # "task.finished" = { shell = "echo \"$BARN_TASK done\" >> ~/barn-done.log" }
 `
 
-// which finds a program on PATH, "" when it isn't there; tests replace it.
+// which finds a program on PATH, or "" when it isn't there. Tests replace it.
 var which = func(name string) string {
 	path, err := exec.LookPath(name)
 	if err != nil {
@@ -52,7 +52,7 @@ var which = func(name string) string {
 	return path
 }
 
-// accountView is accounts.View; tests replace it.
+// accountView is accounts.View. Tests replace it.
 var accountView = accounts.View
 
 func configFile(args *Args) string {
@@ -239,8 +239,8 @@ func viewValues(cfg *config.Config) *model.Dict {
 	return model.NewDict()
 }
 
-// foundViews are the views there are, and default_view's when it has no folder, each with its description, or
-// the error that stops it loading.
+// foundViews is every view, plus default_view when it has no folder, each with its description or the error
+// that stops it loading.
 func foundViews(cfg *config.Config) []*model.Dict {
 	all := cfg.FoundViews()
 	if cfg.DefaultView != "" && !slices.Contains(all, cfg.DefaultView) {
@@ -392,7 +392,6 @@ func tomlKey(key string) string {
 	return key
 }
 
-// seconds is a number of seconds as a duration takes it: in full, with no exponent.
 func configText(path string, cfg *config.Config) string {
 	head := "# " + path
 	if !exists(path) {
@@ -520,7 +519,7 @@ var barnRef = regexp.MustCompile(`\$(?:\{(BARN_[A-Z0-9_]+)\}|(BARN_[A-Z0-9_]+))`
 func shellCheck(name string, spec config.HandlerSpec) *model.Dict {
 	command := spec.Value
 	for _, ref := range unknownNames(command, spec.Env != nil) {
-		errs.Warn(fmt.Sprintf("%s uses $%s, which Barn doesn't set; the names are %s", name, ref, run.ValueList(spec.Env != nil)))
+		errs.Warn(fmt.Sprintf("%s uses $%s, which Barn doesn't set (it sets %s)", name, ref, run.ValueList(spec.Env != nil)))
 	}
 	return commandCheck(name, command, spec.Env, "")
 }
@@ -757,7 +756,7 @@ func handlerChecks(cfg *config.Config) []*model.Dict {
 }
 
 // recipeChecks checks each recipe in recipes_dir and each default one: it loads (its folder exists,
-// recipe.toml parses, its when is well formed, no answer step has a list), and its shell handlers'
+// recipe.toml parses, its match is well formed, no answer step has a list), and its shell handlers'
 // programs exist once BARN_RECIPE is filled in.
 func recipeChecks(cfg *config.Config) []*model.Dict {
 	var checks []*model.Dict
@@ -791,7 +790,7 @@ func recipeChecks(cfg *config.Config) []*model.Dict {
 }
 
 // inputChecks checks that every default recipe, and every recipe it includes, has a value for each input,
-// whatever their when says.
+// whatever their match says.
 func inputChecks(cfg *config.Config) []*model.Dict {
 	var checks []*model.Dict
 	seen := map[string]bool{}
@@ -886,8 +885,8 @@ func unusable(probe model.Probe) string {
 	return problem
 }
 
-// label is why an account with this probe can't run tasks, in a few words: not installed, not signed in, or
-// can't tell if signed in; "" when it can.
+// label is why an account with this probe can't run tasks: not installed, not signed in, or can't tell if
+// signed in. It's "" when it can.
 func label(probe model.Probe) string {
 	switch {
 	case probe.Installed && probe.SignedIn != nil && *probe.SignedIn:
@@ -992,7 +991,7 @@ func modeCheck(path string) *model.Dict {
 		mode |= 0o1000
 	}
 	if mode&0o022 != 0 {
-		return check(name, false, fmt.Sprintf("%s is mode %04o; its handlers run as you (chmod go-w)", path, mode))
+		return check(name, false, fmt.Sprintf("%s is mode %04o. Its handlers run as you (chmod go-w)", path, mode))
 	}
 	return check(name, true, fmt.Sprintf("%s is mode %04o", path, mode))
 }

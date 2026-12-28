@@ -154,8 +154,8 @@ func TestDoctorChecksQuotingOfBarnRecipe(t *testing.T) {
 	}
 }
 
-// Doctor warns, and exits 0, about an input holding a name, from the user's config or a default;
-// the recipe still loads.
+// Doctor warns about an input holding a name, in the user's config or a default, and exits 0. The recipe still
+// loads.
 func TestDoctorWarnsAboutNamesInInputs(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)

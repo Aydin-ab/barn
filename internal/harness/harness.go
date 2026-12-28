@@ -22,8 +22,8 @@ type Harness interface {
 	AttachArgv(ref model.SessionRef) []string
 }
 
-// Constructor builds an adapter. settings is the config's [harness.<name>] table; runner runs every
-// subprocess; cacheDir is a folder of the adapter's own under Barn's cache folder, for caches.
+// Constructor builds an adapter. settings is the config's [harness.<name>] table, runner runs every
+// subprocess and cacheDir is the adapter's own folder under Barn's cache folder.
 type Constructor func(settings map[string]any, runner run.Runner, cacheDir string) Harness
 
 // Stopper is an adapter with the "stop" capability.
@@ -60,7 +60,7 @@ type Sender interface {
 	Send(ref model.SessionRef, spec model.LaunchSpec) error
 }
 
-// UsageReader is an adapter with the "usage" capability; nil when it has no reading.
+// UsageReader is an adapter with the "usage" capability. Usage is nil when it has no reading.
 type UsageReader interface {
 	Usage(account model.Account) (*model.Usage, error)
 }

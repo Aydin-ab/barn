@@ -14,7 +14,7 @@ import (
 )
 
 // closedPipe runs barn with stdout a pipe the reader closes after one line, as `barn ... | head -1` does,
-// then calls more (when set) and waits for barn to end; barn must exit 0. It returns that line and barn's stderr.
+// then calls more (when set) and waits for barn, which must exit 0. It returns that line and barn's stderr.
 func (w *world) closedPipe(more func(), argv ...string) (string, string) {
 	w.t.Helper()
 	r, wr, err := os.Pipe()

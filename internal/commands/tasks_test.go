@@ -17,8 +17,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
-// tasksBarn is the barn fixture: a Barn on tmp/Tasks and tmp/state that every command uses. extra is
-// appended to its config.
+// tasksBarn is a Barn on tmp/Tasks and tmp/state that every command uses, with extra appended to its config.
 func tasksBarn(t *testing.T, runner run.Runner, extra string) *app.Barn {
 	t.Helper()
 	testutil.Isolated(t)
@@ -271,7 +270,7 @@ func names(tasks any) []string {
 	return out
 }
 
-// barn list --json carries each task's TASK.md keys as meta, as barn show does, so a script needs no YAML parser.
+// barn list --json carries each task's frontmatter, as barn show does, so a script needs no YAML parser.
 func TestListJSONCarriesEachTasksFrontmatter(t *testing.T) {
 	b := populated(t)
 	writeTaskMD(t, b, "todo", "ui", "---\ntype: coding\ncreated: 2026-12-18\npriority: high\ndepends_on: [api]\n---\n# ui\n")

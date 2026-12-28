@@ -192,7 +192,7 @@ func TestAFlagReservedOnTheTasksHarnessFails(t *testing.T) {
 	h.realHarnesses(filepath.Join(f.dir, "cache"))
 	h.onTask("codex:work")
 	h.Emit(f.taskEvent("task.finished"))
-	if !strings.Contains(f.stderr.String(), "failed: args: --json is set by Barn; remove it\n") || len(runner.Calls) != 0 {
+	if !strings.Contains(f.stderr.String(), "failed: args: Barn sets --json, so remove it\n") || len(runner.Calls) != 0 {
 		t.Error(f.stderr.String(), runner.Calls)
 	}
 }

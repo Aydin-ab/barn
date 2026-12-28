@@ -28,7 +28,7 @@ archives:
 checksum:
   name_template: checksums.txt
 
-# The schemas a #:schema line names at releases/latest/download/, so an editor checks by the newest release's rules.
+# A #:schema line names these schemas at releases/latest/download/, so editors check against the newest release.
 release:
   extra_files:
     - glob: internal/config/schemas/config.schema.json
@@ -54,7 +54,7 @@ homebrew_casks:
     commit_msg_template: "barn {{ .Tag }}"
     hooks:
       post:
-        # The binary isn't signed or notarized; clear the quarantine flag so macOS runs it.
+        # Clear the quarantine flag so macOS runs the unsigned, unnotarized binary.
         install_steps: |
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/barn"]

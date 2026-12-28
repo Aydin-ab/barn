@@ -14,10 +14,9 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// The command halves of tests/test_switch.py; internal/lifecycle has the rest.
+// The command side of switch. internal/lifecycle tests the rest.
 
-// switchBarn is test_switch.py's barn fixture: fix-auth started on fake:work, nothing opened. It returns the
-// Barn and tmp.
+// switchBarn is fix-auth started on fake:work, nothing opened. It returns the Barn and tmp.
 func switchBarn(t *testing.T) (*app.Barn, string) {
 	t.Helper()
 	b, tmp := regressionBarn(t)
@@ -64,7 +63,7 @@ func TestSwitchAdapterWithoutStop(t *testing.T) {
 	patch.noStop = true
 	expect(t, []string{"switch", "fix-auth", "fake:other", "--no-open"}, 0,
 		"Switched fix-auth from fake:work to fake:other (session f0002).\n"+
-			"Session f0001 on fake:work is still running; stop it there.\n",
+			"Session f0001 on fake:work is still running. Stop it there.\n",
 		"barn: warning: E010 fake can't stop this session\n")
 	if state := fakeSession(t, tmp, "f0001")["state"]; state != "running" {
 		t.Errorf("f0001: %v", state)
@@ -82,7 +81,7 @@ func TestSwitchStopFailureWarnsAndSwitches(t *testing.T) {
 	if code != 0 || errOut != "barn: warning: E008 fake:work: not signed in\n" {
 		t.Errorf("got %d %q", code, errOut)
 	}
-	if !strings.Contains(out, "Session f0001 on fake:work is still running; stop it there.") {
+	if !strings.Contains(out, "Session f0001 on fake:work is still running. Stop it there.") {
 		t.Errorf("out %q", out)
 	}
 	task, err := b.Store.Find("fix-auth")

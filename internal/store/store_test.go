@@ -597,8 +597,6 @@ func TestRemoveRefusesAPathOutsideTheRoot(t *testing.T) {
 	}
 }
 
-// Review of #139
-
 func TestFindMatchesOnlyFolderNamesOnDisk(t *testing.T) {
 	for _, name := range []string{"", ".", "..", "FIX", "Fix-auth", "../todo/fix-auth", "todo/fix-auth"} {
 		t.Run(fmt.Sprintf("%q", name), func(t *testing.T) {
@@ -960,7 +958,7 @@ func TestNaiveSidecarTimesReadAsLocalTime(t *testing.T) {
 	}
 }
 
-// otherForm is name in the other Unicode normalization form, when the filesystem finds a folder by either.
+// otherForm skips the test unless the filesystem finds a folder by either Unicode normalization form of its name.
 func otherForm(t *testing.T, nfc, nfd string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -1144,7 +1142,7 @@ func TestCreateDropsAStaleParkedSidecar(t *testing.T) {
 	}
 }
 
-// Park, after barn remove, writes nothing; after barn start, it saves the picks in the sidecar, keeping the status.
+// Park writes nothing after barn remove. It saves the picks in the sidecar after barn start, keeping the status.
 func TestParkAfterTheTaskMovedOn(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("gone"))

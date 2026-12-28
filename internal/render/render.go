@@ -20,7 +20,7 @@ import (
 
 const unknown = "unknown"
 
-// Table is left-aligned columns, two spaces apart, a header line, no borders; widths are terminal columns.
+// Table is left-aligned columns, two spaces apart, a header line, no borders. Widths are terminal columns.
 func Table(headers []string, rows [][]string) string {
 	return StyledTable(headers, rows, false)
 }
@@ -184,10 +184,10 @@ func cleanPath(p string) string {
 	return "."
 }
 
-// The helpers below are for Board, the dashboard, in internal/board.
+// The helpers below are for Board, the dashboard.
 
-// finished is when a task finished, as Barn writes dates: Fri 17:10 within the last week
-// of now, 2026-12-10 before that; ~ marks an estimate.
+// finished is when a task finished, as Barn writes dates: Fri 17:10 within the last week of now, 2026-12-10 before
+// that. A ~ marks an estimate.
 func finished(at, estimate, now time.Time) string {
 	prefix := ""
 	if at.IsZero() {

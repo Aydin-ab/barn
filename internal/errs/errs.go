@@ -7,13 +7,13 @@ import (
 	"strings"
 )
 
-// Catalog maps each code to its message template; New fills the {fields} in the order they appear.
+// Catalog maps each code to its message template. New fills the {fields} in order.
 var Catalog = map[string]string{
 	"E000": "unexpected error: {problem}",
 	"E001": "no task named {name}",
 	"E002": "{name} matches several tasks: {matches}",
 	"E003": "a task named {name} exists",
-	"E004": "{name} is {status}; this needs {needs}",
+	"E004": "{name} is {status}, but this needs {needs}",
 	"E005": "config: {problem} (in {path})",
 	"E006": "no harness named {harness}",
 	"E007": "no account {account} in config",

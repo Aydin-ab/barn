@@ -32,7 +32,7 @@ type Barn struct {
 	Started func()
 }
 
-// NewBarn is Python's Barn(config, store, log, runner): it builds the hooks over the other parts.
+// NewBarn builds a Barn and its hooks over the other parts.
 func NewBarn(cfg *config.Config, st *store.TaskStore, log *events.EventLog, runner run.Runner) *Barn {
 	b := &Barn{Config: cfg, Store: st, Log: log, Runner: runner, harnesses: map[string]harness.Harness{}}
 	b.Hooks = hooks.NewHooks(cfg, runner, log, b.Harness)
@@ -81,7 +81,7 @@ func without(names, gone []string) []string {
 	return out
 }
 
-// InEffect is the recipes of applied that apply, leaving out the dropped ones.
+// InEffect is the recipes of applied, without the dropped ones.
 func InEffect(applied []config.AppliedRecipe) []*config.Recipe {
 	out := []*config.Recipe{}
 	for _, a := range applied {

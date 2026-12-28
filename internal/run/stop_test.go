@@ -157,7 +157,7 @@ func TestStopGroupRefusesASmallPid(t *testing.T) {
 }
 
 // TestSignalRefusesPidsOutOfRange sends the null signal to the refused pids, so nothing is delivered even
-// where the floor is missing; the one real signal goes to the test's own child.
+// where the floor is missing. The one real signal goes to the test's own child.
 func TestSignalRefusesPidsOutOfRange(t *testing.T) {
 	d := started(t, []string{"sleep", "30"}, DetachOptions{})
 	for _, pid := range []int{0, 1, -1, 1<<32 + 1, -(1 << 32) - 1, 1<<32 + d.Pid, -(1<<32 + d.Pid)} {

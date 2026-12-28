@@ -32,7 +32,7 @@ func widest(text string) int {
 	return n
 }
 
-// At 80 columns the folder loses its start; Task, On, Since and the headers stay whole.
+// The folder loses its start at 80 columns, and Task, Account, Since and the headers stay whole.
 func TestBoardFitsEighty(t *testing.T) {
 	home := testutil.Isolated(t)
 	got := FitBoard(wideBoard(home), 80, false)

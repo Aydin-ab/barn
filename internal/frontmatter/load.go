@@ -106,7 +106,7 @@ func load(text string) (any, error) {
 	return unslash(retried), nil
 }
 
-// yaml.v3 refuses the \/ escape that PyYAML reads in double-quoted scalars; load reads it as \u002F instead,
+// yaml.v3 refuses the \/ escape that PyYAML reads in double-quoted scalars. load reads it as \u002F instead,
 // and unslash puts \/ back where the \u002F was read as plain text.
 const (
 	slashEscape = `\/`

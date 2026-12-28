@@ -31,7 +31,7 @@ type scalarEvent struct {
 	implicit [2]bool
 }
 
-// represent is PyYAML's SafeRepresenter for a scalar; anything it doesn't know is written as its str().
+// represent is PyYAML's SafeRepresenter for a scalar. Anything it doesn't know is written as its str().
 func represent(v any) scalarEvent {
 	tag, value := tagStr, ""
 	switch v := v.(type) {

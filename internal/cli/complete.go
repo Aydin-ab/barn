@@ -48,7 +48,7 @@ type line struct {
 	cfg        *config.Config
 	loaded     bool
 	err        error  // why the live values couldn't be read
-	none       string // what to say when there are no live values; a completer without live values leaves it ""
+	none       string // what to say when there are no live values, "" from a completer without them
 }
 
 // complete prints the candidates for the last of words, one "value<TAB>description" line each, then ":" and the
@@ -140,8 +140,8 @@ func candidates(words []string) (found []candidate, more directive) {
 	return nil, 0
 }
 
-// readLine reads words: the parser of the command they name, main without one, or nil when there's no such command;
-// the line; and the option at their end whose value comes next.
+// readLine reads words and returns the parser of the command they name (main without one, nil for an unknown
+// one), the line, and the option at their end whose value comes next.
 func readLine(main *parser, subs []*parser, words []string) (p *parser, l *line, pending *option) {
 	l = &line{given: map[string]bool{}}
 	pending, rest := l.read(main, words)
@@ -161,8 +161,8 @@ func readLine(main *parser, subs []*parser, words []string) (p *parser, l *line,
 	return p, l, pending
 }
 
-// read notes the options of p that words start with. It returns the words from the first that isn't one on, or, when
-// words end with an option whose value comes next, that option.
+// read notes the options of p that words start with. It returns the words from the first non-option on, or the
+// option at their end whose value comes next.
 func (l *line) read(p *parser, words []string) (pending *option, rest []string) {
 	for i := 0; i < len(words); i++ {
 		o, _, v, has, isOpt := p.lookup(words[i])
@@ -192,8 +192,8 @@ func (l *line) read(p *parser, words []string) (pending *option, rest []string) 
 
 var shellVar = regexp.MustCompile(`\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})`)
 
-// expandVars fills in $VAR and ${VAR} from the environment, one that isn't set as empty: on a tab, the shell hands
-// over the word before it does that itself. Loading the config expands ~.
+// expandVars fills in $VAR and ${VAR} from the environment, an unset one as empty. The shell hands over the word
+// on a tab before expanding it. Loading the config expands ~.
 func expandVars(word string) string {
 	return shellVar.ReplaceAllStringFunc(word, func(m string) string { return os.Getenv(strings.Trim(m, "${}")) })
 }
@@ -360,7 +360,7 @@ func recipeNames(l *line) ([]candidate, directive) {
 	return out, 0
 }
 
-// viewNames are the views there are, each with its description.
+// viewNames are the views, each with its description.
 func viewNames(l *line) ([]candidate, directive) {
 	l.none = "No views."
 	cfg := l.config()

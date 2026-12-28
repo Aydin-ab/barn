@@ -34,7 +34,7 @@ var (
 
 const handlerFailed = "barn.handler_failed"
 
-// Hooks runs the configured handlers. HarnessFor gives the adapter a new session launches on;
+// Hooks runs the configured handlers. HarnessFor gives the adapter a new session launches on, and
 // Stderr gets the warnings (os.Stderr when nil).
 type Hooks struct {
 	Config     *config.Config
@@ -105,8 +105,8 @@ func (h *Hooks) Handlers(step, task string) ([]Handler, error) {
 }
 
 // RunActs runs every handler in effect for an acting step (launch, open, finish), in layer order, with session
-// as their session ("" takes the event's data session). The first failure stops them unless keepGoing;
-// the failures come back in order.
+// as their session ("" takes the event's data session). The first failure stops them unless keepGoing.
+// Failures come back in order.
 func (h *Hooks) RunActs(step string, event model.Event, session string, keepGoing bool) []error {
 	handlers, err := h.Handlers(step, event.Task)
 	if err != nil {
@@ -143,7 +143,7 @@ func (h *Hooks) HasHandler(step string) bool {
 }
 
 // RunStep is the step's answer: the latest layer's handler's stdout, trimmed, or its message, falling back to the next
-// earlier layer's handler while the answer is empty; def() when no layer has a handler. "" is no answer.
+// earlier layer's handler while the answer is empty, or def() when no layer has a handler. "" is no answer.
 // A message that starts a session of its own answers by launching it, so Barn doesn't fall back past it.
 //
 // A handler that fails (non-zero exit, timeout) is E009, except for launch, whose non-zero exit is the
@@ -152,7 +152,7 @@ func (h *Hooks) RunStep(step string, event model.Event, def func() (string, erro
 	return h.RunStepFor(step, event, "", def)
 }
 
-// RunStepFor is RunStep with session as the handler's session; "" takes the event's data session.
+// RunStepFor is RunStep with session as the handler's session ("" takes the event's data session).
 func (h *Hooks) RunStepFor(step string, event model.Event, session string, def func() (string, error)) (string, error) {
 	return h.RunStepUntil(step, event, session, def, func(answer string) bool { return answer != "" })
 }
@@ -489,12 +489,12 @@ func skill(spec config.HandlerSpec) string {
 	return run.Expand(spec.Skill, func(name string) (string, bool) { return spec.Fill(name, nil) })
 }
 
-// fill is s, from one of spec's fields or its file, with Barn's values filled in; any other $NAME stays as written.
+// fill is s, from one of spec's fields or its file, with Barn's values filled in. Any other $NAME stays as written.
 func fill(spec config.HandlerSpec, s string, values map[string]string) string {
 	return run.Expand(s, func(name string) (string, bool) { return spec.Fill(name, values) })
 }
 
-// withSkill is a message: skill, a space, then text; one of them alone when the other is empty.
+// withSkill is a message: skill, a space, then text, or one of them alone when the other is empty.
 func withSkill(skill, text string) string {
 	switch {
 	case skill == "":
@@ -554,7 +554,7 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 	args := run.ExpandArgs(spec.Args, own)
 	// The config's load can't know which harness a task runs on.
 	if flag := registry.ReservedArg(harnessName, args); flag != "" {
-		return failed(label, "args: "+flag+" is set by Barn; remove it")
+		return failed(label, "args: Barn sets "+flag+", so remove it")
 	}
 	text, err := h.message(spec, event, values, timeout, step, label)
 	if err != nil {

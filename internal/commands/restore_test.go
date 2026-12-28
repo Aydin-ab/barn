@@ -82,7 +82,7 @@ func TestRestoreReportsAFailureAndExitsOne(t *testing.T) {
 
 func TestRestoreRefusesATaskThatIsntInProgress(t *testing.T) {
 	lifecycleBarn(t)
-	if code, _, errOut := barn(t, "restore", "fix-auth"); code != 1 || errOut != "barn: E004 fix-auth is to do; this needs in progress\n" {
+	if code, _, errOut := barn(t, "restore", "fix-auth"); code != 1 || errOut != "barn: E004 fix-auth is to do, but this needs in progress\n" {
 		t.Fatalf("%d %q", code, errOut)
 	}
 }

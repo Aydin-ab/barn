@@ -24,7 +24,7 @@ import (
 // EventLog is the log at Path.
 type EventLog struct {
 	Path string
-	// readEnd is where the last Read's last whole line ended; Follow starts there, so an event appended
+	// readEnd is where the last Read's last whole line ended. Follow starts there, so an event appended
 	// between the two isn't missed.
 	readEnd int64
 	read    bool
@@ -46,7 +46,7 @@ func matches(e model.Event, task string) bool {
 	return task == "" || e.Task == task
 }
 
-// Append adds one line, creating the folder and file as needed; E015 when it can't.
+// Append adds one line, creating the folder and file as needed. E015 when it can't.
 func (l *EventLog) Append(event model.Event) error {
 	line := model.Dumps(event.ToDict()) + "\n"
 	if err := frontmatter.MkdirPrivate(filepath.Dir(l.Path), filepath.Dir(l.Path)); err != nil {
@@ -91,7 +91,7 @@ func endsCut(f *os.File) (bool, error) {
 	return last[0] != '\n', nil
 }
 
-// Read is the events, oldest first, of task when it isn't "", the last n of them (all of them when n is nil).
+// Read is task's last n events, oldest first: all of them when n is nil, and every task's when task is "".
 // Lines that don't parse are skipped.
 func (l *EventLog) Read(n *int, task string) ([]model.Event, error) {
 	if n != nil {
@@ -181,7 +181,7 @@ func (l *EventLog) readLast(n int, task string) ([]model.Event, error) {
 }
 
 // Follow yields new events as they're appended, checking every poll (half a second when 0), until the
-// caller stops ranging. After a Read it starts where that Read ended; otherwise at the end of the file.
+// caller stops ranging. It starts where the last Read ended, else at the end of the file.
 func (l *EventLog) Follow(task string, poll time.Duration) iter.Seq[model.Event] {
 	if poll <= 0 {
 		poll = 500 * time.Millisecond

@@ -286,7 +286,7 @@ func TestLaunchRefusalCarriesStderr(t *testing.T) {
 	}
 }
 
-// The config refuses switch_to outside on_limit when it loads; a config built some other way still fails
+// The config refuses switch_to outside on_limit when it loads. A config built some other way still fails
 // when it runs.
 func TestSwitchToIsOnlyForOnLimit(t *testing.T) {
 	f := setup(t)
@@ -344,7 +344,7 @@ func TestAPythonHandlerIsE005(t *testing.T) {
 	os.WriteFile(path, []byte("[steps]\nsetup_folder = { python = 'barn_test_handlers:answer' }\n"), 0o644)
 	_, err := config.LoadConfig(path, nil)
 	e := barnErr(t, err, "E005")
-	if !strings.Contains(e.Message, `python handlers were removed; run it as a shell handler, such as { shell = "python3 -m barn_test_handlers" }`) {
+	if !strings.Contains(e.Message, `python handlers were removed, so write a shell handler, such as { shell = "python3 -m barn_test_handlers" }`) {
 		t.Fatal(e.Message)
 	}
 }

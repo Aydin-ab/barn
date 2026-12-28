@@ -80,8 +80,7 @@ func TestRecipeHarnessArgsLoad(t *testing.T) {
 	}
 }
 
-// An agent takes args, a list of strings; on any other handler form, or not a list of strings,
-// args is a bad handler.
+// A sent message takes args, a list of strings. Any other args, or args on any other handler form, make a bad handler.
 func TestAgentArgs(t *testing.T) {
 	testutil.Isolated(t)
 	spec, err := ParseHandler(handlerValue(t, `h = { text = "p", account = "fake:a", args = ["--model", "haiku"], session = "new" }`))

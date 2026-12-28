@@ -54,7 +54,7 @@ func (h Holder) String() string {
 	case h.Pid == 0:
 		return "process unknown"
 	case h.Log == "":
-		return fmt.Sprintf("process %d, started by hand, so it has no log", h.Pid)
+		return fmt.Sprintf("process %d, started by hand, no log", h.Pid)
 	}
 	return fmt.Sprintf("process %d, log %s", h.Pid, h.Log)
 }
@@ -69,8 +69,8 @@ func lockPath(b *app.Barn) string { return filepath.Join(b.Config.StateDir, "wat
 // LogPath is where a background barn watch writes its output.
 func LogPath(b *app.Barn) string { return filepath.Join(b.Config.StateDir, "watch.log") }
 
-// flock locks f without waiting for another watcher; false when one holds it. It tries for a moment, since a
-// command that only looks holds the lock for an instant.
+// flock locks f without waiting for another watcher, and gives false when one holds it. It tries for a moment,
+// since a command that only looks holds the lock for an instant.
 func flock(f *os.File, how int) (bool, error) {
 	for try := 1; ; try++ {
 		err := syscall.Flock(int(f.Fd()), how|syscall.LOCK_NB)
@@ -86,7 +86,7 @@ func flock(f *os.File, how int) (bool, error) {
 	}
 }
 
-// take opens and locks watch.lock, making the state folder as needed; nil when a watcher holds it.
+// take opens and locks watch.lock, making the state folder as needed. It gives nil when a watcher holds it.
 func take(b *app.Barn) (*Lock, error) {
 	if err := frontmatter.MkdirPrivate(b.Config.StateDir, b.Config.StateDir); err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func take(b *app.Barn) (*Lock, error) {
 }
 
 // Acquire locks watch.lock for this process and writes its pid there, with its log when Barn started it in the
-// background; E016 when a watcher holds it.
+// background. It gives E016 when a watcher holds it.
 func Acquire(b *app.Barn, background bool) (*Lock, error) {
 	lock, err := take(b)
 	if err != nil {

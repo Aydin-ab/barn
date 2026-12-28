@@ -218,8 +218,8 @@ func (w *world) fails(code string, argv ...string) string {
 	return errOut
 }
 
-// events reads the log through barn events, filtered by pairs of flag and value.
-// events are the logged events, of one kind or task when filters name them, as "kind", "task.started".
+// events are the logged events, read through barn events and filtered by pairs of flag and value, such as
+// "kind", "task.started".
 func (w *world) events(filters ...string) []map[string]any {
 	w.t.Helper()
 	argv := []string{"events", "--tail", "1000"}
@@ -722,7 +722,7 @@ func TestDashboardShowsThreeTasksAndTheUsage(t *testing.T) {
 	}
 }
 
-// With on_limit set, both tasks on the account at its limit move at once; without it nothing moves and
+// Both tasks on the account at its limit move at once when on_limit is set. Nothing moves without it, and
 // Accounts says at limit.
 func TestALimitMovesEveryTaskOnlyWhenOnLimitIsSet(t *testing.T) {
 	w := readyWorld(t)
@@ -805,7 +805,7 @@ func TestErrors(t *testing.T) {
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth", "--no-open")
 	w.ok("finish", "fix-auth")
-	equal(t, w.fails("E004", "start", "fix-auth"), "barn: E004 fix-auth is done; this needs to do\n")
+	equal(t, w.fails("E004", "start", "fix-auth"), "barn: E004 fix-auth is done, but this needs to do\n")
 
 	w.ok("new", "other")
 	equal(t, w.fails("E007", "start", "other", "--account", "fake:nobody"), "barn: E007 no account fake:nobody in config\n")

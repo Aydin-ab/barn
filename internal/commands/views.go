@@ -20,7 +20,7 @@ import (
 // viewTimeout is how long a view has to print before Barn shows its own board instead.
 var viewTimeout = 10 * time.Second
 
-// wait is the pause between two frames of barn status --live; tests replace it.
+// wait is the pause between two frames of barn status --live. Tests replace it.
 var wait = time.After
 
 // clearScreen puts the cursor home and clears the terminal, before each new frame of barn status --live.

@@ -74,7 +74,7 @@ func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 			t.Errorf("no %q in %q", part, text)
 		}
 	}
-	if !strings.Contains(string(text), "# Steps replace Barn's defaults. A handler is a shell command, or a message or switch_to that Barn builds in.\n") {
+	if !strings.Contains(string(text), "# Steps replace Barn's defaults. A handler is a shell command or a built-in message or switch_to.\n") {
 		t.Errorf("the [steps] comment names a handler Barn doesn't have: %q", text)
 	}
 	if loadConfig(t, path).Raw.Has("default_account") {
@@ -362,7 +362,7 @@ func TestConfigWithAPythonHandlerIsE005(t *testing.T) {
 	path, _ := configFile(t)
 	write(t, path, "[events]\n\"*\" = [{ python = \"m:f\" }]\n")
 	code, _, errOut := barn(t, "config")
-	want := `bad handler {python = "m:f"}: python handlers were removed; run it as a shell handler, such as { shell = "python3 -m m" }`
+	want := `bad handler {python = "m:f"}: python handlers were removed, so write a shell handler, such as { shell = "python3 -m m" }`
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E005") || !strings.Contains(errOut, want) {
 		t.Errorf("got %d %q", code, errOut)
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// ViewFile is the file in a view's folder; ViewsFolder is the folder in a cookbook that holds its views, as
+// ViewFile is the file in a view's folder. ViewsFolder is the folder in a cookbook that holds its views, as
 // views_dir does next to the config.
 const (
 	ViewFile    = "view.toml"
@@ -46,7 +46,7 @@ func (c *Config) viewDir(name string) string {
 }
 
 // LoadView reads the view.toml of the view name, own or <cookbook>/<view>, once per Config. A missing folder is
-// E005 naming from, where the name came from; a bad view.toml is E005 in that file.
+// E005 naming from, where the name came from. A bad view.toml is E005 in that file.
 func (c *Config) LoadView(name, from string) (*View, error) {
 	if v, ok := c.views[name]; ok {
 		return v, nil

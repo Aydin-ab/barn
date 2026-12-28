@@ -29,8 +29,7 @@ func berlin(t *testing.T) {
 	t.Cleanup(func() { time.Local = saved })
 }
 
-// overviewBarn is the barn fixture of test_status_cmd.py and test_accounts_cmd.py: tmp/Tasks, then accounts
-// appended to the config.
+// overviewBarn is a Barn on tmp/Tasks with accounts appended to its config.
 func overviewBarn(t *testing.T, accounts func(tmp string) string) *app.Barn {
 	t.Helper()
 	testutil.Isolated(t)

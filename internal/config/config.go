@@ -25,7 +25,7 @@ import (
 )
 
 // Steps are the steps a [steps] handler can replace, in the order a task meets them.
-// hooks.Steps is this list; it lives here because config checks [steps] and hooks imports config.
+// hooks.Steps is this list. It lives here because config checks [steps] and hooks imports config.
 var Steps = []string{"write_task", "choose_account", "check_launch", "setup_folder", "start_message", "open_session", "continue_message", "on_limit", "check_finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
@@ -37,7 +37,7 @@ var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "a
 // from, "text" or "file" with Value the text or the path, or "skill" when there's only the skill.
 //
 // Session is where a message goes outside start_message and continue_message: "new" for a new session, or
-// "task" for the task's current one; "" on those two steps, where it goes to the session Barn starts. On is the
+// "task" for the task's current one. It's "" on those two steps, where it goes to the session Barn starts. On is the
 // harness:account a new session launches on ("" for the task's), and Args its own arguments, after the harness's.
 type HandlerSpec struct {
 	Kind    string
@@ -67,11 +67,11 @@ func (spec HandlerSpec) Label() string {
 
 // Config is the config file as read. DefaultOn is default_account, "" when it isn't set.
 //
-// Accounts maps harness to a *model.Dict of account name to model.Account; Harness maps a name to its
-// [harness.<name>] table as a *model.Dict; Steps maps a step to its RecipeStep; Events maps a kind, or "*",
-// to []HandlerSpec. All keep the file's order. RecipesDir holds the recipes; Recipes are the default ones,
+// Accounts maps harness to a *model.Dict of account name to model.Account. Harness maps a name to its
+// [harness.<name>] table as a *model.Dict. Steps maps a step to its RecipeStep. Events maps a kind, or "*",
+// to []HandlerSpec. All keep the file's order. RecipesDir holds the recipes. Recipes are the default ones,
 // in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>, and
-// its views in views/. ViewsDir holds the views; DefaultView is the one barn status shows, "" for Barn's board.
+// its views in views/. ViewsDir holds the views. DefaultView is the one barn status shows, "" for Barn's board.
 type Config struct {
 	Path         string
 	TasksDir     string
@@ -407,7 +407,7 @@ func handler(value any) (HandlerSpec, error) {
 		if s, ok := v.Get("python").(string); ok && v.Len() == 1 {
 			module, _, _ := strings.Cut(s, ":")
 			return HandlerSpec{}, problem(fmt.Sprintf(
-				"bad handler %s: python handlers were removed; run it as a shell handler, such as { shell = %s }",
+				"bad handler %s: python handlers were removed, so write a shell handler, such as { shell = %s }",
 				Repr(value), Repr("python3 -m "+module)))
 		}
 		for _, kind := range []string{"shell", "switch_to"} {
@@ -454,7 +454,7 @@ func message(err error) string {
 	return err.Error()
 }
 
-// LoadConfig reads the config file, or E005. An empty path is ConfigPath(env); a nil env reads the process
+// LoadConfig reads the config file, or E005. An empty path is ConfigPath(env). A nil env reads the process
 // environment. A missing file means the defaults only at the default path: a file named by path or
 // BARN_CONFIG must exist.
 func LoadConfig(path string, env map[string]string) (*Config, error) {
@@ -631,7 +631,7 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 					tomlKey(name), Repr(v)))
 			}
 			if seconds < ShortestUsageInterval {
-				return nil, problem(fmt.Sprintf("harness.%s.usage = %s is under 5m, and each read runs the harness; write 5m or more",
+				return nil, problem(fmt.Sprintf("harness.%s.usage = %s: write 5m or more, since each read runs the harness",
 					tomlKey(name), Repr(v)))
 			}
 		}

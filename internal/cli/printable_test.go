@@ -61,8 +61,8 @@ func TestHumanOutputHasNoControlCharactersButJSONKeepsThem(t *testing.T) {
 	}
 }
 
-// barn cd's path is read by shell functions when stdout isn't a terminal, so it goes out as it is; to a
-// terminal it is cleaned like any human text.
+// barn cd's path goes out raw when stdout isn't a terminal, since shell functions read it. A terminal gets it
+// cleaned like any human text.
 func TestCdPrintsTheRawPathUnlessStdoutIsATerminal(t *testing.T) {
 	testutil.Isolated(t)
 	emptyTasks(t)

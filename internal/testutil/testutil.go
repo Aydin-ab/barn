@@ -1,5 +1,5 @@
-// Package testutil is what tests/conftest.py was: every test that calls Isolated runs with HOME, the XDG
-// folders and Barn's config pointed into a temp folder, and a fixed clock.
+// Package testutil isolates tests: every test that calls Isolated runs with HOME, the XDG folders and Barn's config
+// pointed into a temp folder, and a fixed clock.
 package testutil
 
 import (

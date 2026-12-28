@@ -12,13 +12,13 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// program finds the barn to run in the background, and pause waits while an older watcher stops; tests replace them.
+// program finds the barn to run in the background, and pause waits while an older watcher stops. Tests replace them.
 var (
 	program = os.Executable
 	pause   = time.Sleep
 )
 
-// startTries, startPause apart, are how long a command waits for the watcher it started to take the lock.
+// A command waits for the watcher it started to take the lock: startTries tries, startPause apart.
 const (
 	startTries = 200
 	startPause = 10 * time.Millisecond
@@ -28,9 +28,9 @@ const (
 var watched = []string{Limit, Reset, Stopped}
 
 // Needs is what needs the watcher: "on_limit", or the kind the watcher raises that has a handler, for the first task in
-// progress that has either, from the config or the recipes the task remembers or matches; "" when none does. The running
-// command's own recipes don't count, nor does a "*" handler. A task whose recipes can't load is an error only when no
-// other task needs the watcher.
+// progress that has either, from the config or the recipes the task remembers or matches. It's "" when none does. The
+// running command's own recipes don't count, nor does a "*" handler. A task whose recipes can't load is an error only
+// when no other task needs the watcher.
 func Needs(b *app.Barn) (string, error) {
 	recipes, picks, drops := b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops
 	b.Hooks.Recipes, b.RecipePicks, b.RecipeDrops = nil, nil, nil
@@ -108,7 +108,7 @@ func Ensure(b *app.Barn) error {
 			if running, err := Running(b); err != nil || running {
 				return err
 			}
-			return fmt.Errorf("it stopped at once; its log is %s", log)
+			return fmt.Errorf("it stopped at once (log: %s)", log)
 		}
 		time.Sleep(startPause)
 	}
@@ -136,7 +136,7 @@ func replaceOlder(b *app.Barn) (*Lock, error) {
 	case !holder.Older || holder.Pid <= 1:
 		return nil, nil
 	case holder.Log == "":
-		errs.Warn(fmt.Sprintf("barn watch, process %d, is from an older Barn and can't read your tasks: stop it, then start it again", holder.Pid))
+		errs.Warn(fmt.Sprintf("barn watch, process %d, is from an older Barn and can't read your tasks: restart it", holder.Pid))
 		return nil, nil
 	}
 	err := run.StopGroup(b.Runner, run.Detached{Pid: holder.Pid, StartedAt: run.StartTime(b.Runner, holder.Pid)}, olderGrace)

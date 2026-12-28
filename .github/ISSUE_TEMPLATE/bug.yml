@@ -7,7 +7,7 @@ body:
     attributes:
       label: Barn version
       description: The output of `barn --version`.
-      placeholder: the output of barn --version
+      placeholder: barn 0.1.0
     validations:
       required: true
   - type: dropdown

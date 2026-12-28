@@ -35,7 +35,7 @@ func Near(name string, known []string, most int) string {
 	return best
 }
 
-// apart is how many more characters one of a and b has than the other, the fewest edits between them.
+// apart is the difference in length of a and b, the fewest edits between them.
 func apart(a, b string) int {
 	n := utf8.RuneCountInString(a) - utf8.RuneCountInString(b)
 	return max(n, -n)

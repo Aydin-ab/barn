@@ -181,8 +181,8 @@ func TestUnknownAccountsHarnessIsE005(t *testing.T) {
 	}
 }
 
-// switch_to works only on on_limit: on any other step, alone or in a list, and on any event, alone or in a
-// list, the config and a recipe refuse it when they load; on_limit still takes it.
+// switch_to works only on on_limit. A config or recipe fails to load with it on any other step or event, alone
+// or in a list.
 func TestSwitchToOutsideOnLimitIsRefusedWhenLoading(t *testing.T) {
 	testutil.Isolated(t)
 	const switchTo = `{ switch_to = "claude-code:x" }`

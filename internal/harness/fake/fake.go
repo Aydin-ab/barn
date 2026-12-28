@@ -18,8 +18,8 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// SettingKeys are the keys of the harness's table in the config. installed and signed_out make its probe say an
-// account can't run, for tests.
+// SettingKeys are the keys [harness.fake] takes. installed and signed_out make its probe say an account can't
+// run, for tests.
 var SettingKeys = []string{"usage", "args", "dir", "installed", "signed_out"}
 
 func writeJSON(path string, data *model.Dict) error {
@@ -31,8 +31,7 @@ func writeJSON(path string, data *model.Dict) error {
 
 // FakeHarness keeps sessions under BARN_FAKE_DIR, else settings["dir"], else its cache folder.
 //
-// Usage reads usage-<account>.json and Events reads events-<account>.jsonl from that folder; tests write
-// them.
+// Usage reads the usage-<account>.json that tests write in that folder.
 // AttachArgv is a command that prints "attached <id>".
 type FakeHarness struct {
 	Settings map[string]any
@@ -40,14 +39,14 @@ type FakeHarness struct {
 	CacheDir string
 }
 
-// New builds a FakeHarness; it fits harness.Constructor.
+// New is the harness.Constructor for FakeHarness.
 func New(settings map[string]any, runner run.Runner, cacheDir string) harness.Harness {
 	return &FakeHarness{Settings: settings, Runner: runner, CacheDir: cacheDir}
 }
 
 func (h *FakeHarness) Name() string { return "fake" }
 
-// Folder is where the sessions, usage and events files are.
+// Folder is where the sessions and usage files are.
 func (h *FakeHarness) Folder() string {
 	configured := os.Getenv("BARN_FAKE_DIR")
 	if configured == "" {
@@ -286,7 +285,7 @@ func expandUser(p string) string {
 	return home + p[1:]
 }
 
-// Running is whether the session's file says it runs; a session with no file doesn't.
+// Running is whether the session's file says it runs. A session with no file doesn't.
 func (h *FakeHarness) Running(refs ...model.SessionRef) ([]bool, error) {
 	out := make([]bool, len(refs))
 	for i, ref := range refs {

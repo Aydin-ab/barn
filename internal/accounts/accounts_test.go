@@ -484,8 +484,8 @@ func TestAUsageReadThatRaisesIsNoUsage(t *testing.T) {
 	}
 }
 
-// With usage = "15m", ten barn runs in 14 minutes make one usage read per account; the 15th
-// minute makes the second.
+// Ten barn runs in 14 minutes with usage = "15m" make one usage read per account, and the 15th minute makes the
+// second.
 func TestTenRunsIn14MinutesReadUsageOncePerAccount(t *testing.T) {
 	_, tmp := makeBarn(t, "[harness.fake]\nusage = \"15m\"\n")
 	path := filepath.Join(tmp, "config.toml")

@@ -46,7 +46,7 @@ func TestBracesPassAsWritten(t *testing.T) {
 	}
 }
 
-// A $BARN_ name Barn doesn't know is refused in every field Barn fills, listing the ones it does; a recipe's
+// A $BARN_ name Barn doesn't know is refused in every field Barn fills, listing the ones it does. A recipe's
 // own are known only in a recipe. A shell command's names are the shell's.
 func TestUnknownNamesAreRefused(t *testing.T) {
 	testutil.Isolated(t)

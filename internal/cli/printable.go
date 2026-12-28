@@ -36,8 +36,8 @@ func styled(w io.Writer) bool {
 	return isTerminal(w) && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb"
 }
 
-// width is the width the dashboard fits on w: COLUMNS when it's a positive number, else the terminal's size,
-// else 80; 0 when w isn't a terminal.
+// width is the width the dashboard fits on w: 0 when w isn't a terminal, else COLUMNS when it's a positive number,
+// else the terminal's size, else 80.
 func width(w io.Writer) int {
 	if !isTerminal(w) {
 		return 0

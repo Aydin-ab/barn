@@ -17,7 +17,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/render"
 )
 
-// interrupted returns a channel closed on Ctrl-C, and a function that stops watching; tests replace it.
+// interrupted returns a channel closed on Ctrl-C, and a function that stops watching. Tests replace it.
 var interrupted = func() (<-chan struct{}, func()) {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt)
@@ -121,8 +121,8 @@ func eventText(events []model.Event) string {
 }
 
 // eventTask is the task --task names: a current task's exact name, else an exact name in the log, such as a
-// removed task's, else the current task name is a unique prefix of; E002 when it's a prefix of several. A
-// name that matches none of these is used as it is.
+// removed task's, else the one current task it's a prefix of. A prefix of several is E002, and a name that
+// matches none of these is used as it is.
 func eventTask(b *app.Barn, name string) (string, error) {
 	if name == "" {
 		return "", nil

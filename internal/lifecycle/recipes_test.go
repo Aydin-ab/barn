@@ -25,7 +25,7 @@ func (f *fixture) recipe(name, text string) {
 	}
 }
 
-// withDefaults is f.barn with recipes = defaults at the top of the config; with task, also fix-auth in todo.
+// withDefaults is f.barn with recipes = defaults at the top of the config, plus fix-auth in todo when task is true.
 func (f *fixture) withDefaults(defaults, toml string, script map[string][]run.Completed, task bool) *app.Barn {
 	f.t.Helper()
 	b := f.barn("", script)
@@ -158,7 +158,7 @@ func TestNoRecipeOnSwitchIsForThatCommandOnly(t *testing.T) {
 	eq(t, ranShell(b), "relay-finish")
 }
 
-// Within one command, --recipe x --no-recipe x keeps the pick.
+// --recipe x --no-recipe x in one command keeps the pick.
 func TestPickAndDropInOneCommandKeepsThePick(t *testing.T) {
 	f := newFixture(t)
 	f.recipe("guard", "[steps]\nstart_message = { shell = \"guard-prompt\" }\n")

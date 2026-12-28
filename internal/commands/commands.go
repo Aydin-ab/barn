@@ -1,8 +1,4 @@
 // Package commands holds every command's body, one file per command group. Each command is a Func.
-//
-// tasks: new, list, show, cd, remove · setup: init, config, doctor · events: events
-// lifecycle: start, attach, finish, reopen, reset, switch · overview: status, accounts · watch: watch
-// completion: completion
 package commands
 
 import (
@@ -19,7 +15,7 @@ import (
 const ApiVersion = 1
 
 // Args is a parsed command line: the command, the global options and each command's own.
-// An option that wasn't given holds its zero value; Interval is nil unless --interval was given.
+// An option that wasn't given holds its zero value.
 type Args struct {
 	Command     string
 	JSON        bool
@@ -67,7 +63,7 @@ type Args struct {
 // Func is a command: it returns the exit code, or an error that the CLI prints.
 type Func func(args *Args) (int, error)
 
-// load builds the Barn a command works through; tests replace it.
+// load builds the Barn a command works through. Tests replace it.
 var load = func(args *Args) (*app.Barn, error) {
 	b, err := app.Load(args.Config, nil)
 	if err != nil {

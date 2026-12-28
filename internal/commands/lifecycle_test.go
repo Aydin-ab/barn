@@ -19,8 +19,8 @@ import (
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
-// stopPatch stands in for monkeypatch.setattr(FakeHarness, ...): a nil stop keeps the fake's own, and noStop
-// drops "stop" from the probe's capabilities.
+// stopPatch changes the fake harness: a nil stop keeps the fake's own, and noStop drops "stop" from the probe's
+// capabilities.
 type stopPatch struct {
 	stop   func(model.SessionRef) error
 	noStop bool
@@ -62,8 +62,7 @@ func patchFake(t *testing.T) *stopPatch {
 	return p
 }
 
-// lifecycleBarn is test_lifecycle_cmd.py's barn fixture: the fake on tmp, the task fix-auth in todo. It
-// returns the Barn and tmp.
+// lifecycleBarn is the fake on tmp with the task fix-auth to do. It returns the Barn and tmp.
 func lifecycleBarn(t *testing.T) (*app.Barn, string) {
 	t.Helper()
 	home := testutil.Isolated(t)
@@ -230,9 +229,9 @@ func TestAttachWithoutASession(t *testing.T) {
 func TestFinishReopenAndReset(t *testing.T) {
 	b, _ := lifecycleBarn(t)
 	barn(t, "start", "fix-auth", "--no-open")
-	expect(t, []string{"finish", "fix-auth"}, 0, "Finished fix-auth; session f0001 stopped.\n", "")
+	expect(t, []string{"finish", "fix-auth"}, 0, "Finished fix-auth. Session f0001 stopped.\n", "")
 	expect(t, []string{"reopen", "fix-auth", "--fresh", "--no-open"}, 0, "Reopened fix-auth on fake:work (session f0002).\n", "")
-	expect(t, []string{"reset", "fix-auth"}, 0, "Reset fix-auth; session f0002 stopped.\n", "")
+	expect(t, []string{"reset", "fix-auth"}, 0, "Reset fix-auth. Session f0002 stopped.\n", "")
 	if code, _, _ := barn(t, "reset", "fix-auth", "--json"); code != 1 {
 		t.Errorf("second reset: %d", code)
 	}

@@ -74,9 +74,9 @@ func Names(s string) []string {
 	return out
 }
 
-// ExpandArgs expands each of args, each item staying one argument: from values (a launch's BARN_TASK,
-// BARN_TASK_PATH and BARN_ACCOUNT, and in a recipe its own), else from Barn's environment. Args show in the process list, so Barn's other
-// values stay as written, and so does a name that's unset.
+// ExpandArgs expands each of args from values, else from Barn's environment, and each stays one argument.
+// values hold a launch's BARN_TASK, BARN_TASK_PATH and BARN_ACCOUNT, and a recipe's own. Args show in the
+// process list, so Barn's other values stay as written, and so does an unset name.
 func ExpandArgs(args []string, values map[string]string) []string {
 	out := make([]string, len(args))
 	for i, arg := range args {

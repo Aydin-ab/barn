@@ -603,7 +603,7 @@ func TestWrongStatusIsE004(t *testing.T) {
 				move(t, b, "fix-auth", c.status)
 			}
 			e := code(t, c.call(b), "E004")
-			eq(t, e.Message, "fix-auth is "+c.status.Label()+"; this needs "+c.needs)
+			eq(t, e.Message, "fix-auth is "+c.status.Label()+", but this needs "+c.needs)
 			eq(t, find(t, b, "fix-auth").Status, c.status)
 			eqList(t, kinds(t, b), []string{})
 		})
@@ -651,7 +651,7 @@ func TestShlexJoin(t *testing.T) {
 	eq(t, shlexJoin([]string{"a", "", "b c", "it's", "x@y%+=:,./-_1"}), `a '' 'b c' 'it'"'"'s' x@y%+=:,./-_1`)
 }
 
-// New and Remove are tested through barn new and barn remove in the commands' tests; these check them directly.
+// New and Remove are tested through barn new and barn remove in the commands' tests. These check them directly.
 
 func TestNewDefaultIntake(t *testing.T) {
 	f := newFixture(t)
@@ -783,7 +783,7 @@ func TestRmRefusals(t *testing.T) {
 	must[*model.Task](t)(b.Store.Create("ui", model.NewDict("type", "coding", "depends_on", []any{"api", "base"}), ""))
 	move(t, b, "api", model.InProgress)
 	_, err := Remove(b, "api")
-	eq(t, code(t, err, "E004").Message, "api is in progress; this needs to do or done")
+	eq(t, code(t, err, "E004").Message, "api is in progress, but this needs to do or done")
 	_, err = Remove(b, "bas")
 	code(t, err, "E001")
 	task := must[*model.Task](t)(Remove(b, "base"))

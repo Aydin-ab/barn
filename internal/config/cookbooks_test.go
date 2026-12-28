@@ -137,7 +137,7 @@ func TestEachRecipeAppliesOnceAtItsFirstPosition(t *testing.T) {
 }
 
 // A drop removes a recipe wherever it comes from, a default or an include at any depth, with its own
-// includes; a pick of it wins.
+// includes. A pick of it wins.
 func TestADropRemovesAnIncludeAtAnyDepth(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()

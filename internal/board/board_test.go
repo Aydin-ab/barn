@@ -192,7 +192,6 @@ func TestInProgress(t *testing.T) {
 	}
 }
 
-// To do sorts oldest first, then by name: Barn reads no other key to order it.
 // madeAt sets when Barn made task.
 func madeAt(t *testing.T, b *app.Barn, task *model.Task, at time.Time) {
 	t.Helper()
@@ -202,6 +201,7 @@ func madeAt(t *testing.T, b *app.Barn, task *model.Task, at time.Time) {
 	}
 }
 
+// To do sorts oldest first, then by name: Barn reads no other key to order it.
 func TestTodoSortsOldestFirst(t *testing.T) {
 	b, _ := makeBarn(t)
 	stubViews(t)

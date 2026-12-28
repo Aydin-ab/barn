@@ -130,8 +130,8 @@ func cleanUp(t *testing.T, s subject) {
 	if !ok {
 		return
 	}
-	// A session that is still closing refuses the delete ("failed to delete session"); one retry after
-	// 3 s was enough in every real run.
+	// A session still closing refuses the delete ("failed to delete session"). One retry after 3 s was
+	// enough in every real run.
 	for _, id := range ids {
 		argv := []string{"codex", "delete", "--force", id}
 		opts := run.Options{Env: c.EnvFor(s.account), Timeout: 30 * time.Second}

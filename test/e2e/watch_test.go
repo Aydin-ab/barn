@@ -181,7 +181,7 @@ func TestAWatcherFromAnOlderBarnStartedByHandGetsAWarning(t *testing.T) {
 	w.until("the watcher to start", func() bool { return w.watcher() == pid })
 	w.write(w.state("watch.lock"), fmt.Sprintf(`{"pid": %d, "log": null}`+"\n", pid))
 	code, _, errOut := w.run("start", "a", "--no-open")
-	want := fmt.Sprintf("barn: warning: barn watch, process %d, is from an older Barn and can't read your tasks: stop it, then start it again\n", pid)
+	want := fmt.Sprintf("barn: warning: barn watch, process %d, is from an older Barn and can't read your tasks: restart it\n", pid)
 	if code != 0 || errOut != want {
 		t.Fatalf("%d %q", code, errOut)
 	}
@@ -244,7 +244,7 @@ func TestAKilledWatcherIsReplaced(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenNoWatcherRuns(t *testing.T) {
-	const warning = "barn: warning: a task in progress has an on_limit, but no barn watch is running, so a limit goes unseen; run barn watch\n"
+	const warning = "barn: warning: a task in progress has an on_limit, but no barn watch is running to see a limit (run barn watch)\n"
 	warns := func(w *world) bool {
 		_, _, errOut := w.run("doctor")
 		return strings.Contains(errOut, warning)
@@ -316,7 +316,7 @@ func TestAWatcherStartedByHandKeepsRunning(t *testing.T) {
 	w.until("its first pass", func() bool { return strings.Contains(w.read(printed), "harness.limit") })
 	time.Sleep(500 * time.Millisecond)
 	equal(t, w.running(), cmd.Process.Pid)
-	want := fmt.Sprintf("barn: E016 barn watch is already running (process %d, started by hand, so it has no log)\n", cmd.Process.Pid)
+	want := fmt.Sprintf("barn: E016 barn watch is already running (process %d, started by hand, no log)\n", cmd.Process.Pid)
 	equal(t, w.fails("E016", "watch"), want)
 
 	w.ok("start", "a", "--no-open")

@@ -337,7 +337,7 @@ func TestLaunchFails(t *testing.T) {
 }
 
 func untrusted(folder string) string {
-	return "launch on claude-code:second failed: Claude Code doesn't trust " + folder + "; run claude there once, " +
+	return "launch on claude-code:second failed: Claude Code doesn't trust " + folder + ": run claude there once, " +
 		"or in a parent such as your tasks folder, and accept its prompt"
 }
 
@@ -611,7 +611,6 @@ func TestStopFails(t *testing.T) {
 	}
 }
 
-// Resume drops the launch args, since any flag on --resume starts a copy of the session.
 // Resume never copies a session: one the live list shows running is refused before anything starts.
 func TestResumeRefusesARunningSession(t *testing.T) {
 	e := setup(t)
@@ -664,10 +663,9 @@ func TestResumeStopsACopyItDidntAskFor(t *testing.T) {
 	}
 }
 
-// Send hands a running session a prompt through Barn's mod, which makes the SendMessage tool's delivery with no
-// model turn. The sender takes only the session's permission flags from its args. The flags after them leave it only
-// the SendMessage tool, which the mod's delivery needs, so a mod that didn't load gets one cheap turn that can do
-// no more than the mod would.
+// Send hands a running session a prompt through Barn's mod. The sender takes only the session's permission flags
+// from its args. The flags after them leave it only the SendMessage tool, so a mod that didn't load gets one cheap
+// turn that can do no more than the mod would.
 func TestSendDeliversThroughBarnsMod(t *testing.T) {
 	e := setup(t)
 	cc, runner := adapter(map[string][]run.Completed{"claude -p": ok(`{"type": "result", "result": "barn-send: delivered"}`)}, e)
@@ -842,7 +840,7 @@ func TestResumeNeedsSessionID(t *testing.T) {
 	}
 }
 
-// The prompt goes on stdin, so ps never shows it; a prompt that starts with a dash is no option.
+// The prompt goes on stdin, so ps never shows it, and a prompt that starts with a dash is no option.
 func TestThePromptGoesOnStdinNeverInArgv(t *testing.T) {
 	e := setup(t)
 	script := launchScript(t, "bg_launch_stdout")
@@ -927,7 +925,7 @@ func TestASidecarIDThatIsntClaudeCodesIsNotUsed(t *testing.T) {
 		barnError(t, err, "E010", "claude-code can't resume this session")
 		ref := model.SessionRef{Harness: "claude-code", Account: "second", ID: bad, Extra: model.NewDict("config_dir", e.second.ConfigDir)}
 		barnError(t, cc.Stop(ref), "E008",
-			"claude-code:second: the session id in .barn.json isn't a Claude Code id; Barn doesn't use that session")
+			"claude-code:second: the session id in .barn.json isn't a Claude Code id, so Barn ignores it")
 		want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach"}
 		if got := cc.AttachArgv(ref); !slices.Equal(got, want) {
 			t.Errorf("attach %q", got)

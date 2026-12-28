@@ -11,7 +11,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
-// A message is the launched session's prompt; an empty one is Barn's default, on start and on a switch.
+// A message is the launched session's prompt on start and on a switch. An empty one is Barn's default.
 func TestMessagesReachTheSession(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("[steps]\nstart_message = { skill = \"/work\", text = \"on $BARN_TASK\" }\ncontinue_message = { skill = \"/resume\" }\n", nil)

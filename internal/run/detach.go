@@ -93,7 +93,7 @@ func startError(err error) error {
 // Converse starts argv in its own process group, writes opts.Stdin and keeps stdin open, and reads stdout
 // lines until until(line) is true (the line without its newline), the process exits or opts.Timeout
 // passes. Then it closes stdin and ends the process group. Stdout holds the lines read, up to and
-// including the one that matched; a match is returncode 0, a timeout 124 and an interrupt 130.
+// including the one that matched. A match is returncode 0, a timeout 124 and an interrupt 130.
 func (SubprocessRunner) Converse(argv []string, opts Options, until func(line string) bool) Completed {
 	sweepOnce.Do(func() { sweepTemps(os.TempDir(), clock.Now()) })
 	argv = append([]string(nil), argv...)
@@ -211,7 +211,7 @@ func endGroup(cmd *exec.Cmd, done <-chan error) {
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 }
 
-// Signal sends sig to pid with kill(2); a negative pid is a process group. It refuses -1, 0 and 1 (every
+// Signal sends sig to pid with kill(2): a negative pid is a process group. It refuses -1, 0 and 1 (every
 // process, Barn's own group, launchd) and anything outside the pid range, which the kernel would truncate.
 func (SubprocessRunner) Signal(pid int, sig syscall.Signal) error {
 	if pid >= -1 && pid <= 1 || pid > math.MaxInt32 || pid < -math.MaxInt32 {
@@ -300,8 +300,8 @@ func ours(r Runner, d Detached) (bool, error) {
 }
 
 // StopGroup ends d's process group: SIGTERM, up to grace for the group to empty, then SIGKILL. It signals
-// only what ours allows, and checks again before the SIGKILL; a group already gone, or whose processes have
-// all exited, is stopped. When ps can't tell, it returns an error. It refuses a pid of 1 or less.
+// only what ours allows, and checks again before the SIGKILL. A group already gone, or whose processes have
+// all exited, is stopped. It returns an error when ps can't tell, and refuses a pid of 1 or less.
 func StopGroup(r Runner, d Detached, grace time.Duration) error {
 	if d.Pid <= 1 {
 		return fmt.Errorf("refusing to stop process group %d: %w", d.Pid, syscall.EINVAL)

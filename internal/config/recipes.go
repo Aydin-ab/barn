@@ -21,7 +21,7 @@ import (
 // RecipeFile is the file in a recipe's folder.
 const RecipeFile = "recipe.toml"
 
-// AnswerSteps take one handler per layer, the latest layer's answer winning; the other steps act, every
+// AnswerSteps take one handler per layer, the latest layer's answer winning. The other steps act, every
 // layer's handlers running in layer order.
 var AnswerSteps = []string{"write_task", "choose_account", "setup_folder", "start_message", "continue_message", "on_limit"}
 
@@ -117,10 +117,10 @@ type RecipeStep struct {
 }
 
 // Recipe is a recipe as loaded, its own values, BARN_RECIPE and BARN_INPUT_<NAME>, filled in its account and
-// switch_to, and in Env for its other handler fields. Match maps a TASK.md key
-// to "*", a string or []string, in the file's order; Includes are the full names of the recipes it includes,
-// in order; Steps maps a step to its RecipeStep; Events maps a kind to []HandlerSpec; Args maps a harness
-// to the []string args its [harness.<h>] gives the task's own sessions on it, in the file's order.
+// switch_to, and in Env for its other handler fields. Match maps a TASK.md key to "*", a string or []string, in
+// the file's order. Includes are the full names of the recipes it includes, in order. Steps maps a step to its
+// RecipeStep. Events maps a kind to []HandlerSpec. Args maps a harness to the []string args its [harness.<h>]
+// gives the task's own sessions on it, in the file's order.
 type Recipe struct {
 	Name        string
 	Dir         string
@@ -219,14 +219,14 @@ func (c *Config) recipeDir(name string) string {
 	return filepath.Join(c.RecipesDir, name)
 }
 
-// unknownRecipe is E005 for a recipe name with no folder; from says where the name came from.
+// unknownRecipe is E005 for a recipe name with no folder. from says where the name came from.
 func (c *Config) unknownRecipe(name, from string) error {
 	return errs.New("E005", fmt.Sprintf("unknown recipe %s%s in %s: no folder %s", Repr(name),
 		errs.DidYouMean(name, c.FoundRecipes()), from, c.recipeDir(name)), c.Path)
 }
 
 // LoadRecipe reads the recipe.toml of the recipe name, own or <cookbook>/<recipe>, once per Config. A
-// missing folder is E005 naming from, where the name came from; a bad recipe.toml is E005 in that file.
+// missing folder is E005 naming from, where the name came from. A bad recipe.toml is E005 in that file.
 func (c *Config) LoadRecipe(name, from string) (*Recipe, error) {
 	if r, ok := c.loaded[name]; ok {
 		return r, nil
@@ -327,7 +327,6 @@ func (r *Recipe) declares(input string) bool {
 	return declares(r.Inputs, input)
 }
 
-// declares reports whether inputs has the input named input.
 func declares(inputs []RecipeInput, input string) bool {
 	for _, in := range inputs {
 		if in.Name == input {
@@ -540,7 +539,7 @@ var (
 )
 
 // readHandler is a handler of r, or of the config when r is nil, read by parse, which gets skill, account
-// and switch_to filled in. account and switch_to stay filled; the others keep their names until the handler
+// and switch_to filled in. account and switch_to stay filled. The others keep their names until the handler
 // runs, with r's own values in Env.
 func readHandler(value any, r *Recipe, parse func(any) (HandlerSpec, error)) (HandlerSpec, error) {
 	d, ok := value.(*model.Dict)
@@ -688,7 +687,7 @@ func eventHandlers(kind string, value any, parse func(any) (HandlerSpec, error))
 
 // FoundRecipes are the recipes there are: the folders in recipes_dir that can be recipes, sorted, then each
 // cookbook's, as <cookbook>/<recipe>, sorted. A cookbook's recipe is a folder in its recipes/ holding a
-// recipe.toml; anything else in a cookbook is ignored, and so is a cookbook with a bad name.
+// recipe.toml. Anything else in a cookbook is ignored, and so is a cookbook with a bad name.
 func (c *Config) FoundRecipes() []string {
 	out := folders(c.RecipesDir)
 	for _, book := range c.Cookbooks() {
@@ -757,9 +756,9 @@ func isFile(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// RecipeWarnings are what barn doctor warns about the cookbooks and the [recipe."<name>"] tables: a
-// cookbook folder with a bad name (skipped) or no recipes folder, a table for a recipe that doesn't exist, and a value or a default
-// holding a $BARN_ name, which isn't filled in.
+// RecipeWarnings are what barn doctor warns about the cookbooks and the [recipe."<name>"] tables: a cookbook
+// folder with a bad name (skipped) or no recipes folder, a table for a recipe that doesn't exist, and a value
+// or default holding a $BARN_ name, which isn't filled in.
 func (c *Config) RecipeWarnings() []string {
 	var out []string
 	entries, _ := os.ReadDir(c.CookbooksDir)
@@ -889,7 +888,7 @@ func (r *Recipe) matchReason() string {
 	return "match: " + strings.Join(keys, ", ")
 }
 
-// Tree is the recipe name with its includes, expanded in full whatever their when says. An include that
+// Tree is the recipe name with its includes, expanded in full whatever their match says. An include that
 // doesn't resolve, or a cycle, is E005 naming the chain of includes.
 func (c *Config) Tree(name, from string) (*Included, error) {
 	return c.tree(name, from, nil)
@@ -948,14 +947,14 @@ func (c *Config) Missing(r *Recipe) error {
 	return nil
 }
 
-// Apply is the recipes a task gets, in layer order: each default in recipes that applies (no when, or its
-// when matches meta), unless dropped; then each pick, whatever its when says. A recipe's includes come
-// before it, each with its own when, and only when the recipe including them applies; a recipe reached twice
-// applies at its first position. A drop removes its recipe as a default or an include at any depth, with
-// the recipe's own includes, but not as a pick; each recipe it removes lists as dropped, after them. A nil meta is a task
-// with no TASK.md yet. Picks and drops are names given or remembered; an unknown pick is E005, and an
-// unknown name in drops is ignored. A recipe that applies with an input missing or an account that isn't defined
-// is E005, with the recipes all the same.
+// Apply is the recipes a task gets, in layer order: each default in recipes that applies (no match rules, or
+// meta matches them), unless dropped, then each pick, whatever its match says. A recipe's includes come before
+// it, each with its own match, and only when the recipe including them applies. A recipe reached twice applies
+// at its first position. A drop removes its recipe as a default or an include at any depth, with the recipe's
+// own includes, but not as a pick. Each recipe it removes lists as dropped, after them. A nil meta is a task
+// with no TASK.md yet. Picks and drops are names given or remembered. An unknown pick is E005, and an unknown
+// name in drops is ignored. A recipe that applies with an input missing or an account that isn't defined is
+// E005, with the recipes all the same.
 func (c *Config) Apply(meta *model.Dict, picks, drops []string) ([]AppliedRecipe, error) {
 	var out, dropped []AppliedRecipe
 	in := map[string]bool{}
@@ -1019,7 +1018,7 @@ func (c *Config) Apply(meta *model.Dict, picks, drops []string) ([]AppliedRecipe
 	return out, nil
 }
 
-// CheckRecipeNames is E005 for a name in names that isn't a recipe; flag is the option the names came from,
+// CheckRecipeNames is E005 for a name in names that isn't a recipe. flag is the option the names came from,
 // such as --no-recipe.
 func (c *Config) CheckRecipeNames(names []string, flag string) error {
 	for _, name := range names {

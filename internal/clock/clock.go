@@ -22,7 +22,7 @@ func Now() time.Time {
 	return time.Now().Truncate(time.Microsecond)
 }
 
-// Set fixes Now at a time; the zero time goes back to the real clock.
+// Set fixes Now at a time. The zero time goes back to the real clock.
 func Set(at time.Time) {
 	mu.Lock()
 	fixed = at

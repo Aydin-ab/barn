@@ -216,7 +216,7 @@ func TestInterruptKillsTheGroupAndIsHandedOn(t *testing.T) {
 	}
 }
 
-// No process inherits a run's values, so one a handler started can't pass them on; Barn's other variables
+// No process inherits a run's values, so one a handler started can't pass them on. Barn's other variables
 // pass through, and env sets a run's values explicitly.
 func TestMergedEnvDropsInheritedRunValues(t *testing.T) {
 	t.Setenv("BARN_TASK", "outer")

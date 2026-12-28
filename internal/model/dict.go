@@ -35,7 +35,7 @@ func NewDict(pairs ...any) *Dict {
 	return d
 }
 
-// Set sets key to value; a new key goes last, an existing one keeps its place.
+// Set sets key to value. A new key goes last, and an existing one keeps its place.
 func (d *Dict) Set(key, value any) {
 	if d.index == nil {
 		d.index = map[any]int{}
@@ -105,7 +105,7 @@ func (d *Dict) Keys() []any {
 	return keys
 }
 
-// Items are the keys and values in order; changing the slice doesn't change the Dict.
+// Items are the keys and values in order. Changing the slice doesn't change the Dict.
 func (d *Dict) Items() []Item {
 	if d == nil {
 		return nil

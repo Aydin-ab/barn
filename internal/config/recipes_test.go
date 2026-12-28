@@ -65,8 +65,8 @@ func TestRecipesKeyErrors(t *testing.T) {
 	}
 }
 
-// A recipe's shell commands are kept as written and get its folder as BARN_RECIPE; a prompt
-// handler holds it for when it runs.
+// A recipe's shell commands are kept as written and get its folder as BARN_RECIPE. A message holds it for
+// when it runs.
 func TestRecipeLoadsAndGivesItsFolder(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()

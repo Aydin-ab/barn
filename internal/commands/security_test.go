@@ -21,9 +21,9 @@ func TestDoctorWarnsAboutUnknownNamesInShellCommands(t *testing.T) {
 		"check_launch = [{ shell = 'echo \"$BARN_TASK $BARN_CONFIG $BARN_COMMANDS_TEST $HOME\"' }, { shell = 'BARN_MINE=1; echo \"$BARN_MINE\"' }]\n")
 	_, _, errOut := barn(t, "doctor")
 	names := "$BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP"
-	want := "barn: warning: step open_session uses $BARN_ATTCH, which Barn doesn't set; the names are " + names + "\n" +
-		"barn: warning: recipe r step open_session uses $BARN_TSK, which Barn doesn't set; the names are " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>\n" +
-		"barn: warning: recipe r event * uses $BARN_EVNT, which Barn doesn't set; the names are " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>\n"
+	want := "barn: warning: step open_session uses $BARN_ATTCH, which Barn doesn't set (it sets " + names + ")\n" +
+		"barn: warning: recipe r step open_session uses $BARN_TSK, which Barn doesn't set (it sets " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>)\n" +
+		"barn: warning: recipe r event * uses $BARN_EVNT, which Barn doesn't set (it sets " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>)\n"
 	if errOut != want {
 		t.Errorf("got %q\nwant %q", errOut, want)
 	}

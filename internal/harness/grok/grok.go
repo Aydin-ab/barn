@@ -29,20 +29,20 @@ const (
 	stopGrace    = 5 * time.Second
 )
 
-// SettingKeys are the keys of the harness's table in the config.
 // Program is the command this harness runs, and DefaultHome its sign-in folder when GROK_HOME isn't set.
 const (
 	Program     = "grok"
 	DefaultHome = "~/.grok"
 )
 
+// SettingKeys are the keys [harness.grok] takes.
 var SettingKeys = []string{"usage", "args"}
 
 // ReservedArgs are the flags Barn sets when it launches, resumes or attaches to a session, which its args can't
 // set again, each under both its names in grok --help.
 var ReservedArgs = []string{"--prompt-file", "--output-format", "-s", "--session-id", "--cwd", "-r", "--resume"}
 
-// earlyExit is how long Launch and Resume watch for a grok that ends at once; poll is how often.
+// earlyExit is how long Launch and Resume watch for a grok that ends at once, and poll how often.
 var (
 	earlyExit = 2 * time.Second
 	poll      = 100 * time.Millisecond
@@ -58,7 +58,7 @@ var (
 // argv or a path.
 func validID(id string) bool { return uuidRe.MatchString(id) }
 
-const unusable = "the session id in .barn.json isn't a Grok Build session id; Barn doesn't use that session"
+const unusable = "the session id in .barn.json isn't a Grok Build session id, so Barn ignores it"
 
 // Grok is the grok harness.
 type Grok struct {
@@ -121,7 +121,7 @@ func (g *Grok) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
 	})
 }
 
-// ValidID tells whether id has the form of a session id AttachArgv takes; barn attach refuses any other.
+// ValidID tells whether id has the form of a session id AttachArgv takes. barn attach refuses any other.
 func (g *Grok) ValidID(id string) bool { return validID(id) }
 
 // AttachArgv leaves out an id that isn't a UUID.
@@ -276,7 +276,7 @@ func (g *Grok) runFiles() (runFiles, error) {
 	}, nil
 }
 
-// writeNew creates path, 0600, with text; it fails when path exists.
+// writeNew creates path, 0600, with text, and fails when path exists.
 func writeNew(path, text string) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
