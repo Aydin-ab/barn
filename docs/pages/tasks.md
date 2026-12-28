@@ -10,6 +10,14 @@ A new task goes in [your tasks folder](reference/files.md):
 barn new fix-login "Fix the login redirect loop"
 ```
 
+Each task is a folder with its `TASK.md`:
+
+```text
+~/barn-tasks/           # your tasks, one folder each
+  fix-login/
+    TASK.md
+```
+
 Leave out the name and Barn names the task from its text:
 
 ```sh
