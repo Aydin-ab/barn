@@ -33,6 +33,7 @@ type patches struct {
 	noStop   bool
 	noResume bool
 	noStatus bool
+	noSend   bool
 }
 
 type patchedFake struct {
@@ -42,7 +43,7 @@ type patchedFake struct {
 
 func (h *patchedFake) Probe(account model.Account) (model.Probe, error) {
 	probe, err := h.FakeHarness.Probe(account)
-	if err == nil && (h.p.noStop || h.p.noResume || h.p.noStatus) {
+	if err == nil && (h.p.noStop || h.p.noResume || h.p.noStatus || h.p.noSend) {
 		caps := map[string]bool{}
 		for k, v := range probe.Capabilities {
 			caps[k] = v
@@ -55,6 +56,9 @@ func (h *patchedFake) Probe(account model.Account) (model.Probe, error) {
 		}
 		if h.p.noStatus {
 			delete(caps, "status")
+		}
+		if h.p.noSend {
+			delete(caps, "send")
 		}
 		probe.Capabilities = caps
 	}

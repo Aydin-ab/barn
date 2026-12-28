@@ -188,7 +188,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		keepSession(),
 	}, recipe()...), taskArg())
 	reopens := cmd("reopen", "takes a done task back to in progress", append([]*option{
-		flag([]string{"--fresh"}, "start a new session instead of resuming the last one", func(a *commands.Args) { a.Fresh = true }),
+		flag([]string{"--fresh"}, "start a new session, and stop the last one if it still runs", func(a *commands.Args) { a.Fresh = true }),
 		noOpen("don't open the session"),
 	}, recipe()...), taskArg())
 	cmd("restore", "brings back sessions that stopped", []*option{},
