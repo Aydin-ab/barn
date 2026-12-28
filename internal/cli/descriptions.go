@@ -4,7 +4,7 @@ package cli
 // barn <command> --help prints as plain text and the CLI reference prints as it is. Links are relative to
 // docs/pages/reference/cli. A "### " heading starts a section, which --help prints after the options.
 var descriptions = map[string]string{
-	"new": "It runs the `write_task` [step](../config/steps.md#all-steps), which makes `<name>/` in your " +
+	"new": "It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your " +
 		"[tasks folder](../files.md#your-tasks-folder) and writes its `TASK.md` from the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
 		"`--start` then starts the task, as [`barn start`](sessions.md#barn-start) does.",
@@ -17,13 +17,13 @@ var descriptions = map[string]string{
 		"It works on any task that has been started, even a *done* one.\n\n" +
 		"`--json` prints the command it would run and its folder instead of attaching.",
 	"remove": "It deletes the task's folder. The task must be *to do* or *done*.",
-	"start": "It moves the task from *to do* to *in progress*. It runs the [steps](../config/steps.md#all-steps) " +
+	"start": "It moves the task from *to do* to *in progress*. It runs the [steps](../../concepts/steps.md#all-steps) " +
 		"`choose_account`, `check_launch`, `setup_folder` and `start_message`, starts the session, then runs `open_session`.\n\n" +
 		"`--account` skips `choose_account`, and `--work-dir` skips `setup_folder`.",
 	"switch": "The task stays *in progress*. Barn runs `check_launch` and `continue_message`, stops the current session " +
 		"if the harness can, and starts a new session on the other account in the same folder.\n\n" +
 		"`setup_folder` picks a new folder first if that folder is gone.",
-	"finish": "It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../config/handlers.md) " +
+	"finish": "It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) " +
 		"that exits non-zero keeps the task *in progress* unless you add `--force`.\n\n" +
 		"It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session " +
 		"stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.",
@@ -42,7 +42,7 @@ var descriptions = map[string]string{
 		"A failed task prints its error and the others go on, then Barn exits 1.",
 	"reset": "It moves the task from *in progress* back to *to do*. It stops the session and prints what happened to it, " +
 		"as `barn finish` does, unless you add `--keep-session`.",
-	"status": "It shows Barn's board, or the [view](../config/views.md) that `--view` or `default_view` names. " +
+	"status": "It shows Barn's board, or the [view](../../concepts/views.md) that `--view` or `default_view` names. " +
 		"The board has four sections:\n\n" +
 		"- *In progress*: each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped.\n" +
 		"- *To do*: each task, oldest first.\n" +
@@ -62,7 +62,7 @@ var descriptions = map[string]string{
 		"Percentages round down, so only a window at its limit reads `100%`. `--json` keeps the exact number.",
 	"events": "It prints [the event log](../events.md), newest last. `--json --follow` prints one event per line.\n\n" +
 		"[Filter `--json`'s output](../../customize/index.md#look-through-the-event-log) to pick one kind or a time span.",
-	"watch": "Barn [starts a watcher on its own](../config/watch.md) when a task needs one, so you rarely run it yourself. " +
+	"watch": "Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#the-watcher) when a task needs one, so you rarely run it yourself. " +
 		"It runs until you end it and logs each event it sees, which runs that event's handlers:\n\n" +
 		"- An account hits a limit: it logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account.\n" +
 		"- A limit resets: it logs `harness.reset`.\n" +

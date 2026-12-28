@@ -10,7 +10,7 @@ Prints the dashboard.
 barn status [--view NAME] [--live] [--interval DURATION]
 ```
 
-It shows Barn's board, or the [view](../config/views.md) that `--view` or `default_view` names. The board has four sections:
+It shows Barn's board, or the [view](../../concepts/views.md) that `--view` or `default_view` names. The board has four sections:
 
 - *In progress*: each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped.
 - *To do*: each task, oldest first.
@@ -21,11 +21,11 @@ A table too wide for the terminal is cut with `…` in its Folder column. Piped 
 
 `--json` prints Barn's own board, so it doesn't combine with `--view`, `--live` or `--interval`.
 
-| Option                | Description                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `--view NAME`         | Show this view instead of `default_view`                                                             |
-| `--live`              | Redraw whenever the dashboard changes, until Ctrl-C                                                  |
-| `--interval DURATION` | Check this often, such as 30s or 15m, which turns on `--live` (default: the view's interval, or 30s) |
+| Option                | Description                                                                                                |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `--view NAME`         | Show this view instead of `default_view`                                                                   |
+| `--live`              | Redraw whenever the dashboard changes, until Ctrl-C                                                        |
+| `--interval DURATION` | Check this often, such as `30s` or `15m`, which turns on `--live` (default: the view's interval, or `30s`) |
 
 ## `barn accounts`
 
@@ -77,7 +77,7 @@ Watches for usage limits and stopped sessions.
 barn watch [--once] [--interval DURATION]
 ```
 
-Barn [starts a watcher on its own](../config/watch.md) when a task needs one, so you rarely run it yourself. It runs until you end it and logs each event it sees, which runs that event's handlers:
+Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#the-watcher) when a task needs one, so you rarely run it yourself. It runs until you end it and logs each event it sees, which runs that event's handlers:
 
 - An account hits a limit: it logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account.
 - A limit resets: it logs `harness.reset`.
@@ -85,7 +85,7 @@ Barn [starts a watcher on its own](../config/watch.md) when a task needs one, so
 
 Only one watcher runs at a time, even with `--once`. `--json` prints each event on its own line, or one object with `--once`.
 
-| Option                | Description                                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------------- |
-| `--once`              | Check once and stop                                                                         |
-| `--interval DURATION` | Check this often, such as 30s or 2h40m (default: the watch interval in your config, or 60s) |
+| Option                | Description                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `--once`              | Check once and stop                                                                               |
+| `--interval DURATION` | Check this often, such as `30s` or `2h40m` (default: the watch interval in your config, or `60s`) |

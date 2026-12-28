@@ -11,7 +11,7 @@
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Barn runs coding agents on several tasks at once across your [accounts](https://aydin-ab.github.io/barn/reference/config/accounts/) and harnesses. It starts each agent in the background and keeps track of every task for you.
+Barn runs coding agents on several tasks at once across your [accounts](https://aydin-ab.github.io/barn/concepts/accounts/) and harnesses. It starts each agent in the background and keeps track of every task for you.
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
@@ -104,7 +104,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is what Barn runs at a [step](https://aydin-ab.github.io/barn/reference/config/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/): a shell command, or a message it sends to a session. Put handlers under `[steps]` or `[events]` in your config:
+A handler is what Barn runs at a [step](https://aydin-ab.github.io/barn/concepts/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/): a shell command, or a message it sends to a session. Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]

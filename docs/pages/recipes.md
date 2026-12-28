@@ -16,7 +16,7 @@ You can list recipes in your config to apply them to every task they match, or p
     setup_folder = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
     ```
 
-    This one sets the `setup_folder` [step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/recipes.md#recipetoml) a recipe takes.
+    This one sets the `setup_folder` [step](concepts/steps.md#replace-a-step) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/index.md#recipetoml) a recipe takes.
 
 2. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
 
@@ -47,7 +47,7 @@ You can list recipes in your config to apply them to every task they match, or p
 
     `barn doctor` checks all your recipes along with the rest of your setup.
 
-4. Optionally, declare [inputs](reference/config/recipes.md#inputs) in the `recipe.toml` for values that each user sets in their config, such as an account.
+4. Optionally, declare [inputs](concepts/recipes.md#inputs) in the `recipe.toml` for values that each user sets in their config, such as an account.
 
 ## Clean up after a task
 
@@ -95,11 +95,11 @@ See which recipes a task gets and why:
 barn show fix-login
 ```
 
-See [how long a pick lasts](reference/config/recipes.md#which-recipes-a-task-gets) and [what happens](reference/config/recipes.md#how-layers-combine) when two recipes set the same step.
+See [how long a pick lasts](concepts/recipes.md#which-recipes-a-task-gets) and [what happens](concepts/recipes.md#how-layers-combine) when two recipes set the same step.
 
 ## Ship a prompt with it
 
-You can keep a prompt file in the recipe's folder and point to it in the step's [message](reference/config/handlers.md#messages):
+You can keep a prompt file in the recipe's folder and point to it in the step's [message](concepts/handlers.md#messages):
 
 ```toml
 [steps]
@@ -110,7 +110,7 @@ continue_message = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-You can use [variables](reference/config/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and its contents, and in a `shell` command.
+You can use [variables](reference/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and its contents, and in a `shell` command.
 
 ## Put steps back to their defaults
 

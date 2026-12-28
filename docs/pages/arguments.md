@@ -2,7 +2,7 @@
 
 Arguments give a session the harness options that Barn doesn't set, such as `--model`.
 
-Barn adds them in a [fixed order](reference/config/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#commands), such as Claude Code's `--resume`.
+Barn adds them in a [fixed order](concepts/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#commands), such as Claude Code's `--resume`.
 
 ## Set arguments for every session
 
@@ -32,7 +32,7 @@ barn start fix-login -- --model haiku
 
 ## Give a new session its own arguments
 
-A [message](reference/config/handlers.md#where-a-message-goes) that starts a new session can take `args` for that session only:
+A [message](concepts/handlers.md#where-a-message-goes) that starts a new session can take `args` for that session only:
 
 ```toml
 [events]

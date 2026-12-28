@@ -152,7 +152,7 @@ barn restore fix-login
     barn attach fix-login
     ```
 
-Add a [handler](customize/index.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops on a harness that can restore:
+Add a [handler](customize/index.md) for `task.stopped` to have Barn's background [watcher](concepts/usage-and-limits.md#the-watcher) tell you when a session stops on a harness that can restore:
 
 ```toml
 [events]

@@ -2,13 +2,13 @@
 
 Barn works out of the box: it starts each session in the task's folder, tells it to do the task and opens it in your terminal. You can change any of that, and run your own commands when something happens.
 
-What you write is a [handler](../reference/config/handlers.md): a shell command, or a message Barn sends to a session. Handlers go in [your config](../reference/files.md), or in a [recipe](../recipes.md) to reuse and share them.
+What you write is a [handler](../concepts/handlers.md): a shell command, or a message Barn sends to a session. Handlers go in [your config](../reference/files.md), or in a [recipe](../recipes.md) to reuse and share them.
 
 Harness flags and the dashboard have guides of their own: [Pass arguments to a harness](../arguments.md) and [Make your own dashboard](../views.md).
 
 ## Replace a default
 
-A command runs a few [steps](../reference/config/steps.md#steps), such as choosing the account or opening the session. Each step has a default that a handler under `[steps]` can replace.
+A command runs a few [steps](../concepts/steps.md#replace-a-step), such as choosing the account or opening the session. Each step has a default that a handler under `[steps]` can replace.
 
 This handler opens every session in a new tmux window instead of your terminal:
 
@@ -17,7 +17,7 @@ This handler opens every session in a new tmux window instead of your terminal:
 open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-Barn sets [variables](../reference/config/variables.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` in the command's environment.
+Barn sets [variables](../reference/variables.md) such as `BARN_TASK`, `BARN_TASK_PATH` and `BARN_SESSION` in the command's environment.
 
 ### Choose the account or the folder
 
@@ -74,11 +74,11 @@ Now `barn start` sends `/work-on-task <task folder>` and a switch sends the cont
 
 !!! tip "Variables in a file"
 
-    Barn fills in its [variables](../reference/config/variables.md) in a file's contents too, so `continue.md` can use `$BARN_TASK`. Other `$` words such as `$HOME` stay as written.
+    Barn fills in its [variables](../reference/variables.md) in a file's contents too, so `continue.md` can use `$BARN_TASK`. Other `$` words such as `$HOME` stay as written.
 
     Write `$$` for a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
 
-A [message](../reference/config/handlers.md#messages) can have a `skill`, and a `text` or a `file`. A shell handler can work out the message with a command instead: whatever it prints is the message.
+A [message](../concepts/handlers.md#messages) can have a `skill`, and a `text` or a `file`. A shell handler can work out the message with a command instead: whatever it prints is the message.
 
 ```toml
 [steps]
@@ -87,7 +87,7 @@ start_message = { shell = '~/.config/barn/scripts/start-message.sh' }
 
 ### Have an agent write the task
 
-A [message](../reference/config/handlers.md#where-a-message-goes) on `write_task` can start a new session that writes each new task:
+A [message](../concepts/handlers.md#where-a-message-goes) on `write_task` can start a new session that writes each new task:
 
 ```toml
 [steps]
@@ -125,14 +125,14 @@ Barn only warns when one fails. The command still succeeds.
 
 ### Start a session on an event
 
-A [message](../reference/config/handlers.md#where-a-message-goes) with `session = "new"` starts a new background session:
+A [message](../concepts/handlers.md#where-a-message-goes) with `session = "new"` starts a new background session:
 
 ```toml
 [events]
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", account = "claude-code:work" }
 ```
 
-It runs on the task's account unless you set `account`. Barn fills in `$BARN_TASK` and the other [variables](../reference/config/variables.md).
+It runs on the task's account unless you set `account`. Barn fills in `$BARN_TASK` and the other [variables](../reference/variables.md).
 
 A longer message can live in a file, which gets the same variables:
 
@@ -154,7 +154,7 @@ Barn continues a stopped session with the message.
 
 !!! note
 
-    A Claude Code session that's still running gets the message live. Codex and Grok Build can't take one mid-run, so there [the handler fails](../reference/config/handlers.md#the-tasks-session) until the run ends.
+    A Claude Code session that's still running gets the message live. Codex and Grok Build can't take one mid-run, so there [the handler fails](../concepts/handlers.md#the-tasks-session) until the run ends.
 
 ### Look through the event log
 

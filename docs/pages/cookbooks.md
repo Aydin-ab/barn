@@ -164,13 +164,13 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-The [includes](reference/config/recipes.md#how-includes-apply) apply first in the listed order. The recipe itself applies last so it can override them.
+The [includes](concepts/recipes.md#how-includes-apply) apply first in the listed order. The recipe itself applies last so it can override them.
 
 A bare name such as `worktree` means a recipe in the same cookbook or recipes folder as this one. A full name such as `alice/worktree` means a recipe from that cookbook.
 
 ## Make recipes others can use
 
-- Use a required [input](reference/config/recipes.md#inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
+- Use a required [input](concepts/recipes.md#inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
 
     ```toml
     # recipes/auto-switch/recipe.toml

@@ -12,7 +12,7 @@ Starts a task.
 barn start <task> [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It moves the task from *to do* to *in progress*. It runs the [steps](../config/steps.md#all-steps) `choose_account`, `check_launch`, `setup_folder` and `start_message`, starts the session, then runs `open_session`.
+It moves the task from *to do* to *in progress*. It runs the [steps](../../concepts/steps.md#all-steps) `choose_account`, `check_launch`, `setup_folder` and `start_message`, starts the session, then runs `open_session`.
 
 `--account` skips `choose_account`, and `--work-dir` skips `setup_folder`.
 
@@ -81,7 +81,7 @@ Marks a task done.
 barn finish <task> [--force] [--keep-session] [--recipe NAME] [--no-recipe NAME]
 ```
 
-It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../config/handlers.md) that exits non-zero keeps the task *in progress* unless you add `--force`.
+It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../../concepts/handlers.md) that exits non-zero keeps the task *in progress* unless you add `--force`.
 
 It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.
 
