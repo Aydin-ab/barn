@@ -467,6 +467,11 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	if err := probeProblem(probe, on); err != nil {
 		return nil, err
 	}
+	if !fresh && current != nil {
+		if err := checkResumeArgs(h, args); err != nil {
+			return nil, err
+		}
+	}
 	if err := checkLaunch(b, task, on, "reopen"); err != nil {
 		return nil, err
 	}
@@ -521,9 +526,10 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	return task, nil
 }
 
-// Restart is step check_launch; stop the current session; resume it in place on its account with the continue_message;
-// task.restarted with data. A resume that fails leaves the session recorded as stopped, for barn restore.
-func Restart(b *app.Barn, name string, open bool, args []string) (*model.Task, error) {
+// Restart is step check_launch; stop the current session; resume it in place on its account with the continue_message,
+// or launch a new session when fresh; task.restarted with data. A relaunch that fails leaves the session recorded as
+// stopped, for barn restore.
+func Restart(b *app.Barn, name string, fresh, open bool, args []string) (*model.Task, error) {
 	task, err := b.Store.Find(name)
 	if err != nil {
 		return nil, err
@@ -566,13 +572,18 @@ func Restart(b *app.Barn, name string, open bool, args []string) (*model.Task, e
 	if !harness.Can(h, "stop", &probe) {
 		return nil, errs.New("E010", h.Name(), "stop this session")
 	}
+	if !fresh {
+		if err := checkResumeArgs(h, args); err != nil {
+			return nil, err
+		}
+	}
 	if err := checkLaunch(b, task, on, "restart"); err != nil {
 		return nil, err
 	}
 	if err := h.(harness.Stopper).Stop(previous); err != nil {
 		return nil, err
 	}
-	at, ref, err := relaunch(b, task, &previous, account, h, probe, false, args)
+	at, ref, err := relaunch(b, task, &previous, account, h, probe, fresh, args)
 	state := &task.State
 	if err != nil {
 		state.Current().Ended = "stopped"
@@ -1132,6 +1143,16 @@ func shlexJoin(argv []string) string {
 
 // sendWhileRunning is what a harness without live messages can't do for a session that still runs.
 const sendWhileRunning = "send a prompt to a session that's still running"
+
+const resumeArgs = "give a resumed session new arguments: add --fresh to start a new session with them"
+
+// checkResumeArgs refuses args that resuming a session on h would drop.
+func checkResumeArgs(h harness.Harness, args []string) error {
+	if _, keeps := h.(harness.ArgsKeeper); keeps && len(args) > 0 {
+		return errs.New("E010", h.Name(), resumeArgs)
+	}
+	return nil
+}
 
 // relaunch brings a task's session back on account: in the task's folder, after setup when that folder is gone,
 // with the continue_message. It resumes current where the harness can, unless fresh, and else starts a new session.

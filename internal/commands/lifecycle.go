@@ -140,7 +140,7 @@ func Restart(args *Args) (int, error) {
 		return 1, err
 	}
 	picks(barn, args)
-	task, err := lifecycle.Restart(barn, args.Task, opens(args), harnessArgs(args))
+	task, err := lifecycle.Restart(barn, args.Task, args.Fresh, opens(args), harnessArgs(args))
 	if err != nil {
 		return 1, err
 	}

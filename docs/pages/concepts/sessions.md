@@ -12,16 +12,16 @@ A session runs in the background, in the folder the `setup_folder` [step](steps.
 
 ## Command effects
 
-| Command        | The session                                                              |
-| -------------- | ------------------------------------------------------------------------ |
-| `barn start`   | Starts with the `start_message` message, then opens in this terminal     |
-| `barn attach`  | Opens in this terminal, and resumes if it stopped                        |
-| `barn switch`  | Stops, and a new one starts on the other account with `continue_message` |
-| `barn restart` | Stops, then resumes with `continue_message`                              |
-| `barn finish`  | Stops, unless you add `--keep-session`                                   |
-| `barn reset`   | Stops, unless you add `--keep-session`                                   |
-| `barn reopen`  | Resumes with `continue_message`, or `--fresh` replaces it with a new one |
-| `barn restore` | Resumes after it stopped on its own                                      |
+| Command        | The session                                                                |
+| -------------- | -------------------------------------------------------------------------- |
+| `barn start`   | Starts with the `start_message` message, then opens in this terminal       |
+| `barn attach`  | Opens in this terminal, and resumes if it stopped                          |
+| `barn switch`  | Stops, and a new one starts on the other account with `continue_message`   |
+| `barn restart` | Stops, then resumes with `continue_message`, or `--fresh` starts a new one |
+| `barn finish`  | Stops, unless you add `--keep-session`                                     |
+| `barn reset`   | Stops, unless you add `--keep-session`                                     |
+| `barn reopen`  | Resumes with `continue_message`, or `--fresh` replaces it with a new one   |
+| `barn restore` | Resumes after it stopped on its own                                        |
 
 The [session commands](../reference/cli/sessions.md) list each command's options.
 

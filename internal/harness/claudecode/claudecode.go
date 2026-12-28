@@ -423,6 +423,9 @@ func pidOf(v any) int {
 	return 0
 }
 
+// ResumeKeepsArgs marks that a resumed session keeps the arguments it started with: any flag on --resume starts a copy.
+func (c *ClaudeCode) ResumeKeepsArgs() {}
+
 func (c *ClaudeCode) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
 	sessionID, err := c.savedID(ref, "resume this session")
 	if err != nil {

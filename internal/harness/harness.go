@@ -49,6 +49,11 @@ type Resumer interface {
 	Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error)
 }
 
+// ArgsKeeper is a Resumer whose sessions keep the arguments they started with, so Resume can't give them new ones.
+type ArgsKeeper interface {
+	ResumeKeepsArgs()
+}
+
 // Sender is an adapter with the "send" capability. Send delivers spec's prompt into a session that still runs, as
 // a message the session reads at its next turn, and leaves it running.
 type Sender interface {
