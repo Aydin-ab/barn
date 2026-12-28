@@ -74,7 +74,7 @@ It prints [the event log](../events.md), newest last. `--json --follow` prints o
 Watches for usage limits and stopped sessions.
 
 ```text
-barn watch [--once] [--interval DURATION]
+barn watch [--once]
 ```
 
 Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#watcher) when a task needs one, so you rarely run it yourself. It runs until you end it. It logs each event it sees and runs that event's handlers:
@@ -85,10 +85,9 @@ Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#watcher) w
 
 Only one watcher runs at a time, even with `--once`. `--json` prints each event on its own line, or one object with `--once`.
 
-| Option                | Description                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `--once`              | Check once and stop                                                                               |
-| `--interval DURATION` | Check this often, such as `30s` or `2h40m` (default: the watch interval in your config, or `60s`) |
+| Option   | Description         |
+| -------- | ------------------- |
+| `--once` | Check once and stop |
 
 ## Next
 

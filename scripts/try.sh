@@ -81,7 +81,7 @@ second = "$dir/accounts/second"
 
 [harness.fake]
 dir = "$dir/fake"
-usage_interval = "5m"
+usage = "5m"
 
 # On a usage limit, switch every in-progress task on the limited account to fake:second.
 # [steps]

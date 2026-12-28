@@ -217,7 +217,7 @@ func TestStaleCacheIsReadAgain(t *testing.T) {
 }
 
 func TestUsageIntervalFromConfig(t *testing.T) {
-	b, _ := makeBarn(t, "[harness.fake]\nusage_interval = \"6m\"\n")
+	b, _ := makeBarn(t, "[harness.fake]\nusage = \"6m\"\n")
 	writeUsage(t, b, "work", 81.0, "allowed")
 	view(t, b, "fake:work", false, true)
 	writeUsage(t, b, "work", 99.0, "allowed")
@@ -484,10 +484,10 @@ func TestAUsageReadThatRaisesIsNoUsage(t *testing.T) {
 	}
 }
 
-// With usage_interval = "15m", ten barn runs in 14 minutes make one usage read per account; the 15th
+// With usage = "15m", ten barn runs in 14 minutes make one usage read per account; the 15th
 // minute makes the second.
 func TestTenRunsIn14MinutesReadUsageOncePerAccount(t *testing.T) {
-	_, tmp := makeBarn(t, "[harness.fake]\nusage_interval = \"15m\"\n")
+	_, tmp := makeBarn(t, "[harness.fake]\nusage = \"15m\"\n")
 	path := filepath.Join(tmp, "config.toml")
 	reads := map[string][]time.Time{}
 	readAt := func(b *app.Barn, on string) {
@@ -531,7 +531,7 @@ func (p probeSays) Probe(account model.Account) (model.Probe, error) {
 }
 
 // Signing in or installing shows at once, also for an adapter without usage and a caller that asks for none;
-// a signed-in account, or one Barn can't tell about, is probed once per usage_interval.
+// a signed-in account, or one Barn can't tell about, is probed once per usage interval.
 func TestAnAccountThatCantRunIsProbedAgain(t *testing.T) {
 	yes, no := true, false
 	for name, c := range map[string]struct {

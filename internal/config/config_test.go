@@ -23,8 +23,7 @@ work = "~/.claude"
 second = "~/.config/claude-second"
 
 [harness.claude-code]
-usage = "probe"
-usage_interval = "15m"
+usage = "15m"
 args = []
 
 [steps]
@@ -38,7 +37,7 @@ open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 "*" = [{ shell = "python3 -m mymod" }]
 
 [watch]
-interval = "60s"
+auto = true
 `
 
 // write writes a config, and checks that its schema and the loader agree on it.
@@ -156,15 +155,6 @@ func TestParseDuration(t *testing.T) {
 	}
 }
 
-func TestWatchIntervalTakesTheSameDurations(t *testing.T) {
-	testutil.Isolated(t)
-	for text, want := range map[string]float64{"'1d6h'": 108000, "'2h40'": 9600, "'1.5h'": 5400, "90": 90} {
-		if cfg := mustLoad(t, write(t, t.TempDir(), "[watch]\ninterval = "+text+"\n")); cfg.WatchInterval != want {
-			t.Errorf("%s: %v, want %v", text, cfg.WatchInterval, want)
-		}
-	}
-}
-
 func TestParseDurationRefuses(t *testing.T) {
 	inf := math.Inf(1)
 	for _, text := range []any{"", "m", "15x", "fast", "-3s", true, "inf", "1e999", "nan", "infs", "0", "0s", 0, -1, inf,
@@ -257,8 +247,8 @@ func TestMissingFileAtTheDefaultPathGivesDefaults(t *testing.T) {
 	if cfg.CacheDir != filepath.Join(home, ".cache", "barn") {
 		t.Error(cfg.CacheDir)
 	}
-	if cfg.DefaultOn != "" || cfg.WatchInterval != 60.0 {
-		t.Error(cfg.DefaultOn, cfg.WatchInterval)
+	if cfg.DefaultOn != "" || !cfg.WatchAuto {
+		t.Error(cfg.DefaultOn, cfg.WatchAuto)
 	}
 	if cfg.Accounts.Len() != 0 || cfg.Steps.Len() != 0 || cfg.Events.Len() != 0 || cfg.Raw.Len() != 0 {
 		t.Error("want empty tables")
@@ -334,7 +324,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 		}
 	}
 	settings := cfg.HarnessSettings("claude-code")
-	if !reflect.DeepEqual(settings, map[string]any{"usage": "probe", "usage_interval": "15m", "args": []any{}}) {
+	if !reflect.DeepEqual(settings, map[string]any{"usage": "15m", "args": []any{}}) {
 		t.Errorf("%#v", settings)
 	}
 	if got := cfg.Steps.Get("write_task"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "text", Value: "/create-task $BARN_TEXT", On: "claude-code:work", Session: "new"}}}) {
@@ -349,10 +339,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	if got := cfg.Events.Get("*"); !reflect.DeepEqual(got, []HandlerSpec{{Kind: "shell", Value: "python3 -m mymod"}}) {
 		t.Error(got)
 	}
-	if cfg.WatchInterval != 60.0 {
-		t.Error(cfg.WatchInterval)
-	}
-	if got := cfg.Raw.Get("watch"); !model.Equal(got, model.NewDict("interval", "60s")) {
+	if got := cfg.Raw.Get("watch"); !model.Equal(got, model.NewDict("auto", true)) {
 		t.Error(got)
 	}
 	var keys []string
@@ -402,16 +389,15 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[steps]\nstart = 'echo'\n", `unknown step "start"`},
 		{"[steps]\nsetup_folder = 3\n", "bad handler"},
 		{"[events]\n'*' = [3]\n", "bad handler"},
-		{"[watch]\ninterval = 'soon'\n", "not a duration"},
+		{"[watch]\ninterval = '60s'\n", "watch.interval was removed: delete it, since the watcher checks every minute"},
 		{"[watch]\nauto = 'no'\n", `watch.auto = "no": write true or false`},
 		{"[watch]\nauto = 1\n", "watch.auto = 1: write true or false"},
-		{"[watch]\ninterval = 'inf'\n", "not a duration"},
-		{"[watch]\ninterval = 0\n", "not a duration"},
-		{"[watch]\ninterval = '40m2h'\n", `not a duration: "40m2h" (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`},
-		{"[harness.fake]\nusage_interval = 'soon'\n", `harness.fake.usage_interval: not a duration: "soon" (write 20s, 30m, 2h, 3d, 2h40m50s, or a number of seconds)`},
-		{"[harness.fake]\nusage_interval = 0\n", "harness.fake.usage_interval: not a duration"},
-		{"[harness.fake]\nusage_interval = '4m'\n", `harness.fake.usage_interval = "4m" is under 5m, and each read runs the harness; write 5m or more`},
-		{"[harness.fake]\nusage_interval = 299\n", `harness.fake.usage_interval = 299 is under 5m, and each read runs the harness; write 5m or more`},
+		{"[harness.fake]\nusage = 'soon'\n", `harness.fake.usage = "soon": write how long a read lasts, such as "15m", or "off"`},
+		{"[harness.fake]\nusage = 'probe'\n", `harness.fake.usage = "probe": write how long a read lasts, such as "15m", or "off"`},
+		{"[harness.fake]\nusage = 0\n", `harness.fake.usage = 0: write how long a read lasts, such as "15m", or "off"`},
+		{"[harness.fake]\nusage = '4m'\n", `harness.fake.usage = "4m" is under 5m, and each read runs the harness; write 5m or more`},
+		{"[harness.fake]\nusage = 299\n", `harness.fake.usage = 299 is under 5m, and each read runs the harness; write 5m or more`},
+		{"[harness.fake]\nusage_interval = '10m'\n", `harness.fake.usage_interval is now usage: write usage = "15m" in its place`},
 		{"recent_done = 5\n", `unknown key "recent_done"`},
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
@@ -475,11 +461,10 @@ func TestWatchAutoIsOnUnlessFalse(t *testing.T) {
 	}
 }
 
-// A usage read runs the harness, and on Claude Code it's a request on the account, so usage_interval is at least 5m,
-// unless the reads are off.
-func TestUsageIntervalIsAtLeastFiveMinutes(t *testing.T) {
+// A usage read runs the harness, and on Claude Code it's a request on the account, so usage is at least 5m, or off.
+func TestUsageIsAtLeastFiveMinutes(t *testing.T) {
 	testutil.Isolated(t)
-	for _, text := range []string{"[harness.fake]\nusage_interval = '5m'\n", "[harness.fake]\nusage_interval = 300\n", "[harness.fake]\nusage = 'off'\nusage_interval = '1m'\n"} {
+	for _, text := range []string{"[harness.fake]\nusage = '5m'\n", "[harness.fake]\nusage = 300\n", "[harness.fake]\nusage = 'off'\n"} {
 		if _, err := LoadConfig(write(t, t.TempDir(), text), nil); err != nil {
 			t.Errorf("%q: %v", text, err)
 		}

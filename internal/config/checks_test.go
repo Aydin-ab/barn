@@ -365,18 +365,6 @@ func TestWarnsAboutSecretsInArgsWithoutShowingThem(t *testing.T) {
 	}
 }
 
-func TestWarnsAboutAShortWatchInterval(t *testing.T) {
-	testutil.Isolated(t)
-	for text, want := range map[string]string{
-		"[watch]\ninterval = 5\n":       "watch.interval = 5 is under 10s, and each poll asks every account; write 10s or more",
-		"[watch]\ninterval = \"10s\"\n": "",
-	} {
-		if got := warnings(t, text, ""); got != want {
-			t.Errorf("%s: %q", text, got)
-		}
-	}
-}
-
 func TestWarnsAboutAnEventKindNothingRaises(t *testing.T) {
 	testutil.Isolated(t)
 	for kind, want := range map[string]string{

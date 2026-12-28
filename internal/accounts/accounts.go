@@ -1,8 +1,8 @@
 // Package accounts is each configured account as the dashboard and `barn accounts` show it: probe plus
 // usage, cached.
 //
-// The cache is <cache>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage_interval (default 15m),
-// or for 2 minutes near a limit, so `barn` and `barn status` don't run the harness on every call. It also keeps
+// The cache is <cache>/accounts/<harness>-<account>.json, reused for [harness.<h>] usage (default 15m),
+// or for 5 minutes near a limit, so `barn` and `barn status` don't run the harness on every call. It also keeps
 // the last good read before the current one, which gives each window's pace. A probe that found the harness not
 // installed or the account not signed in isn't reused, so signing in shows at once. Adapters read live;
 // caching is Barn's.
@@ -27,8 +27,8 @@ import (
 const DefaultUsageInterval = "15m"
 
 const (
-	// nearLimitEvery is how many seconds a read with a window near its limit is reused.
-	nearLimitEvery = 120
+	// nearLimitEvery is how many seconds a read with a window near its limit is reused: the shortest usage interval.
+	nearLimitEvery = config.ShortestUsageInterval
 	// nearLimitMinutes is how soon a window near its limit would reach it, at its pace.
 	nearLimitMinutes = 30
 	// nearLimitPct is where a window whose pace can't be told is near its limit.
@@ -175,18 +175,17 @@ func truthy(v any) bool {
 	return true
 }
 
-// UsageInterval is the account harness's usage_interval in seconds, which the config checked when it loaded, or the
-// default.
+// UsageInterval is the account harness's usage in seconds, which the config checked when it loaded, or the default.
 func UsageInterval(b *app.Barn, account model.Account) float64 {
-	seconds, err := config.ParseDuration(b.Config.HarnessSettings(account.Harness)["usage_interval"])
+	seconds, err := config.ParseDuration(b.Config.HarnessSettings(account.Harness)["usage"])
 	if err != nil {
 		seconds, _ = config.ParseDuration(DefaultUsageInterval)
 	}
 	return seconds
 }
 
-// reusedFor is how many seconds the cached read is reused: usage_interval, or nearLimitEvery when a window is near
-// its limit. usage_interval is at least 5 minutes, so the near limit is always the shorter.
+// reusedFor is how many seconds the cached read is reused: the usage interval, or nearLimitEvery when a window is near
+// its limit, which is never longer.
 func reusedFor(b *app.Barn, account model.Account, c *cached) float64 {
 	interval := UsageInterval(b, account)
 	if c.usage == nil {

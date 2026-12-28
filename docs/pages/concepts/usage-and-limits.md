@@ -12,7 +12,9 @@ Grok Build doesn't report usage, so its accounts show `unknown`.
 
 Barn reads an account's usage by running its harness, at a [cost](../reference/harnesses.md#usage-reads) that depends on the harness.
 
-The dashboard, `barn accounts` and the watcher share one read per account, and reuse it for the [usage interval](../reference/config/index.md#harnessharness). Barn reads every 2 minutes instead when a window would reach its limit within 30 minutes. It reuses a read only for an account that's installed and signed in.
+The dashboard, `barn accounts` and the watcher share one read per account. They reuse it for the harness's [`usage` interval](../reference/config/index.md#harnessharness), 15 minutes by default. Barn reads every 5 minutes instead, the shortest interval `usage` allows, while a window would reach its limit within 30 minutes.
+
+It reuses a read only for an account that's installed and signed in.
 
 `barn accounts --refresh` reads now. `usage = "off"` turns a harness's reads off, and Barn then can't see its limits.
 
@@ -22,7 +24,7 @@ The dashboard, `barn accounts` and the watcher share one read per account, and r
 
 A task needs it when it has an `on_limit` [step](steps.md) or a handler for `harness.limit`, `harness.reset` or `task.stopped`. A `"*"` handler doesn't count.
 
-The watcher checks at the [watch interval](../reference/config/index.md#watch). Only one runs at a time, and it keeps the config it started with. `auto = false` stops Barn from starting it, so Barn sees limits only while you run `barn watch` yourself.
+The watcher checks every minute. Only one runs at a time, and it keeps the config it started with. `auto = false` stops Barn from starting it, so Barn sees limits only while you run `barn watch` yourself.
 
 ## Limit handling
 

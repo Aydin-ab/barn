@@ -229,10 +229,6 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	})
 	cmd("watch", "watches for usage limits and stopped sessions", []*option{
 		flag([]string{"--once"}, "check once and stop", func(a *commands.Args) { a.Once = true }),
-		checked([]string{"--interval"}, "check this often, such as 30s or 2h40m (default: the watch interval in your config, or 60s)", func(v string) error {
-			_, err := config.ParseDuration(v)
-			return err
-		}, func(a *commands.Args, v string) { a.Interval = &v }).as("DURATION").completes(nothing),
 	})
 	cmd("init", "writes a starter config", []*option{
 		flag([]string{"--force"}, "replace an existing config", func(a *commands.Args) { a.Force = true }),

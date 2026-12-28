@@ -277,7 +277,7 @@ write_task = { text = "do $BARN_TEXT", account = "fake:a", session = "new" }
 [events]
 "task.finished" = [{ shell = "log-it" }, { text = "tell me", session = "task" }]
 [watch]
-interval = "2m"
+auto = false
 `
 
 func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
@@ -296,8 +296,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		`steps.setup_folder = { shell = "make-tree" }`,
 		`steps.write_task = { text = "do $BARN_TEXT", account = "fake:a", session = "new" }`,
 		`events."task.finished" = [{ shell = "log-it" }, { text = "tell me", session = "task" }]`,
-		`watch.interval = "120s"`,
-		`watch.auto = true`,
+		`watch.auto = false`,
 	} {
 		if !strings.Contains(out, line) {
 			t.Errorf("no %q in %q", line, out)
@@ -310,7 +309,7 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"accounts":  model.Dumps(model.NewDict("fake", model.NewDict("a", filepath.Join(home, "fa")))),
-		"watch":     `{"interval": 120.0, "auto": true}`,
+		"watch":     `{"auto": false}`,
 		"state_dir": model.Dumps(filepath.Join(home, "S")),
 		"cache_dir": model.Dumps(filepath.Join(home, "C")),
 	} {

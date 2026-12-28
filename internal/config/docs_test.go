@@ -99,7 +99,7 @@ func lookup(node, defs *object, field string) (any, bool) {
 	return nil, false
 }
 
-var friendly = map[string]string{"folder": "path", "account": "account", "recipeName": "name", "duration": "duration", "args": "list of strings", "harnessArgs": "list of strings", "usageInterval": "duration"}
+var friendly = map[string]string{"folder": "path", "account": "account", "recipeName": "name", "duration": "duration", "args": "list of strings", "harnessArgs": "list of strings", "usage": "duration or `\"off\"`"}
 
 func typeName(node, defs *object) string {
 	if ref := strings.TrimPrefix(node.str("$ref"), "#/$defs/"); ref != "" {

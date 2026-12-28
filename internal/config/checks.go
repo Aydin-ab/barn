@@ -265,24 +265,16 @@ func inputRefs(inputs []RecipeInput) []string {
 	return out
 }
 
-const (
-	shortestUsageInterval = 300
-	shortestWatchInterval = 10
-)
+// ShortestUsageInterval is the shortest time in seconds that a usage read is reused, since each read runs the harness.
+const ShortestUsageInterval = 300
 
 // Warnings are what barn doctor warns about in the config and every recipe that loads, besides RecipeWarnings:
-// accounts that are one login, args that may hold a secret, an event kind nothing raises, and reads or polls too
-// close together.
+// accounts that are one login, args that may hold a secret, and an event kind nothing raises.
 func (c *Config) Warnings() []string {
 	out := c.sharedFolders()
 	for _, it := range c.Harness.Items() {
 		name := fmt.Sprint(it.Key)
 		out = append(out, secrets("harness."+tomlKey(name)+".args", c.HarnessArgs(name))...)
-	}
-	if c.WatchInterval < shortestWatchInterval {
-		watch, _ := c.Raw.Get("watch").(*model.Dict)
-		out = append(out, fmt.Sprintf("watch.interval = %s is under 10s, and each poll asks every account; write 10s or more",
-			Repr(watch.Get("interval"))))
 	}
 	out = append(out, handlerWarnings("", c.Steps, c.Events)...)
 	for _, name := range c.FoundRecipes() {

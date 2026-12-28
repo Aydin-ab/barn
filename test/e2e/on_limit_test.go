@@ -61,7 +61,7 @@ func TestALimitMovesOnlyTheTasksWhoseRecipesSetOnLimit(t *testing.T) {
 }
 
 func TestTheWatcherRunsWhileATaskHasAnOnLimit(t *testing.T) {
-	w := recipeWorld(t, "", fastWatch, "")
+	w := recipeWorld(t, "", "", "")
 	w.ok("start", "b", "--no-open")
 	equal(t, []any{w.watcher(), exists(w.state("watch.log"))}, []any{0, false})
 	w.ok("start", "a", "--recipe", "auto", "--no-open")

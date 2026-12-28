@@ -89,7 +89,7 @@ func TestTheWatcherRaisesHarnessResetOnceALimitResets(t *testing.T) {
 func TestAWatcherEventHandlerStartsTheWatcher(t *testing.T) {
 	for kind, starts := range map[string]bool{"task.stopped": true, "harness.reset": true, "harness.limit": true, "*": false} {
 		t.Run(kind, func(t *testing.T) {
-			w := watchWorld(t, fastWatch+"[events]\n\""+kind+"\" = { shell = 'true' }\n")
+			w := watchWorld(t, "[events]\n\""+kind+"\" = { shell = 'true' }\n")
 			w.ok("start", "a", "--no-open")
 			equal(t, w.watcher() != 0, starts)
 		})
@@ -97,7 +97,7 @@ func TestAWatcherEventHandlerStartsTheWatcher(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenNoWatcherRunsForAHandler(t *testing.T) {
-	w := watchWorld(t, fastWatch+"[events]\n\"task.stopped\" = { shell = 'true' }\n")
+	w := watchWorld(t, "[events]\n\"task.stopped\" = { shell = 'true' }\n")
 	w.ok("start", "a", "--no-open")
 	w.kill(w.running())
 	_, _, errOut := w.run("doctor")

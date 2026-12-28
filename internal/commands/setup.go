@@ -10,7 +10,6 @@ import (
 	"regexp"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -214,7 +213,7 @@ func configData(cfg *config.Config) *model.Dict {
 		"harness", cfg.Harness,
 		"steps", steps,
 		"events", events,
-		"watch", model.NewDict("interval", cfg.WatchInterval, "auto", cfg.WatchAuto),
+		"watch", model.NewDict("auto", cfg.WatchAuto),
 		"recipes_dir", cfg.RecipesDir,
 		"cookbooks_dir", cfg.CookbooksDir,
 		"recipes", names(cfg.Recipes),
@@ -394,10 +393,6 @@ func tomlKey(key string) string {
 }
 
 // seconds is a number of seconds as a duration takes it: in full, with no exponent.
-func seconds(f float64) string {
-	return strconv.FormatFloat(f, 'f', -1, 64)
-}
-
 func configText(path string, cfg *config.Config) string {
 	head := "# " + path
 	if !exists(path) {
@@ -417,7 +412,6 @@ func configText(path string, cfg *config.Config) string {
 		"state_dir = " + config.Repr(render.Tilde(cfg.StateDir)),
 		"cache_dir = " + config.Repr(render.Tilde(cfg.CacheDir)),
 		defaultOn,
-		fmt.Sprintf(`watch.interval = "%ss"`, seconds(cfg.WatchInterval)),
 		fmt.Sprintf("watch.auto = %t", cfg.WatchAuto),
 		"recipes_dir = " + config.Repr(render.Tilde(cfg.RecipesDir)),
 		"cookbooks_dir = " + config.Repr(render.Tilde(cfg.CookbooksDir)),
