@@ -404,7 +404,7 @@ func TestTaskCommands(t *testing.T) {
 	w.fails("E003", "new", "fix-auth")
 
 	equal(t, column(objs(w.ok("list")["tasks"]), "name"), []any{"fix-auth", "fix-docs"})
-	_, out, _ := w.run("ls")
+	_, out, _ := w.run("list")
 	equal(t, strings.Fields(strings.Split(out, "\n")[0]), []string{"Task", "Status"})
 
 	shown := w.ok("show", "fix-a")
@@ -426,11 +426,11 @@ func TestTaskCommands(t *testing.T) {
 	code, out, errOut = w.run("doctor", "fix-auth")
 	equal(t, []any{code, out, errOut}, []any{0, "ok   task fix-auth: valid\n", ""})
 
-	w.fails("E001", "rm", "fix-d")
+	w.fails("E001", "remove", "fix-d")
 	if !isDir(filepath.Join(w.tasks, "fix-docs")) {
 		t.Fatal("rm removed a prefix match")
 	}
-	equal(t, obj(w.ok("rm", "fix-docs")["task"])["name"], "fix-docs")
+	equal(t, obj(w.ok("remove", "fix-docs")["task"])["name"], "fix-docs")
 	if exists(filepath.Join(w.tasks, "fix-docs")) {
 		t.Fatal("fix-docs is still there")
 	}
@@ -438,7 +438,7 @@ func TestTaskCommands(t *testing.T) {
 	w.ok("new", "deploy")
 	taskMD := filepath.Join(w.tasks, "deploy", "TASK.md")
 	w.write(taskMD, strings.Replace(w.read(taskMD), "---\n", "---\ndepends_on: [fix-auth]\n", 1))
-	w.ok("rm", "fix-auth")
+	w.ok("remove", "fix-auth")
 	equal(t, column(w.events("kind", "task.removed"), "task"), []any{"fix-docs", "fix-auth"})
 	equal(t, column(w.events("kind", "task.created"), "task"), []any{"fix-auth", "fix-docs", "deploy"})
 }
@@ -820,7 +820,7 @@ func TestErrors(t *testing.T) {
 
 func TestBadArgumentsExit2(t *testing.T) {
 	for _, argv := range [][]string{
-		{"new"}, {"start"}, {"list", "--status", "later"}, {"frobnicate"}, {"rm", "x", "-f"},
+		{"new"}, {"start"}, {"list", "--status", "later"}, {"frobnicate"}, {"remove", "x", "-f"},
 	} {
 		t.Run(strings.Join(argv, " "), func(t *testing.T) {
 			w := readyWorld(t)

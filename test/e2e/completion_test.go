@@ -46,14 +46,14 @@ func (w *world) shell(argv ...string) string {
 func TestFishCompletion(t *testing.T) {
 	w := tabWorld(t)
 	for _, c := range []struct{ line, want string }{
-		{`barn sta`, "start\tto do → in progress: steps choose, launch, setup, prompt; launches; then open\nstatus\tthe dashboard: In progress, To do, Done, Accounts\n"},
+		{`barn sta`, "start\tto do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session\nstatus\tthe dashboard: In progress, To do, Done, Accounts\n"},
 		{`barn show `, "fix-login\tin progress\nship-release\tto do\n"},
 		{`barn show "fix`, "fix-login\tin progress\n"},
 		{`barn switch fix-login fake:s`, "fake:second\t"},
 		{`barn switch "fix-login" fake:s`, "fake:second\t"},
 		{`barn new "two words" "" --sta`, "--start\tstart the task once it is created\n"},
-		{`barn ls --status=to`, "--status=todo\n"},
-		{`barn ls --status d`, "done\n"},
+		{`barn list --status=to`, "--status=todo\n"},
+		{`barn list --status d`, "done\n"},
 		{`barn start --recipe `, "quick\tSmall fixes: fast\n"},
 		{`barn start x --work-dir `, "my dir/\tDirectory\n"},
 		{`barn start x --work-dir=m`, "--work-dir=my dir/\tDirectory\n"},
@@ -111,7 +111,7 @@ func TestZshCompletion(t *testing.T) {
 		{`barn switch 'fix-login' --no-open 'fake:s`, `barn switch 'fix-login' --no-open 'fake:second' `},
 		{`barn start x --account=fake:s`, `barn start x --account=fake:second `},
 		{`barn new "two words" "" --sta`, `barn new "two words" "" --start `},
-		{`barn ls --status=to`, `barn ls --status=todo `},
+		{`barn list --status=to`, `barn list --status=todo `},
 		{`barn start --recipe q`, `barn start --recipe quick `},
 		{`barn start x --work-dir m`, `barn start x --work-dir my\ dir/`},
 		{`barn start x --work-dir=m`, `barn start x --work-dir=my\ dir/`},

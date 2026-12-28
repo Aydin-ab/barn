@@ -29,7 +29,7 @@ A `write_task` handler writes `TASK.md` instead of Barn and gets the text in the
 
 Event: `task.created`.
 
-## `barn list` (`barn ls`)
+## `barn list`
 
 `barn list` shows the tasks *to do* and *in progress*. It sorts them by status and puts the oldest first within each one.
 
@@ -59,12 +59,12 @@ barn cd <task>
 
 You can go there with `cd "$(barn cd fix-login)"` or add [a small shell function](../../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself.
 
-## `barn rm`
+## `barn remove`
 
-`barn rm` deletes a task that is *to do* or *done*.
+`barn remove` deletes a task that is *to do* or *done*.
 
 ```text
-barn rm <task>
+barn remove <task>
 ```
 
 You have to give the task's exact name.

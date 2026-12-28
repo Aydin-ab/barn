@@ -74,7 +74,7 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 				return nil, err
 			}
 			reason := strings.TrimPrefix(e.Message, "step write_task failed: ")
-			return nil, errs.New("E009", "write_task", reason+"; barn rm "+name+" clears it")
+			return nil, errs.New("E009", "write_task", reason+"; barn remove "+name+" clears it")
 		}
 		if !isFile(filepath.Join(path, store.TaskFile)) {
 			return nil, park(b, b.Store.Load(path))
@@ -204,7 +204,7 @@ func Remove(b *app.Barn, name string) (*model.Task, error) {
 	if err := b.Store.CheckWritable(task); err != nil {
 		return nil, err
 	}
-	if err := need(task, "rm"); err != nil {
+	if err := need(task, "remove"); err != nil {
 		return nil, err
 	}
 	restore, err := useRecipes(b, task)
@@ -777,7 +777,7 @@ var TaskStatuses = map[string][]model.Status{
 	"reset":   {model.InProgress},
 	"reopen":  {model.Done},
 	"restore": {model.InProgress},
-	"rm":      {model.Todo, model.Done},
+	"remove":  {model.Todo, model.Done},
 }
 
 // need is E004 when task isn't in a status that command takes.

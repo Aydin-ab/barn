@@ -71,7 +71,7 @@ func TestEveryCommandAnswersAnErrorAsJSON(t *testing.T) {
 	w := readyWorld(t)
 	want := `{"api_version": 1, "error": {"code": "E001", "message": "no task named nope"}}` + "\n"
 	for _, argv := range [][]string{
-		{"show", "nope"}, {"cd", "nope"}, {"doctor", "nope"}, {"rm", "nope"}, {"start", "nope"}, {"attach", "nope"},
+		{"show", "nope"}, {"cd", "nope"}, {"doctor", "nope"}, {"remove", "nope"}, {"start", "nope"}, {"attach", "nope"},
 		{"finish", "nope"}, {"reopen", "nope"}, {"reset", "nope"}, {"switch", "nope", "fake:second"},
 	} {
 		code, out, errOut := w.run(append(argv, "--json")...)
@@ -113,7 +113,7 @@ func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	w.ok("reopen", "fix-auth")
 	w.ok("reset", "fix-auth")
 	w.ok("events")
-	w.ok("rm", "other")
+	w.ok("remove", "other")
 	if slices.Contains(w.kinds(), "barn.handler_failed") {
 		t.Fatal("a handler failed")
 	}

@@ -258,7 +258,7 @@ func cookbookUsers(b *app.Barn, name string) ([]string, error) {
 		if strings.HasPrefix(found, prefix) {
 			continue
 		}
-		r, err := cfg.LoadRecipe(found, "barn cookbook rm")
+		r, err := cfg.LoadRecipe(found, "barn cookbook remove")
 		if err != nil {
 			continue
 		}

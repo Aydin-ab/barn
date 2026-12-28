@@ -334,7 +334,7 @@ func TestCookbookViews(t *testing.T) {
 	if out := barnOK(t, "cookbook", "update"); out != "community: updated, recipes changed: quick; views changed: board\n" {
 		t.Errorf("%q", out)
 	}
-	code, out, errOut := barn(t, "cookbook", "rm", "community")
+	code, out, errOut := barn(t, "cookbook", "remove", "community")
 	want := "barn: E018 cookbook community: in use: your config's default_view is community/board; -f removes it anyway\n"
 	if code != 1 || out != "" || errOut != want || !isDir(filepath.Join(b.Config.CookbooksDir, "community")) {
 		t.Errorf("%d %q %q", code, out, errOut)

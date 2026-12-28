@@ -202,7 +202,7 @@ func TestEventsTaskIsARemovedTasksNameBeforeAPrefix(t *testing.T) {
 		}
 	}
 	do("new", "fix")
-	do("rm", "fix")
+	do("remove", "fix")
 	for _, current := range []string{"fix-auth", "fix-login"} {
 		do("new", current)
 		code, out, errOut := barn(t, "events", "--task", "fix")
@@ -230,7 +230,7 @@ func TestFollowResolvesTheTask(t *testing.T) {
 	} {
 		t.Run(arg, func(t *testing.T) {
 			b := tasksBarn(t, nil, "")
-			for _, argv := range [][]string{{"new", "fix"}, {"rm", "fix"}, {"new", "fix-auth"}, {"new", "write-docs"}} {
+			for _, argv := range [][]string{{"new", "fix"}, {"remove", "fix"}, {"new", "fix-auth"}, {"new", "write-docs"}} {
 				if code, _, errOut := barn(t, argv...); code != 0 {
 					t.Fatal(argv, errOut)
 				}

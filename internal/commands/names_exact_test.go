@@ -13,9 +13,9 @@ func TestRmNeverReachesALookalikeFolder(t *testing.T) {
 		{"µx", "μx"}, {"café", "café"}} {
 		b := tasksBarn(t, nil, "")
 		path := writeTaskMD(t, b, "todo", c[0], "---\ntype: coding\ncreated: 2026-12-01\n---\n# x\n")
-		barn(t, "rm", c[1], "--json")
+		barn(t, "remove", c[1], "--json")
 		if _, err := os.Stat(path); err != nil {
-			t.Errorf("barn rm %q deleted %q", c[1], c[0])
+			t.Errorf("barn remove %q deleted %q", c[1], c[0])
 		}
 	}
 }
@@ -25,7 +25,7 @@ func TestRmKeepsTheDependentsGuardAcrossUnicodeForms(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	path := writeTaskMD(t, b, "todo", nfd, "---\ntype: coding\ncreated: 2026-12-01\n---\n# base\n")
 	writeTaskMD(t, b, "todo", "user", "---\ntype: coding\ncreated: 2026-12-01\ndepends_on:\n- "+nfc+"\n---\n# user\n")
-	barn(t, "rm", nfc, "--json")
+	barn(t, "remove", nfc, "--json")
 	if _, err := os.Stat(path); err != nil {
 		t.Errorf("rm deleted %q past the dependents guard", nfd)
 	}

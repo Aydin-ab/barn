@@ -48,7 +48,7 @@ func TestBadValuesListShowRm(t *testing.T) {
 			if code, out, _ := barn(t, "doctor", "a"); code != 1 && !strings.HasPrefix(line, "work_dir") {
 				t.Errorf("doctor: %d %q", code, out)
 			}
-			code, out, errOut := barn(t, "rm", "a", "--json")
+			code, out, errOut := barn(t, "remove", "a", "--json")
 			if code != 0 || errOut != "" || !strings.Contains(out, `"name": "a"`) {
 				t.Errorf("rm: %d %q %q", code, out, errOut)
 			}
@@ -79,7 +79,7 @@ func TestBadValuesAsPlainText(t *testing.T) {
 func TestRmRepliesBeforeItDeletes(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	path := writeTaskMD(t, b, "todo", "a", "---\ntype: coding\npriority: high\n---\n")
-	code, data := runJSON(t, "rm", "a")
+	code, data := runJSON(t, "remove", "a")
 	if code != 0 || dig(data, "task", "name") != "a" || exists(path) {
 		t.Errorf("got %d %s", code, model.Dumps(data))
 	}
@@ -150,7 +150,7 @@ func TestBadValuesStartFinish(t *testing.T) {
 					t.Errorf("%v: got %d %q %q", argv, code, out, errOut)
 				}
 			}
-			code, out, errOut := barn(t, "rm", "a", "--json")
+			code, out, errOut := barn(t, "remove", "a", "--json")
 			if code != 0 || errOut != "" || !strings.Contains(out, `"name": "a"`) {
 				t.Errorf("rm: %d %q %q", code, out, errOut)
 			}
@@ -218,7 +218,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 		{"finish", "a"},
 		{"reopen", "a", "--no-open"},
 		{"finish", "a"},
-		{"rm", "a"},
+		{"remove", "a"},
 	} {
 		if code, _, errOut := barn(t, argv...); code != 0 {
 			t.Fatalf("%v: %d %q", argv, code, errOut)

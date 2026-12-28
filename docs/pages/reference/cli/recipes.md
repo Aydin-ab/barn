@@ -61,12 +61,12 @@ It prints one line per cookbook:
 | You [linked it in](../../cookbooks.md#write-a-cookbook) from your own repo, or it's not a git repo | `skipped`                                           |
 | git can't update it                                                                                | An error with git's reason. The others still update |
 
-## `barn cookbook rm`
+## `barn cookbook remove`
 
-Run `barn cookbook rm` to delete a cookbook you no longer use.
+Run `barn cookbook remove` to delete a cookbook you no longer use.
 
 ```text
-barn cookbook rm [-f] <name>
+barn cookbook remove [-f] <name>
 ```
 
 It refuses to delete a cookbook while one of its recipes is in use or `default_view` names one of its views. You can delete it anyway with `-f`.

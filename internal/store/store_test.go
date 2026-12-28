@@ -1032,7 +1032,7 @@ func TestFoldersOutsideBarnAreLeftAlone(t *testing.T) {
 }
 
 // An intake's folder stays empty while the intake runs: Barn parks the task's sidecar in its state folder, not in
-// the tasks folder. The parked sidecar makes the folder Barn's, so barn rm clears whatever an intake left there,
+// the tasks folder. The parked sidecar makes the folder Barn's, so barn remove clears whatever an intake left there,
 // even one that Barn never heard back from.
 func TestAnIntakeFolderStaysEmptyAndIsBarns(t *testing.T) {
 	s := newStore(t)
@@ -1052,7 +1052,7 @@ func TestAnIntakeFolderStaysEmptyAndIsBarns(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := dirNames(t, s.Parked); len(got) != 0 {
-		t.Fatal("barn rm left the parked sidecar:", got)
+		t.Fatal("barn remove left the parked sidecar:", got)
 	}
 }
 
@@ -1103,7 +1103,7 @@ func TestAParkedSidecarCountsOnlyForItsOwnFolder(t *testing.T) {
 	}
 }
 
-// A parked sidecar belongs to the one folder Barn made. A folder put in its place isn't Barn's, so barn rm never
+// A parked sidecar belongs to the one folder Barn made. A folder put in its place isn't Barn's, so barn remove never
 // deletes it, and a task there doesn't inherit the parked time or picks.
 func TestAParkedSidecarDiesWithItsFolder(t *testing.T) {
 	s := newStore(t)
@@ -1144,7 +1144,7 @@ func TestCreateDropsAStaleParkedSidecar(t *testing.T) {
 	}
 }
 
-// Park, after barn rm, writes nothing; after barn start, it saves the picks in the sidecar, keeping the status.
+// Park, after barn remove, writes nothing; after barn start, it saves the picks in the sidecar, keeping the status.
 func TestParkAfterTheTaskMovedOn(t *testing.T) {
 	s := newStore(t)
 	path := must(s.MakeFolder("gone"))
@@ -1199,7 +1199,7 @@ func TestAParkedSidecarNamesItsFolderByInode(t *testing.T) {
 	}
 }
 
-// A late Park writes only to its own intake's record: after barn rm, a new intake of the same name keeps its own
+// A late Park writes only to its own intake's record: after barn remove, a new intake of the same name keeps its own
 // time and picks.
 func TestParkLeavesANewIntakeOfTheSameNameAlone(t *testing.T) {
 	s := newStore(t)

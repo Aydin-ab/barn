@@ -141,7 +141,7 @@ It skips a cookbook you [linked in](#write-a-cookbook).
 Remove a cookbook you no longer use:
 
 ```sh
-barn cookbook rm alice
+barn cookbook remove alice
 ```
 
 Barn refuses if your config, a recipe or a task still uses one of its recipes or if your `default_view` is one of its views.
@@ -149,7 +149,7 @@ Barn refuses if your config, a recipe or a task still uses one of its recipes or
 Add `-f` to remove it anyway:
 
 ```sh
-barn cookbook rm -f alice
+barn cookbook remove -f alice
 ```
 
 Barn deletes the folder with any edits you made in it. It removes only the link for a cookbook you linked in.

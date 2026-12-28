@@ -222,7 +222,7 @@ func TestCookbookUpdateAndRmRefuseAnUnknownOrBadName(t *testing.T) {
 	barnOK(t, "cookbook", "add", upstream(t, "community", "quick"))
 	victim := filepath.Join(filepath.Dir(b.Config.CookbooksDir), "victim")
 	write(t, filepath.Join(victim, "keep"), "")
-	for _, action := range []string{"update", "rm"} {
+	for _, action := range []string{"update", "remove"} {
 		for _, c := range []struct{ name, want string }{
 			{"comunity", `barn: E018 cookbook comunity: there's no such cookbook (did you mean "community"?)` + "\n"},
 			{"../victim", "barn: E018 cookbook ../victim: isn't a cookbook name (lowercase letters, digits and -)\n"},
@@ -251,13 +251,13 @@ func TestCookbookRmRefusesWhileSomethingUsesItsRecipes(t *testing.T) {
 	write(t, filepath.Join(b.Config.RecipesDir, "mine", "recipe.toml"), "includes = [\"community/fmt\"]\n")
 	barnOK(t, "new", "fix-auth", "--recipe", "community/worktree")
 	dir := filepath.Join(b.Config.CookbooksDir, "community")
-	code, out, errOut := barn(t, "cookbook", "rm", "community")
+	code, out, errOut := barn(t, "cookbook", "remove", "community")
 	want := "barn: E018 cookbook community: in use: your config lists community/quick, recipe mine includes community/fmt " +
 		"and task fix-auth picked community/worktree; -f removes it anyway\n"
 	if code != 1 || out != "" || errOut != want || !isDir(dir) {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
-	if out := barnOK(t, "cookbook", "rm", "-f", "community"); out != "Removed community.\n" || exists(dir) {
+	if out := barnOK(t, "cookbook", "remove", "-f", "community"); out != "Removed community.\n" || exists(dir) {
 		t.Errorf("%q", out)
 	}
 }
@@ -272,7 +272,7 @@ func TestCookbookRmDeletesTheFolderWithItsEdits(t *testing.T) {
 	write(t, filepath.Join(books, "a", "notes.txt"), "not committed\n")
 	write(t, filepath.Join(books, "plain", "recipes", "x", "recipe.toml"), "")
 	for _, name := range []string{"a", "plain"} {
-		if out := barnOK(t, "cookbook", "rm", name); out != "Removed "+name+".\n" || exists(filepath.Join(books, name)) {
+		if out := barnOK(t, "cookbook", "remove", name); out != "Removed "+name+".\n" || exists(filepath.Join(books, name)) {
 			t.Errorf("%s: %q", name, out)
 		}
 	}
@@ -289,7 +289,7 @@ func TestCookbookRmRemovesOnlyALink(t *testing.T) {
 	if err := os.Symlink(mine, link); err != nil {
 		t.Fatal(err)
 	}
-	code, out, errOut := barn(t, "cookbook", "rm", "mine")
+	code, out, errOut := barn(t, "cookbook", "remove", "mine")
 	if code != 0 || out != "Removed the link mine. Its folder "+mine+" stays.\n" || errOut != "" {
 		t.Fatalf("%d %q %q", code, out, errOut)
 	}
@@ -307,10 +307,10 @@ func TestCookbookRmJSONNamesWhatItRemoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(b.Config.CookbooksDir, "community")
-	if _, data := runJSON(t, "cookbook", "rm", "community"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "community", "path", dir)) {
+	if _, data := runJSON(t, "cookbook", "remove", "community"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "community", "path", dir)) {
 		t.Errorf("%s", model.Dumps(data))
 	}
-	if _, data := runJSON(t, "cookbook", "rm", "mine"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "mine", "path", link, "target", mine)) {
+	if _, data := runJSON(t, "cookbook", "remove", "mine"); model.Dumps(data) != model.Dumps(model.NewDict("api_version", 1, "name", "mine", "path", link, "target", mine)) {
 		t.Errorf("%s", model.Dumps(data))
 	}
 }

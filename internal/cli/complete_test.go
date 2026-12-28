@@ -102,7 +102,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"attach", ""}, doingTask, ":0"},
 		{[]string{"reopen", ""}, []string{"ship" + done}, ":0"},
 		// rm deletes a folder that has no TASK.md too.
-		{[]string{"rm", ""}, []string{"empty" + todo, "plan" + todo, "write" + todo, "ship" + done}, ":0"},
+		{[]string{"remove", ""}, []string{"empty" + todo, "plan" + todo, "write" + todo, "ship" + done}, ":0"},
 		{[]string{"show", ""}, all, ":0"},
 		{[]string{"cd", ""}, all, ":0"},
 		{[]string{"doctor", ""}, all, ":0"},
@@ -123,8 +123,8 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"recipe", "nope", ""}, nil, ":0"},
 
 		{[]string{"list", "--status", ""}, statuses, ":0"},
-		{[]string{"ls", "--status", ""}, statuses, ":0"},
-		{[]string{"ls", "--status="}, []string{"--status=todo\t", "--status=in_progress\t", "--status=done\t"}, ":0"},
+		{[]string{"list", "--status", ""}, statuses, ":0"},
+		{[]string{"list", "--status="}, []string{"--status=todo\t", "--status=in_progress\t", "--status=done\t"}, ":0"},
 		{[]string{"completion", ""}, []string{"fish\tfor fish", "zsh\tfor zsh"}, ":0"},
 
 		{[]string{"start", "--work-dir", ""}, nil, ":2"},
@@ -151,7 +151,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"new", "x", "--", "--start", ""}, nil, ":0"},
 		{[]string{"show", "--", ""}, nil, ":0"},
 		{[]string{"finish", "fix", "--", "-"}, nil, ":0"},
-		{[]string{"ls", "--status", "--", ""}, nil, ":0"},
+		{[]string{"list", "--status", "--", ""}, nil, ":0"},
 		{[]string{"--", ""}, nil, ":0"},
 	} {
 		got, more := tab(t, c.words...)
@@ -170,7 +170,7 @@ func TestCompleteCommands(t *testing.T) {
 			want = append(want, name+"\t"+p.help)
 		}
 	}
-	if !contains(want, "ls\tlists to do and in progress; --all adds done") {
+	if !contains(want, "remove\tdeletes a task from to do or done") || contains(want, "ls\tlists to do and in progress; --all adds done") {
 		t.Fatal(want)
 	}
 	for _, words := range [][]string{{}, {""}, {"--json", ""}, {"--config", "x.toml", ""}, {"--config=x", "s"}} {
@@ -188,10 +188,10 @@ func TestCompleteOptions(t *testing.T) {
 	}{
 		{[]string{"-"}, []string{"-h", "--help", "--version", "--json", "--config"}},
 		{[]string{"--json", "--"}, []string{"-h", "--help", "--version", "--config"}},
-		{[]string{"ls", "--status", "done", "--"}, []string{"-h", "--help", "--json", "--config", "--all"}},
-		{[]string{"--json", "ls", "--status=done", "--config", "x", "--"}, []string{"-h", "--help", "--all"}},
+		{[]string{"list", "--status", "done", "--"}, []string{"-h", "--help", "--json", "--config", "--all"}},
+		{[]string{"--json", "list", "--status=done", "--config", "x", "--"}, []string{"-h", "--help", "--all"}},
 		{[]string{"config", "--path", "-"}, []string{"-h", "--help", "--json", "--config", "--edit"}},
-		{[]string{"rm", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
+		{[]string{"remove", "x", "-"}, []string{"-h", "--help", "--json", "--config"}},
 		{[]string{"start", "x", "--recipe", "r", "--no-recipe=s", "--account", "a:b", "--"},
 			[]string{"-h", "--help", "--json", "--config", "--work-dir", "--no-open", "--recipe", "--no-recipe"}},
 	} {
@@ -250,7 +250,7 @@ func TestCompleteWithoutLiveValues(t *testing.T) {
 		if got := tabValues(t, "start", "-"); !contains(got, "--account") {
 			t.Errorf("%s: options %q", config, got)
 		}
-		if got := tabValues(t, "ls", "--status", ""); len(got) != 3 {
+		if got := tabValues(t, "list", "--status", ""); len(got) != 3 {
 			t.Errorf("%s: statuses %q", config, got)
 		}
 	}

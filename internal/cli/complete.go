@@ -258,7 +258,7 @@ func taskNames(l *line) ([]candidate, directive) {
 	return l.tasks(lifecycle.TaskStatuses[l.command], true), 0
 }
 
-// taskFolders is taskNames with the folders that have no TASK.md, which barn rm can delete.
+// taskFolders is taskNames with the folders that have no TASK.md, which barn remove can delete.
 func taskFolders(l *line) ([]candidate, directive) {
 	return l.tasks(lifecycle.TaskStatuses[l.command], false), 0
 }
@@ -383,9 +383,9 @@ func shownRecipe(l *line) ([]candidate, directive) {
 	return recipeNames(l)
 }
 
-// cookbookArg offers the cookbooks for barn cookbook update, each once, and for rm's one name.
+// cookbookArg offers the cookbooks for barn cookbook update, each once, and for remove's one name.
 func cookbookArg(l *line) ([]candidate, directive) {
-	if len(l.args) == 0 || l.args[0] != "update" && (l.args[0] != "rm" || len(l.args) > 1) {
+	if len(l.args) == 0 || l.args[0] != "update" && (l.args[0] != "remove" || len(l.args) > 1) {
 		return nil, 0
 	}
 	l.none = "No cookbooks."

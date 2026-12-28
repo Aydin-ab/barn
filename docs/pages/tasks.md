@@ -232,7 +232,7 @@ barn reset fix-login --keep-session
 Deleting a task removes its folder:
 
 ```sh
-barn rm fix-login
+barn remove fix-login
 ```
 
 Finish or reset a task *in progress* before you delete it.
