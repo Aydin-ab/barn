@@ -9,8 +9,8 @@ var descriptions = map[string]string{
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
 		"`--start` also [starts the task](sessions.md#barn-start).",
 	"list": "It sorts them by status, oldest first within each status.",
-	"show": "It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. " +
-		"The recipes in effect come last, each with the reason it applies.",
+	"show": "It prints the task's status, account, folder and time since start, the recipes in effect with the reason " +
+		"each applies, and its sessions. The task's `TASK.md` comes last.",
 	"edit": "It opens the task's `TASK.md` in `$EDITOR`, or in `vi` when `$EDITOR` is unset.\n\n" +
 		"`--json` prints the command it would run instead of running it.",
 	"cd": "Change to it with `cd \"$(barn cd fix-login)\"`, or add [a shell function](../../install.md#change-folder-with-barn-cd) " +

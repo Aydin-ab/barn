@@ -398,7 +398,7 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[harness.fake]\nusage = '4m'\n", `harness.fake.usage = "4m" is under 5m, and each read runs the harness; write 5m or more`},
 		{"[harness.fake]\nusage = 299\n", `harness.fake.usage = 299 is under 5m, and each read runs the harness; write 5m or more`},
 		{"[harness.fake]\nusage_interval = '10m'\n", `harness.fake.usage_interval is now usage: write usage = "15m" in its place`},
-		{"recent_done = 5\n", `unknown key "recent_done"`},
+		{"recent_done = 5\n", "recent_done was removed: delete it, since the dashboard shows the last 5 done tasks"},
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
 		{"state_dir = ''\n", "state_dir"},

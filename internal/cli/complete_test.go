@@ -393,3 +393,16 @@ func TestCompleteSessionsOfTheTaskOnTheLine(t *testing.T) {
 		t.Fatalf("without a task: %q", got)
 	}
 }
+
+// An option that goes with some actions only, such as cookbook's --force, isn't offered after another action.
+func TestCompletionOffersAnOptionOnlyWithItsActions(t *testing.T) {
+	completeWorld(t)
+	for _, action := range []string{"add", "update"} {
+		if got := tabValues(t, "cookbook", action, "-"); slices.Contains(got, "-f") || slices.Contains(got, "--force") {
+			t.Errorf("cookbook %s offers %v", action, got)
+		}
+	}
+	if got := tabValues(t, "cookbook", "remove", "-"); !slices.Contains(got, "--force") {
+		t.Errorf("cookbook remove offers %v", got)
+	}
+}

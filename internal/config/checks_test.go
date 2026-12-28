@@ -387,3 +387,17 @@ func TestWarnsAboutAnEventKindNothingRaises(t *testing.T) {
 		}
 	}
 }
+
+// A #:schema line that names a local copy goes stale as Barn changes, so doctor points it at the release.
+func TestWarnsAboutALocalSchemaCopy(t *testing.T) {
+	testutil.Isolated(t)
+	for config, want := range map[string]string{
+		"#:schema ./config.schema.json\n": "#:schema ./config.schema.json is a local copy, which goes stale as Barn changes: write #:schema " + SchemaURL,
+		"#:schema " + SchemaURL + "\n":    "",
+		"tasks_dir = \"~/T\"\n":           "",
+	} {
+		if got := warnings(t, config, ""); got != want {
+			t.Errorf("%q: %q", config, got)
+		}
+	}
+}

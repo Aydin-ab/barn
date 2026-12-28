@@ -269,9 +269,10 @@ func inputRefs(inputs []RecipeInput) []string {
 const ShortestUsageInterval = 300
 
 // Warnings are what barn doctor warns about in the config and every recipe that loads, besides RecipeWarnings:
-// accounts that are one login, args that may hold a secret, and an event kind nothing raises.
+// accounts that are one login, a #:schema line that names a local copy, args that may hold a secret, and an event
+// kind nothing raises.
 func (c *Config) Warnings() []string {
-	out := c.sharedFolders()
+	out := append(c.sharedFolders(), c.localSchema()...)
 	for _, it := range c.Harness.Items() {
 		name := fmt.Sprint(it.Key)
 		out = append(out, secrets("harness."+tomlKey(name)+".args", c.HarnessArgs(name))...)
@@ -306,6 +307,20 @@ func handlerWarnings(in string, steps, events *model.Dict) []string {
 			errs.DidYouMean(kind, EventKinds())))
 	}
 	return out
+}
+
+// localSchema warns about a #:schema line that names a local copy of the schema, which goes stale as Barn changes.
+func (c *Config) localSchema() []string {
+	data, err := os.ReadFile(c.Path)
+	if err != nil {
+		return nil
+	}
+	first, _, _ := strings.Cut(string(data), "\n")
+	target, ok := strings.CutPrefix(strings.TrimSpace(first), "#:schema ")
+	if !ok || strings.Contains(target, "://") {
+		return nil
+	}
+	return []string{fmt.Sprintf("#:schema %s is a local copy, which goes stale as Barn changes: write #:schema %s", target, SchemaURL)}
 }
 
 // sharedFolders warns about the accounts of one harness that sign in with the same folder.

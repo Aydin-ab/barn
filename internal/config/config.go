@@ -530,6 +530,9 @@ func table(raw *model.Dict, key string) (*model.Dict, error) {
 }
 
 func build(path string, raw *model.Dict, env map[string]string) (*Config, error) {
+	if raw.Has("recent_done") {
+		return nil, problem("recent_done was removed: delete it, since the dashboard shows the last 5 done tasks")
+	}
 	for _, k := range raw.Keys() {
 		if !contains(keys, fmt.Sprint(k)) {
 			return nil, problem(fmt.Sprintf("unknown key %s%s; the config has %s", Repr(fmt.Sprint(k)),

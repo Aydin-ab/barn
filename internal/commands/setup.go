@@ -32,7 +32,7 @@ tasks_dir = "~/barn-tasks"
 # state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
 # cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
 {default_account}{accounts}
-# Steps replace Barn's defaults. A handler is a shell command, or a message, agent or switch_to that Barn builds in.
+# Steps replace Barn's defaults. A handler is a shell command, or a message or switch_to that Barn builds in.
 # [steps]
 # setup_folder = { shell = "~/.config/barn/setup.sh" }
 # start_message = { text = "Do the task in $BARN_TASK_PATH/TASK.md" }
@@ -462,7 +462,7 @@ func editorFor(path string) ([]string, error) {
 	}
 	argv, err := shlexSplit(editor)
 	if err != nil {
-		return nil, fmt.Errorf("ValueError: %w", err)
+		return nil, errs.New("E020", config.Repr(editor), err.Error())
 	}
 	return append(argv, path), nil
 }
@@ -675,7 +675,7 @@ func shlexSplit(s string) ([]string, error) {
 			}
 		case c == '\\':
 			if i+1 >= len(s) {
-				return nil, errors.New("No escaped character")
+				return nil, errors.New("no escaped character")
 			}
 			i++
 			word.WriteByte(s[i])
@@ -683,7 +683,7 @@ func shlexSplit(s string) ([]string, error) {
 		case c == '\'':
 			end := strings.IndexByte(s[i+1:], '\'')
 			if end < 0 {
-				return nil, errors.New("No closing quotation")
+				return nil, errors.New("no closing quotation")
 			}
 			word.WriteString(s[i+1 : i+1+end])
 			i += end + 1
@@ -697,7 +697,7 @@ func shlexSplit(s string) ([]string, error) {
 				word.WriteByte(s[i])
 			}
 			if i >= len(s) {
-				return nil, errors.New("No closing quotation")
+				return nil, errors.New("no closing quotation")
 			}
 			inWord = true
 		default:
