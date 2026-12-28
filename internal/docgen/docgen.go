@@ -55,7 +55,7 @@ var codeSpan = regexp.MustCompile(strings.Join([]string{
 	`\b[a-z-]+:[a-z-]+\b`,
 	`\b[a-z]+/\B`,
 	`<[a-z-]+>`,
-	`\bsh -c\b`,
+	`(?:/bin/)?\bsh -c\b`,
 	`\b(?:true|false)\b`,
 	`\b\d+(?:\.\d+)?[smhd](?:\d+[smhd])*\b`,
 }, "|"))

@@ -120,7 +120,7 @@ A [handler](../../concepts/handlers.md) is a table in one of three forms: a shel
 
 | Key         | Handler       | Meaning                                                                                                                                                                                 |
 | ----------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shell`     | Shell command | The command, run by `sh -c` in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as `"$BARN_TASK"`: keep the double quotes                 |
+| `shell`     | Shell command | The command, run by `/bin/sh -c` in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as `"$BARN_TASK"`: keep the double quotes            |
 | `skill`     | Message       | A skill or slash command to start with, such as `"/work-on-task"`                                                                                                                       |
 | `text`      | Message       | Literal text, with values such as `$BARN_TASK` filled in                                                                                                                                |
 | `file`      | Message       | A file whose contents are sent, with values such as `$BARN_TASK` filled in. A relative path starts from the config's folder                                                             |
@@ -158,7 +158,7 @@ The file lives in the view's [folder](../files.md#your-views-folder).
 | Key           | Type     | Meaning                                                                                                |
 | ------------- | -------- | ------------------------------------------------------------------------------------------------------ |
 | `description` | string   | A short summary of what the view shows                                                                 |
-| `shell`       | string   | The command that prints the dashboard, run in the view's folder. Required                              |
+| `shell`       | string   | The command that prints the dashboard, run by `/bin/sh` in the view's folder. Required                 |
 | `interval`    | duration | How often `barn status --live` checks for changes. Default: `"30s"`                                    |
 | `inputs`      | table    | The view's [inputs](../../concepts/views.md#inputs), declared as a [recipe](#recipetoml) declares them |
 

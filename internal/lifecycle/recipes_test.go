@@ -47,7 +47,7 @@ func (f *fixture) withDefaults(defaults, toml string, script map[string][]run.Co
 func ranShell(b *app.Barn) string {
 	var out []string
 	for _, c := range calls(b) {
-		if !c.Exec && len(c.Argv) == 3 && c.Argv[0] == "sh" {
+		if !c.Exec && len(c.Argv) == 3 && c.Argv[0] == "/bin/sh" {
 			out = append(out, c.Argv[2])
 		}
 	}
@@ -239,7 +239,7 @@ func TestOpenFalseAttachesInThisTerminal(t *testing.T) {
 func TestOpenListsRunInLayerOrder(t *testing.T) {
 	f := newFixture(t)
 	f.recipe("panes", "[steps]\nopen_session = [{ shell = 'pane-a \"$BARN_ATTACH\"' }, { shell = \"pane-b\" }]\n")
-	b := f.make("[steps]\nopen_session = { shell = \"cfg-open\" }\n", map[string][]run.Completed{"sh": ok("")})
+	b := f.make("[steps]\nopen_session = { shell = \"cfg-open\" }\n", map[string][]run.Completed{"/bin/sh": ok("")})
 	b.RecipePicks = []string{"panes"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	sameExecs(t, b)

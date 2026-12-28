@@ -37,7 +37,7 @@ func remembers(t *testing.T, b *app.Barn, name string, recipes ...string) {
 
 func TestAShellOnLimitRunsOncePerTaskWithItsValues(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"notify\" }\n")
-	runnerOf(b).Script["sh -c notify"] = []run.Completed{{}, {}}
+	runnerOf(b).Script["/bin/sh -c notify"] = []run.Completed{{}, {}}
 	inProgress(t, b, "a", "fake:work")
 	inProgress(t, b, "b", "fake:work")
 	inProgress(t, b, "c", "fake:second")
@@ -65,7 +65,7 @@ func TestAShellOnLimitRunsOncePerTaskWithItsValues(t *testing.T) {
 
 func TestWithNoTaskOnTheAccountOnlyTheEventHandlersRun(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"notify\" }\n[events]\n\"harness.limit\" = { shell = \"on-event\" }\n")
-	runnerOf(b).Script["sh -c on-event"] = []run.Completed{{}}
+	runnerOf(b).Script["/bin/sh -c on-event"] = []run.Completed{{}}
 	inProgress(t, b, "c", "fake:second")
 	writeUsage(t, b, "work", full5h)
 	poll(t, b)
@@ -82,8 +82,8 @@ func TestAFailedOnLimitRunsAgainForItsTaskAlone(t *testing.T) {
 	b := makeBarn(t, "[steps]\non_limit = { shell = \"good\" }\n")
 	errOut := captureStderr(t)
 	writeRecipe(t, b, "flaky", "[steps]\non_limit = { shell = \"flaky\" }\n")
-	runnerOf(b).Script["sh -c good"] = []run.Completed{{Stdout: "ok\n"}}
-	runnerOf(b).Script["sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "no\n"}, {Stdout: "ok\n"}}
+	runnerOf(b).Script["/bin/sh -c good"] = []run.Completed{{Stdout: "ok\n"}}
+	runnerOf(b).Script["/bin/sh -c flaky"] = []run.Completed{{Returncode: 1, Stderr: "no\n"}, {Stdout: "ok\n"}}
 	inProgress(t, b, "a", "fake:work")
 	inProgress(t, b, "b", "fake:work")
 	remembers(t, b, "b", "flaky")
@@ -176,7 +176,7 @@ func TestAnEmptyOnLimitAnswerFallsBack(t *testing.T) {
 			switches := fakeSwitches(t)
 			errOut := captureStderr(t)
 			writeRecipe(t, b, "r", c.recipe)
-			runnerOf(b).Script["sh -c handle"] = []run.Completed{c.result}
+			runnerOf(b).Script["/bin/sh -c handle"] = []run.Completed{c.result}
 			inProgress(t, b, "a", "fake:work")
 			remembers(t, b, "a", "r")
 			writeUsage(t, b, "work", full5h)

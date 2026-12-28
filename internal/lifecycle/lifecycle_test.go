@@ -201,7 +201,7 @@ func TestOpenHandlerGetsTheAttachLine(t *testing.T) {
 	line := shlexJoin(attachArgv("f0001"))
 	all := calls(b)
 	call := all[len(all)-1]
-	eqList(t, call.Argv, []string{"sh", "-c", `tmux new-window "$BARN_ATTACH"`})
+	eqList(t, call.Argv, []string{"/bin/sh", "-c", `tmux new-window "$BARN_ATTACH"`})
 	eq(t, *call.Env["BARN_ATTACH"], line)
 	eq(t, call.Exec, false)
 	ev, err := model.LoadsDict(*call.Stdin)

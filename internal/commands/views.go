@@ -77,7 +77,7 @@ func runView(b *app.Barn, v *config.View, args *Args) (string, string, error) {
 	if args.Styled == nil {
 		env["NO_COLOR"] = text("1")
 	}
-	done := b.Runner.Run([]string{"sh", "-c", v.Shell}, run.Options{Cwd: v.Dir, Env: env, Stdin: &stdin, Timeout: viewTimeout})
+	done := b.Runner.Run([]string{run.Shell, "-c", v.Shell}, run.Options{Cwd: v.Dir, Env: env, Stdin: &stdin, Timeout: viewTimeout})
 	if done.Returncode != 0 {
 		return "", "view " + v.Name + " failed: " + failure(done), nil
 	}

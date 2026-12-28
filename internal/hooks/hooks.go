@@ -436,7 +436,7 @@ func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[str
 	for name, value := range spec.Env {
 		env[name] = ptr(value)
 	}
-	done := h.Runner.Run([]string{"sh", "-c", spec.Value}, run.Options{
+	done := h.Runner.Run([]string{run.Shell, "-c", spec.Value}, run.Options{
 		Cwd: h.folder(event), Env: env, Stdin: &stdin, Timeout: timeout,
 	})
 	if done.Returncode == 0 {

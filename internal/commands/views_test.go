@@ -37,7 +37,7 @@ func viewBarn(t *testing.T, extra, text string, replies ...run.Completed) (*app.
 	if err != nil {
 		t.Fatal(err)
 	}
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh -c": replies}}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh -c": replies}}
 	b := app.FromConfig(cfg, runner)
 	commands.SetLoad(t, b)
 	return b, runner, dir
@@ -47,7 +47,7 @@ func viewBarn(t *testing.T, extra, text string, replies ...run.Completed) (*app.
 func viewRuns(r *run.ScriptedRunner) []run.Call {
 	var out []run.Call
 	for _, c := range r.Calls {
-		if len(c.Argv) > 0 && c.Argv[0] == "sh" {
+		if len(c.Argv) > 0 && c.Argv[0] == "/bin/sh" {
 			out = append(out, c)
 		}
 	}
@@ -75,7 +75,7 @@ func TestStatusShowsTheDefaultView(t *testing.T) {
 		t.Fatalf("%d runs", len(runs))
 	}
 	c := runs[0]
-	if !slices.Equal(c.Argv, []string{"sh", "-c", "./focus.sh"}) || c.Cwd != dir || c.Timeout != 10*time.Second {
+	if !slices.Equal(c.Argv, []string{"/bin/sh", "-c", "./focus.sh"}) || c.Cwd != dir || c.Timeout != 10*time.Second {
 		t.Errorf("%q %s %s", c.Argv, c.Cwd, c.Timeout)
 	}
 	if env(c, "BARN_VIEW") != dir || env(c, "NO_COLOR") != "1" || env(c, "COLUMNS") != "unset" {

@@ -22,6 +22,9 @@ import (
 	"github.com/Aydin-ab/barn/internal/clock"
 )
 
+// Shell runs every shell command Barn runs, such as a handler's shell or a view's, whatever the user's own shell.
+const Shell = "/bin/sh"
+
 // Completed is a finished run: its argv, exit code and decoded output.
 type Completed struct {
 	Argv       []string

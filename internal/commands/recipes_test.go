@@ -182,7 +182,7 @@ func TestDoctorWarnsAboutNamesInInputs(t *testing.T) {
 // barn new --start takes --recipe and --no-recipe once for both: the picks apply to its start too, and the
 // task remembers them as picked by new, so a later command still gets them.
 func TestNewStartTakesRecipes(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
 	acct := t.TempDir()
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\nrecipes = [\"extra\"]\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
@@ -218,7 +218,7 @@ func TestNewStartTakesRecipes(t *testing.T) {
 
 // barn new "<text>" --recipe … --start is a one-shot: the task is named from its text, then started.
 func TestNewStartWithADerivedName(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
 	acct := t.TempDir()
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
@@ -240,7 +240,7 @@ func TestNewStartWithADerivedName(t *testing.T) {
 func ranLines(r *run.ScriptedRunner) string {
 	var got []string
 	for _, c := range r.Calls {
-		if c.Argv[0] == "sh" {
+		if c.Argv[0] == "/bin/sh" {
 			got = append(got, c.Argv[len(c.Argv)-1])
 		}
 	}

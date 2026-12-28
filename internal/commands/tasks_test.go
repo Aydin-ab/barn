@@ -123,7 +123,7 @@ func TestNewRefusals(t *testing.T) {
 }
 
 func TestNewWithAnIntakeHandler(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
 	b := tasksBarn(t, runner, "[steps]\nwrite_task = { shell = \"make-task\" }\n")
 	code, data := runJSON(t, "new", "later", "Some idea")
 	if code != 0 || !data.Has("task") || data.Get("task") != nil || data.Get("write_task") != "running" {

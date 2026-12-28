@@ -134,7 +134,7 @@
       "properties": {
         "shell": {
           "type": "string",
-          "description": "The command, run by sh -c in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as \"$BARN_TASK\": keep the double quotes."
+          "description": "The command, run by /bin/sh -c in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as \"$BARN_TASK\": keep the double quotes."
         }
       }
     },
