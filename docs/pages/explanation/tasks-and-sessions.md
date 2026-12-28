@@ -19,11 +19,14 @@ stateDiagram-v2
 
 `barn start` starts a session. `barn switch` starts a new one on another account, and `barn reopen` resumes the last one.
 
-## Tasks are folders
+## Why a task is a folder
 
-A task is a folder holding a `TASK.md`. It never moves, so sessions and paths that point to it keep working.
+Barn needs one shape for work that it can start, move and resume on any harness. A folder with a `TASK.md` is the smallest shape that does that:
 
-Any tool can read it, since there's no database to keep in sync.
+- Every harness starts in a folder and reads files, so the same task runs on Claude Code, Codex or Grok Build.
+- Sessions end, crash, hit limits or move to another account, but the folder stays. The next session picks the work up from `TASK.md`.
+- Plain files work with any tool: your editor, git, your scripts and your agents.
+- The folder never moves, so sessions and paths that point to it keep working.
 
 ## Only Barn changes a status
 

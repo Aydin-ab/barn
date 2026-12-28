@@ -1,6 +1,6 @@
 # Steps, handlers and recipes
 
-People disagree on how to name a task, where a session should start and what to do at a usage limit. So Barn makes each of those decisions a step with a plain default, and you can replace any step with a handler of your own: a shell command or a prompt.
+People disagree on how to name a task, where a session should start and what to do at a usage limit. So Barn makes each of those decisions a step with a plain default, and you can replace any step with a handler of your own: a shell command, or a message Barn sends to a session.
 
 A recipe bundles handlers under one name. You can turn a whole setup on for one task or for every task, and share it in a cookbook.
 
