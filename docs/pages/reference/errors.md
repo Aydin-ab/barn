@@ -2,7 +2,7 @@
 
 Each error has a code, such as `E005`.
 
-You can check your whole setup with `barn doctor` before a command fails.
+`barn doctor` checks the whole setup before a command fails.
 
 ## Format
 

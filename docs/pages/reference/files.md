@@ -2,7 +2,7 @@
 
 Barn has no database and keeps everything in plain files and folders that you can read, back up or move.
 
-You can change each folder's default path with a [config key](config/index.md#top-level-keys).
+A [config key](config/index.md#top-level-keys) changes each folder's default path.
 
 ## Layout
 

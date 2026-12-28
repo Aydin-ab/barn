@@ -33,7 +33,7 @@ const generatedNote = "<!-- Generated from Barn's CLI parser by make docs. Edit 
 
 const cliConventions = `## Picking from a list
 
-Leave out a required ` + "`<task>`" + ` and Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). You can also pick the account for ` + "`barn switch`" + ` and the name for ` + "`barn recipe show`" + `.
+Leave out a required ` + "`<task>`" + ` and Barn lets you pick it from a list with [fzf](https://github.com/junegunn/fzf). The account for ` + "`barn switch`" + ` and the name for ` + "`barn recipe show`" + ` work the same way.
 
 The list holds only what fits the command, such as the tasks *in progress* for ` + "`barn finish`" + `. Each task's ` + "`barn show`" + ` output appears beside it.
 

@@ -2,7 +2,7 @@
 
 People disagree on how to name a task, where a session should start and what to do at a usage limit. A tool that picks one answer for everyone fits no one.
 
-So Barn makes each decision a [step](../concepts/steps.md) with a plain default. You replace a step with a [handler](../concepts/handlers.md), and bundle handlers into a [recipe](../concepts/recipes.md) to turn a whole setup on at once.
+So Barn makes each decision a [step](../concepts/steps.md) with a plain default. A [handler](../concepts/handlers.md) replaces a step, and a [recipe](../concepts/recipes.md) bundles handlers to turn a whole setup on at once.
 
 ## Why the most specific layer wins
 

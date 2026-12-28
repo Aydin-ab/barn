@@ -1,10 +1,10 @@
 # Script Barn
 
-You can drive Barn from a program, a scheduled job or another agent. Add `--json` to any command to print JSON instead of text.
+Programs, scheduled jobs and other agents can drive Barn. Add `--json` to any command to print JSON instead of text.
 
 ## Read a command's output
 
-`--json` prints one JSON object. You can list the tasks *in progress* with a JSON tool such as `jq`:
+`--json` prints one JSON object. List the tasks *in progress* with a JSON tool such as `jq`:
 
 ```sh
 barn status --json | jq '.in_progress[].name'

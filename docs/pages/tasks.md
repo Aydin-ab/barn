@@ -22,7 +22,7 @@ Open a task's `TASK.md` in your editor to add detail:
 barn edit fix-login
 ```
 
-You can add your own keys to its `TASK.md`, such as a priority or a link, and have a recipe [match](recipes.md#choose-which-tasks-get-it) them.
+Add your own keys to its `TASK.md`, such as a priority or a link, and have a recipe [match](recipes.md#choose-which-tasks-get-it) them.
 
 ## Find and check tasks
 
@@ -102,7 +102,7 @@ The dashboard shows your tasks by status and each account's usage:
 barn
 ```
 
-`barn status` does the same. You can customize the dashboard with [views](views.md).
+`barn status` does the same. A [view](views.md) customizes the dashboard.
 
 To see [the accounts alone](customize/limits.md#check-each-accounts-usage):
 
@@ -118,7 +118,7 @@ Open a task's current session in this terminal:
 barn attach fix-login
 ```
 
-You can also open an earlier session, even on a task that's *done*:
+`--session` opens an earlier session, even on a task that's *done*:
 
 ```sh
 barn attach fix-login --session 4a3f21
@@ -179,7 +179,7 @@ barn switch fix-login claude-code:personal
 
 The task continues in a [new session](concepts/sessions.md#new-session-or-the-same-one) on that account, in the same folder. Have your agents keep their notes in the task folder, since the new session doesn't see the old conversation.
 
-You can also switch to another harness:
+Switching to another harness works the same way:
 
 ```sh
 barn switch fix-login codex:work
