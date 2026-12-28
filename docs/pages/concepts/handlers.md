@@ -24,7 +24,7 @@ A step takes [its answer](steps.md#all-steps) from its shell command, such as th
 
 ## Built-in handlers
 
-Messages and switches are conveniences built on each harness's own features. A harness may not support them, or may change them between releases. A shell command works on every harness and gives full control.
+Messages and switches are conveniences that rely on features a harness may lack or change between releases. A shell command works on every harness and gives full control.
 
 ### Messages
 

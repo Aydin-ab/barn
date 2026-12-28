@@ -3,7 +3,7 @@
 A task manager for your agent harnesses.
 { .lead }
 
-Barn runs coding agents on several tasks at once across your [accounts](concepts/accounts.md) and harnesses. It starts each agent in the background and keeps track of every task for you.
+Barn runs coding agents on several tasks at once across your [accounts](concepts/accounts.md) and harnesses. It starts each agent in the background and tracks every task.
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 

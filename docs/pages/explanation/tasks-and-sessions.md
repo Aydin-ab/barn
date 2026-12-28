@@ -4,7 +4,7 @@ A [task](../concepts/tasks.md) is a piece of work, and a [session](../concepts/s
 
 ## Task folders
 
-Barn needs one shape for work that it can start, move and resume on any harness. A folder with a `TASK.md` is the smallest shape that does that:
+A folder with a `TASK.md` is the smallest shape of work that Barn can start, move and resume on any harness:
 
 - Every harness starts in a folder and reads files, so the same task runs on Claude Code, Codex or Grok Build.
 - Sessions end, crash, hit limits or move to another account, but the folder stays. The next session picks the work up from `TASK.md`.
@@ -13,7 +13,7 @@ Barn needs one shape for work that it can start, move and resume on any harness.
 
 ## Status changes
 
-A session that ends looks the same whether its work is done or it was cut off. Barn can't tell the two apart, so it never guesses.
+A session that ends looks the same whether its work is done or was cut off, so Barn never guesses.
 
 A task stays *in progress* until you run the command that moves it, such as `barn finish`.
 

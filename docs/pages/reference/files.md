@@ -39,11 +39,11 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 
 Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#editor-schemas) your editor checks it by.
 
-Barn uses the defaults when there's no file at the default path. A file you name with `--config` or `BARN_CONFIG` must exist.
+Barn uses the defaults when there's no file at the default path, but a file you name must exist.
 
 ## Recipes folder
 
-Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`. Each recipe has its own folder:
+Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`:
 
 | Path                 | Holds                                    |
 | -------------------- | ---------------------------------------- |
@@ -52,7 +52,7 @@ Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`.
 
 ## Views folder
 
-Your views sit in `views/` next to your config unless you set `views_dir`. Each view has its own folder:
+Your views sit in `views/` next to your config unless you set `views_dir`:
 
 | Path               | Holds                                |
 | ------------------ | ------------------------------------ |
@@ -61,7 +61,7 @@ Your views sit in `views/` next to your config unless you set `views_dir`. Each 
 
 ## Cookbooks folder
 
-Your cookbooks sit in `cookbooks/` next to your config unless you set `cookbooks_dir`. Each cookbook has its own folder:
+Your cookbooks sit in `cookbooks/` next to your config unless you set `cookbooks_dir`:
 
 | Path                                      | Holds                                                         |
 | ----------------------------------------- | ------------------------------------------------------------- |

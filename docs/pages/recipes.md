@@ -134,7 +134,7 @@ barn new "fix the typo in README" --recipe quick --start
 
 ## Combine recipes
 
-Mix your own recipes with a cookbook's. This setup uses the `repo-folder` recipe [made above](#make-a-recipe) and four from [barn-cookbook](cookbooks.md#add-the-official-cookbook):
+This setup mixes the `repo-folder` recipe [made above](#make-a-recipe) with four from [barn-cookbook](cookbooks.md#add-the-official-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]

@@ -123,7 +123,7 @@ Also trust each folder where `--work-dir` or a `setup_folder` step starts sessio
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
 2. Delete the completion script (`barn.fish` or `_barn`) and the `barn` function if you added them.
-3. Optionally, remove [Barn's files](reference/files.md): your config, your recipes, views and cookbooks folders, and the state and cache folders.
+3. Optionally, remove [Barn's files](reference/files.md): your config and the recipes, views, cookbooks, state and cache folders.
 
 Task folders and the `.barn.json` in each can stay.
 

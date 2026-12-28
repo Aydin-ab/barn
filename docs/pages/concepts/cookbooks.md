@@ -16,13 +16,13 @@ A cookbook keeps each recipe in its own folder under `recipes/`, and each view u
 
 ## Activation
 
-Installing a cookbook runs nothing, and it installs none of what the recipes need. A recipe runs once your config lists it or a task picks it with `--recipe`. A view shows once you name it.
+Installing a cookbook runs nothing and installs nothing its recipes need. A recipe runs once your config lists it or a task picks it with `--recipe`. A view shows once you name it.
 
 ## Updates and links
 
 A cookbook never updates on its own. `barn cookbook update` [pulls](../reference/cli/recipes.md#barn-cookbook-update) it, and Barn uses the new versions from your next command.
 
-A cookbook you link into the folder from your own repo stays as you leave it. Updates skip it, and `barn cookbook remove` deletes only the link.
+Updates skip a cookbook you link into the folder from your own repo, and `barn cookbook remove` deletes only the link.
 
 ## Next
 

@@ -15,7 +15,7 @@ A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashbo
 
 2. Write the script. It reads [the JSON](concepts/views.md#stdin-and-environment) on stdin and prints your dashboard.
 
-    This example lists the tasks *in progress* with their account. Then it lists the tasks *to do*, sorted by their `priority` key from high to low:
+    This example lists the tasks *in progress* with their account, then the tasks *to do* sorted by their `priority` key from high to low:
 
     ```sh
     #!/bin/sh

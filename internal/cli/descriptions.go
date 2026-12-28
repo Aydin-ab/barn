@@ -8,15 +8,15 @@ var descriptions = map[string]string{
 		"[tasks folder](../files.md#tasks-folder) and writes its `TASK.md` from the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
 		"`--start` also [starts the task](sessions.md#barn-start).",
-	"list": "It sorts them by status, oldest first within each status.",
+	"list": "It sorts them by status, then oldest first.",
 	"show": "It prints the task's status, account, folder and time since start, the recipes in effect with the reason " +
 		"each applies, and its sessions. The task's `TASK.md` comes last.",
-	"edit": "It opens the task's `TASK.md` in `$EDITOR`, or in `vi` when `$EDITOR` is unset.\n\n" +
+	"edit": "It uses `$EDITOR`, or `vi` when it's unset.\n\n" +
 		"`--json` prints the command it would run instead of running it.",
 	"cd": "Change to it with `cd \"$(barn cd fix-login)\"`, or add [a shell function](../../install.md#change-folder-with-barn-cd) " +
 		"so that `barn cd` changes the folder itself.",
 	"attach": "It opens the session in the folder it works in, and resumes it if it stopped. " +
-		"It works on any task that has been started, even a *done* one.\n\n" +
+		"It works on any started task, even a *done* one.\n\n" +
 		"`--json` prints the command it would run and its folder instead of attaching.",
 	"remove": "It deletes the task's folder. The task must be *to do* or *done*.",
 	"start": "It moves the task from *to do* to *in progress*. It runs the [steps](../../concepts/steps.md#all-steps) " +
@@ -39,7 +39,6 @@ var descriptions = map[string]string{
 	"reopen": "It moves the task from *done* back to *in progress*. It runs `check_launch`, then resumes the task's last " +
 		"session with the `continue_message` message.\n\n" +
 		"It starts a new session instead with `--fresh`, or when the harness can't resume the last one. " +
-		"`--fresh` first stops a session that's still running, as `barn switch` does. " +
 		"`setup_folder` picks a new folder first if the session's folder is gone.\n\n" +
 		"A session you kept running at `barn finish` gets the message only on a harness that " +
 		"[takes messages mid-run](../harnesses.md). `barn reopen` refuses while that session runs on any other harness: " +
@@ -89,7 +88,7 @@ var descriptions = map[string]string{
 		"- Each recipe: its folder, `recipe.toml`, scripts and `match`, and each listed recipe's inputs, accounts and includes.\n" +
 		"- Each view: its folder, `view.toml`, script and inputs.\n" +
 		"- Every `TASK.md`.\n\n" +
-		"It prints an `ok` or `fail` line for each check and exits 1 on any `fail`. Give a task's name to check only its `TASK.md`.\n\n" +
+		"It prints an `ok` or `fail` line for each check and exits 1 on any `fail`.\n\n" +
 		"A `TASK.md` key that looks misspelled gets a warning, such as " +
 		"`unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.",
 	"config": "It fills in Barn's defaults and prints TOML you could paste back. " +

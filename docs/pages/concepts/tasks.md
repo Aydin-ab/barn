@@ -34,7 +34,7 @@ stateDiagram-v2
     done --> [*]: barn remove
 ```
 
-A status changes only when you run a command. A task stays *in progress* when its [session](sessions.md) ends or crashes.
+Only a command changes a status, so a task stays *in progress* when its [session](sessions.md) ends or crashes.
 
 ## Next
 

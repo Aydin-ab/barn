@@ -21,7 +21,7 @@ Barn sets [variables](../reference/variables.md) such as `BARN_TASK`, `BARN_TASK
 
 ### Choose the account or the folder
 
-Barn starts each task on the account that your `choose_account` command prints and in the folder that your `setup_folder` command prints:
+Barn starts each task on the account your `choose_account` command prints and in the folder your `setup_folder` command prints:
 
 ```toml
 [steps]
@@ -33,7 +33,7 @@ Print only the answer on stdout and send everything else to stderr. An [empty an
 
 ### Refuse a launch or a finish
 
-The `check_launch` step runs before every launch and the `check_finish` step runs before `barn finish`. Your command can refuse either one by exiting non-zero and printing the reason on stderr:
+The `check_launch` step runs before every launch and `check_finish` before `barn finish`. Your command can refuse either one by exiting non-zero and printing the reason on stderr:
 
 ```toml
 [steps]
