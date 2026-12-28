@@ -99,6 +99,7 @@ my-cookbook/
   recipes/
   views/
     focus/
+      README.md
       view.toml
       focus.sh
 ```
