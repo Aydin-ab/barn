@@ -9,7 +9,7 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](assets/demo.gif)
 
-## What you can do
+## Features
 
 - [Start tasks](getting-started.md) in the background, each on the account you choose.
 - [Switch accounts](customize/limits.md) by hand, or automatically at a usage limit.
@@ -20,13 +20,13 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 ## How it works
 
-Each agent works in its harness's own session, and how it solves a task is up to you. Barn sits one level up and manages the tasks on your machine.
+Each agent works in its harness's own session and solves the task your way. Barn sits one level up and manages the tasks on your machine.
 
 Barn has one rule: each task is a folder with a `TASK.md`. Everything else is configurable.
 
-Barn sees the limits of each [harness that reports usage](reference/harnesses.md).
+Barn tracks each account's limits on every [harness that reports usage](reference/harnesses.md).
 
-## A quick look
+## Example
 
 ```sh
 barn new fix-login "Fix the login redirect loop"   # note down a task
@@ -41,4 +41,4 @@ barn finish fix-login                              # mark it done and stop its s
 
 - [Install Barn](install.md).
 - [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.
-- [Why Barn works this way](explanation/what-barn-is.md): the ideas behind the commands.
+- [Design principles](explanation/what-barn-is.md): the ideas behind the commands.

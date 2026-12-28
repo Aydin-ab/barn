@@ -10,7 +10,7 @@ Writes a starter config.
 barn init [--force]
 ```
 
-Run it once after you install Barn. Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`, and the first one becomes your default account.
+Run it once after you install Barn. Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`. The first one becomes your default account.
 
 It also creates your tasks folder if it's missing. It keeps a config you already have and says so, unless you add `--force`.
 
@@ -36,7 +36,7 @@ It checks these:
 
 It prints an `ok` or `fail` line for each check and exits 1 on any `fail`. Give a task's name to check only its `TASK.md`.
 
-A `TASK.md` key that looks like a misspelling of one Barn reads gets a warning, such as `unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.
+A `TASK.md` key that looks misspelled gets a warning, such as `unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.
 
 | Argument | Description                      |
 | -------- | -------------------------------- |
@@ -50,7 +50,7 @@ Prints your config.
 barn config [--path] [--edit]
 ```
 
-It prints the config Barn uses, with its defaults, as TOML you could paste back. Comments after it list every recipe with its description and `match`, then every view.
+It fills in Barn's defaults and prints TOML you could paste back. Comments after it list every recipe with its description and `match`, then every view.
 
 | Option   | Description                  |
 | -------- | ---------------------------- |

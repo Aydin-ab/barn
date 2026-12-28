@@ -4,40 +4,40 @@ A session is one run of an agent on a task, in a harness and on one [account](ac
 
 The conversation and the account's sign-in stay with the harness.
 
-## A task's sessions
+## Session history
 
 A task has one current session at a time and keeps the ids of the earlier ones. `barn show` lists them, and `barn attach --session` opens an earlier one.
 
 A session runs in the background, in the folder the `setup_folder` [step](steps.md#all-steps) picks. Opening it shows it in your terminal, and detaching leaves it running.
 
-## What each command does to it
+## Command effects
 
-| Command        | The session                                                                     |
-| -------------- | ------------------------------------------------------------------------------- |
-| `barn start`   | Starts with the `start_message` message, then opens in this terminal            |
-| `barn attach`  | Opens in this terminal, and resumes if it stopped                               |
-| `barn switch`  | Stops, and a new one starts on the other account with `continue_message`        |
-| `barn restart` | Stops, then resumes with `continue_message`                                     |
-| `barn finish`  | Stops, unless you add `--keep-session`                                          |
-| `barn reset`   | Stops, unless you add `--keep-session`                                          |
-| `barn reopen`  | Resumes with `continue_message`, or stops while a new one starts with `--fresh` |
-| `barn restore` | Resumes after it stopped on its own                                             |
+| Command        | The session                                                              |
+| -------------- | ------------------------------------------------------------------------ |
+| `barn start`   | Starts with the `start_message` message, then opens in this terminal     |
+| `barn attach`  | Opens in this terminal, and resumes if it stopped                        |
+| `barn switch`  | Stops, and a new one starts on the other account with `continue_message` |
+| `barn restart` | Stops, then resumes with `continue_message`                              |
+| `barn finish`  | Stops, unless you add `--keep-session`                                   |
+| `barn reset`   | Stops, unless you add `--keep-session`                                   |
+| `barn reopen`  | Resumes with `continue_message`, or `--fresh` replaces it with a new one |
+| `barn restore` | Resumes after it stopped on its own                                      |
 
 The [session commands](../reference/cli/sessions.md) list each command's options.
 
-## New session or the same one
+## New or resumed sessions
 
-`barn switch` [starts a new session](../explanation/tasks-and-sessions.md#why-a-switch-starts-a-new-session) on the other account. It sees the task's files but not the old conversation.
+`barn switch` [starts a new session](../explanation/tasks-and-sessions.md#switching-accounts) on the other account. It sees the task's files but not the old conversation.
 
 `barn reopen` stays on the same account and resumes the last session, with its history.
 
-## When a session stops on its own
+## Unexpected stops
 
 A reboot or a crash stops a session but leaves its task *in progress*. The dashboard marks the task `(stopped)` on a harness that [can restore](../reference/harnesses.md), and `barn restore` resumes the session where it stopped.
 
 A Codex or Grok Build session ends after each turn, so it never counts as stopped.
 
-## Messages to a running session
+## Live messages
 
 A [message handler](handlers.md#messages) can send text to the task's current session. A session that's still running gets it only on a harness that takes [messages mid-run](../reference/harnesses.md).
 

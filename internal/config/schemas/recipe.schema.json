@@ -165,7 +165,7 @@
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
         },
         "check_launch": {
-          "description": "Before each session launch, by barn start, switch, reopen, restore or watch: a command that exits non-zero refuses it.",
+          "description": "Before each session launch, by barn start, switch, restart, reopen, restore or watch: a command that exits non-zero refuses it.",
           "anyOf": [
             {"$ref": "#/$defs/off"},
             {"$ref": "#/$defs/shell"},
@@ -189,7 +189,7 @@
           ]
         },
         "continue_message": {
-          "description": "barn switch, reopen and restore: the message the next session gets, or a command that prints it.",
+          "description": "barn switch, restart, reopen and restore: the message the next session gets, or a command that prints it.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/message"}]
         },
         "on_limit": {

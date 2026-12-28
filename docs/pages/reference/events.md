@@ -1,11 +1,10 @@
 # Events
 
-An event is a record of one change, such as a task finishing or an account hitting its limit. [Handlers](../concepts/handlers.md) react to events as they happen, and `barn events` prints them later.
+An event is a record of one change, such as a task finishing or an account hitting its limit. Barn appends each event to `events.jsonl` in [the state folder](files.md#state-folder).
 
+[Handlers](../concepts/handlers.md) under `[events]` [react to events](../concepts/events.md#event-handlers) as they happen, and `barn events` prints them later.
 
-Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](../concepts/events.md#react-to-an-event) run on them.
-
-## The record
+## Record format
 
 Each event is one line of JSON:
 

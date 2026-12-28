@@ -2,7 +2,7 @@
 
 # CLI
 
-Each action is a subcommand of `barn`, such as `barn start`. `barn <command> --help` prints the same details as these pages.
+`barn <command> --help` prints the same details as these pages.
 
 ## Commands
 
@@ -56,16 +56,16 @@ The picker needs `fzf` and a terminal. It works inside `cd "$(barn cd)"` but nev
 
 ## Output styling
 
-Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TERM=dumb` and the [`NO_COLOR`](https://no-color.org) variable drop it too.
+Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TERM=dumb` and the `NO_COLOR` [variable](https://no-color.org) drop it too.
 
 ## Exit codes
 
-| Code | Meaning                                                                           |
-| ---- | --------------------------------------------------------------------------------- |
-| 0    | Success                                                                           |
-| 1    | An error, printed on stderr as `barn: E### <message>`. See [Errors](../errors.md) |
-| 2    | Bad arguments                                                                     |
-| 130  | Escape or Ctrl-C in the [picker](#picking-from-a-list)                            |
+| Code | Meaning                                                               |
+| ---- | --------------------------------------------------------------------- |
+| 0    | Success                                                               |
+| 1    | An [error](../errors.md), printed on stderr as `barn: E### <message>` |
+| 2    | Bad arguments                                                         |
+| 130  | Escape or Ctrl-C in the [picker](#picking-from-a-list)                |
 
 ## Next
 

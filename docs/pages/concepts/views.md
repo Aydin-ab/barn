@@ -1,8 +1,8 @@
 # Views
 
-A view is your own dashboard in place of Barn's. It's a folder with a `view.toml` and the script it runs. Its keys are in [Configuration files](../reference/config/index.md#viewtoml).
+A view is [your own dashboard](../views.md) in place of Barn's. It's a folder with the script it runs and a `view.toml` of [settings](../reference/config/index.md#viewtoml).
 
-`barn` shows the view your `default_view` [setting](../reference/config/index.md#top-level-keys) names, and `barn status --view` shows another. [Make your own dashboard](../views.md) to replace Barn's.
+`barn` shows the view your `default_view` [setting](../reference/config/index.md#top-level-keys) names, and `barn status --view` shows another.
 
 ## Inputs
 
@@ -30,9 +30,9 @@ Each user sets the values in their config, in the view's own table:
 owner = "sam"
 ```
 
-## What a view reads
+## Stdin and environment
 
-A view's command reads one JSON object on stdin, and its [variables](../reference/variables.md#in-a-view) in its environment:
+A view's command reads one JSON object on stdin, and its [variables](../reference/variables.md#view-variables) in its environment:
 
 ```json
 {
@@ -83,7 +83,7 @@ A view's command reads one JSON object on stdin, and its [variables](../referenc
 | `accounts`     | Every account, as `barn accounts --json` prints it                                                             |
 | `generated_at` | When Barn read them                                                                                            |
 
-## What a view prints
+## Output
 
 Barn prints the command's output unchanged.
 

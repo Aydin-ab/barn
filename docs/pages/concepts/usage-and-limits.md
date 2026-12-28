@@ -8,15 +8,15 @@ Each account reports its windows, such as `5-hour`, `Weekly` or `Spend limit`, e
 
 Grok Build doesn't report usage, so its accounts show `unknown`.
 
-## How Barn reads usage
+## Usage reads
 
 Barn reads an account's usage by running its harness, at a [cost](../reference/harnesses.md#usage-reads) that depends on the harness.
 
-The dashboard, `barn accounts` and the watcher share one read per account, and reuse it for the [usage interval](../reference/config/index.md#harnessharness). Barn reads every 2 minutes instead when a window would reach its limit within 30 minutes. It checks an account that isn't installed or signed in every time.
+The dashboard, `barn accounts` and the watcher share one read per account, and reuse it for the [usage interval](../reference/config/index.md#harnessharness). Barn reads every 2 minutes instead when a window would reach its limit within 30 minutes. It reuses a read only for an account that's installed and signed in.
 
 `barn accounts --refresh` reads now. `usage = "off"` turns a harness's reads off, and Barn then can't see its limits.
 
-## The watcher
+## Watcher
 
 `barn watch` catches limits and stopped sessions while you're away. Barn starts it in the background while a task *in progress* needs it.
 
@@ -24,7 +24,7 @@ A task needs it when it has an `on_limit` [step](steps.md) or a handler for `har
 
 The watcher checks at the [watch interval](../reference/config/index.md#watch). Only one runs at a time, and it keeps the config it started with. `auto = false` stops Barn from starting it, so Barn sees limits only while you run `barn watch` yourself.
 
-## At a limit
+## Limit handling
 
 The watcher finds an account at a limit, then:
 
@@ -33,11 +33,11 @@ The watcher finds an account at a limit, then:
 
 It logs `harness.reset` once the limit's reset time passes.
 
-`on_limit` decides what happens to each task, such as a [switch](handlers.md#switch_to) to another account. The events tell you about the account: `harness.limit` when it hits a limit, and `harness.reset` when it's back.
+`on_limit` decides what happens to each task, such as a [switch](handlers.md#switches) to another account. The events tell you about the account: `harness.limit` when it hits a limit, and `harness.reset` when it's back.
 
 [Work around usage limits](../customize/limits.md) with both.
 
 ## Next
 
 - [Work around usage limits](../customize/limits.md): switch tasks before an account runs out.
-- [Why Barn watches usage](../explanation/usage-and-limits.md): the reasons behind the watcher.
+- [Watching usage](../explanation/usage-and-limits.md): the reasons behind the watcher.

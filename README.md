@@ -54,7 +54,7 @@ git clone https://github.com/Aydin-ab/barn.git && cd barn && make install
 
 </details>
 
-Then set Barn up and check it:
+Set up Barn and check it:
 
 ```sh
 barn init      # a starter config and your tasks folder
@@ -107,7 +107,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is what Barn runs at a [step](https://aydin-ab.github.io/barn/concepts/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/): a shell command, or a message it sends to a session. Put handlers under `[steps]` or `[events]` in your config:
+A handler is a shell command, a message Barn sends to a session, or a switch to another account. It runs at a [step](https://aydin-ab.github.io/barn/concepts/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]
@@ -126,7 +126,7 @@ on_limit = { switch_to = "claude-code:personal" }
 ```
 
 > [!TIP]
-> Barn runs `barn watch` in the background while a task with an `on_limit` is *in progress*.\
+> Barn runs `barn watch` in the background while a task *in progress* needs it, such as one with an `on_limit`.\
 > It reads usage every 15 minutes by default and every 2 minutes near a limit.
 
 ## Recipes
@@ -146,7 +146,7 @@ to = { description = "the account to move tasks to at a limit" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-Put the recipes every task gets at the top of your config. Then set their inputs:
+List the recipes every task gets at the top of your config, and set their inputs:
 
 ```toml
 recipes = ["auto-switch"]
@@ -165,8 +165,7 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order and can include other recipes.
 
-Publish yours as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/) to share them.\
-Or contribute them to [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
+Share yours as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/), or contribute them to the official [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
 
 ## Task folders
 
@@ -186,7 +185,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 
 Other setups are on the [install page](https://aydin-ab.github.io/barn/install/#set-up-tab-completion).
 
-With [fzf](https://github.com/junegunn/fzf) installed, you can leave the task out of a command and [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) instead.
+Leave the task out of a command to [pick one from a list](https://aydin-ab.github.io/barn/reference/cli/#picking-from-a-list) with [fzf](https://github.com/junegunn/fzf).
 
 ## License
 

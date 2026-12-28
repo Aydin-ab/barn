@@ -2,7 +2,7 @@
 
 Variables tell a [handler](../concepts/handlers.md) which task it runs for and anything else it needs. Their names start with `BARN_`, such as `BARN_TASK` for the task's name.
 
-Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields](#scope).
+Use them as `$BARN_TASK` in shell commands, messages and [other fields](#scope).
 
 | Name                | Value                                                                                                        | When it's set                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
@@ -29,7 +29,7 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields]
 
 `$$` is a literal `$` outside a shell command, so `$$BARN_TASK` sends the text `$BARN_TASK`.
 
-## In a view
+## View variables
 
 A [view](../concepts/views.md)'s command gets these in its environment:
 

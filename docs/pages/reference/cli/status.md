@@ -61,7 +61,7 @@ barn events [--tail N] [--task TASK] [--follow]
 
 It prints [the event log](../events.md), newest last. `--json --follow` prints one event per line.
 
-[Filter `--json`'s output](../../customize/index.md#look-through-the-event-log) to pick one kind or a time span.
+[Filter](../../customize/index.md#read-the-event-log) the `--json` output to pick one kind or a time span.
 
 | Option        | Description                                                          |
 | ------------- | -------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ Watches for usage limits and stopped sessions.
 barn watch [--once] [--interval DURATION]
 ```
 
-Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#the-watcher) when a task needs one, so you rarely run it yourself. It runs until you end it and logs each event it sees, which runs that event's handlers:
+Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#watcher) when a task needs one, so you rarely run it yourself. It runs until you end it. It logs each event it sees and runs that event's handlers:
 
 - An account hits a limit: it logs `harness.limit`, then runs `on_limit` for each task *in progress* on that account.
 - A limit resets: it logs `harness.reset`.

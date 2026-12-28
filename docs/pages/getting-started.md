@@ -27,7 +27,7 @@ barn config --edit
 
 An [account](concepts/accounts.md) is one sign-in to a [harness](reference/harnesses.md), the program an agent runs in.
 
-`barn init` gave each harness it found a `default` account. Rename them, add the others you sign in with, and pick a default:
+`barn init` gave each harness it found a `default` account. Rename them, add your other accounts and pick a default:
 
 ```toml
 default_account = "claude-code:work"
@@ -37,11 +37,11 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-Use the name and folder from [Supported harnesses](reference/harnesses.md) for a harness other than Claude Code.
+Other harnesses use their own [name and folder](reference/harnesses.md).
 
 Save the file and run `barn config` to print the accounts you listed.
 
-## 3. Check your setup
+## 3. Validate the setup
 
 !!! note
 
@@ -81,7 +81,7 @@ Run `barn edit fix-login` to add detail to its `TASK.md`:
 Fix the login redirect loop
 ```
 
-## 5. Start it
+## 5. Start the task
 
 ```sh
 barn start fix-login
@@ -93,7 +93,7 @@ Started fix-login on claude-code:work in ~/barn-tasks/fix-login (session 4645796
 
 The agent's session opens in your terminal and keeps running when you detach.
 
-## 6. Watch it
+## 6. Monitor the task
 
 ```sh
 barn
@@ -105,7 +105,7 @@ The dashboard shows `fix-login` *in progress* with its account and running time.
 barn attach fix-login
 ```
 
-## 7. Finish it
+## 7. Finish the task
 
 ```sh
 barn finish fix-login
@@ -122,4 +122,4 @@ Run `barn` once more to see the task under *Done*.
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
 - [Customize Barn](customize/index.md): replace Barn's defaults and react when something changes.
 - [Write a recipe](recipes.md): bundle your own setup to reuse it across tasks.
-- [Why Barn works this way](explanation/what-barn-is.md): the ideas behind the commands.
+- [Design principles](explanation/what-barn-is.md): the ideas behind the commands.

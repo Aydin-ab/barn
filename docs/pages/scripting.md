@@ -2,7 +2,7 @@
 
 Programs, scheduled jobs and other agents can drive Barn. Add `--json` to any command to print JSON instead of text.
 
-## Read a command's output
+## Parse JSON output
 
 `--json` prints one JSON object. List the tasks *in progress* with a JSON tool such as `jq`:
 
@@ -11,7 +11,7 @@ barn status --json | jq '.in_progress[].name'
 ```
 
 
-## Read your own keys
+## Read custom keys
 
 Each task's `frontmatter` holds all the keys in its `TASK.md`, including your own. This prints the tasks you marked `priority: high`:
 
@@ -41,7 +41,7 @@ barn new "triage the flaky test" --start --json
 
 `--json` keeps Barn from opening a session or asking you to pick a missing argument. It exits with 2 when an argument is missing.
 
-## Open a session from your own tool
+## Attach from another tool
 
 Your tool can get the command that opens a task's session and run it itself:
 
@@ -51,7 +51,7 @@ barn attach fix-login --json
 
 The output's `attach` key holds that command as a list of arguments.
 
-## Follow events as they happen
+## Follow events
 
 Add `--follow` to print events as Barn logs them:
 
@@ -59,7 +59,7 @@ Add `--follow` to print events as Barn logs them:
 barn events --follow --json
 ```
 
-Each line is an [event record](reference/events.md#the-record).
+Each line is an [event record](reference/events.md#record-format).
 
 ## Next
 

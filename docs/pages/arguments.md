@@ -4,7 +4,7 @@ Arguments give a session the harness options that Barn doesn't set, such as `--m
 
 Barn adds them in a [fixed order](concepts/accounts.md#harness-arguments). They can't include a flag that Barn [sets itself](reference/harnesses.md#commands), such as Claude Code's `--resume`.
 
-## Set arguments for every session
+## Set default arguments
 
 Give a harness `args` in your config:
 
@@ -13,16 +13,16 @@ Give a harness `args` in your config:
 args = ["--model", "opus"]
 ```
 
-## Add arguments in a recipe
+## Set arguments in a recipe
 
-A recipe's `args` reach the task's sessions while the recipe is in effect:
+A recipe's `args` apply to the sessions of each task that uses it:
 
 ```toml
 [harness.claude-code]
 args = ["--add-dir", "$BARN_RECIPE/notes"]
 ```
 
-## Pass arguments for one launch
+## Pass arguments on the command line
 
 Put the arguments after `--`:
 
@@ -30,9 +30,9 @@ Put the arguments after `--`:
 barn start fix-login -- --model haiku
 ```
 
-## Give a new session its own arguments
+## Set arguments for a new session
 
-A [message](concepts/handlers.md#where-a-message-goes) that starts a new session can take `args` for that session only:
+A [message](concepts/handlers.md#targets) that starts a new session can take `args` for that session only:
 
 ```toml
 [events]

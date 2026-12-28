@@ -1,6 +1,6 @@
 # Install or share a cookbook
 
-A [cookbook](concepts/cookbooks.md) shares recipes and views as a git repository. Install one to use what others wrote, or write one to share your own.
+A [cookbook](concepts/cookbooks.md) shares recipes and views as a git repository.
 
 ## Install a cookbook
 
@@ -10,7 +10,7 @@ Add a cookbook by its repo:
 barn cookbook add <repo>
 ```
 
-Its recipes and views are then named like `alice/daily`, the cookbook's name then the recipe's.
+Its recipes and views are then named `<cookbook>/<name>`, such as `alice/daily`.
 
 Give a name after the repo to call it something else:
 
@@ -18,9 +18,9 @@ Give a name after the repo to call it something else:
 barn cookbook add <repo> alice
 ```
 
-Barn doesn't install what a cookbook's recipes need, so follow its README to install it yourself. Install a harness's plugins on every account a task may run on.
+Barn doesn't install a cookbook's dependencies, so follow its README to install them. Install a harness's plugins on every account a task may run on.
 
-## Add Barn's official cookbook
+## Add the official cookbook
 
 [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook) is Barn's official cookbook, with starter recipes such as:
 
@@ -49,15 +49,15 @@ Or for one task:
 barn start fix-login --recipe barn-cookbook/auto-switch
 ```
 
-## Try a recipe from a cookbook
+## Try a cookbook recipe
 
-Say your teammate Alice shares a cookbook. [Install it](#install-a-cookbook) as `alice`:
+[Install](#install-a-cookbook) your teammate Alice's cookbook as `alice`:
 
 ```sh
 barn cookbook add <her repo> alice
 ```
 
-1. See what a recipe would run, without running it:
+1. Preview what a recipe runs:
 
     ```sh
     barn recipe show alice/daily
@@ -72,7 +72,7 @@ barn cookbook add <her repo> alice
               alice/auto-switch
     ```
 
-    Do the same for each recipe it [includes](#include-recipes-in-another-recipe):
+    Do the same for each recipe it [includes](#include-recipes):
 
     ```sh
     barn recipe show alice/auto-switch
@@ -100,13 +100,13 @@ barn cookbook add <her repo> alice
     barn start fix-login --recipe alice/daily
     ```
 
-4. List it in your config so every new task gets it:
+4. List it in your config so every task gets it:
 
     ```toml
     recipes = ["alice/daily"]
     ```
 
-## Drop a cookbook's recipes
+## Drop a recipe
 
 Drop a recipe and everything it includes for one task:
 
@@ -116,7 +116,7 @@ barn start fix-login --no-recipe alice/daily
 
 Take it out of `recipes` in your config to stop using it.
 
-## Update your cookbooks
+## Update cookbooks
 
 Update all your cookbooks at once:
 
@@ -146,7 +146,7 @@ Add `-f` to remove it anyway:
 barn cookbook remove -f alice
 ```
 
-## Include recipes in another recipe
+## Include recipes
 
 Bundle recipes under one name with `includes` in a `recipe.toml`:
 
@@ -156,9 +156,9 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-The [includes](concepts/recipes.md#how-includes-apply) apply first, so the recipe itself can override them.
+The [includes](concepts/recipes.md#includes) apply first, so the recipe itself can override them.
 
-## Make recipes others can use
+## Write reusable recipes
 
 - Use a required [input](concepts/recipes.md#inputs) for anything that differs between users, such as an account, a path or a profile. Give a default only when it's right for everyone:
 
@@ -173,7 +173,7 @@ The [includes](concepts/recipes.md#how-includes-apply) apply first, so the recip
     on_limit = { switch_to = "$BARN_INPUT_TO" }
     ```
 
-- Check each dependency in the `check_launch` step and print what's missing on stderr. Barn refuses the launch before anything changes when the check exits non-zero:
+- Check each dependency in the `check_launch` step and print what's missing on stderr. A non-zero exit refuses the launch before anything changes:
 
     ```toml
     [steps]
@@ -216,7 +216,7 @@ Link the repo into your cookbooks folder under its own name while you work on it
 ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 ```
 
-[Check each recipe as a new user would](recipes.md#check-it-before-you-share) before you share it.
+[Check each recipe as a new user would](recipes.md#validate-a-recipe) before you share it.
 
 ## Write the README
 
@@ -259,7 +259,7 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
 
 !!! tip
 
-    You can ship a setup script that installs everything your recipes need so that users set up the whole cookbook with one command.
+    Ship a setup script that installs everything your recipes need, so users set up the whole cookbook with one command.
 
 ## Next
 
