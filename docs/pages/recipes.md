@@ -171,6 +171,7 @@ Put the recipe in a `recipes/` folder in [your cookbook](cookbooks.md#write-a-co
 my-cookbook/
   recipes/
     repo-folder/
+      README.md
       recipe.toml
       make-folder.sh
       remove-folder.sh

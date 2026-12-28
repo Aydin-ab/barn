@@ -18,7 +18,7 @@ Give a name after the repo to call it something else:
 barn cookbook add <repo> alice
 ```
 
-Barn doesn't install a cookbook's dependencies, so follow its README to install them. Install a harness's plugins on every account a task may run on.
+Barn doesn't install a cookbook's dependencies, so install them as each recipe's README says. Install a harness's plugins on every account a task may run on.
 
 ## Add the community cookbook
 
@@ -164,10 +164,10 @@ The [includes](concepts/recipes.md#includes) apply first, so the recipe itself c
 
     ```toml
     # recipes/auto-switch/recipe.toml
-    description = "Move tasks to another account at a limit"
+    description = "Switches tasks to another account at a usage limit"
 
     [inputs]
-    to = { description = "the account to move tasks to at a limit" }
+    to = { description = "the account to switch tasks to at a usage limit, as harness:account" }
 
     [steps]
     on_limit = { switch_to = "$BARN_INPUT_TO" }
@@ -187,25 +187,31 @@ The [includes](concepts/recipes.md#includes) apply first, so the recipe itself c
     start_message = { file = "$BARN_RECIPE/prompt.md" }
     ```
 
+- Refer to scripts through `$BARN_RECIPE` and make them executable, as [Make a recipe](recipes.md#make-a-recipe) shows, so they run wherever the cookbook is cloned.
+
 ## Write a cookbook
 
 Put each recipe in its own folder in `recipes/` with its scripts and prompt files, and each [view](views.md) in its own folder in `views/`:
 
 ```text
 my-cookbook/
-  README.md            # what each recipe and view does and needs
+  README.md            # what the cookbook is for, and how to install it
   recipes/
     auto-switch/
+      README.md        # what the recipe does and needs, and how to turn it on
       recipe.toml
     worktree/
+      README.md
       recipe.toml
       check.sh         # checks that git is installed
       setup.sh         # makes the task's worktree
     work-on-task/
+      README.md
       recipe.toml
       prompt.md        # the prompt each session starts with
   views/
     focus/
+      README.md
       view.toml
       focus.sh         # prints the dashboard
 ```
@@ -218,24 +224,21 @@ ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 
 [Check each recipe as a new user would](recipes.md#validate-a-recipe) before you share it.
 
-## Write the README
+## Write the READMEs
 
-Say what each recipe does and what it needs, with the install steps for each command-line tool, plugin and MCP server it uses:
+Give the cookbook a short README that says what it's for and shows `barn cookbook add` with its URL.
+
+Give each recipe and view its own README, so its docs stay with its files. Start with what it does, then add two sections:
+
+- Requirements: each command-line tool, plugin and MCP server it uses, with the steps to install it
+- Usage: the config lines that turn it on, with a value for each input
 
 ````markdown
-# my-cookbook
-
-Recipes for [Barn](https://github.com/Aydin-ab/barn). Install it:
-
-```sh
-barn cookbook add https://github.com/you/my-cookbook
-```
-
-## `work-on-task`
+# work-on-task
 
 Starts each session with the steps in `prompt.md`: plan, build, then open a pull request.
 
-**Needs**
+## Requirements
 
 - The GitHub CLI, signed in:
 
@@ -250,12 +253,14 @@ Starts each session with the steps in `prompt.md`: plan, build, then open a pull
   claude plugin install commit-commands@claude-plugins-official
   ```
 
-**Inputs** None.
+## Usage
 
-## `worktree`
-
-…
+```toml
+recipes = ["my-cookbook/work-on-task"]
+```
 ````
+
+[The community cookbook](https://github.com/Aydin-ab/barn-cookbook) follows this layout and builds [its catalog](https://aydin-ab.github.io/barn-cookbook/) from it.
 
 !!! tip
 
