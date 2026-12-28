@@ -4,7 +4,7 @@ You can change what Barn does at each step of a command, such as how it opens a 
 
 A [step](../reference/config/steps.md#steps) is one decision or action in a command. Each step has a default that you can replace with a handler.
 
-A [handler](../reference/config/handlers.md) runs at a step or after an [event](../events.md). It's a shell command, or one of the handlers Barn builds in for common jobs, such as starting an agent.
+A [handler](../reference/config/handlers.md) runs at a step or after an [event](../events.md). It's a shell command, or one of the handlers Barn builds in for common jobs, such as a message.
 
 You can put handlers in [your config](../reference/files.md) or in a [recipe](../recipes.md) to reuse and share them.
 
@@ -87,14 +87,14 @@ start_message = { shell = '~/.config/barn/scripts/start-message.sh' }
 
 ## Have an agent write the task
 
-An [agent](../reference/config/handlers.md#agents) can write each new task in a background session:
+A [message](../reference/config/handlers.md#where-a-message-goes) on `write_task` can start a new session that writes each new task:
 
 ```toml
 [steps]
-write_task = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
+write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT", session = "new" }
 ```
 
-Put an agent under [`[events]`](../events.md) to have it act after something happens. For example, it can write a summary when a task finishes.
+Put a message under [`[events]`](../events.md) to have a session act after something happens. For example, it can write a summary when a task finishes.
 
 ## Go back to a default
 

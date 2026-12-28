@@ -55,14 +55,14 @@ func TestAnUndefinedAccountIsE005(t *testing.T) {
 	testutil.Isolated(t)
 	const list = " under [accounts]; the accounts are claude-code:work, codex:main"
 	for text, want := range map[string]string{
-		"default_account = \"claude-code:wrok\"\n" + twoAccounts:                                          `default_account: no account "claude-code:wrok" (did you mean "claude-code:work"?)` + list,
-		"default_account = \"claude-cod:work\"\n" + twoAccounts:                                           `default_account: no account "claude-cod:work" (did you mean "claude-code:work"?)` + list,
-		"default_account = \"codex:work\"\n" + twoAccounts:                                                `default_account: no account "codex:work"` + list,
-		twoAccounts + "[steps]\nwrite_task = { agent = \"p\", account = \"codex:x\" }\n":                  `steps.write_task.account: no account "codex:x"` + list,
-		twoAccounts + "[steps]\non_limit = { switch_to = \"codex:mian\" }\n":                              `steps.on_limit.switch_to: no account "codex:mian" (did you mean "codex:main"?)` + list,
-		twoAccounts + "[events]\n\"*\" = [{ shell = \"a\" }, { agent = \"p\", account = \"codex:x\" }]\n": `events."*"[1].account: no account "codex:x"` + list,
-		"default_account = \"codex:main\"\n":                                                              `default_account: no account "codex:main" under [accounts]; none is defined`,
-		"default_account = \"codex:main\"\n" + twoAccounts:                                                "",
+		"default_account = \"claude-code:wrok\"\n" + twoAccounts:                                                            `default_account: no account "claude-code:wrok" (did you mean "claude-code:work"?)` + list,
+		"default_account = \"claude-cod:work\"\n" + twoAccounts:                                                             `default_account: no account "claude-cod:work" (did you mean "claude-code:work"?)` + list,
+		"default_account = \"codex:work\"\n" + twoAccounts:                                                                  `default_account: no account "codex:work"` + list,
+		twoAccounts + "[steps]\nwrite_task = { text = \"p\", account = \"codex:x\", session = \"new\" }\n":                  `steps.write_task.account: no account "codex:x"` + list,
+		twoAccounts + "[steps]\non_limit = { switch_to = \"codex:mian\" }\n":                                                `steps.on_limit.switch_to: no account "codex:mian" (did you mean "codex:main"?)` + list,
+		twoAccounts + "[events]\n\"*\" = [{ shell = \"a\" }, { text = \"p\", account = \"codex:x\", session = \"new\" }]\n": `events."*"[1].account: no account "codex:x"` + list,
+		"default_account = \"codex:main\"\n":                                                                                `default_account: no account "codex:main" under [accounts]; none is defined`,
+		"default_account = \"codex:main\"\n" + twoAccounts:                                                                  "",
 	} {
 		if got := loadProblem(t, text); got != want {
 			t.Errorf("%s\ngot  %s\nwant %s", text, got, want)
@@ -84,7 +84,7 @@ func TestARecipesUndefinedAccountIsE005(t *testing.T) {
 		`recipe r: steps.on_limit.switch_to (input "to"): no account "grok:a"`+tail {
 		t.Error(got)
 	}
-	if got := recipeProblem(t, twoAccounts, "[events]\n\"task.started\" = { agent = \"p\", account = \"grok:a\" }\n", false); got !=
+	if got := recipeProblem(t, twoAccounts, "[events]\n\"task.started\" = { text = \"p\", account = \"grok:a\", session = \"new\" }\n", false); got !=
 		`recipe r: events."task.started".account: no account "grok:a"`+tail {
 		t.Error(got)
 	}
@@ -100,7 +100,7 @@ func TestAnUndefinedAccountNamesEveryInputItIsMadeOf(t *testing.T) {
 	testutil.Isolated(t)
 	const inputs = "[inputs]\nharness = { description = \"d\", default = \"codex\" }\nwho = { description = \"d\", default = \"mian\" }\n"
 	const tail = `: no account "codex:mian" (did you mean "codex:main"?) under [accounts]; the accounts are claude-code:work, codex:main`
-	const list = "[events]\n\"task.started\" = [{ shell = \"true\" }, { agent = \"p\", account = \"codex:${BARN_INPUT_WHO}\" }]\n"
+	const list = "[events]\n\"task.started\" = [{ shell = \"true\" }, { text = \"p\", account = \"codex:${BARN_INPUT_WHO}\", session = \"new\" }]\n"
 	const whole = "[steps]\non_limit = { switch_to = \"$BARN_INPUT_HARNESS:$BARN_INPUT_WHO\" }\n"
 	const yours = "[recipe.r]\nwho = \"mian\"\n"
 	for _, c := range []struct {
@@ -143,20 +143,20 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 			both("[harness."+harness+"]\nargs = [\""+flag+"=x\"]\n", want)
 		}
 	}
-	both("[steps]\nwrite_task = { agent = \"p\", account = \"codex:main\", args = [\"--json\"] }\n",
+	both("[steps]\nwrite_task = { text = \"p\", account = \"codex:main\", args = [\"--json\"], session = \"new\" }\n",
 		"steps.write_task.args: --json is set by Barn; remove it")
 	for _, fine := range []string{
 		"[harness.claude-code]\nargs = [\"--model\", \"opus\", \"--verbose\", \"--json\", \"--resumes\", \"--\", \"-p\"]\n",
 		"[harness.codex]\nargs = [\"-c\", \"model=x\", \"-p\", \"work\"]\n",
 		"[harness.fake]\nargs = [\"--resume\", \"-p\"]\n",
 		"[harness.grok]\nargs = [\"-p\", \"--single\", \"--prompt-json\", \"-c\", \"--continue\", \"--fork-session\", \"-m\", \"--model\", \"--add-dir\"]\n",
-		"[steps]\nwrite_task = { agent = \"p\", account = \"claude-code:work\", args = [\"--json\"] }\n",
-		"[steps]\nwrite_task = { agent = \"p\", args = [\"--json\"] }\n",
+		"[steps]\nwrite_task = { text = \"p\", account = \"claude-code:work\", args = [\"--json\"], session = \"new\" }\n",
+		"[steps]\nwrite_task = { text = \"p\", args = [\"--json\"], session = \"new\" }\n",
 	} {
 		both(fine, "")
 	}
 	// With no account of its own, an agent launches on default_account.
-	const onDefault = "[steps]\nwrite_task = { agent = \"p\", args = [\"--json\"] }\n"
+	const onDefault = "[steps]\nwrite_task = { text = \"p\", args = [\"--json\"], session = \"new\" }\n"
 	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.write_task.args: --json is set by Barn; remove it" {
 		t.Error(got)
 	}
@@ -166,7 +166,7 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 	}
 }
 
-func TestAnAgentsSession(t *testing.T) {
+func TestASentMessagesSession(t *testing.T) {
 	testutil.Isolated(t)
 	both := func(text, want string) {
 		t.Helper()
@@ -181,21 +181,21 @@ func TestAnAgentsSession(t *testing.T) {
 		}
 	}
 	for _, session := range []string{"task"} {
-		handler := "{ agent = \"p\", session = \"" + session + "\" }"
+		handler := "{ text = \"p\", session = \"" + session + "\" }"
 		const why = ": there's no task session there; write session = \"new\""
 		both("[steps]\nwrite_task = "+handler+"\n", `steps.write_task can't take session = "`+session+`"`+why)
 		for _, kind := range []string{"harness.limit", "task.created", "task.removed"} {
 			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" can't take session = "`+session+`"`+why)
 		}
 		both("[events]\n\"task.finished\" = "+handler+"\n\"*\" = "+handler+"\n", "")
-		both("[events]\n\"task.finished\" = { agent = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
-			`an agent with session = "`+session+`" takes no account: it runs on the task's account`)
+		both("[events]\n\"task.finished\" = { text = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
+			`a message with session = "`+session+`" takes no account: it goes to the task's session, on its account`)
 	}
-	both("[steps]\nwrite_task = { agent = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { agent = \"p\", session = \"new\" }\n", "")
-	both("[events]\n\"task.finished\" = { agent = \"p\", session = \"other\" }\n", `an agent's session is "other": write "new" or "task"`)
-	both("[events]\n\"task.finished\" = { agent = \"p\", session = \"fork\" }\n", `an agent's session is "fork": write "new" or "task"`)
+	both("[steps]\nwrite_task = { text = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { text = \"p\", session = \"new\" }\n", "")
+	both("[events]\n\"task.finished\" = { text = \"p\", session = \"other\" }\n", `a message's session is "other": write "new" or "task"`)
+	both("[events]\n\"task.finished\" = { text = \"p\", session = \"fork\" }\n", `a message's session is "fork": write "new" or "task"`)
 	// The task's session can be on any harness, so default_account's flags don't matter.
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[events]\n\"task.finished\" = { agent = \"p\", session = \"task\", args = [\"--json\"] }\n"); got != "" {
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+"[events]\n\"task.finished\" = { text = \"p\", session = \"task\", args = [\"--json\"] }\n"); got != "" {
 		t.Error(got)
 	}
 }
@@ -355,7 +355,7 @@ func TestWarnsAboutSecretsInArgsWithoutShowingThem(t *testing.T) {
 		if got := warnings(t, "", text); got != full("recipe r harness.codex.args") {
 			t.Errorf("recipe %s: %q", args, got)
 		}
-		handler := "[events]\n\"task.started\" = { agent = \"p\", args = [" + args + "] }\n"
+		handler := "[events]\n\"task.started\" = { text = \"p\", args = [" + args + "], session = \"new\" }\n"
 		if got := warnings(t, handler, ""); got != full(`events."task.started".args`) {
 			t.Errorf("handler %s: %q", args, got)
 		}

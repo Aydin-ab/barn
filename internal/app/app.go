@@ -120,7 +120,7 @@ func nilIfEmpty(names []string) []string {
 	return names
 }
 
-// resumed records ref, the session an agent resumed, in place of the task's current one, so the task follows
+// resumed records ref, the session a sent message resumed, in place of the task's current one, so the task follows
 // the process that runs it now.
 func (b *Barn) resumed(name string, ref model.SessionRef) error {
 	task, err := b.Store.FindExact(name)

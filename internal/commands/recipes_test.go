@@ -160,7 +160,7 @@ func TestDoctorWarnsAboutNamesInInputs(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, path, "recipes = [\"win\", \"dflt\"]\n[recipe.win]\nwindow = \"w-$BARN_TASK\"\n")
-	write(t, filepath.Join(dir, "recipes", "win", "recipe.toml"), "[inputs]\nwindow = { description = \"w\" }\n[events]\n\"task.created\" = { agent = \"open $BARN_INPUT_WINDOW\" }\n")
+	write(t, filepath.Join(dir, "recipes", "win", "recipe.toml"), "[inputs]\nwindow = { description = \"w\" }\n[events]\n\"task.created\" = { text = \"open $BARN_INPUT_WINDOW\", session = \"new\" }\n")
 	write(t, filepath.Join(dir, "recipes", "dflt", "recipe.toml"), "[inputs]\nmsg = { description = \"m\", default = \"done $BARN_RECIPE\" }\n")
 	_, checks, _ := checksOf(t, "doctor")
 	for _, name := range []string{"recipe win", "recipe dflt", "recipe win inputs", "recipe dflt inputs"} {

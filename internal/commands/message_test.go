@@ -94,8 +94,8 @@ func TestDoctorChecksAnAgentsMessage(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, filepath.Join(dir, "recipes", "r", "sum.md"), "hi")
-	write(t, filepath.Join(dir, "recipes", "r", "recipe.toml"), "[events]\n\"task.finished\" = { agent = { skill = \"/s\", file = \"sum.md\" } }\n")
-	write(t, path, "[steps]\nwrite_task = { agent = { file = \"nope.md\" } }\n[events]\n\"task.reopened\" = { agent = { file = \"gone.md\" } }\n")
+	write(t, filepath.Join(dir, "recipes", "r", "recipe.toml"), "[events]\n\"task.finished\" = { skill = \"/s\", file = \"sum.md\", session = \"new\" }\n")
+	write(t, path, "[steps]\nwrite_task = { file = \"nope.md\", session = \"new\" }\n[events]\n\"task.reopened\" = { file = \"gone.md\", session = \"new\" }\n")
 	_, checks, _ := checksOf(t, "doctor")
 	for name, want := range map[string]struct {
 		ok     bool
@@ -113,13 +113,16 @@ func TestDoctorChecksAnAgentsMessage(t *testing.T) {
 	}
 }
 
-// barn config shows an agent's message as a table when it's more than text.
-func TestConfigShowsAnAgentsMessageTable(t *testing.T) {
+// barn config shows a sent message as it's written, with its account, session and args, so it loads again.
+func TestConfigShowsASentMessageAsWritten(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "[events]\n\"task.finished\" = { agent = { skill = \"/sum\", file = \"sum.md\" }, session = \"task\" }\n")
+	write(t, path, "[accounts.fake]\na = \"~/fa\"\n[events]\n\"task.finished\" = [{ skill = \"/sum\", file = \"sum.md\", session = \"task\" }, "+
+		"{ text = \"Sum up.\", account = \"fake:a\", session = \"new\", args = [\"--model\", \"haiku\"] }]\n")
 	code, out, _ := barn(t, "config")
-	want := `{ agent = { skill = "/sum", file = "sum.md" }, session = "task" }`
-	if code != 0 || !strings.Contains(out, want) {
-		t.Fatalf("%d: no %q in %q", code, want, out)
+	for _, want := range []string{`{ skill = "/sum", file = "sum.md", session = "task" }`,
+		`{ text = "Sum up.", account = "fake:a", session = "new", args = ["--model", "haiku"] }`} {
+		if code != 0 || !strings.Contains(out, want) {
+			t.Errorf("%d: no %q in %q", code, want, out)
+		}
 	}
 }

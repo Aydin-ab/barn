@@ -65,7 +65,7 @@ args = []
 dir = "~/fake"
 
 [steps]
-write_task = { agent = "/my-intake $BARN_TEXT", account = "claude-code:work" }
+write_task = { text = "/my-intake $BARN_TEXT", account = "claude-code:work", session = "new" }
 on_limit = { switch_to = "claude-code:personal" }
 open_session = [{ shell = 'notify "$BARN_TASK"' }, { shell = 'open "$BARN_ATTACH"' }]
 
@@ -109,29 +109,30 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 	}
 }
 
-// Every step but intake refuses an agent, in [steps] and in a recipe, saying why: a step that answers
-// with output or an exit status gets none from it, and on open and on_limit it would run beside the task.
-func TestAnswerStepRefusesAnAgent(t *testing.T) {
+// Every step but write_task refuses a message sent to a session, in [steps] and in a recipe, saying why: a step that
+// answers with output or an exit status gets none from it, start_message and continue_message send theirs to the
+// session Barn starts, and on open_session and on_limit it would run beside the task.
+func TestStepsRefuseASentMessage(t *testing.T) {
 	testutil.Isolated(t)
 	for _, step := range []string{"choose_account", "setup_folder", "start_message", "continue_message", "check_launch", "check_finish", "open_session", "on_limit"} {
-		value := `{ agent = "/pick", account = "claude-code:work" }`
+		value := `{ text = "/pick", account = "claude-code:work", session = "new" }`
 		if step == "check_launch" || step == "check_finish" || step == "open_session" {
 			value = "[" + value + "]"
 		}
-		want := "steps." + step + " can't take an agent: it answers with a handler's output, and an agent gives none; write a shell handler"
+		want := "steps." + step + " can't take a message: it answers with a handler's output; write a shell handler"
 		switch step {
 		case "start_message", "continue_message":
-			want = "steps." + step + " can't take an agent: it answers with a message, and an agent gives none; write { text = \"…\" }"
+			want = "steps." + step + "'s message goes to the session Barn starts, so it takes no session"
 		case "check_launch", "check_finish":
-			want = "steps." + step + " can't take an agent: it answers with a handler's exit status, and an agent gives none; write a shell handler"
+			want = "steps." + step + " can't take a message: it answers with a handler's exit status; write a shell handler"
 		case "open_session":
-			want = "steps.open_session can't take an agent: an agent runs in a session of its own and doesn't open the task's; write a shell handler"
+			want = "steps.open_session can't take a message: it would start a session of its own, not open the task's; write a shell handler"
 		case "on_limit":
-			want = "steps.on_limit can't take an agent: an agent runs in a session of its own and doesn't move the task; write switch_to or a shell handler"
+			want = "steps.on_limit can't take a message: it would start a session of its own, not move the task; write switch_to or a shell handler"
 		}
 		_, err := LoadConfig(write(t, t.TempDir(), "[steps]\n"+step+" = "+value+"\n"), nil)
 		if err == nil {
-			t.Errorf("config %s took an agent", step)
+			t.Errorf("config %s took a sent message", step)
 		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, want) {
 			t.Errorf("config %s: %s %s", step, e.Code, e.Message)
 		}
@@ -141,7 +142,7 @@ func TestAnswerStepRefusesAnAgent(t *testing.T) {
 		cfg := mustLoad(t, write(t, dir, ""))
 		_, err = cfg.LoadRecipe("r", "--recipe")
 		if err == nil {
-			t.Errorf("recipe %s took an agent", step)
+			t.Errorf("recipe %s took a sent message", step)
 		} else if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, "recipe r: "+want) ||
 			!strings.Contains(e.Message, filepath.Join(dir, "recipes", "r", RecipeFile)) {
 			t.Errorf("recipe %s: %s %s", step, e.Code, e.Message)
@@ -150,9 +151,9 @@ func TestAnswerStepRefusesAnAgent(t *testing.T) {
 
 	const account = "[accounts.claude-code]\nwork = \"~/.claude\"\n"
 	steps := "[steps]\n" +
-		"write_task = { agent = \"/create-task $BARN_TEXT\", account = \"claude-code:work\" }\n"
+		"write_task = { text = \"/create-task $BARN_TEXT\", account = \"claude-code:work\", session = \"new\" }\n"
 	cfg := mustLoad(t, write(t, t.TempDir(), account+steps))
-	if got := cfg.Steps.Get("write_task").(RecipeStep).Handlers[0]; !reflect.DeepEqual(got, HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT"}, On: "claude-code:work"}) {
+	if got := cfg.Steps.Get("write_task").(RecipeStep).Handlers[0]; !reflect.DeepEqual(got, HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT", On: "claude-code:work", Session: "new"}) {
 		t.Error(got)
 	}
 	dir := t.TempDir()
@@ -162,7 +163,7 @@ func TestAnswerStepRefusesAnAgent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.Steps.Get("write_task").(RecipeStep).Handlers[0]; got.Kind != "agent" || got.On != "claude-code:work" {
+	if got := r.Steps.Get("write_task").(RecipeStep).Handlers[0]; got.Session != "new" || got.On != "claude-code:work" {
 		t.Error(got)
 	}
 }
@@ -187,14 +188,14 @@ func TestSwitchToOutsideOnLimitIsRefusedWhenLoading(t *testing.T) {
 	testutil.Isolated(t)
 	const switchTo = `{ switch_to = "claude-code:x" }`
 	cases := map[string]string{
-		"[steps]\nchoose_account = " + switchTo + "\n":                          "steps.choose_account can't take switch_to: it works only on on_limit",
-		"[steps]\nwrite_task = " + switchTo + "\n":                              "steps.write_task can't take switch_to: it works only on on_limit",
-		"[steps]\ncheck_launch = [{ shell = 'exit 0' }, " + switchTo + "]\n":    "steps.check_launch can't take switch_to: it works only on on_limit",
-		"[steps]\nopen_session = [" + switchTo + "]\n":                          "steps.open_session can't take switch_to: it works only on on_limit",
-		"[steps]\ncheck_finish = [" + switchTo + "]\n":                          "steps.check_finish can't take switch_to: it works only on on_limit",
-		"[events]\n\"task.created\" = " + switchTo + "\n":                       `events."task.created" can't take switch_to: it works only on on_limit`,
-		"[events]\n\"*\" = [{ shell = 'echo hi' }, " + switchTo + "]\n":         `events."*" can't take switch_to: it works only on on_limit`,
-		"[events]\n\"harness.limit\" = [" + switchTo + ", { agent = \"p\" }]\n": `events."harness.limit" can't take switch_to: it works only on on_limit`,
+		"[steps]\nchoose_account = " + switchTo + "\n":                                            "steps.choose_account can't take switch_to: it works only on on_limit",
+		"[steps]\nwrite_task = " + switchTo + "\n":                                                "steps.write_task can't take switch_to: it works only on on_limit",
+		"[steps]\ncheck_launch = [{ shell = 'exit 0' }, " + switchTo + "]\n":                      "steps.check_launch can't take switch_to: it works only on on_limit",
+		"[steps]\nopen_session = [" + switchTo + "]\n":                                            "steps.open_session can't take switch_to: it works only on on_limit",
+		"[steps]\ncheck_finish = [" + switchTo + "]\n":                                            "steps.check_finish can't take switch_to: it works only on on_limit",
+		"[events]\n\"task.created\" = " + switchTo + "\n":                                         `events."task.created" can't take switch_to: it works only on on_limit`,
+		"[events]\n\"*\" = [{ shell = 'echo hi' }, " + switchTo + "]\n":                           `events."*" can't take switch_to: it works only on on_limit`,
+		"[events]\n\"harness.limit\" = [" + switchTo + ", { text = \"p\", session = \"new\" }]\n": `events."harness.limit" can't take switch_to: it works only on on_limit`,
 	}
 	for text, want := range cases {
 		path := write(t, t.TempDir(), text)

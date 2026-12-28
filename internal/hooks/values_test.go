@@ -125,7 +125,7 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 
 func TestAnAgentGetsEveryValue(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nwrite_task = { agent = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b' }\n", nil)
+	h := f.make("[steps]\nwrite_task = { text = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b', session = 'new' }\n", nil)
 	event := f.taskEvent("step.write_task", "text", "the text")
 	if _, err := h.RunStepFor("write_task", event, "s-1", none); err != nil {
 		t.Fatal(err)

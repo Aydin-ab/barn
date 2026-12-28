@@ -2,13 +2,12 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](../events.md). Each one gets [variables](variables.md) such as `$BARN_TASK`.
 
-Every handler can be a [shell command](#shell-handlers). Barn builds three handlers on top of it for the jobs most setups need:
+Every handler can be a [shell command](#shell-handlers). Barn builds two handlers on top of it for the jobs most setups need:
 
-| Handler                   | What it does                            | Works on                            |
-| ------------------------- | --------------------------------------- | ----------------------------------- |
-| A [message](#messages)    | Gives a session the text it starts with | `start_message`, `continue_message` |
-| An [agent](#agents)       | Starts an agent on a job of its own     | `write_task` and events             |
-| [`switch_to`](#switch_to) | Switches the task to another account    | `on_limit`                          |
+| Handler                   | What it does                                                              | Works on                                                     |
+| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| A [message](#messages)    | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
+| [`switch_to`](#switch_to) | Switches the task to another account                                      | `on_limit`                                                   |
 
 The built-in handlers use only what each harness supports and spare you its flags. A setup they don't cover can use a shell handler that calls the harness itself with `$BARN_SESSION` and the other variables.
 
@@ -35,7 +34,7 @@ An empty answer falls back to the default, or to [the layer before](recipes.md#h
 
 ### Messages
 
-A message is the text a session starts with. The `start_message` and `continue_message` steps take one, and so does an [agent](#agents).
+A message is the text Barn sends to a session.
 
 You write it as a table with a skill, and a text or a file:
 
@@ -75,36 +74,31 @@ The default for `continue_message` adds a sentence:
 Do the task in TASK.md at $BARN_TASK_PATH. Continue where the last session stopped.
 ```
 
-### Agents
+#### Where a message goes
 
-An `agent` handler starts an agent on a job of its own, such as writing a new task's `TASK.md` or a summary once a task is done:
+A message on `start_message` or `continue_message` goes to the session Barn starts for the task. `session` says where a message on `write_task` or an event goes:
 
 ```toml
 [steps]
-write_task = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
+write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT", session = "new" }
 
 [events]
-"task.finished" = { agent = { file = "summary.md" }, session = "task" }
+"task.finished" = { file = "summary.md", session = "task" }
 ```
 
 | Key       | Meaning                                                                                                                                            |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agent`   | The [message](#messages) it starts with. A string is its `text`. Required                                                                          |
-| `session` | [Which session](#an-agents-session) it runs in: `"new"` (the default) or `"task"`                                                                  |
+| `session` | `"new"` starts a background session in the task's folder, and `"task"` sends the message to [the task's own session](#the-tasks-session). Required |
 | `account` | The account a new session runs on. It defaults to the task's account, or to `default_account` for a task without one                               |
 | `args`    | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them with `"task"` |
 
-The handler fails and starts nothing when its message comes out empty, such as from a blank file.
+A new session uses its account's quota like any other. The handler fails and starts nothing when its message comes out empty, such as from a blank file.
 
-#### An agent's session
+#### The task's session
 
-| `session` | Where the message goes                                         |
-| --------- | -------------------------------------------------------------- |
-| `"new"`   | A new background session in the task's folder                  |
-| `"task"`  | The task's own session, which Barn continues if it has stopped |
+`session = "task"` runs on the task's account in its session's folder, so it takes no `account`. Barn continues the session if it has stopped.
 
-- `"task"` runs on the task's account in its session's folder, so it takes no `account`.
-- It fails on a task without a session, and Barn refuses it on `write_task`, `task.created`, `task.removed` and `harness.limit`.
+It fails on a task without a session. Barn refuses it on `write_task`, `task.created`, `task.removed`, `harness.limit` and `harness.reset`.
 
 A session that's still running gets the message only on a harness that can take one mid-run. A handler on `task.finished` works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
 

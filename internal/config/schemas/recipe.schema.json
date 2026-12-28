@@ -78,19 +78,25 @@
         }
       }
     },
-    "agent": {
+    "sentMessage": {
       "type": "object",
-      "description": "An agent that starts with a message: in a new session, or in the task's own.",
-      "required": ["agent"],
+      "description": "A message Barn sends to a session: a skill, and a text or a file, with the session it goes to.",
+      "required": ["session"],
       "additionalProperties": false,
       "properties": {
-        "agent": {
-          "description": "The message the agent starts with: text, with values such as $BARN_TASK filled in, or a message table.",
-          "anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/$defs/agentMessage"}]
+        "skill": {
+          "type": "string",
+          "pattern": "^/|^\\$\\{?BARN_(RECIPE|INPUT_)",
+          "description": "A skill or slash command to start with, such as \"/work-on-task\"."
+        },
+        "text": {"type": "string", "description": "Literal text, with values such as $BARN_TASK filled in."},
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A file whose contents are sent, with values such as $BARN_TASK filled in. A relative path starts from the recipe's folder."
         },
         "session": {
           "enum": ["new", "task"],
-          "default": "new",
           "description": "\"new\" starts a session in the task's folder. \"task\" sends the message to the task's current session."
         },
         "account": {
@@ -99,11 +105,16 @@
         },
         "args": {"$ref": "#/$defs/args"}
       },
-      "not": {"required": ["account", "session"], "properties": {"session": {"const": "task"}}}
+      "anyOf": [{"required": ["skill"]}, {"required": ["text"]}, {"required": ["file"]}],
+      "allOf": [
+        {"not": {"required": ["text", "file"]}},
+        {"not": {"required": ["text"], "properties": {"text": {"maxLength": 0}}, "not": {"required": ["skill"]}}},
+        {"not": {"required": ["account", "session"], "properties": {"session": {"const": "task"}}}}
+      ]
     },
-    "newAgent": {
-      "description": "An agent in a new session: there's no task session here.",
-      "allOf": [{"$ref": "#/$defs/agent"}, {"properties": {"session": {"const": "new"}}}]
+    "newMessage": {
+      "description": "A message that starts a new session: there's no task session here.",
+      "allOf": [{"$ref": "#/$defs/sentMessage"}, {"properties": {"session": {"const": "new"}}}]
     },
     "switchTo": {
       "type": "object",
@@ -132,15 +143,8 @@
       },
       "not": {"required": ["text", "file"]}
     },
-    "agentMessage": {
-      "description": "An agent's message: its text can't be empty without a skill.",
-      "allOf": [
-        {"$ref": "#/$defs/message"},
-        {"not": {"required": ["text"], "properties": {"text": {"maxLength": 0}}, "not": {"required": ["skill"]}}}
-      ]
-    },
-    "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/agent"}]},
-    "sessionlessEvent": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newAgent"}]},
+    "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/sentMessage"}]},
+    "sessionlessEvent": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newMessage"}]},
     "sessionlessEvents": {
       "anyOf": [
         {"$ref": "#/$defs/sessionlessEvent"},
@@ -154,7 +158,7 @@
       "properties": {
         "write_task": {
           "description": "barn new: writes TASK.md.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newAgent"}]
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newMessage"}]
         },
         "choose_account": {
           "description": "barn start without --account: a command that prints harness:account.",

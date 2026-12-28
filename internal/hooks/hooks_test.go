@@ -253,7 +253,7 @@ func TestAFailingStepCarriesItsExitCode(t *testing.T) {
 	if !errors.As(err, &failed) || failed.Exit == nil || *failed.Exit != 3 || failed.Err.Code != "E009" {
 		t.Fatal(err)
 	}
-	_, err = f.make("[steps]\nwrite_task = { agent = 'x'}\n", nil).RunStep("write_task", f.taskEvent("step.write_task"), none)
+	_, err = f.make("[steps]\nwrite_task = { text = 'x', session = 'new' }\n", nil).RunStep("write_task", f.taskEvent("step.write_task"), none)
 	if !errors.As(err, &failed) || failed.Exit != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestSwitchToIsOnlyForOnLimit(t *testing.T) {
 
 func TestAnAgentLaunchesOnItsAccount(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nwrite_task = { agent = 'Create $BARN_TASK from $BARN_TEXT in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b' }\n", nil)
+	h := f.make("[steps]\nwrite_task = { text = 'Create $BARN_TASK from $BARN_TEXT in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b', session = 'new' }\n", nil)
 	event := f.taskEvent("step.write_task", "text", "the text")
 	got, err := h.RunStep("write_task", event, answer("default"))
 	if err != nil || got != "" {
@@ -322,7 +322,7 @@ func TestAnAgentFallsBackToDefaultOnAndTasksDir(t *testing.T) {
 	f := setup(t)
 	h := f.make("default_account = 'fake:a'\n", nil)
 	event := model.Event{Kind: "harness.limit", Source: "fake", At: clock.Now()}
-	got, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "look at $BARN_TASK"}}, event, 5*time.Second, "")
+	got, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "look at $BARN_TASK", Session: "new"}, event, 5*time.Second, "")
 	if err != nil || got != "" {
 		t.Fatal(got, err)
 	}
@@ -334,7 +334,7 @@ func TestAnAgentFallsBackToDefaultOnAndTasksDir(t *testing.T) {
 
 func TestAnAgentWithoutAnAccountIsE009(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}}, f.taskEvent("task.started"), 5*time.Second, "setup_folder")
+	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "text", Value: "p", Session: "new"}, f.taskEvent("task.started"), 5*time.Second, "setup_folder")
 	barnErr(t, err, "E009")
 }
 
@@ -388,10 +388,10 @@ func TestEmitLogsAFailedHandlerAndWarns(t *testing.T) {
 	}
 }
 
-func TestEmitSurvivesSwitchToAndAgentFailures(t *testing.T) {
+func TestEmitSurvivesSwitchToAndSentMessageFailures(t *testing.T) {
 	f := setup(t)
-	h := f.make("[events]\n'*' = { agent = 'p' }\n", nil)
-	h.Config.Events.Set("*", []config.HandlerSpec{{Kind: "switch_to", Value: "fake:b"}, {Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}}})
+	h := f.make("[events]\n'*' = { text = 'p', session = 'new' }\n", nil)
+	h.Config.Events.Set("*", []config.HandlerSpec{{Kind: "switch_to", Value: "fake:b"}, {Kind: "text", Value: "p", Session: "new"}})
 	h.Emit(f.taskEvent("task.started"))
 	failed := readKinds(t, h, "barn.handler_failed")
 	if len(failed) != 2 {

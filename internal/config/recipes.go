@@ -25,8 +25,8 @@ const RecipeFile = "recipe.toml"
 // layer's handlers running in layer order.
 var AnswerSteps = []string{"write_task", "choose_account", "setup_folder", "start_message", "continue_message", "on_limit"}
 
-// stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which an agent can't give,
-// so they refuse one.
+// stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which a message that starts a
+// session of its own can't give, so they refuse one.
 var (
 	stdoutSteps = []string{"choose_account", "setup_folder", "start_message", "continue_message"}
 	exitSteps   = []string{"check_launch", "check_finish"}
@@ -406,7 +406,7 @@ func buildRecipe(name, dir string, raw, values *model.Dict, env map[string]strin
 		return nil, err
 	}
 	for _, e := range events.Items() {
-		specs, err := eventHandlers(fmt.Sprint(e.Key), e.Value, func(v any) (HandlerSpec, error) { return readHandler(v, r, handler) })
+		specs, err := eventHandlers(fmt.Sprint(e.Key), e.Value, func(v any) (HandlerSpec, error) { return readHandler(v, r, eventParser(fmt.Sprint(e.Key))) })
 		if err != nil {
 			return nil, err
 		}
@@ -556,9 +556,6 @@ func readHandler(value any, r *Recipe, parse func(any) (HandlerSpec, error)) (Ha
 	}
 	missing := map[string]string{}
 	d = filledAtLoad(d, env, missing)
-	if message, ok := d.Get("agent").(*model.Dict); ok {
-		d.Set("agent", filledAtLoad(message, env, missing))
-	}
 	spec, err := parse(d)
 	if err != nil {
 		return spec, err
@@ -566,19 +563,13 @@ func readHandler(value any, r *Recipe, parse func(any) (HandlerSpec, error)) (Ha
 	if spec.Skill != "" {
 		spec.Skill = value.(*model.Dict).Get("skill").(string)
 	}
-	if spec.Message != nil {
-		if spec.Message.Skill != "" {
-			spec.Message.Skill = value.(*model.Dict).Get("agent").(*model.Dict).Get("skill").(string)
-		}
-		spec.Message.Env = env
-	}
 	if s, ok := missing["account"]; ok {
 		spec.On = s
 	}
 	if s, ok := missing["switch_to"]; ok {
 		spec.Value = s
 	}
-	if contains([]string{"shell", "agent", "text", "file", "skill"}, spec.Kind) {
+	if spec.Kind == "shell" || spec.IsMessage() {
 		spec.Env = env
 	}
 	return spec, nil
@@ -655,21 +646,6 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 		}
 		if spec.Kind == "switch_to" && step != "on_limit" {
 			return RecipeStep{}, problem(fmt.Sprintf("steps.%s can't take switch_to: it works only on on_limit", step))
-		}
-		if spec.Kind == "agent" && contains(stdoutSteps, step) {
-			return RecipeStep{}, problem(fmt.Sprintf(
-				"steps.%s can't take an agent: it answers with a handler's output, and an agent gives none; write a shell handler", step))
-		}
-		if spec.Kind == "agent" && contains(exitSteps, step) {
-			return RecipeStep{}, problem(fmt.Sprintf(
-				"steps.%s can't take an agent: it answers with a handler's exit status, and an agent gives none; write a shell handler", step))
-		}
-		// On open_session or on_limit, an agent would only run beside the task.
-		if spec.Kind == "agent" && step == "open_session" {
-			return RecipeStep{}, problem("steps.open_session can't take an agent: an agent runs in a session of its own and doesn't open the task's; write a shell handler")
-		}
-		if spec.Kind == "agent" && step == "on_limit" {
-			return RecipeStep{}, problem("steps.on_limit can't take an agent: an agent runs in a session of its own and doesn't move the task; write switch_to or a shell handler")
 		}
 		if step == "write_task" {
 			if err := sessionProblem("steps.write_task", spec); err != nil {

@@ -84,16 +84,16 @@ func TestRecipeHarnessArgsLoad(t *testing.T) {
 // args is a bad handler.
 func TestAgentArgs(t *testing.T) {
 	testutil.Isolated(t)
-	spec, err := ParseHandler(handlerValue(t, `h = { agent = "p", account = "fake:a", args = ["--model", "haiku"] }`))
+	spec, err := ParseHandler(handlerValue(t, `h = { text = "p", account = "fake:a", args = ["--model", "haiku"], session = "new" }`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(spec, HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "p"}, On: "fake:a", Args: []string{"--model", "haiku"}}) {
+	if !reflect.DeepEqual(spec, HandlerSpec{Kind: "text", Value: "p", On: "fake:a", Args: []string{"--model", "haiku"}, Session: "new"}) {
 		t.Errorf("%#v", spec)
 	}
 	for _, text := range []string{
-		`h = { agent = "p", args = "--x" }`,
-		`h = { agent = "p", args = [1] }`,
+		`h = { text = "p", args = "--x", session = "new" }`,
+		`h = { text = "p", args = [1], session = "new" }`,
 		`h = { shell = "x", args = ["--x"] }`,
 		`h = { switch_to = "fake:a", args = ["--x"] }`,
 		`h = { args = ["--x"] }`,
@@ -107,7 +107,7 @@ func TestAgentArgs(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	recipe(t, dir, "r", "[events]\n\"task.finished\" = { agent = \"wrap up\", args = [\"--x\"] }\n")
+	recipe(t, dir, "r", "[events]\n\"task.finished\" = { text = \"wrap up\", args = [\"--x\"], session = \"new\" }\n")
 	cfg := mustLoad(t, write(t, dir, ""))
 	r, err := cfg.LoadRecipe("r", "--recipe")
 	if err != nil {
