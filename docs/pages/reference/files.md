@@ -33,13 +33,13 @@ Everything you write for Barn sits in your config's folder, and your tasks sit i
 
 A script that only one recipe runs goes in that recipe's folder instead, so it travels with the recipe.
 
-When set, `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.config`, `~/.local/state` and `~/.cache` in the paths below.
+`XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` replace `~/.config`, `~/.local/state` and `~/.cache` in the paths below when they're set.
 
 ## Your config
 
 Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#schemas) your editor checks it by.
 
-With no file at the default path, Barn uses the defaults. A file you name with `--config` or `BARN_CONFIG` must exist.
+Barn uses the defaults when there's no file at the default path. A file you name with `--config` or `BARN_CONFIG` must exist.
 
 ## Your recipes folder
 
@@ -89,13 +89,13 @@ Anything else in the folder is yours, and Barn never reads it.
 
 Barn keeps its own records in `~/.local/state/barn/` unless you set `state_dir`:
 
-| File           | Holds                                                                         |
-| -------------- | ----------------------------------------------------------------------------- |
-| `events.jsonl` | The event log, [one JSON event per line](events.md)                           |
-| `intakes/`     | The `.barn.json` of each new task whose `TASK.md` is still being written      |
-| `watch.json`   | When `barn watch` last polled each account, and the events it already raised  |
-| `watch.lock`   | The lock that the running `barn watch` holds, with its process id and its log |
-| `watch.log`    | The output of the watcher Barn started, reset for each new one                |
+| File           | Holds                                                                           |
+| -------------- | ------------------------------------------------------------------------------- |
+| `events.jsonl` | The event log, [one JSON event per line](events.md)                             |
+| `intakes/`     | The `.barn.json` of each new task whose `TASK.md` is still being written        |
+| `watch.json`   | The time `barn watch` last polled each account and the events it already raised |
+| `watch.lock`   | The lock that the running `barn watch` holds, with its process id and its log   |
+| `watch.log`    | The output of the watcher Barn started, reset for each new one                  |
 
 ## The cache folder
 

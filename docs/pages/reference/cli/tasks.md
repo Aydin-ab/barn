@@ -17,7 +17,7 @@ It runs the `write_task` [step](../config/steps.md#all-steps), which makes `<nam
 barn new fix-login "Fix the login redirect"
 ```
 
-If you give only a sentence, Barn names the task after its first words and adds `-2` when that name is taken:
+Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken:
 
 ```sh
 barn new "fix the typo in README"    # names it fix-the-typo-in-readme
@@ -25,7 +25,7 @@ barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 
 `--start` also starts the task and lets you use the `--account`, `--work-dir`, `--no-open` and `-- <args>` options of `barn start`. See [Shared options](index.md#shared-options) for `--recipe`.
 
-If you set an `write_task` handler, it writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
+A `write_task` handler writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
 
 Event: `task.created`.
 

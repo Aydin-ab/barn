@@ -27,7 +27,7 @@ Any tool can read it, since there's no database to keep in sync.
 
 ## Only Barn changes a status
 
-A task's status changes only when you run a `barn` command. When a session ends or crashes, its task stays *in progress*, because Barn can't tell a finished job from an interrupted one.
+A task's status changes only when you run a `barn` command. A task stays *in progress* when its session ends or crashes, because Barn can't tell a finished job from an interrupted one.
 
 ## Why a switch starts a fresh session
 

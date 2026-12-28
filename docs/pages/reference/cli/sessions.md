@@ -44,7 +44,7 @@ You can open an earlier session with its id from `barn show` or just the start o
 barn attach fix-login --session 4645
 ```
 
-With `--json`, it prints the command it would run and its folder instead of attaching:
+`--json` prints the command it would run and its folder instead of attaching:
 
 ```json
 {"api_version": 1, "task": {…}, "attach": […], "work_dir": "…"}
@@ -64,7 +64,7 @@ It runs `check_launch` and `continue_message` and stops the current session if t
 barn switch fix-login claude-code:personal
 ```
 
-If the session's folder is gone, `setup_folder` picks a new one first.
+`setup_folder` picks a new folder first if the session's folder is gone.
 
 ## `barn finish`
 
@@ -85,7 +85,7 @@ Finished fix-login; session 46457969 stopped.
 Finished fix-login. Session 46457969 on claude-code:work is still running.
 ```
 
-It prints the second line with `--keep-session` or when the session couldn't be stopped. If the harness can't stop sessions, Barn warns you and still finishes the task.
+It prints the second line with `--keep-session` or when the session couldn't be stopped. Barn warns you and still finishes the task when the harness can't stop sessions.
 
 ## `barn reopen`
 
@@ -101,11 +101,11 @@ A session you kept running at `barn finish` gets the prompt only on a harness th
 
 !!! note
 
-    A running Claude Code session gets the prompt as a message. With a running Codex or Grok Build session, `barn reopen` fails until its run ends.
+    A running Claude Code session gets the prompt as a message. `barn reopen` fails while a Codex or Grok Build session is still running.
 
-If you add `--fresh` or the harness can't resume the last session, `barn reopen` starts a new one instead.
+`barn reopen` starts a new session when you add `--fresh` or the harness can't resume the last one.
 
-If the session's folder is gone, `setup_folder` picks a new one first.
+`setup_folder` picks a new folder first if the session's folder is gone.
 
 ## `barn restore`
 
@@ -122,13 +122,13 @@ barn restore              # every task in progress whose session stopped
 barn restore fix-login    # only this task
 ```
 
-For each task, it:
+It does this for each task:
 
 1. runs `check_launch`.
 2. runs `setup_folder` to pick a new folder, if the session's folder is gone.
 3. resumes the session with the `continue_message` prompt, or starts a new one when the harness can't resume it.
 
-The sessions stay in the background until you open them with `barn attach`. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
+The sessions stay in the background until you open them with `barn attach`. It skips tasks on harnesses that [can't restore](../harnesses.md) unless you name them.
 
 It prints one line per restored task, or `Nothing to restore.`:
 
@@ -136,7 +136,7 @@ It prints one line per restored task, or `Nothing to restore.`:
 Restored fix-login on claude-code:work (session 46457969).
 ```
 
-If a task fails, Barn prints its error, continues with the others and exits 1 at the end.
+Barn prints a failed task's error, continues with the others and exits 1 at the end.
 
 ## `barn reset`
 

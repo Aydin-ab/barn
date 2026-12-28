@@ -74,7 +74,7 @@ Add `--live` to keep the dashboard up:
 barn status --live
 ```
 
-By default, Barn checks every 30 seconds. You can change the interval in the view's `view.toml`:
+Barn checks every 30 seconds by default. You can change the interval in the view's `view.toml`:
 
 ```toml
 description = "What's running, and what's next by priority"

@@ -14,7 +14,7 @@ barn cookbook add <repo>
 
 Barn clones it into [your cookbooks folder](reference/files.md#your-cookbooks-folder) and names it after the repo. Its recipes and views are then named `<cookbook>/<name>`, such as `alice/daily`.
 
-To call it something else, give a name after the repo:
+Give a name after the repo to call it something else:
 
 ```sh
 barn cookbook add <repo> alice
@@ -116,7 +116,7 @@ Drop a recipe and everything it includes for one task:
 barn start fix-login --no-recipe alice/daily
 ```
 
-To stop using it, take it out of `recipes` in your config.
+Take it out of `recipes` in your config to stop using it.
 
 ## Update your cookbooks
 
@@ -152,7 +152,7 @@ Add `-f` to remove it anyway:
 barn cookbook rm -f alice
 ```
 
-Barn deletes the folder with any edits you made in it. For a cookbook you linked in, it removes only the link.
+Barn deletes the folder with any edits you made in it. It removes only the link for a cookbook you linked in.
 
 ## Include recipes in another recipe
 
@@ -220,13 +220,13 @@ my-cookbook/
       focus.sh         # prints the dashboard
 ```
 
-While you work on it, link the repo into your cookbooks folder under its own name:
+Link the repo into your cookbooks folder under its own name while you work on it:
 
 ```sh
 ln -s ~/src/my-cookbook ~/.config/barn/cookbooks/my-cookbook
 ```
 
-Before you share it, [check each recipe as a new user would](recipes.md#check-it-before-you-share).
+[Check each recipe as a new user would](recipes.md#check-it-before-you-share) before you share it.
 
 ## Write the README
 

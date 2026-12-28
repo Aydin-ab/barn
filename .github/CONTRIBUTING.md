@@ -2,7 +2,7 @@
 
 Thanks for helping!
 
-Small fixes can go straight to a pull request. For anything bigger, open an issue first so we can agree on the approach.
+Small fixes can go straight to a pull request. Open an issue first for anything bigger so we can agree on the approach.
 
 ## Build and test
 
@@ -24,7 +24,7 @@ Run `make check` before you push (CI runs it on Linux and macOS). `scripts/try.s
 
   Its sessions go in `<cache>/harness/fake`, or in the folder that `[harness.fake] dir` or `BARN_FAKE_DIR` names. Its `installed` and `signed_out` settings act out a missing harness or a signed-out account.
 - End-to-end tests live in `test/e2e`.
-- Please avoid new dependencies. If you need one, explain why in the PR.
+- Please avoid new dependencies. A PR that adds one should explain why.
 
 ## Docs
 
@@ -34,7 +34,7 @@ The docs site is built from `docs/` with [Zensical](https://zensical.org). Previ
 uvx zensical serve -f docs/mkdocs.yml
 ```
 
-To render the README's GIF and screenshot again, run `make demo` (needs [VHS](https://github.com/charmbracelet/vhs)).
+Run `make demo` to render the README's GIF and screenshot again (needs [VHS](https://github.com/charmbracelet/vhs)).
 
 ## Commits and pull requests
 
@@ -49,7 +49,7 @@ Barn organizes, launches and watches agent tasks, but it doesn't encode anyone's
 
 Personal workflows belong in recipes, not in Barn's code: how you name tasks, what runs when a session starts or where notes go.
 
-If a recipe can't express yours, open an issue to discuss the missing primitive instead of sending a PR that hard-codes it.
+Open an issue about the missing primitive when a recipe can't express yours. Please don't send a PR that hard-codes it.
 
 ## Coding agents
 

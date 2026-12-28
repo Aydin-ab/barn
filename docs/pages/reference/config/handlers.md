@@ -2,7 +2,7 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](../events.md). Each one gets [variables](variables.md) such as `$BARN_TASK`.
 
-Every handler can be a [shell command](#shell-handlers). On top of it, Barn builds in three handlers for the jobs most setups need:
+Every handler can be a [shell command](#shell-handlers). Barn builds three handlers on top of it for the jobs most setups need:
 
 | Handler                   | What it does                            | Works on                            |
 | ------------------------- | --------------------------------------- | ----------------------------------- |
@@ -10,7 +10,7 @@ Every handler can be a [shell command](#shell-handlers). On top of it, Barn buil
 | An [agent](#agents)       | Starts an agent on a job of its own     | `write_task` and events             |
 | [`switch_to`](#switch_to) | Switches the task to another account    | `on_limit`                          |
 
-The built-in handlers use only what each harness supports, and spare you its flags. For a setup they don't cover, write a shell handler that calls the harness yourself, with `$BARN_SESSION` and the other variables.
+The built-in handlers use only what each harness supports and spare you its flags. A setup they don't cover can use a shell handler that calls the harness itself with `$BARN_SESSION` and the other variables.
 
 ## Shell handlers
 
@@ -63,7 +63,7 @@ Barn sends the message as:
 
 `<text>` is the `text` or the `file`'s contents.
 
-With no skill and an empty text, Barn sends its default prompt:
+Barn sends its default prompt when there's no skill and the text is empty:
 
 ```text
 Do the task in TASK.md at $BARN_TASK_PATH.
@@ -94,7 +94,7 @@ write_task = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BA
 | `account` | The account a new session runs on. It defaults to the task's account, or to `default_account` for a task without one                               |
 | `args`    | Arguments for that session only, such as `["--model", "haiku"]`. Barn adds them after the harness's `args`. Claude Code ignores them with `"task"` |
 
-If its message comes out empty, such as from a blank file, the handler fails and starts nothing.
+The handler fails and starts nothing when its message comes out empty, such as from a blank file.
 
 #### An agent's session
 
@@ -106,7 +106,7 @@ If its message comes out empty, such as from a blank file, the handler fails and
 - `"task"` runs on the task's account in its session's folder, so it takes no `account`.
 - It fails on a task without a session, and Barn refuses it on `write_task`, `task.created`, `task.removed` and `harness.limit`.
 
-A session that's still running gets the message only on a harness that can take one mid-run. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
+A session that's still running gets the message only on a harness that can take one mid-run. A handler on `task.finished` works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
 
 !!! note "Claude Code"
 
@@ -118,7 +118,7 @@ A session that's still running gets the message only on a harness that can take 
 
     They can't take a message while a session runs, so the handler fails there.
 
-    To reach a running session anyway, wait for its run to end and then continue it. You can also stop it and continue it at once, but that interrupts the agent mid-step.
+    You can still reach a running session by continuing it once its run ends. You can also stop it and continue it at once, but that interrupts the agent mid-step.
 
     A shell handler can do either with the harness's own commands and `$BARN_SESSION`.
 
