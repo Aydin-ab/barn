@@ -61,4 +61,4 @@ It deletes the cookbook's folder with any edits you made in it. Barn deletes onl
 
 ## Next
 
-- [Setup commands](setup.md): write a starter config, check your setup and add tab completion.
+- [Configuration files](../config/index.md): every key in your config, recipes and views.

@@ -64,4 +64,4 @@ Each line is an [event record](reference/events.md#record-format).
 ## Next
 
 - [Events](reference/events.md): every event kind and the data it carries.
-- [Tasks](concepts/tasks.md): the first of the Concepts pages, which explain how each part of Barn works.
+- [Accounts and harnesses](concepts/accounts.md): the first of the Concepts pages, which explain how each part of Barn works.

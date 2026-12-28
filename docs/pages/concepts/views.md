@@ -91,4 +91,4 @@ Barn falls back to its own dashboard when the command fails or runs longer than 
 
 ## Next
 
-- [Usage and limits](usage-and-limits.md): how Barn reads each account's usage, and what happens at a limit.
+- [Recipes](recipes.md): bundles of handlers for some of your tasks, or all of them.

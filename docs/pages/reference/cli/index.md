@@ -8,6 +8,10 @@
 
 | Command                                                   | Does                                          |
 | --------------------------------------------------------- | --------------------------------------------- |
+| [`barn init`](setup.md#barn-init)                         | Writes a starter config                       |
+| [`barn doctor`](setup.md#barn-doctor)                     | Checks your setup, or one task's `TASK.md`    |
+| [`barn config`](setup.md#barn-config)                     | Prints your config                            |
+| [`barn completion`](setup.md#barn-completion)             | Prints a tab-completion script                |
 | [`barn new`](tasks.md#barn-new)                           | Creates a task                                |
 | [`barn list`](tasks.md#barn-list)                         | Lists the tasks to do and in progress         |
 | [`barn show`](tasks.md#barn-show)                         | Shows a task                                  |
@@ -30,10 +34,6 @@
 | [`barn cookbook add`](recipes.md#barn-cookbook-add)       | Installs a cookbook                           |
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks                             |
 | [`barn cookbook remove`](recipes.md#barn-cookbook-remove) | Deletes a cookbook                            |
-| [`barn init`](setup.md#barn-init)                         | Writes a starter config                       |
-| [`barn doctor`](setup.md#barn-doctor)                     | Checks your setup, or one task's `TASK.md`    |
-| [`barn config`](setup.md#barn-config)                     | Prints your config                            |
-| [`barn completion`](setup.md#barn-completion)             | Prints a tab-completion script                |
 
 ## Global options
 
@@ -69,4 +69,4 @@ Barn drops bold and dim text when output doesn't go to a terminal. `--json`, `TE
 
 ## Next
 
-- [Task commands](tasks.md): create, list, show, edit and remove tasks.
+- [Setup commands](setup.md): write a starter config, check your setup and add tab completion.

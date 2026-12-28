@@ -119,6 +119,7 @@ Run `barn` once more to see the task under *Done*.
 
 ## Next
 
+- [Add an account](accounts.md): sign in to another account and run tasks on it.
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
 - [Customize Barn](customize/index.md): replace Barn's defaults and react when something changes.
 - [Write a recipe](recipes.md): bundle your own setup to reuse it across tasks.

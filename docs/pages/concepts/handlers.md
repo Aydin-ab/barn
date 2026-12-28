@@ -2,7 +2,7 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](events.md). Each one gets [variables](../reference/variables.md) such as `$BARN_TASK`.
 
-A shell command is the general form of a handler: it runs any command, on any step or event. Messages and switches are built-in shortcuts for the handlers most setups need, so each takes one line of config and no harness flags.
+A shell command is the general form of a handler: it runs any command, on any step or event. Messages and switches are [built-in handlers](#built-in-handlers) for what most setups need, so each takes one line of config and no harness flags.
 
 | Form                               | What it does                                                              | Works on                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -10,7 +10,7 @@ A shell command is the general form of a handler: it runs any command, on any st
 | A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
 | A [switch](#switches)              | Switches the task to another account                                      | `on_limit`                                                   |
 
-Fall back to a shell command for anything the shortcuts don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
+Fall back to a shell command for anything the built-in handlers don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
 
 ## Shell commands
 
@@ -22,7 +22,11 @@ Fall back to a shell command for anything the shortcuts don't cover, such as cal
 
 A step takes [its answer](steps.md#all-steps) from its shell command, such as the account it prints.
 
-## Messages
+## Built-in handlers
+
+Messages and switches are conveniences built on each harness's own features. A harness may not support them, or may change them between releases. A shell command works on every harness and gives full control.
+
+### Messages
 
 A message is the text Barn sends to a session: a skill, and a text or a file.
 
@@ -36,7 +40,7 @@ Barn sends it as `/skill <text>`, where `<text>` is the `text` or the file's con
 
 Barn fills in its [variables](../reference/variables.md#scope) in the text and in a file's contents.
 
-### Targets
+#### Targets
 
 A message on `start_message` or `continue_message` goes to the session Barn starts for the task. A message on `write_task` or an event says where it goes with `session`:
 
@@ -52,7 +56,7 @@ write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BAR
 
 The handler fails and starts nothing when its message comes out empty, such as from a blank file.
 
-### Task session
+#### Task session
 
 `session = "task"` sends the message to [the task's current session](sessions.md). That session keeps its own account and folder, so the message takes no `account`. Barn continues the session first if it has stopped.
 
@@ -72,7 +76,7 @@ A session that's still running gets the message only on a harness that can take 
 
     Continuing the session once its run ends still reaches it. Stopping and continuing it at once also works, but interrupts the agent mid-step. A shell command can do either with the harness's own commands and `$BARN_SESSION`.
 
-## Switches
+### Switches
 
 `{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`. [Switch tasks at a limit](../customize/limits.md#switch-tasks-at-a-limit) with it.
 
@@ -84,4 +88,4 @@ A step handler times out after 600 seconds, and an event handler after 60.
 
 ## Next
 
-- [Events](events.md): the changes Barn records, which handlers react to.
+- [Usage and limits](usage-and-limits.md): how Barn reads each account's usage, and what happens at a limit.

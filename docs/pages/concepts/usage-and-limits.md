@@ -39,5 +39,4 @@ It logs `harness.reset` once the limit's reset time passes.
 
 ## Next
 
-- [Work around usage limits](../customize/limits.md): switch tasks before an account runs out.
-- [Watching usage](../explanation/usage-and-limits.md): the reasons behind the watcher.
+- [Views](views.md): your own dashboard in place of Barn's.

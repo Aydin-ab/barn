@@ -25,4 +25,4 @@ The [watcher](usage-and-limits.md#watcher) logs `harness.limit`, `harness.reset`
 
 ## Next
 
-- [Recipes](recipes.md): bundles of handlers for some of your tasks, or all of them.
+- [Handlers](handlers.md): the commands and messages that replace a step or react to an event.
