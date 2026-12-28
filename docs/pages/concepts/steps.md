@@ -16,7 +16,7 @@ A step is one decision or action inside a command, such as the account a task st
 | `on_limit`         | When `barn watch` finds an account at a limit, once for each task *in progress* on it                          | Nothing, so the task stays on its account                                  | Any output, which says it dealt with the task |
 | `check_finish`     | `barn finish`                                                                                                  | No check, so the task always finishes                                      | Its exit status: non-zero refuses the finish  |
 
-An empty answer falls back to the default, or to [the layer before](recipes.md#layers).
+An empty answer falls back to the default, or to [the layer before](recipes.md#layers). The exception is `write_task`, whose empty answer means its handler started something that writes `TASK.md` later.
 
 ## Step types
 

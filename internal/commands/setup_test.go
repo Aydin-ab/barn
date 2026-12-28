@@ -74,8 +74,8 @@ func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 			t.Errorf("no %q in %q", part, text)
 		}
 	}
-	if !strings.Contains(string(text), "# Steps replace Barn's defaults. A handler is a shell command, or a message, agent or switch_to that Barn builds in.\n") || strings.Contains(string(text), "Python") {
-		t.Errorf("the [steps] comment still offers a Python handler: %q", text)
+	if !strings.Contains(string(text), "# Steps replace Barn's defaults. A handler is a shell command, or a message or switch_to that Barn builds in.\n") {
+		t.Errorf("the [steps] comment names a handler Barn doesn't have: %q", text)
 	}
 	if loadConfig(t, path).Raw.Has("default_account") {
 		t.Error("default_account is set")
@@ -236,6 +236,21 @@ func TestEditOpensTheTasksTaskMDInTheEditor(t *testing.T) {
 	want := []run.Call{{Argv: []string{"my-editor", "--wait", filepath.Join(task.Path, "TASK.md")}, Env: map[string]*string{}, Exec: true}}
 	if !reflect.DeepEqual(runner.Calls, want) {
 		t.Errorf("got %+v", runner.Calls)
+	}
+}
+
+// A $EDITOR that can't be split into a command is the user's to fix, so it's E020, not a Barn bug.
+func TestAMalformedEditorIsE020(t *testing.T) {
+	b := tasksBarn(t, &run.ScriptedRunner{}, "")
+	if _, err := b.Store.Create("fix-login", model.NewDict(), "# fix-login\n"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EDITOR", `code --wait "`)
+	for _, argv := range [][]string{{"edit", "fix-login"}, {"config", "--edit"}} {
+		code, _, errOut := barn(t, argv...)
+		if code != 1 || !strings.Contains(errOut, `E020 EDITOR = "code --wait \"" can't run: no closing quotation`) {
+			t.Errorf("%v: got %d %q", argv, code, errOut)
+		}
 	}
 }
 
@@ -656,7 +671,7 @@ func TestDoctorStillFailsAPlainMissingCommand(t *testing.T) {
 func TestShlexSplit(t *testing.T) {
 	noClaude(t)
 	c := commands.ShellCheck("step x", `"unclosed`)
-	if ok(c) || c.Get("detail") != `can't parse '"unclosed': No closing quotation` {
+	if ok(c) || c.Get("detail") != `can't parse '"unclosed': no closing quotation` {
 		t.Errorf("got %s", model.Dumps(c))
 	}
 }

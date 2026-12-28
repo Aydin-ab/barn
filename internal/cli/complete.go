@@ -204,6 +204,9 @@ func (p *parser) optionsLeft(l *line) []candidate {
 		if l.given[o.name()] && !o.repeat {
 			continue
 		}
+		if len(o.only) > 0 && len(l.args) > 0 && !slices.Contains(o.only, l.args[0]) {
+			continue
+		}
 		for _, f := range o.flags {
 			out = append(out, candidate{f, o.help})
 		}
