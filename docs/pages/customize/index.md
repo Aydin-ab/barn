@@ -1,10 +1,10 @@
 # Customize Barn
 
-Barn works out of the box: it starts each session in the task's folder, tells it to do the task and opens it in your terminal. You can change any of that, and run your own commands when something happens.
+Barn works out of the box: it starts each session in the task's folder, tells it to do the task and opens it in your terminal. This page shows how to change any of that, and how to run your own commands when something happens.
 
 What you write is a [handler](../concepts/handlers.md): a shell command, or a message Barn sends to a session. Handlers go in [your config](../reference/files.md), or in a [recipe](../recipes.md) to reuse and share them.
 
-Harness flags and the dashboard have guides of their own: [Pass arguments to a harness](../arguments.md) and [Make your own dashboard](../views.md).
+Harness flags such as `--model` are set as [arguments](../arguments.md), and a [view](../views.md) replaces the dashboard.
 
 ## Replace a default
 
@@ -43,7 +43,7 @@ check_finish = { shell = '! grep -q "\[ \]" TASK.md || { echo "TASK.md has unche
 
 Each command runs in the task's folder, where its `TASK.md` is.
 
-Barn shows the reason and changes nothing, so a failed `check_finish` keeps the task *in progress*. You can still [force the finish](../tasks.md#finish-a-task).
+Barn shows the reason and changes nothing, so a failed `check_finish` keeps the task *in progress*. A [forced finish](../tasks.md#finish-a-task) still goes through.
 
 The `$BARN_COMMAND` [variable](../reference/variables.md) names the launching command. This script checks only `barn start`, so switches, restarts, reopens and restores go through:
 

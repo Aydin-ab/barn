@@ -70,7 +70,7 @@ A session that's still running gets the message only on a harness that can take 
 
     They can't take a message while a session runs, so the handler fails there.
 
-    You can still reach a running session by continuing it once its run ends. You can also stop it and continue it at once, but that interrupts the agent mid-step. A shell command can do either with the harness's own commands and `$BARN_SESSION`.
+    Continuing the session once its run ends still reaches it. Stopping and continuing it at once also works, but interrupts the agent mid-step. A shell command can do either with the harness's own commands and `$BARN_SESSION`.
 
 ## `switch_to`
 

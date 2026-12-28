@@ -2,7 +2,7 @@
 
 A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with a `recipe.toml` and any scripts it runs. Its keys are in [Configuration files](../reference/config/index.md#recipetoml).
 
-Barn applies the recipes your config lists to the tasks they match. You can also pick a recipe for one task.
+Barn applies the recipes your config lists to the tasks they match. A single task can also take one with `--recipe`.
 
 ## Inputs
 

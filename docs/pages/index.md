@@ -22,7 +22,7 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 Each agent works in its harness's own session, and how it solves a task is up to you. Barn sits one level up and manages the tasks on your machine.
 
-Barn has one rule: each task is a folder with a `TASK.md`. You can change everything else.
+Barn has one rule: each task is a folder with a `TASK.md`. Everything else is configurable.
 
 Barn sees the limits of each [harness that reports usage](reference/harnesses.md).
 

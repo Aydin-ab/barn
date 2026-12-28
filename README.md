@@ -15,7 +15,7 @@ Barn runs coding agents on several tasks at once across your [accounts](https://
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
-Barn has one rule: each task is a folder with a `TASK.md`. You can change everything else.
+Barn has one rule: each task is a folder with a `TASK.md`. Everything else is configurable.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](docs/pages/assets/demo.gif)
 
@@ -83,7 +83,7 @@ barn finish fix-login                                               # mark it do
 
 ![barn's dashboard: three tasks in progress on two Claude Code accounts and a Codex one, two to do, two done, and each account's 5-hour and weekly usage](docs/pages/assets/status.png)
 
-You can customize the dashboard with a [view](https://aydin-ab.github.io/barn/views/), which is a script that reads your tasks as JSON and prints your own dashboard.
+A [view](https://aydin-ab.github.io/barn/views/) replaces the dashboard with a script that reads your tasks as JSON and prints your own.
 
 `barn events` lists what happened, including when tasks started, switched or finished and when accounts hit a limit. Add `--follow` to keep watching.
 
@@ -155,7 +155,7 @@ recipes = ["auto-switch"]
 to = "claude-code:personal"
 ```
 
-You can also add or drop a recipe for a single task:
+Add or drop a recipe for a single task:
 
 ```sh
 barn recipe show auto-switch                    # what it would run, without running it
@@ -166,7 +166,7 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 Recipes apply in order and can include other recipes.
 
 Publish yours as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/) to share them.\
-You can contribute your recipes to [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
+Or contribute them to [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
 
 ## Task folders
 

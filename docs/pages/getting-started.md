@@ -1,6 +1,6 @@
 # Run your first task
 
-You can run a task from beginning to end once Barn is [installed](install.md).
+Run a task from beginning to end once Barn is [installed](install.md).
 
 A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
 
@@ -45,9 +45,9 @@ Save the file and run `barn config` to print the accounts you listed.
 
 !!! note
 
-    Claude Code starts only in a folder the account trusts. First [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account.
+    Claude Code starts only in a trusted folder, so [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account first.
 
-Then run:
+Validate the setup:
 
 ```sh
 barn doctor
@@ -99,7 +99,7 @@ The agent's session opens in your terminal and keeps running when you detach.
 barn
 ```
 
-The dashboard shows `fix-login` *in progress* with its account and running time. You can open its session again with `barn attach`:
+The dashboard shows `fix-login` *in progress* with its account and running time. `barn attach` opens its session again:
 
 ```sh
 barn attach fix-login

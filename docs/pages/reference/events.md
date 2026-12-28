@@ -1,6 +1,6 @@
 # Events
 
-An event is a record of one change, such as a task finishing or an account hitting its limit. You can react to events as they happen or look back at them later.
+An event is a record of one change, such as a task finishing or an account hitting its limit. [Handlers](../concepts/handlers.md) react to events as they happen, and `barn events` prints them later.
 
 
 Barn appends each event to `events.jsonl` in [the state folder](files.md#the-state-folder). `barn events` prints them, and `[events]` [handlers](../concepts/events.md#react-to-an-event) run on them.

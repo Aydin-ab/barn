@@ -58,13 +58,13 @@ A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashbo
 
 ## Set a default view
 
-You can set the default view in your config:
+Set the default view in your config:
 
 ```toml
 default_view = "focus"
 ```
 
-You can still print another view with `barn status --view`.
+`barn status --view` still prints another view.
 
 ## Keep it on screen
 

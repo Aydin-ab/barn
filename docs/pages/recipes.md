@@ -97,7 +97,7 @@ See [how long a pick lasts](concepts/recipes.md#which-recipes-a-task-gets) and [
 
 ## Ship a prompt with it
 
-You can keep a prompt file in the recipe's folder and point to it in the step's [message](concepts/handlers.md#messages):
+Keep a prompt file in the recipe's folder and point to it in the step's [message](concepts/handlers.md#messages):
 
 ```toml
 [steps]
@@ -134,7 +134,7 @@ barn new "fix the typo in README" --recipe quick --start
 
 ## Combine recipes
 
-You can combine your own recipes with a cookbook's. This setup uses `repo-folder` from [Make a recipe](#make-a-recipe) and four recipes from [barn-cookbook](cookbooks.md#add-barns-official-cookbook):
+Mix your own recipes with a cookbook's. This setup uses `repo-folder` from [Make a recipe](#make-a-recipe) and four recipes from [barn-cookbook](cookbooks.md#add-barns-official-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
@@ -157,7 +157,7 @@ account = "claude-code:work"
 | `barn-cookbook/auto-switch`    | Moves tasks to the account in `to` at a usage limit                                               |
 | `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
-You can still pick a recipe such as `quick` for one task. It brings back Barn's own `write_task` so that `--start` can start the task at once:
+`--recipe` still adds a recipe such as `quick` to one task. It brings back Barn's own `write_task` so that `--start` can start the task at once:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start
