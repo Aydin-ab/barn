@@ -41,7 +41,7 @@ The `Note` column shows why an account can't run tasks, such as `at limit` or `n
 
 ## Usage columns
 
-The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../handlers/limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
+The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../customize/limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
 
 | Cell                 | Means                                          |
 | -------------------- | ---------------------------------------------- |
@@ -65,7 +65,7 @@ barn events [--tail N] [--task T] [--follow]
 - `--task T` prints one task's events, even if the task was removed.
 - `--follow` prints those events, then new ones as they come. `--tail 0 --follow` prints only new ones.
 
-[Filter `--json`'s output](../../events.md#look-through-the-event-log) to pick one kind or a time span.
+[Filter `--json`'s output](../../customize/index.md#look-through-the-event-log) to pick one kind or a time span.
 
 ## `barn watch`
 
