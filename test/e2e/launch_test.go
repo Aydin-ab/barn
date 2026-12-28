@@ -10,7 +10,7 @@ import (
 func TestLaunchRunsBeforeEveryLaunch(t *testing.T) {
 	w := readyWorld(t)
 	log := filepath.Join(w.root, "launches")
-	w.writeConfig("[steps]\nlaunch = { shell = 'echo \"$BARN_COMMAND $BARN_ACCOUNT\" >> " + log + "' }\n")
+	w.writeConfig("[steps]\ncheck_launch = { shell = 'echo \"$BARN_COMMAND $BARN_ACCOUNT\" >> " + log + "' }\n")
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth")
 	w.ok("switch", "fix-auth", "fake:second")
@@ -30,8 +30,8 @@ func TestARefusedLaunchChangesNothing(t *testing.T) {
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth")
 	w.ok("new", "later")
-	w.writeConfig("[steps]\nlaunch = { shell = 'echo no launches today >&2; exit 1' }\n")
-	refused := "barn: E009 step launch failed: no launches today\n"
+	w.writeConfig("[steps]\ncheck_launch = { shell = 'echo no launches today >&2; exit 1' }\n")
+	refused := "barn: E009 step check_launch failed: no launches today\n"
 	equal(t, w.fails("E009", "start", "later", "--no-open"), refused)
 	equal(t, w.taskOf("later")["status"], "todo")
 
@@ -43,7 +43,7 @@ func TestARefusedLaunchChangesNothing(t *testing.T) {
 
 	stopSession(t, w, "f0001")
 	code, _, errOut := w.run("restore")
-	equal(t, []any{code, errOut}, []any{1, "barn: E009 fix-auth: step launch failed: no launches today\n"})
+	equal(t, []any{code, errOut}, []any{1, "barn: E009 fix-auth: step check_launch failed: no launches today\n"})
 	equal(t, loads(t, w.read(session))["state"], "stopped")
 
 	w.ok("finish", "fix-auth")
@@ -56,7 +56,7 @@ func TestTheWatchersSwitchIsALaunchFromWatch(t *testing.T) {
 	w := readyWorld(t)
 	log := filepath.Join(w.root, "launches")
 	w.writeConfig("[watch]\nauto = false\n[steps]\non_limit = { switch_to = \"fake:second\" }\n" +
-		"launch = { shell = 'echo \"$BARN_COMMAND $BARN_ACCOUNT\" >> " + log + "' }\n")
+		"check_launch = { shell = 'echo \"$BARN_COMMAND $BARN_ACCOUNT\" >> " + log + "' }\n")
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth")
 	w.writeLimit("work")
@@ -68,12 +68,12 @@ func TestTheWatchersSwitchIsALaunchFromWatch(t *testing.T) {
 func TestALaunchCheckCanRefuseASwitchAtALimit(t *testing.T) {
 	w := readyWorld(t)
 	w.writeConfig("[watch]\nauto = false\n[steps]\non_limit = { switch_to = \"fake:second\" }\n" +
-		"launch = { shell = 'test \"$BARN_COMMAND\" != watch || { echo not at a limit >&2; exit 1; }' }\n")
+		"check_launch = { shell = 'test \"$BARN_COMMAND\" != watch || { echo not at a limit >&2; exit 1; }' }\n")
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth")
 	w.writeLimit("work")
 	_, _, errOut := w.run("watch", "--once", "--json")
-	equal(t, errOut, "barn: warning: on_limit: switching fix-auth to fake:second failed: E009 step launch failed: not at a limit\n")
+	equal(t, errOut, "barn: warning: on_limit: switching fix-auth to fake:second failed: E009 step check_launch failed: not at a limit\n")
 	equal(t, w.taskOf("fix-auth")["account"], "fake:work")
 	equal(t, len(w.events("kind", "barn.handler_failed")), 1)
 }

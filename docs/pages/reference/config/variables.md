@@ -9,10 +9,10 @@ Use them as `$BARN_TASK` in shell commands, prompts, messages and [other fields]
 | `BARN_TASK`         | The task's name                                                                                   | Always, but empty for an event with no task |
 | `BARN_TASK_PATH`    | The task's folder                                                                                 | Always, but empty for an event with no task |
 | `BARN_ACCOUNT`      | The account, such as `claude-code:work`. In `args`, it's the account a session launches on        | Once the task or event has one              |
-| `BARN_SESSION`      | The session's id. In `handoff`, it's the id of the session being left                             | When there's one                            |
-| `BARN_TEXT`         | The text given to `barn new`                                                                      | The `intake` step                           |
-| `BARN_COMMAND`      | The launching command: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit | The `launch` step                           |
-| `BARN_ATTACH`       | The command that attaches to the session                                                          | The `open` step                             |
+| `BARN_SESSION`      | The session's id. In `continue_message`, it's the id of the session being left                    | When there's one                            |
+| `BARN_TEXT`         | The text given to `barn new`                                                                      | The `write_task` step                       |
+| `BARN_COMMAND`      | The launching command: `start`, `switch`, `reopen`, `restore`, or `watch` for a switch at a limit | The `check_launch` step                     |
+| `BARN_ATTACH`       | The command that attaches to the session                                                          | The `open_session` step                     |
 | `BARN_EVENT`        | The event's kind, such as `task.finished`. In a step, it's `step.<step>`                          | Always                                      |
 | `BARN_STEP`         | The step's name                                                                                   | In a step, and empty in an event handler    |
 | `BARN_RECIPE`       | The recipe's folder                                                                               | In a recipe                                 |

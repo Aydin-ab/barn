@@ -9,13 +9,13 @@ import (
 	"github.com/Aydin-ab/barn/internal/run"
 )
 
-// messageSteps answer with the session's message, so they take a message table instead of a handler.
-var messageSteps = []string{"prompt", "handoff"}
+// messageSteps answer with the session's message: a message table, or a shell handler that prints it.
+var messageSteps = []string{"start_message", "continue_message"}
 
 // messageSources are where a message's text comes from; a message has at most one.
-var messageSources = []string{"text", "file", "shell"}
+var messageSources = []string{"text", "file"}
 
-// stepParser reads one of step's handlers: a message on prompt and handoff, else a handler.
+// stepParser reads one of step's handlers: a message or a shell handler on the message steps, else a handler.
 func stepParser(step string) func(any) (HandlerSpec, error) {
 	if !contains(messageSteps, step) {
 		return handler
@@ -38,11 +38,15 @@ func messageTable(step string, value any) (HandlerSpec, error) {
 	case d.Has("switch_to"):
 		return HandlerSpec{}, problem(fmt.Sprintf(
 			"steps.%s can't take switch_to: it works only on on_limit; write { text = \"…\" }", step))
+	case d.Has("shell") && d.Len() == 1:
+		return handler(value)
+	case d.Has("shell"):
+		return HandlerSpec{}, problem("bad message " + Repr(value) + ": shell works only on its own, as a shell handler that prints the whole message")
 	}
 	return messageFields(d)
 }
 
-// messageFields is the message d: a skill, a text source (text, file or shell), or both. Its Kind is the source,
+// messageFields is the message d: a skill, a text source (text or file), or both. Its Kind is the source,
 // or "skill" when skill stands alone.
 func messageFields(d *model.Dict) (HandlerSpec, error) {
 	if d.Len() == 0 {
@@ -68,7 +72,7 @@ func messageFields(d *model.Dict) (HandlerSpec, error) {
 }
 
 func badMessage(value any) error {
-	return problem("bad message " + Repr(value) + ": write a table with a skill, a text source (text, file or shell), or both")
+	return problem("bad message " + Repr(value) + ": write a table with a skill, a text or a file, or a skill and one of the others")
 }
 
 func stringHandler(s string) error {

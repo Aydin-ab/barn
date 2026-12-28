@@ -85,10 +85,10 @@ func TestNewStartOptionsNeedStart(t *testing.T) {
 // A prompt intake writes TASK.md later, so there's nothing to start yet.
 func TestNewStartWithARunningIntakeWarns(t *testing.T) {
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
-	tasksBarn(t, runner, "[steps]\nintake = { shell = \"make-task\" }\n")
+	tasksBarn(t, runner, "[steps]\nwrite_task = { shell = \"make-task\" }\n")
 	code, stdout, stderr := barn(t, "new", "later", "--start", "--json")
-	if code != 0 || strings.TrimSpace(stdout) != `{"api_version": 1, "task": null, "intake": "running"}` ||
-		!strings.Contains(stderr, "later isn't started: its intake is still running") {
+	if code != 0 || strings.TrimSpace(stdout) != `{"api_version": 1, "task": null, "write_task": "running"}` ||
+		!strings.Contains(stderr, "later isn't started: its TASK.md is still being written") {
 		t.Fatalf("%d %q %q", code, stdout, stderr)
 	}
 }

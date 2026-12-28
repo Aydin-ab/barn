@@ -42,7 +42,7 @@ func TestRemovedCarriesTheLastSession(t *testing.T) {
 // the one being left for a switch's handoff.
 func TestStepsGetTheSession(t *testing.T) {
 	f := newFixture(t)
-	toml := "[steps]\nprompt = { shell = 'say' }\nopen = { shell = 'open' }\nhandoff = { shell = 'hand' }\nfinish = { shell = 'check' }\n"
+	toml := "[steps]\nstart_message = { shell = 'say' }\nopen_session = { shell = 'open' }\ncontinue_message = { shell = 'hand' }\ncheck_finish = { shell = 'check' }\n"
 	b := f.make(toml, map[string][]run.Completed{"sh": ok("")})
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", true, nil))
@@ -57,7 +57,7 @@ func TestStepsGetTheSession(t *testing.T) {
 
 func TestReopenHandoffGetsTheSessionItResumes(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nhandoff = { shell = \"hand\" }\n", map[string][]run.Completed{"sh": ok("")})
+	b := f.make("[steps]\ncontinue_message = { shell = \"hand\" }\n", map[string][]run.Completed{"sh": ok("")})
 	started(t, b)
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	must[*model.Task](t)(Reopen(b, "fix-auth", false, false, nil))

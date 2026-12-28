@@ -183,18 +183,18 @@ A bare name such as `worktree` means a recipe in the same cookbook or recipes fo
     on_limit = { switch_to = "$BARN_INPUT_TO" }
     ```
 
-- Check each dependency in the `launch` step and print what's missing on stderr. Barn refuses the launch before anything changes when the check exits non-zero:
+- Check each dependency in the `check_launch` step and print what's missing on stderr. Barn refuses the launch before anything changes when the check exits non-zero:
 
     ```toml
     [steps]
-    launch = { shell = '"$BARN_RECIPE/check.sh"' }
+    check_launch = { shell = '"$BARN_RECIPE/check.sh"' }
     ```
 
-- Point the `prompt` step at a prompt file rather than a skill. The file travels with the recipe while a skill may exist only on your machine:
+- Point the `start_message` step at a prompt file rather than a skill. The file travels with the recipe while a skill may exist only on your machine:
 
     ```toml
     [steps]
-    prompt = { file = "$BARN_RECIPE/prompt.md" }
+    start_message = { file = "$BARN_RECIPE/prompt.md" }
     ```
 
 ## Write a cookbook

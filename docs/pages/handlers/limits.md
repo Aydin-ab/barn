@@ -10,7 +10,7 @@ See how much of each window an account has used, when the window resets and whet
 barn accounts
 ```
 
-The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](reference/config/accounts.md#usage-reads):
+The dashboard shows the same usage. Add `--refresh` to read usage now instead of reusing [the last read](../reference/config/accounts.md#usage-reads):
 
 ```sh
 barn accounts --refresh
@@ -18,7 +18,7 @@ barn accounts --refresh
 
 !!! note
 
-    A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](reference/harnesses.md), so its accounts show `unknown`.
+    A read costs a little of the account's usage on Claude Code and nothing on Codex. Grok Build doesn't [report usage](../reference/harnesses.md), so its accounts show `unknown`.
 
 ## Switch one task by hand
 
@@ -28,22 +28,22 @@ When an account nears its limit, switch a task yourself:
 barn switch fix-login claude-code:personal
 ```
 
-It continues in [a new session](tasks.md#switch-a-task-to-another-account) on the other account.
+It continues in [a new session](../tasks.md#switch-a-task-to-another-account) on the other account.
 
 ## Switch tasks at a limit
 
-To have Barn move tasks off an account that hits a limit, set the `on_limit` [step](reference/config/steps.md#steps) in [your config](reference/files.md):
+To have Barn move tasks off an account that hits a limit, set the `on_limit` [step](../reference/config/steps.md#steps) in [your config](../reference/files.md):
 
 ```toml
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
 ```
 
-Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](reference/config/watch.md) in the background while a task with an `on_limit` is *in progress*.
+Each task *in progress* on that account then switches to `claude-code:personal` just as it would with `barn switch`. Barn [watches for limits](../reference/config/watch.md) in the background while a task with an `on_limit` is *in progress*.
 
 ## Choose which tasks switch
 
-To switch only the tasks you pick, put `on_limit` in a [recipe](recipes.md) instead of your config:
+To switch only the tasks you pick, put `on_limit` in a [recipe](../recipes.md) instead of your config:
 
 ```toml
 # ~/.config/barn/recipes/auto-switch/recipe.toml
@@ -80,11 +80,11 @@ if [ "$hour" -ge 9 ] && [ "$hour" -lt 18 ]; then
 fi
 ```
 
-It runs once for each task *in progress* on the account. When it prints nothing, the task falls back to [the layer before](reference/config/recipes.md#how-layers-combine), or stays where it is.
+It runs once for each task *in progress* on the account. When it prints nothing, the task falls back to [the layer before](../reference/config/recipes.md#how-layers-combine), or stays where it is.
 
 ## Get notified at a limit
 
-A [handler](handlers.md) for the `harness.limit` [event](events.md) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
+A [handler](index.md) for the `harness.limit` [event](../events.md) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
 
 A handler for `harness.reset` runs once the limit's reset time passes:
 
@@ -94,7 +94,7 @@ A handler for `harness.reset` runs once the limit's reset time passes:
 "harness.reset" = { shell = '~/.config/barn/scripts/notify.sh "$BARN_ACCOUNT is back"' }
 ```
 
-Both run even while you're away because Barn keeps the [watcher](reference/config/watch.md) running in the background while a task is *in progress*.
+Both run even while you're away because Barn keeps the [watcher](../reference/config/watch.md) running in the background while a task is *in progress*.
 
 ## Run the watcher yourself
 

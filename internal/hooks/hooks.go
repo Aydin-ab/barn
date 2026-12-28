@@ -54,7 +54,7 @@ type Hooks struct {
 	Resumed func(task string, ref model.SessionRef) error
 }
 
-// Handler is a step's handler in effect, with where it is configured, as steps.open (shell).
+// Handler is a step's handler in effect, with where it is configured, as steps.open_session (shell).
 type Handler struct {
 	Spec  config.HandlerSpec
 	Where string
@@ -210,14 +210,10 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	return "", failed(label, spec.Kind+" = "+spec.Value+" works only for on_limit")
 }
 
-// message is a shell handler's output, or a message: its skill, then its text from text, a file or a command.
+// message is a shell handler's output, or a message: its skill, then its text from text or a file.
 func (h *Hooks) message(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
 	if spec.Kind == "shell" {
-		out, err := h.shell(spec, event, values, timeout, step, label)
-		if err != nil || spec.Skill == "" {
-			return out, err
-		}
-		return withSkill(skill(spec), pyStrip(out)), nil
+		return h.shell(spec, event, values, timeout, step, label)
 	}
 	text, err := h.messageText(spec, values, label)
 	if err != nil {
@@ -236,8 +232,8 @@ func answerOf(spec config.HandlerSpec, out string) string {
 	return answer
 }
 
-// values are the run's values by name, as every field gets them: BARN_TEXT only for intake, BARN_COMMAND only
-// for launch and BARN_ATTACH only for open.
+// values are the run's values by name, as every field gets them: BARN_TEXT only for write_task, BARN_COMMAND
+// only for check_launch and BARN_ATTACH only for open_session.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
 		session = dataText(event, "session_id")
@@ -251,11 +247,11 @@ func (h *Hooks) values(event model.Event, session, step string) map[string]strin
 		"BARN_SESSION":   session,
 	}
 	switch event.Kind {
-	case "step.intake":
+	case "step.write_task":
 		values["BARN_TEXT"] = dataText(event, "text")
-	case "step.launch":
+	case "step.check_launch":
 		values["BARN_COMMAND"] = dataText(event, "command")
-	case "step.open":
+	case "step.open_session":
 		values["BARN_ATTACH"] = dataText(event, "attach")
 	}
 	return values
@@ -304,7 +300,7 @@ func FailureReason(err error) string {
 	return err.Error()
 }
 
-// StepWhere names a step's handler by where it is configured and its kind, as steps.open (shell).
+// StepWhere names a step's handler by where it is configured and its kind, as steps.open_session (shell).
 func StepWhere(step, kind string) string {
 	return "steps." + tomlKey(step) + " (" + kind + ")"
 }
@@ -452,7 +448,7 @@ func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[str
 	if lines := splitLines(stderr); len(lines) > 0 {
 		last = lines[len(lines)-1]
 	}
-	if step == "launch" {
+	if step == "check_launch" {
 		reason := last
 		if reason == "" {
 			reason = fmt.Sprintf("refused (exit %d)", exit)

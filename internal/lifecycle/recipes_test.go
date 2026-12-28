@@ -60,7 +60,7 @@ func prompts(f *fixture, id string) string {
 
 func TestPicksOnStartAreRememberedUntilFinish(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("guard", "[steps]\nprompt = { shell = \"guard-prompt\" }\nfinish = { shell = \"guard-finish\" }\n")
+	f.recipe("guard", "[steps]\nstart_message = { shell = \"guard-prompt\" }\ncheck_finish = { shell = \"guard-finish\" }\n")
 	b := f.make("", map[string][]run.Completed{sh("guard-prompt"): ok("Guarded.\n"), sh("guard-finish"): ok("")})
 	b.RecipePicks = []string{"guard"}
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -79,7 +79,7 @@ func TestPicksOnStartAreRememberedUntilFinish(t *testing.T) {
 
 func TestNoRecipeOnStartIsRemembered(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("base", "[steps]\nprompt = { shell = \"base-prompt\" }\nfinish = { shell = \"base-finish\" }\n")
+	f.recipe("base", "[steps]\nstart_message = { shell = \"base-prompt\" }\ncheck_finish = { shell = \"base-finish\" }\n")
 	b := f.withDefaults(`["base"]`, "", map[string][]run.Completed{sh("base-prompt"): ok("Base.\n"), sh("base-finish"): ok("")}, true)
 	b.RecipeDrops = []string{"base"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -93,8 +93,8 @@ func TestNoRecipeOnStartIsRemembered(t *testing.T) {
 // A --no-recipe on start drops an included recipe, and the task remembers it until finish.
 func TestNoRecipeDropsAnIncludeUntilFinish(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("base", "includes = [\"guard\"]\n[steps]\nfinish = { shell = \"base-finish\" }\n")
-	f.recipe("guard", "[steps]\nprompt = { shell = \"guard-prompt\" }\nfinish = { shell = \"guard-finish\" }\n")
+	f.recipe("base", "includes = [\"guard\"]\n[steps]\ncheck_finish = { shell = \"base-finish\" }\n")
+	f.recipe("guard", "[steps]\nstart_message = { shell = \"guard-prompt\" }\ncheck_finish = { shell = \"guard-finish\" }\n")
 	script := map[string][]run.Completed{sh("guard-prompt"): ok("Guarded.\n"), sh("guard-finish"): ok(""), sh("base-finish"): ok("")}
 	b := f.withDefaults(`["base"]`, "", script, true)
 	b.RecipeDrops = []string{"guard"}
@@ -109,7 +109,7 @@ func TestNoRecipeDropsAnIncludeUntilFinish(t *testing.T) {
 // A later --no-recipe drops an earlier pick: picked on new, dropped on start, the pick is gone for good.
 func TestNoRecipeOnStartDropsAPickFromNew(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("quick", "[steps]\nprompt = { shell = \"quick-prompt\" }\nfinish = { shell = \"quick-finish\" }\n")
+	f.recipe("quick", "[steps]\nstart_message = { shell = \"quick-prompt\" }\ncheck_finish = { shell = \"quick-finish\" }\n")
 	b := f.barn("", map[string][]run.Completed{sh("quick-prompt"): ok("Quick.\n"), sh("quick-finish"): ok("")})
 	b.RecipePicks = []string{"quick"}
 	must[*model.Task](t)(New(b, "fix-auth", ""))
@@ -128,7 +128,7 @@ func TestNoRecipeOnStartDropsAPickFromNew(t *testing.T) {
 // A later --recipe picks again what an earlier --no-recipe dropped.
 func TestRecipeOnStartUndoesADropFromNew(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("base", "[steps]\nprompt = { shell = \"base-prompt\" }\n")
+	f.recipe("base", "[steps]\nstart_message = { shell = \"base-prompt\" }\n")
 	b := f.withDefaults(`["base"]`, "", map[string][]run.Completed{sh("base-prompt"): ok("Base.\n")}, false)
 	b.RecipeDrops = []string{"base"}
 	must[*model.Task](t)(New(b, "fix-auth", ""))
@@ -143,7 +143,7 @@ func TestRecipeOnStartUndoesADropFromNew(t *testing.T) {
 // On switch a drop of a remembered pick is for that command only.
 func TestNoRecipeOnSwitchIsForThatCommandOnly(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("relay", "[steps]\nhandoff = { shell = \"relay-handoff\" }\nfinish = { shell = \"relay-finish\" }\n")
+	f.recipe("relay", "[steps]\ncontinue_message = { shell = \"relay-handoff\" }\ncheck_finish = { shell = \"relay-finish\" }\n")
 	b := f.make("", map[string][]run.Completed{sh("relay-handoff"): ok("Relayed.\n"), sh("relay-finish"): ok("")})
 	b.RecipePicks = []string{"relay"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -161,7 +161,7 @@ func TestNoRecipeOnSwitchIsForThatCommandOnly(t *testing.T) {
 // Within one command, --recipe x --no-recipe x keeps the pick.
 func TestPickAndDropInOneCommandKeepsThePick(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("guard", "[steps]\nprompt = { shell = \"guard-prompt\" }\n")
+	f.recipe("guard", "[steps]\nstart_message = { shell = \"guard-prompt\" }\n")
 	b := f.make("", map[string][]run.Completed{sh("guard-prompt"): ok("Guarded.\n")})
 	b.RecipePicks, b.RecipeDrops = []string{"guard"}, []string{"guard"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -173,7 +173,7 @@ func TestPickAndDropInOneCommandKeepsThePick(t *testing.T) {
 
 func TestDefaultRecipeAppliesWithoutAFlag(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("base", "[steps]\nprompt = { shell = \"base-prompt\" }\n")
+	f.recipe("base", "[steps]\nstart_message = { shell = \"base-prompt\" }\n")
 	b := f.withDefaults(`["base"]`, "", map[string][]run.Completed{sh("base-prompt"): ok("Base.\n")}, true)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	eq(t, prompts(f, "f0001"), "Base.")
@@ -182,7 +182,7 @@ func TestDefaultRecipeAppliesWithoutAFlag(t *testing.T) {
 
 func TestPicksOnOtherCommandsAreForThatCommandOnly(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("relay", "[steps]\nhandoff = { shell = \"relay-handoff\" }\nfinish = { shell = \"relay-finish\" }\n")
+	f.recipe("relay", "[steps]\ncontinue_message = { shell = \"relay-handoff\" }\ncheck_finish = { shell = \"relay-finish\" }\n")
 	b := f.make("", map[string][]run.Completed{sh("relay-handoff"): ok("Relayed.\n"), sh("relay-finish"): ok("")})
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	b.RecipePicks = []string{"relay"}
@@ -196,7 +196,7 @@ func TestPicksOnOtherCommandsAreForThatCommandOnly(t *testing.T) {
 
 func TestMatchPicksDefaultsAndAPickIgnoresIt(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("worktree", "match = { repo = \"*\" }\n[steps]\nprompt = { shell = \"wt-prompt\" }\n")
+	f.recipe("worktree", "match = { repo = \"*\" }\n[steps]\nstart_message = { shell = \"wt-prompt\" }\n")
 	b := f.withDefaults(`["worktree"]`, "", map[string][]run.Completed{sh("wt-prompt"): {{Stdout: "Worktree.\n"}, {Stdout: "Worktree.\n"}}}, true)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	eq(t, strings.HasPrefix(prompts(f, "f0001"), "Do the task"), true)
@@ -228,8 +228,8 @@ func TestUnknownPickChangesNothing(t *testing.T) {
 
 func TestOpenFalseAttachesInThisTerminal(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("quick", "[steps]\nopen = false\n")
-	b := f.make("[steps]\nopen = { shell = 'tmux-open \"$BARN_ATTACH\"' }\n", nil)
+	f.recipe("quick", "[steps]\nopen_session = false\n")
+	b := f.make("[steps]\nopen_session = { shell = 'tmux-open \"$BARN_ATTACH\"' }\n", nil)
 	b.RecipePicks = []string{"quick"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	sameExecs(t, b, attachArgv("f0001"))
@@ -238,8 +238,8 @@ func TestOpenFalseAttachesInThisTerminal(t *testing.T) {
 
 func TestOpenListsRunInLayerOrder(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("panes", "[steps]\nopen = [{ shell = 'pane-a \"$BARN_ATTACH\"' }, { shell = \"pane-b\" }]\n")
-	b := f.make("[steps]\nopen = { shell = \"cfg-open\" }\n", map[string][]run.Completed{"sh": ok("")})
+	f.recipe("panes", "[steps]\nopen_session = [{ shell = 'pane-a \"$BARN_ATTACH\"' }, { shell = \"pane-b\" }]\n")
+	b := f.make("[steps]\nopen_session = { shell = \"cfg-open\" }\n", map[string][]run.Completed{"sh": ok("")})
 	b.RecipePicks = []string{"panes"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	sameExecs(t, b)
@@ -251,9 +251,9 @@ func TestOpenListsRunInLayerOrder(t *testing.T) {
 
 func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("quick", "[steps]\nintake = false\n")
+	f.recipe("quick", "[steps]\nwrite_task = false\n")
 	f.recipe("noisy", "[events]\n\"task.created\" = { shell = \"noisy\" }\n")
-	b := f.withDefaults(`["noisy"]`, "[steps]\nintake = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
+	b := f.withDefaults(`["noisy"]`, "[steps]\nwrite_task = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
 	task := must[*model.Task](t)(New(b, "fast", "fix the typo"))
 	eqList(t, b.Store.Load(task.Path).State.Recipes, []string{"quick"})
@@ -263,8 +263,8 @@ func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
 // A pick for an intake that's still running is saved alongside when Barn made the task, not over it.
 func TestNewPicksForARunningIntakeKeepWhenTheTaskWasMade(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("r", "[steps]\nopen = { shell = \"x\" }\n")
-	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
+	f.recipe("r", "[steps]\nopen_session = { shell = \"x\" }\n")
+	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
 	b.RecipePicks = []string{"r"}
 	if task, err := New(b, "later", "Some idea"); err != nil || task != nil {
 		t.Fatal(task, err)
@@ -282,8 +282,8 @@ func TestNewPicksForARunningIntakeKeepWhenTheTaskWasMade(t *testing.T) {
 
 func TestIntakeFallsBackPastAnEmptyAnswerUnlessItWroteTheTask(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("mine", "[steps]\nintake = { shell = \"my-intake\" }\n")
-	b := f.withDefaults(`["mine"]`, "[steps]\nintake = { shell = \"cfg-intake\" }\n", map[string][]run.Completed{
+	f.recipe("mine", "[steps]\nwrite_task = { shell = \"my-intake\" }\n")
+	b := f.withDefaults(`["mine"]`, "[steps]\nwrite_task = { shell = \"cfg-intake\" }\n", map[string][]run.Completed{
 		sh("my-intake"): ok(""), sh("cfg-intake"): ok(""),
 	}, false)
 	task, err := New(b, "later", "")
@@ -295,8 +295,8 @@ func TestIntakeFallsBackPastAnEmptyAnswerUnlessItWroteTheTask(t *testing.T) {
 
 func TestFinishFirstFailureAbortsUnlessForce(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("checks", "[steps]\nfinish = [{ shell = \"check-a\" }, { shell = \"check-b\" }]\n")
-	b := f.make("[steps]\nfinish = { shell = \"cfg-finish\" }\n", map[string][]run.Completed{
+	f.recipe("checks", "[steps]\ncheck_finish = [{ shell = \"check-a\" }, { shell = \"check-b\" }]\n")
+	b := f.make("[steps]\ncheck_finish = { shell = \"cfg-finish\" }\n", map[string][]run.Completed{
 		sh("cfg-finish"): {{}, {}}, sh("check-a"): {{Returncode: 1, Stderr: "dirty\n"}, {Returncode: 1, Stderr: "dirty\n"}},
 		sh("check-b"): ok(""),
 	})

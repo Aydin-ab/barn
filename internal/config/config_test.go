@@ -28,10 +28,10 @@ usage_interval = "15m"
 args = []
 
 [steps]
-intake   = { agent = "/create-task $BARN_TEXT", account = "claude-code:work" }
-setup    = { shell = "~/.config/barn/setup.sh" }
-on_limit = { switch_to = "claude-code:second" }
-open     = { shell = 'tmux new-window "$BARN_ATTACH"' }
+write_task   = { agent = "/create-task $BARN_TEXT", account = "claude-code:work" }
+setup_folder = { shell = "~/.config/barn/setup.sh" }
+on_limit     = { switch_to = "claude-code:second" }
+open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 [events]
 "task.finished" = [{ shell = "~/.config/barn/log-done.sh" }]
@@ -205,7 +205,7 @@ func TestParseHandlerRefuses(t *testing.T) {
 		"echo hi",
 		[]any{"echo"},
 		&model.Dict{},
-		model.NewDict("shell", "a", "prompt", "b"),
+		model.NewDict("shell", "a", "agent", "b"),
 		model.NewDict("shell", 3),
 		model.NewDict("agent", "p", "account", "nocolon"),
 		model.NewDict("agent", "p", "extra", 1),
@@ -335,7 +335,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	if !reflect.DeepEqual(settings, map[string]any{"usage": "probe", "usage_interval": "15m", "args": []any{}}) {
 		t.Errorf("%#v", settings)
 	}
-	if got := cfg.Steps.Get("intake"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT"}, On: "claude-code:work"}}}) {
+	if got := cfg.Steps.Get("write_task"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT"}, On: "claude-code:work"}}}) {
 		t.Error(got)
 	}
 	if got := cfg.Steps.Get("on_limit"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "switch_to", Value: "claude-code:second"}}}) {
@@ -357,7 +357,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	for _, k := range cfg.Steps.Keys() {
 		keys = append(keys, k.(string))
 	}
-	if strings.Join(keys, " ") != "intake setup on_limit open" {
+	if strings.Join(keys, " ") != "write_task setup_folder on_limit open_session" {
 		t.Error("steps keep the file's order:", keys)
 	}
 }
@@ -398,7 +398,7 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 	cases := []struct{ text, problem string }{
 		{"tasks_dir = = 3", "bad TOML"},
 		{"[steps]\nstart = 'echo'\n", `unknown step "start"`},
-		{"[steps]\nsetup = 3\n", "bad handler"},
+		{"[steps]\nsetup_folder = 3\n", "bad handler"},
 		{"[events]\n'*' = [3]\n", "bad handler"},
 		{"[watch]\ninterval = 'soon'\n", "not a duration"},
 		{"[watch]\nauto = 'no'\n", `watch.auto = "no": write true or false`},

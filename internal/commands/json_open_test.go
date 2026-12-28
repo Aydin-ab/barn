@@ -30,7 +30,7 @@ func TestJSONSkipsTheOpenStep(t *testing.T) {
 			}
 			marker := filepath.Join(tmp, "opened")
 			b := tasksBarn(t, run.SubprocessRunner{}, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+
-				"\"\nother = \""+acct+"\"\n[steps]\nopen = { shell = "+model.Dumps("touch '"+marker+"'")+" }\n")
+				"\"\nother = \""+acct+"\"\n[steps]\nopen_session = { shell = "+model.Dumps("touch '"+marker+"'")+" }\n")
 			meta := model.NewDict("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18})
 			if _, err := b.Store.Create("fix-auth", meta, "# fix-auth\n"); err != nil {
 				t.Fatal(err)

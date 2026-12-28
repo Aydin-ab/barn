@@ -15,6 +15,7 @@ theme:
   name: material
   features:
     - navigation.sections
+    - navigation.indexes
     - navigation.top
     - navigation.footer
     - search.highlight
@@ -62,14 +63,15 @@ nav:
       - Run your first task: getting-started.md
   - How-to guides:
       - Manage tasks: tasks.md
-      - Work around usage limits: limits.md
       - Pass arguments to a harness: arguments.md
-      - Replace steps with handlers: handlers.md
+      - Replace steps with handlers:
+          - handlers/index.md
+          - Work around usage limits: handlers/limits.md
       - React to events: events.md
       - Make your own dashboard: views.md
-      - Script Barn: scripting.md
       - Write a recipe: recipes.md
       - Install or share a cookbook: cookbooks.md
+      - Script Barn: scripting.md
   - Configuration:
       - Overview: reference/config/index.md
       - Accounts and harnesses: reference/config/accounts.md

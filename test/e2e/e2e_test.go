@@ -599,15 +599,15 @@ func TestSteps(t *testing.T) {
 	w.ok("new", "fix-auth")
 	w.ok("new", "later")
 
-	w.writeConfig("[steps]\nlaunch = { shell = 'echo too busy >&2; exit 3' }\n")
+	w.writeConfig("[steps]\ncheck_launch = { shell = 'echo too busy >&2; exit 3' }\n")
 	if errOut := w.fails("E009", "start", "fix-auth", "--no-open"); !strings.Contains(errOut, "too busy") {
 		t.Fatal(errOut)
 	}
 	equal(t, w.taskOf("fix-auth")["status"], "todo")
 
 	w.writeConfig("[steps]\n" +
-		"setup = { shell = 'mkdir -p " + worktree + " && echo $BARN_STEP >&2 && echo " + worktree + "' }\n" +
-		"finish = { shell = 'echo tests fail >&2; exit 1' }\n" +
+		"setup_folder = { shell = 'mkdir -p " + worktree + " && echo $BARN_STEP >&2 && echo " + worktree + "' }\n" +
+		"check_finish = { shell = 'echo tests fail >&2; exit 1' }\n" +
 		"[events]\n" +
 		"\"task.finished\" = [{ shell = 'echo \"$BARN_TASK $BARN_EVENT\" >> " + finishedLog + "' }]\n")
 	started := obj(w.ok("start", "fix-auth", "--no-open")["task"])

@@ -456,14 +456,14 @@ func TestAttachJSONPrintsTheArgv(t *testing.T) {
 func TestALaunchRefusalIsOneLine(t *testing.T) {
 	w := homeWorld(t)
 	w.ok("new", "fix-auth")
-	w.writeConfig("[steps]\nlaunch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n")
+	w.writeConfig("[steps]\ncheck_launch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n")
 	for _, withJSON := range []bool{false, true} {
 		argv := []string{"start", "fix-auth", "--no-open"}
 		if withJSON {
 			argv = append(argv, "--json")
 		}
 		r := w.runOpen(argv...)
-		if r.code != 1 || r.stderr != "barn: E009 step launch failed: retry later\n" {
+		if r.code != 1 || r.stderr != "barn: E009 step check_launch failed: retry later\n" {
 			t.Errorf("%s: exit %d, stderr %q", r, r.code, r.stderr)
 		}
 	}

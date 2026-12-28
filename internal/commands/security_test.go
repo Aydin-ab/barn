@@ -16,19 +16,19 @@ func TestDoctorWarnsAboutUnknownNamesInShellCommands(t *testing.T) {
 	path, _ := configFile(t)
 	t.Setenv("BARN_COMMANDS_TEST", "x")
 	write(t, filepath.Join(filepath.Dir(path), "recipes", "r", "recipe.toml"),
-		"[steps]\nopen = { shell = 'echo \"$BARN_RECIPE $BARN_TSK\"' }\n[events]\n\"*\" = { shell = 'echo \"$BARN_EVNT\"' }\n")
-	write(t, path, "[steps]\nopen = { shell = 'echo \"${BARN_ATTCH}\" \"$BARN_ATTCH\"' }\n"+
-		"launch = [{ shell = 'echo \"$BARN_TASK $BARN_CONFIG $BARN_COMMANDS_TEST $HOME\"' }, { shell = 'BARN_MINE=1; echo \"$BARN_MINE\"' }]\n")
+		"[steps]\nopen_session = { shell = 'echo \"$BARN_RECIPE $BARN_TSK\"' }\n[events]\n\"*\" = { shell = 'echo \"$BARN_EVNT\"' }\n")
+	write(t, path, "[steps]\nopen_session = { shell = 'echo \"${BARN_ATTCH}\" \"$BARN_ATTCH\"' }\n"+
+		"check_launch = [{ shell = 'echo \"$BARN_TASK $BARN_CONFIG $BARN_COMMANDS_TEST $HOME\"' }, { shell = 'BARN_MINE=1; echo \"$BARN_MINE\"' }]\n")
 	_, _, errOut := barn(t, "doctor")
 	names := "$BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP"
-	want := "barn: warning: step open uses $BARN_ATTCH, which Barn doesn't set; the names are " + names + "\n" +
-		"barn: warning: recipe r step open uses $BARN_TSK, which Barn doesn't set; the names are " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>\n" +
+	want := "barn: warning: step open_session uses $BARN_ATTCH, which Barn doesn't set; the names are " + names + "\n" +
+		"barn: warning: recipe r step open_session uses $BARN_TSK, which Barn doesn't set; the names are " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>\n" +
 		"barn: warning: recipe r event * uses $BARN_EVNT, which Barn doesn't set; the names are " + names + ", $BARN_RECIPE, $BARN_INPUT_<NAME>\n"
 	if errOut != want {
 		t.Errorf("got %q\nwant %q", errOut, want)
 	}
 	_, checks, _ := checksOf(t, "doctor")
-	for _, name := range []string{"step open", "recipe r step open", "recipe r event *"} {
+	for _, name := range []string{"step open_session", "recipe r step open_session", "recipe r event *"} {
 		if c := checks[name]; c == nil || !ok(c) {
 			t.Errorf("%s: %s", name, model.Dumps(c))
 		}
@@ -38,7 +38,7 @@ func TestDoctorWarnsAboutUnknownNamesInShellCommands(t *testing.T) {
 // A shell command gets the attach line as BARN_ATTACH, which doctor knows the open step sets.
 func TestDoctorKnowsTheOpenStepsAttachValue(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "[steps]\nopen = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n")
+	write(t, path, "[steps]\nopen_session = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n")
 	if _, out, errOut := barn(t, "doctor"); strings.Contains(out+errOut, "BARN_ATTACH") {
 		t.Errorf("%q %q", out, errOut)
 	}

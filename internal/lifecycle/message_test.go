@@ -14,7 +14,7 @@ import (
 // A message is the launched session's prompt; an empty one is Barn's default, on start and on a switch.
 func TestMessagesReachTheSession(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nprompt = { skill = \"/work\", text = \"on $BARN_TASK\" }\nhandoff = { skill = \"/resume\" }\n", nil)
+	b := f.make("[steps]\nstart_message = { skill = \"/work\", text = \"on $BARN_TASK\" }\ncontinue_message = { skill = \"/resume\" }\n", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", true, nil))
 	eqList(t, strs(f.session("f0001").Get("prompts")), []string{"/work on fix-auth"})
@@ -23,7 +23,7 @@ func TestMessagesReachTheSession(t *testing.T) {
 
 func TestEmptyMessagesAreBarnsDefault(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nprompt = { text = \" \" }\nhandoff = { text = \"\" }\n", nil)
+	b := f.make("[steps]\nstart_message = { text = \" \" }\ncontinue_message = { text = \"\" }\n", nil)
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", true, nil))
 	eqList(t, strs(f.session("f0001").Get("prompts")), []string{strings.ReplaceAll(DefaultPrompt, "$BARN_TASK_PATH", task.Path)})
@@ -32,9 +32,9 @@ func TestEmptyMessagesAreBarnsDefault(t *testing.T) {
 
 func TestAMissingMessageFileRollsBack(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nprompt = { file = \"/nope/m.md\" }\n", nil)
+	b := f.make("[steps]\nstart_message = { file = \"/nope/m.md\" }\n", nil)
 	_, err := Start(b, "fix-auth", "", "", nil, true)
-	eq(t, code(t, err, "E009").Message, "step prompt failed: can't read /nope/m.md: no such file or directory")
+	eq(t, code(t, err, "E009").Message, "step start_message failed: can't read /nope/m.md: no such file or directory")
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
 }
 
@@ -65,7 +65,7 @@ func TestMessageFilePathVariables(t *testing.T) {
 				case "${NOTES}/${task}/m.md":
 					want = "from-env/m.md"
 				}
-				steps := "[steps]\nprompt = { file = \"" + path + "\" }\nhandoff = { file = \"" + path + "\" }\n"
+				steps := "[steps]\nstart_message = { file = \"" + path + "\" }\ncontinue_message = { file = \"" + path + "\" }\n"
 				var b *app.Barn
 				if inRecipe {
 					f.recipe("r", steps)

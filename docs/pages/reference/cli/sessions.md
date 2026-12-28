@@ -22,9 +22,9 @@ See [Shared options](index.md#shared-options) for `--recipe`, `--no-open` and `-
 barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
 ```
 
-It runs the [steps](../config/steps.md#all-steps) `choose` → `launch` → `setup` → `prompt` before it starts the session and the `open` step after.
+It runs the [steps](../config/steps.md#all-steps) `choose_account` → `check_launch` → `setup_folder` → `start_message` before it starts the session and the `open_session` step after.
 
-`--account` skips `choose`, and `--work-dir` skips `setup`.
+`--account` skips `choose_account`, and `--work-dir` skips `setup_folder`.
 
 ## `barn attach`
 
@@ -58,13 +58,13 @@ With `--json`, it prints the command it would run and its folder instead of atta
 barn switch <task> <account> [--no-open] [-- <args>]
 ```
 
-It runs `launch` and `handoff` and stops the current session if the harness can. The new session then starts on the other account in the same folder:
+It runs `check_launch` and `continue_message` and stops the current session if the harness can. The new session then starts on the other account in the same folder:
 
 ```sh
 barn switch fix-login claude-code:personal
 ```
 
-If the session's folder is gone, `setup` picks a new one first.
+If the session's folder is gone, `setup_folder` picks a new one first.
 
 ## `barn finish`
 
@@ -74,9 +74,9 @@ If the session's folder is gone, `setup` picks a new one first.
 barn finish <task> [--force] [--keep-session]
 ```
 
-It first runs the `finish` step and stops the current session if the harness can.
+It first runs the `check_finish` step and stops the current session if the harness can.
 
-A `finish` [handler](../config/handlers.md) that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
+A `check_finish` [handler](../config/handlers.md) that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
 
 It then says what happened to the session:
 
@@ -95,7 +95,7 @@ It prints the second line with `--keep-session` or when the session couldn't be 
 barn reopen <task> [--fresh] [--no-open] [-- <args>]
 ```
 
-It runs `launch` and then resumes the task's last session with the `handoff` prompt.
+It runs `check_launch` and then resumes the task's last session with the `continue_message` prompt.
 
 A session you kept running at `barn finish` gets the prompt only on a harness that can take one mid-run.
 
@@ -105,7 +105,7 @@ A session you kept running at `barn finish` gets the prompt only on a harness th
 
 If you add `--fresh` or the harness can't resume the last session, `barn reopen` starts a new one instead.
 
-If the session's folder is gone, `setup` picks a new one first.
+If the session's folder is gone, `setup_folder` picks a new one first.
 
 ## `barn restore`
 
@@ -124,9 +124,9 @@ barn restore fix-login    # only this task
 
 For each task, it:
 
-1. runs `launch`.
-2. runs `setup` to pick a new folder, if the session's folder is gone.
-3. resumes the session with the `handoff` prompt, or starts a new one when the harness can't resume it.
+1. runs `check_launch`.
+2. runs `setup_folder` to pick a new folder, if the session's folder is gone.
+3. resumes the session with the `continue_message` prompt, or starts a new one when the harness can't resume it.
 
 The sessions stay in the background until you open them with `barn attach`. Without task names, it skips tasks on harnesses that [can't restore](../harnesses.md).
 
@@ -146,4 +146,4 @@ If a task fails, Barn prints its error, continues with the others and exits 1 at
 barn reset <task> [--keep-session]
 ```
 
-It stops the current session and prints what happened to it, as `finish` does. `--keep-session` leaves it running.
+It stops the current session and prints what happened to it, as `barn finish` does. `--keep-session` leaves it running.

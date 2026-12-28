@@ -28,9 +28,9 @@ func TestHarnessArgsLoad(t *testing.T) {
 func TestBadHarnessSettingsAreE005(t *testing.T) {
 	testutil.Isolated(t)
 	for text, want := range map[string]string{
-		"[harness.fake]\nargs = \"--x\"\n":                      "harness.fake.args must be a list of strings",
-		"[harness.fake]\nargs = [\"--x\", 1]\n":                 "harness.fake.args must be a list of strings",
-		"[steps]\nintake = { shell = \"x\", args = [\"a\"] }\n": "bad handler",
+		"[harness.fake]\nargs = \"--x\"\n":                          "harness.fake.args must be a list of strings",
+		"[harness.fake]\nargs = [\"--x\", 1]\n":                     "harness.fake.args must be a list of strings",
+		"[steps]\nwrite_task = { shell = \"x\", args = [\"a\"] }\n": "bad handler",
 	} {
 		path := write(t, t.TempDir(), text)
 		_, err := LoadConfig(path, nil)

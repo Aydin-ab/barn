@@ -32,7 +32,7 @@ func TestOpenHandlerPassesTheAttachLineAsOneWord(t *testing.T) {
 			configDir := filepath.Join(f.tmp, "My Claude's $(touch PWNED3)")
 			argv := []string{"env", "CLAUDE_CONFIG_DIR=" + configDir, "claude", "attach", id}
 			f.patch.attach = func(model.SessionRef) []string { return argv }
-			toml := "[steps]\nopen = { shell = " + model.Dumps(template) + " }\n"
+			toml := "[steps]\nopen_session = { shell = " + model.Dumps(template) + " }\n"
 			scripted := f.make(toml, nil)
 			b := app.FromConfig(scripted.Config, run.SubprocessRunner{})
 			task := find(t, b, "fix-auth")

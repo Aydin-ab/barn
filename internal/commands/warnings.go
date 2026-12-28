@@ -98,7 +98,7 @@ func accountProblems(cfg *config.Config) (failures []*model.Dict, warnings []str
 func skillWarnings(b *app.Barn) []string {
 	var out []string
 	find := func(in string, steps *model.Dict) {
-		for _, step := range []string{"prompt", "handoff"} {
+		for _, step := range []string{"start_message", "continue_message"} {
 			set, _ := steps.Get(step).(config.RecipeStep)
 			for _, spec := range set.Handlers {
 				name, known := skillName(spec)

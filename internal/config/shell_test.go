@@ -9,16 +9,16 @@ import (
 
 // fieldForms are every field that takes values, as TOML holding %s in single quotes.
 var fieldForms = map[string]string{
-	"shell step":   "[steps]\nopen = { shell = '%s' }\n",
-	"shell text":   "[steps]\nprompt = { shell = '%s' }\n",
+	"shell step":   "[steps]\nopen_session = { shell = '%s' }\n",
+	"shell text":   "[steps]\nstart_message = { shell = '%s' }\n",
 	"shell event":  "[events]\n\"task.created\" = [{ shell = 'a' }, { shell = '%s' }]\n",
-	"prompt":       "[steps]\nintake = { agent = '%s' }\n",
-	"event prompt": "[events]\n\"*\" = { agent = '%s' }\n",
-	"account":      "[steps]\nintake = { agent = 'p', account = 'fake:%s' }\n",
-	"prompt args":  "[steps]\nintake = { agent = 'p', args = ['a', '%s'] }\n",
-	"skill":        "[steps]\nprompt = { skill = '/s %s' }\n",
-	"text":         "[steps]\nhandoff = { text = '%s' }\n",
-	"file":         "[steps]\nprompt = { file = 'x/%s' }\n",
+	"agent":        "[steps]\nwrite_task = { agent = '%s' }\n",
+	"event agent":  "[events]\n\"*\" = { agent = '%s' }\n",
+	"account":      "[steps]\nwrite_task = { agent = 'p', account = 'fake:%s' }\n",
+	"agent args":   "[steps]\nwrite_task = { agent = 'p', args = ['a', '%s'] }\n",
+	"skill":        "[steps]\nstart_message = { skill = '/s %s' }\n",
+	"text":         "[steps]\ncontinue_message = { text = '%s' }\n",
+	"file":         "[steps]\nstart_message = { file = 'x/%s' }\n",
 	"switch_to":    "[steps]\non_limit = { switch_to = 'fake:%s' }\n",
 	"harness args": "[harness.fake]\nargs = ['%s']\n",
 }
@@ -71,7 +71,7 @@ func TestUnknownNamesAreRefused(t *testing.T) {
 		}
 	}
 	dir := t.TempDir()
-	recipe(t, dir, "r", "[steps]\nprompt = { text = \"$BARN_TSK\" }\n")
+	recipe(t, dir, "r", "[steps]\nstart_message = { text = \"$BARN_TSK\" }\n")
 	if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("r", "--recipe"); err == nil || !strings.Contains(err.Error(), known+", $BARN_RECIPE, $BARN_INPUT_<NAME> (in ") {
 		t.Error(err)
 	}
@@ -103,7 +103,7 @@ func TestBarnOnIsAnUnknownName(t *testing.T) {
 func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
-	for _, table := range []string{"[steps]\nintake", "[events]\n\"*\""} {
+	for _, table := range []string{"[steps]\nwrite_task", "[events]\n\"*\""} {
 		refused(t, table+" = { agent = 'p', on = 'fake:a' }\n", "bad handler")
 	}
 }

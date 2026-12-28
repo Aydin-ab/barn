@@ -11,7 +11,7 @@ A [task](../config/tasks.md) is a folder in your [tasks folder](../files.md#your
 barn new <name> ["<text>"] [--start [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]]
 ```
 
-It runs the `intake` [step](../config/steps.md#all-steps), which makes `<name>/` in your tasks folder and writes its `TASK.md` from the text:
+It runs the `write_task` [step](../config/steps.md#all-steps), which makes `<name>/` in your tasks folder and writes its `TASK.md` from the text:
 
 ```sh
 barn new fix-login "Fix the login redirect"
@@ -25,7 +25,7 @@ barn new "fix the typo in README"    # names it fix-the-typo-in-readme
 
 `--start` also starts the task and lets you use the `--account`, `--work-dir`, `--no-open` and `-- <args>` options of `barn start`. See [Shared options](index.md#shared-options) for `--recipe`.
 
-If you set an `intake` handler, it writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
+If you set an `write_task` handler, it writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
 
 Event: `task.created`.
 

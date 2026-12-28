@@ -253,7 +253,7 @@ msg = { description = "what to say", default = "done" }
 dir = { description = "where notes go", default = "~/notes" }
 [steps]
 on_limit = { switch_to = "$BARN_INPUT_TO" }
-setup = { shell = '"$BARN_RECIPE/notify.sh" "$BARN_INPUT_MSG" "$BARN_INPUT_DIR" "$BARN_TASK"' }
+setup_folder = { shell = '"$BARN_RECIPE/notify.sh" "$BARN_INPUT_MSG" "$BARN_INPUT_DIR" "$BARN_TASK"' }
 [events]
 "task.started" = [{ agent = "Say $BARN_INPUT_MSG about $BARN_TASK.", account = "$BARN_INPUT_TO" }, { shell = 'echo "$BARN_INPUT_MSG"' }]
 `
@@ -331,7 +331,7 @@ func TestInputsReachEveryHandler(t *testing.T) {
 	}
 	home, _ := os.UserHomeDir()
 	env := map[string]string{"BARN_RECIPE": r.Dir, "BARN_INPUT_TO": "fake:work", "BARN_INPUT_MSG": "it's done; rm -rf {x}", "BARN_INPUT_DIR": filepath.Join(home, "my notes")}
-	steps := r.Steps.Get("setup").(RecipeStep).Handlers
+	steps := r.Steps.Get("setup_folder").(RecipeStep).Handlers
 	if steps[0].Value != `"$BARN_RECIPE/notify.sh" "$BARN_INPUT_MSG" "$BARN_INPUT_DIR" "$BARN_TASK"` || !reflect.DeepEqual(steps[0].Env, env) {
 		t.Fatalf("shell: %+v", steps[0])
 	}
@@ -350,7 +350,7 @@ func TestInputsReachEveryHandler(t *testing.T) {
 func TestAMissingInputStillLoads(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	file(t, dir, "recipes/sw/recipe.toml", "[inputs]\nto = { description = \"d\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\nsetup = { shell = 'x \"$BARN_INPUT_TO\"' }\n")
+	file(t, dir, "recipes/sw/recipe.toml", "[inputs]\nto = { description = \"d\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\nsetup_folder = { shell = 'x \"$BARN_INPUT_TO\"' }\n")
 	cfg := mustLoad(t, write(t, dir, ""))
 	r, err := cfg.LoadRecipe("sw", "--recipe")
 	if err != nil {
@@ -359,7 +359,7 @@ func TestAMissingInputStillLoads(t *testing.T) {
 	if got := r.Steps.Get("on_limit").(RecipeStep).Handlers[0].Value; got != "$BARN_INPUT_TO" {
 		t.Fatal(got)
 	}
-	if got := r.Steps.Get("setup").(RecipeStep).Handlers[0]; got.Value != `x "$BARN_INPUT_TO"` || got.Env["BARN_INPUT_TO"] != "" || len(got.Env) != 1 {
+	if got := r.Steps.Get("setup_folder").(RecipeStep).Handlers[0]; got.Value != `x "$BARN_INPUT_TO"` || got.Env["BARN_INPUT_TO"] != "" || len(got.Env) != 1 {
 		t.Fatalf("%+v", got)
 	}
 }
@@ -370,13 +370,13 @@ func TestAnUndeclaredInputIsAnError(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
 	for text, ref := range map[string]string{
-		"[steps]\nsetup = { shell = 'x \"$BARN_INPUT_OTHER\"' }\n": "$BARN_INPUT_OTHER",
-		"[inputs]\nto = { description = \"d\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\nsetup = { shell = 'x \"$BARN_INPUT_TO\" \"${BARN_INPUT_OTHER}\"' }\n": "$BARN_INPUT_OTHER",
-		"[events]\n\"task.started\" = [{ shell = \"true\" }, { agent = \"hi\", account = \"$BARN_INPUT_OTHER\" }]\n":                                                           "$BARN_INPUT_OTHER",
-		"[events]\n\"task.started\" = { agent = \"hi ${BARN_INPUT_OTHER}\" }\n":                                                                                                "$BARN_INPUT_OTHER",
-		"[steps]\nprompt = { skill = \"/w $BARN_INPUT_OTHER\" }\n":                                                                                                             "$BARN_INPUT_OTHER",
-		"[steps]\nprompt = { file = \"$BARN_INPUT_OTHER/m.md\" }\n":                                                                                                            "$BARN_INPUT_OTHER",
-		"[harness.fake]\nargs = [\"$BARN_INPUT_OTHER\"]\n":                                                                                                                     "$BARN_INPUT_OTHER",
+		"[steps]\nsetup_folder = { shell = 'x \"$BARN_INPUT_OTHER\"' }\n": "$BARN_INPUT_OTHER",
+		"[inputs]\nto = { description = \"d\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\nsetup_folder = { shell = 'x \"$BARN_INPUT_TO\" \"${BARN_INPUT_OTHER}\"' }\n": "$BARN_INPUT_OTHER",
+		"[events]\n\"task.started\" = [{ shell = \"true\" }, { agent = \"hi\", account = \"$BARN_INPUT_OTHER\" }]\n":                                                                  "$BARN_INPUT_OTHER",
+		"[events]\n\"task.started\" = { agent = \"hi ${BARN_INPUT_OTHER}\" }\n":                                                                                                       "$BARN_INPUT_OTHER",
+		"[steps]\nstart_message = { skill = \"/w $BARN_INPUT_OTHER\" }\n":                                                                                                             "$BARN_INPUT_OTHER",
+		"[steps]\nstart_message = { file = \"$BARN_INPUT_OTHER/m.md\" }\n":                                                                                                            "$BARN_INPUT_OTHER",
+		"[harness.fake]\nargs = [\"$BARN_INPUT_OTHER\"]\n":                                                                                                                            "$BARN_INPUT_OTHER",
 	} {
 		file(t, dir, "recipes/sw/recipe.toml", text)
 		path := filepath.Join(dir, "recipes", "sw", "recipe.toml")

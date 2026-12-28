@@ -73,9 +73,9 @@ func TestRecipeLoadsAndGivesItsFolder(t *testing.T) {
 	folder := recipe(t, dir, "worktree", `description = "a worktree per task"
 match = { repo = "*" }
 [steps]
-setup = { shell = '"$BARN_RECIPE/setup.sh"' }
-open = [{ shell = '"$BARN_RECIPE/a.sh"' }, { shell = '"$BARN_RECIPE/b.sh"' }]
-finish = false
+setup_folder = { shell = '"$BARN_RECIPE/setup.sh"' }
+open_session = [{ shell = '"$BARN_RECIPE/a.sh"' }, { shell = '"$BARN_RECIPE/b.sh"' }]
+check_finish = false
 [events]
 "task.started" = { shell = '"$BARN_RECIPE/started.sh" "$BARN_RECIPE"' }
 "task.finished" = { agent = "read $BARN_RECIPE/notes.md" }
@@ -89,11 +89,11 @@ finish = false
 		t.Fatalf("%+v", r)
 	}
 	env := map[string]string{"BARN_RECIPE": folder}
-	setup := r.Steps.Get("setup").(RecipeStep)
+	setup := r.Steps.Get("setup_folder").(RecipeStep)
 	if setup.Off || len(setup.Handlers) != 1 || !reflect.DeepEqual(setup.Handlers[0], HandlerSpec{Kind: "shell", Value: `"$BARN_RECIPE/setup.sh"`, Env: env}) {
 		t.Fatalf("%+v", setup)
 	}
-	open := r.Steps.Get("open").(RecipeStep).Handlers
+	open := r.Steps.Get("open_session").(RecipeStep).Handlers
 	if len(open) != 2 || open[0].Value != `"$BARN_RECIPE/a.sh"` || open[1].Value != `"$BARN_RECIPE/b.sh"` {
 		t.Fatalf("%+v", open)
 	}
@@ -101,8 +101,8 @@ finish = false
 	if !reflect.DeepEqual(finished[0], HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "read $BARN_RECIPE/notes.md", Env: env}, Env: env}) {
 		t.Fatalf("%+v", finished)
 	}
-	if !r.Steps.Get("finish").(RecipeStep).Off {
-		t.Fatal("finish = false isn't off")
+	if !r.Steps.Get("check_finish").(RecipeStep).Off {
+		t.Fatal("check_finish = false isn't off")
 	}
 	started := r.Events.Get("task.started").([]HandlerSpec)
 	if started[0].Value != `"$BARN_RECIPE/started.sh" "$BARN_RECIPE"` || !reflect.DeepEqual(started[0].Env, env) {
@@ -115,7 +115,7 @@ finish = false
 func TestAnInputIsFixedText(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	recipe(t, dir, "win", "[inputs]\nwindow = { description = \"the window\" }\n[steps]\nopen = { shell = 'tmux new-window -n \"$BARN_INPUT_WINDOW\"' }\n[events]\n\"task.started\" = [{ agent = \"open $BARN_INPUT_WINDOW\", account = \"fake:work\" }]\n")
+	recipe(t, dir, "win", "[inputs]\nwindow = { description = \"the window\" }\n[steps]\nopen_session = { shell = 'tmux new-window -n \"$BARN_INPUT_WINDOW\"' }\n[events]\n\"task.started\" = [{ agent = \"open $BARN_INPUT_WINDOW\", account = \"fake:work\" }]\n")
 	recipe(t, dir, "dflt", "[inputs]\nmsg = { description = \"m\", default = \"done $BARN_RECIPE\" }\n")
 	cfg := mustLoad(t, write(t, dir, "[accounts.fake]\nwork = \"~/fake\"\n[recipe.win]\nwindow = \"w-$BARN_TASK\"\n"))
 	r, err := cfg.LoadRecipe("win", "--recipe")
@@ -125,7 +125,7 @@ func TestAnInputIsFixedText(t *testing.T) {
 	if got := r.Events.Get("task.started").([]HandlerSpec)[0].Env["BARN_INPUT_WINDOW"]; got != "w-$BARN_TASK" {
 		t.Errorf("the prompt: %q", got)
 	}
-	if got := r.Steps.Get("open").(RecipeStep).Handlers[0].Env["BARN_INPUT_WINDOW"]; got != "w-$BARN_TASK" {
+	if got := r.Steps.Get("open_session").(RecipeStep).Handlers[0].Env["BARN_INPUT_WINDOW"]; got != "w-$BARN_TASK" {
 		t.Errorf("%q", got)
 	}
 	if _, err := cfg.LoadRecipe("dflt", "--recipe"); err != nil {
@@ -171,17 +171,17 @@ func TestARecipeScriptRunsFromAFolderWithASpace(t *testing.T) {
 func TestRecipeErrors(t *testing.T) {
 	testutil.Isolated(t)
 	cases := map[string]string{
-		"steps.prompt = [\"a\", \"b\"]\n":         "steps.prompt takes one handler, not a list",
-		"[steps]\nchoose = [{ shell = \"a\" }]\n": "steps.choose takes one handler, not a list",
-		"[steps]\nsetup = true\n":                 "steps.setup = true",
-		"[steps]\nnope = \"x\"\n":                 "unknown step \"nope\"",
-		"match = { repo = 3 }\n":                  "match.repo = 3",
-		"match = { repo = [\"a\", 1] }\n":         "match.repo = [\"a\", 1]",
-		"match = \"repo\"\n":                      "match must be a table",
-		"colour = \"red\"\n":                      "unknown key \"colour\"",
-		"description = 1\n":                       "description must be a string",
-		"steps = [\n":                             "bad TOML",
-		"[steps]\nopen = { python = \"m\" }\n":    "python handlers were removed",
+		"steps.start_message = [\"a\", \"b\"]\n":          "steps.start_message takes one handler, not a list",
+		"[steps]\nchoose_account = [{ shell = \"a\" }]\n": "steps.choose_account takes one handler, not a list",
+		"[steps]\nsetup_folder = true\n":                  "steps.setup_folder = true",
+		"[steps]\nnope = \"x\"\n":                         "unknown step \"nope\"",
+		"match = { repo = 3 }\n":                          "match.repo = 3",
+		"match = { repo = [\"a\", 1] }\n":                 "match.repo = [\"a\", 1]",
+		"match = \"repo\"\n":                              "match must be a table",
+		"colour = \"red\"\n":                              "unknown key \"colour\"",
+		"description = 1\n":                               "description must be a string",
+		"steps = [\n":                                     "bad TOML",
+		"[steps]\nopen_session = { python = \"m\" }\n":    "python handlers were removed",
 	}
 	for text, want := range cases {
 		dir := t.TempDir()
@@ -307,22 +307,22 @@ func TestFoundRecipes(t *testing.T) {
 // The config's own [steps] take a recipe's forms: a list on an act step, false on any step.
 func TestConfigStepsTakeRecipeForms(t *testing.T) {
 	testutil.Isolated(t)
-	cfg := mustLoad(t, write(t, t.TempDir(), "[steps]\nfinish = [{ shell = \"a\" }, { shell = \"b\" }]\nopen = false\nprompt = false\nsetup = { shell = \"s\" }\n"))
-	if got := cfg.Steps.Get("finish").(RecipeStep); got.Off || len(got.Handlers) != 2 || !reflect.DeepEqual(got.Handlers[1], HandlerSpec{Kind: "shell", Value: "b"}) {
+	cfg := mustLoad(t, write(t, t.TempDir(), "[steps]\ncheck_finish = [{ shell = \"a\" }, { shell = \"b\" }]\nopen_session = false\nstart_message = false\nsetup_folder = { shell = \"s\" }\n"))
+	if got := cfg.Steps.Get("check_finish").(RecipeStep); got.Off || len(got.Handlers) != 2 || !reflect.DeepEqual(got.Handlers[1], HandlerSpec{Kind: "shell", Value: "b"}) {
 		t.Error(got)
 	}
-	for _, step := range []string{"open", "prompt"} {
+	for _, step := range []string{"open_session", "start_message"} {
 		if !cfg.Steps.Get(step).(RecipeStep).Off {
 			t.Error(step, cfg.Steps.Get(step))
 		}
 	}
-	if got := cfg.Steps.Get("setup").(RecipeStep); got.Off || len(got.Handlers) != 1 || !reflect.DeepEqual(got.Handlers[0], HandlerSpec{Kind: "shell", Value: "s"}) {
+	if got := cfg.Steps.Get("setup_folder").(RecipeStep); got.Off || len(got.Handlers) != 1 || !reflect.DeepEqual(got.Handlers[0], HandlerSpec{Kind: "shell", Value: "s"}) {
 		t.Error(got)
 	}
 	for text, want := range map[string]string{
-		"[steps]\nchoose = [{ shell = \"a\" }]\n": "steps.choose takes one handler, not a list: it answers",
-		"[steps]\nlaunch = true\n":                "steps.launch = true: write false for Barn's built-in, or a handler",
-		"[steps]\nopen = [1]\n":                   "bad handler 1",
+		"[steps]\nchoose_account = [{ shell = \"a\" }]\n": "steps.choose_account takes one handler, not a list: it answers",
+		"[steps]\ncheck_launch = true\n":                  "steps.check_launch = true: write false for Barn's built-in, or a handler",
+		"[steps]\nopen_session = [1]\n":                   "bad handler 1",
 	} {
 		_, err := LoadConfig(write(t, t.TempDir(), text), nil)
 		if e := code(t, err); e.Code != "E005" || !strings.Contains(e.Message, want) {

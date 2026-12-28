@@ -4,7 +4,7 @@ You can run your own command or agent each time something changes, such as a tas
 
 An event is a record of one such change.
 
-Event [handlers](handlers.md) go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
+Event [handlers](handlers/index.md) go under `[events]` in your config or a [recipe](recipes.md). Barn runs them after each change it logs.
 
 ## Run a command on an event
 

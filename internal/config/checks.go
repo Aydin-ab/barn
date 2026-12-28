@@ -86,7 +86,7 @@ type place struct {
 	index, count int
 }
 
-// String is the place as messages show it, such as steps.open or events."task.finished"[1].
+// String is the place as messages show it, such as steps.open_session or events."task.finished"[1].
 func (p place) String() string {
 	where := p.table + "." + tomlKey(p.key)
 	if p.count > 1 {

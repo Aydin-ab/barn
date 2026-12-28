@@ -49,8 +49,8 @@ func hasCode(err error, code string) bool {
 	return ok && e.Code == code
 }
 
-// New is the intake step, then task.created. A nil task when a prompt intake launched a session that will
-// write it. A zero due means none. With no intake handler, a name that isn't a valid one but holds two or more
+// New is the write_task step, then task.created. A nil task when an agent on write_task launched a session that
+// will write it. A zero due means none. With no write_task handler, a name that isn't a valid one but holds two or more
 // words is the start of the text, and the task is named from the text.
 func New(b *app.Barn, name, text string) (*model.Task, error) {
 	var task *model.Task
@@ -59,22 +59,22 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 		return nil, err
 	}
 	defer restore()
-	if b.Hooks.HasHandler("intake") {
+	if b.Hooks.HasHandler("write_task") {
 		path, err := b.Store.MakeFolder(name)
 		if err != nil {
 			return nil, err
 		}
-		event := model.Event{Kind: "step.intake", Source: "barn", At: clock.Now(), Task: name,
+		event := model.Event{Kind: "step.write_task", Source: "barn", At: clock.Now(), Task: name,
 			Data: model.NewDict("text", text, "path", path)}
 		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
-		if _, err := b.Hooks.RunStepUntil("intake", event, "", none, written); err != nil {
+		if _, err := b.Hooks.RunStepUntil("write_task", event, "", none, written); err != nil {
 			b.Store.Made(path)
 			e, ok := barnError(err)
 			if !ok || e.Code != "E009" {
 				return nil, err
 			}
-			reason := strings.TrimPrefix(e.Message, "step intake failed: ")
-			return nil, errs.New("E009", "intake", reason+"; barn rm "+name+" clears it")
+			reason := strings.TrimPrefix(e.Message, "step write_task failed: ")
+			return nil, errs.New("E009", "write_task", reason+"; barn rm "+name+" clears it")
 		}
 		if !isFile(filepath.Join(path, store.TaskFile)) {
 			return nil, park(b, b.Store.Load(path))
@@ -220,8 +220,8 @@ func Remove(b *app.Barn, name string) (*model.Task, error) {
 	return task, nil
 }
 
-// Start is todo → in progress: steps choose, launch, setup, prompt; launch; task.started; step open.
-// An empty on lets the choose step pick; an empty folder lets the setup step pick.
+// Start is todo → in progress: steps choose_account, check_launch, setup_folder, start_message; launch; task.started;
+// step open_session. An empty on lets choose_account pick; an empty folder lets setup_folder pick.
 func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*model.Task, error) {
 	task, err := b.Store.Find(name)
 	if err != nil {
@@ -269,7 +269,7 @@ func Start(b *app.Barn, name, on, folder string, args []string, open bool) (*mod
 		if err != nil {
 			return "", model.SessionRef{}, err
 		}
-		prompt, err := b.Hooks.RunStep("prompt", stepEvent("prompt", task, on, "work_dir", at), none)
+		prompt, err := b.Hooks.RunStep("start_message", stepEvent("start_message", task, on, "work_dir", at), none)
 		if err != nil {
 			return "", model.SessionRef{}, err
 		}
@@ -373,7 +373,7 @@ func pickSession(task *model.Task, id string) (*model.SessionRef, error) {
 	return nil, e
 }
 
-// Finish is step finish; stop the current session unless keepSession; → done; task.finished with data
+// Finish is step check_finish; stop the current session unless keepSession; → done; task.finished with data
 // stopped.
 func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, error) {
 	task, err := b.Store.Find(name)
@@ -391,7 +391,7 @@ func Finish(b *app.Barn, name string, force, keepSession bool) (*model.Task, err
 		return nil, err
 	}
 	defer restore()
-	for _, err := range b.Hooks.RunActs("finish", stepEvent("finish", task, task.State.On), sessionID(task), force) {
+	for _, err := range b.Hooks.RunActs("check_finish", stepEvent("check_finish", task, task.State.On), sessionID(task), force) {
 		e, ok := barnError(err)
 		if !ok || e.Code != "E009" || !force {
 			return nil, err
@@ -543,7 +543,7 @@ func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
 	return task, nil
 }
 
-// Switch keeps the task in progress: step handoff, stop the current session where the adapter can, launch
+// Switch keeps the task in progress: step continue_message, stop the current session where the adapter can, launch
 // on to.
 func Switch(b *app.Barn, name, to string, open bool, args []string) (*model.Task, error) {
 	task, _, err := SwitchStopped(b, name, to, open, args)
@@ -555,7 +555,7 @@ func SwitchStopped(b *app.Barn, name, to string, open bool, args []string) (*mod
 	return switchFor(b, "switch", name, to, open, args)
 }
 
-// SwitchAtLimit is Switch for barn watch, which switches a task at a limit: its launch step gets the command watch.
+// SwitchAtLimit is Switch for barn watch, which switches a task at a limit: its check_launch step gets the command watch.
 func SwitchAtLimit(b *app.Barn, name, to string, open bool, args []string) (*model.Task, error) {
 	task, _, err := switchFor(b, "watch", name, to, open, args)
 	return task, err
@@ -618,7 +618,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 			return nil, false, err
 		}
 	}
-	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, to, "work_dir", at), oldID, none)
+	prompt, err := b.Hooks.RunStepFor("continue_message", stepEvent("continue_message", task, to, "work_dir", at), oldID, none)
 	if err != nil {
 		return nil, false, err
 	}
@@ -793,10 +793,10 @@ func need(task *model.Task, command string) error {
 }
 
 // stepEvent is the event a step's handler gets: kind step.<step>, never logged. data is key, value pairs.
-// checkLaunch runs the launch step before command launches a session on on: every layer's handlers, and the
+// checkLaunch runs the check_launch step before command launches a session on on: every layer's handlers, and the
 // first that exits non-zero refuses the launch.
 func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
-	if failures := b.Hooks.RunActs("launch", stepEvent("launch", task, on, "command", command), "", false); len(failures) > 0 {
+	if failures := b.Hooks.RunActs("check_launch", stepEvent("check_launch", task, on, "command", command), "", false); len(failures) > 0 {
 		return failures[0]
 	}
 	return nil
@@ -819,7 +819,7 @@ func orDefault(prompt, template string, task *model.Task) string {
 
 func choose(b *app.Barn, task *model.Task, session string) (string, error) {
 	def := b.Config.DefaultOn
-	on, err := b.Hooks.RunStepFor("choose", stepEvent("choose", task, ""), session, func() (string, error) { return def, nil })
+	on, err := b.Hooks.RunStepFor("choose_account", stepEvent("choose_account", task, ""), session, func() (string, error) { return def, nil })
 	if err != nil {
 		return "", err
 	}
@@ -852,7 +852,7 @@ func probeProblem(probe model.Probe, on string) error {
 
 func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (string, error) {
 	if folder == "" {
-		answer, err := b.Hooks.RunStepFor("setup", stepEvent("setup", task, on), session, none)
+		answer, err := b.Hooks.RunStepFor("setup_folder", stepEvent("setup_folder", task, on), session, none)
 		if err != nil {
 			return "", err
 		}
@@ -867,7 +867,7 @@ func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (stri
 		}
 	}
 	if !isDir(at) {
-		return "", errs.New("E009", "setup", "no folder "+at)
+		return "", errs.New("E009", "setup_folder", "no folder "+at)
 	}
 	return absolute(at), nil
 }
@@ -887,11 +887,11 @@ func launchArgs(b *app.Barn, task *model.Task, on string, extra []string) []stri
 	return append(args, extra...)
 }
 
-// openStep is the open step: the attach command in this terminal, or the open handlers, which get it as
+// openStep is the open_session step: the attach command in this terminal, or the open handlers, which get it as
 // BARN_ATTACH.
 func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.SessionRef) error {
 	argv := h.AttachArgv(ref)
-	handlers, err := b.Hooks.Handlers("open", task.Name)
+	handlers, err := b.Hooks.Handlers("open_session", task.Name)
 	if err != nil {
 		return err
 	}
@@ -903,8 +903,8 @@ func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.Sessio
 	if folder == "" {
 		folder = task.Path
 	}
-	event := stepEvent("open", task, ref.On(), "work_dir", folder, "attach", shlexJoin(argv))
-	for _, err := range b.Hooks.RunActs("open", event, ref.ID, true) {
+	event := stepEvent("open_session", task, ref.On(), "work_dir", folder, "attach", shlexJoin(argv))
+	for _, err := range b.Hooks.RunActs("open_session", event, ref.ID, true) {
 		e, ok := barnError(err)
 		if !ok {
 			return err
@@ -1027,7 +1027,7 @@ func shlexJoin(argv []string) string {
 }
 
 // relaunch brings a task's session back on account: in the task's folder, after setup when that folder is gone,
-// with the handoff prompt. It resumes current where the harness can, unless fresh, and else starts a new session.
+// with the continue_message. It resumes current where the harness can, unless fresh, and else starts a new session.
 // It gives the folder and the session.
 func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account model.Account, h harness.Harness,
 	probe model.Probe, fresh bool, args []string) (string, model.SessionRef, error) {
@@ -1045,7 +1045,7 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 			return "", model.SessionRef{}, err
 		}
 	}
-	prompt, err := b.Hooks.RunStepFor("handoff", stepEvent("handoff", task, on, "work_dir", at), previous, none)
+	prompt, err := b.Hooks.RunStepFor("continue_message", stepEvent("continue_message", task, on, "work_dir", at), previous, none)
 	if err != nil {
 		return "", model.SessionRef{}, err
 	}
@@ -1057,7 +1057,7 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 		} else if ref, err := h.(harness.Resumer).Resume(*current, spec); err == nil {
 			return at, ref, nil
 		} else if errors.Is(err, harness.ErrRunning) {
-			// A session kept running at finish takes the handoff as a message.
+			// A session kept running at finish takes the continue_message live.
 			if !harness.Can(h, "send", &probe) {
 				return "", model.SessionRef{}, errs.New("E010", h.Name(), "send a prompt to a session that's still running")
 			}

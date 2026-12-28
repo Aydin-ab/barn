@@ -135,7 +135,7 @@ func scripted(replies ...run.Completed) *run.ScriptedRunner {
 
 func TestNoHandlerRunsTheDefault(t *testing.T) {
 	f := setup(t)
-	got, err := f.make("", nil).RunStep("prompt", f.taskEvent("task.started"), answer("the default"))
+	got, err := f.make("", nil).RunStep("start_message", f.taskEvent("task.started"), answer("the default"))
 	if err != nil || got != "the default" {
 		t.Fatal(got, err)
 	}
@@ -143,8 +143,8 @@ func TestNoHandlerRunsTheDefault(t *testing.T) {
 
 func TestShellStepAnswersWithTrimmedStdout(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nchoose = { shell = \"printf '  fake:b \\\\n\\\\n'\" }\n", nil)
-	got, err := h.RunStep("choose", f.taskEvent("task.started"), answer("fake:a"))
+	h := f.make("[steps]\nchoose_account = { shell = \"printf '  fake:b \\\\n\\\\n'\" }\n", nil)
+	got, err := h.RunStep("choose_account", f.taskEvent("task.started"), answer("fake:a"))
 	if err != nil || got != "fake:b" {
 		t.Fatalf("%q %v", got, err)
 	}
@@ -152,7 +152,7 @@ func TestShellStepAnswersWithTrimmedStdout(t *testing.T) {
 
 func TestShellStepWithEmptyStdoutAnswersNone(t *testing.T) {
 	f := setup(t)
-	got, err := f.make("[steps]\nsetup = { shell = 'true' }\n", nil).RunStep("setup", f.taskEvent("task.started"), answer("default"))
+	got, err := f.make("[steps]\nsetup_folder = { shell = 'true' }\n", nil).RunStep("setup_folder", f.taskEvent("task.started"), answer("default"))
 	if err != nil || got != "" {
 		t.Fatalf("%q %v", got, err)
 	}
@@ -162,7 +162,7 @@ func TestShellHandlerGetsFolderStdinAndVariables(t *testing.T) {
 	f := setup(t)
 	script := `pwd; echo "$BARN_EVENT|$BARN_TASK|$BARN_TASK_PATH|$BARN_ACCOUNT|$BARN_STEP"; cat`
 	event := f.taskEvent("task.started", "text", "hi")
-	out, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "shell", Value: script}, event, 5*time.Second, "setup")
+	out, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "shell", Value: script}, event, 5*time.Second, "setup_folder")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestShellHandlerGetsFolderStdinAndVariables(t *testing.T) {
 	if resolve(parts[0]) != resolve(path) {
 		t.Error(parts[0], path)
 	}
-	if parts[1] != "task.started|fix-auth|"+path+"|fake:a|setup" {
+	if parts[1] != "task.started|fix-auth|"+path+"|fake:a|setup_folder" {
 		t.Error(parts[1])
 	}
 	if parts[2] != stdinOf(event) {
@@ -204,9 +204,9 @@ func TestShellHandlerWithoutATaskRunsInTasksDirWithEmptyVariables(t *testing.T) 
 func TestTheRunnerGetsArgvEnvStdinAndTheStepTimeout(t *testing.T) {
 	f := setup(t)
 	runner := scripted(run.Completed{Stdout: "/x\n"})
-	h := f.make("[steps]\nsetup = { shell = 'make-tree' }\n", runner)
+	h := f.make("[steps]\nsetup_folder = { shell = 'make-tree' }\n", runner)
 	event := f.taskEvent("task.started")
-	got, err := h.RunStep("setup", event, none)
+	got, err := h.RunStep("setup_folder", event, none)
 	if err != nil || got != "/x" {
 		t.Fatal(got, err)
 	}
@@ -214,7 +214,7 @@ func TestTheRunnerGetsArgvEnvStdinAndTheStepTimeout(t *testing.T) {
 	if !reflect.DeepEqual(call.Argv, []string{"sh", "-c", "make-tree"}) || call.Cwd != event.Data.Get("path") {
 		t.Error(call.Argv, call.Cwd)
 	}
-	if *call.Env["BARN_STEP"] != "setup" || *call.Env["BARN_EVENT"] != "task.started" {
+	if *call.Env["BARN_STEP"] != "setup_folder" || *call.Env["BARN_EVENT"] != "task.started" {
 		t.Error(call.Env)
 	}
 	if *call.Stdin != stdinOf(event) {
@@ -225,8 +225,8 @@ func TestTheRunnerGetsArgvEnvStdinAndTheStepTimeout(t *testing.T) {
 func TestTimeoutsReachTheRunner(t *testing.T) {
 	f := setup(t)
 	runner := scripted(run.Completed{})
-	h := f.make("[steps]\nsetup = { shell = 'x' }\n[events]\n'task.started' = { shell = 'y' }\n", runner)
-	h.RunStep("setup", f.taskEvent("task.started"), none)
+	h := f.make("[steps]\nsetup_folder = { shell = 'x' }\n[events]\n'task.started' = { shell = 'y' }\n", runner)
+	h.RunStep("setup_folder", f.taskEvent("task.started"), none)
 	h.Emit(f.taskEvent("task.started"))
 	var seen []time.Duration
 	for _, c := range runner.Calls {
@@ -239,21 +239,21 @@ func TestTimeoutsReachTheRunner(t *testing.T) {
 
 func TestAFailingStepIsE009(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("[steps]\nsetup = { shell = 'echo oops >&2; exit 3' }\n", nil).RunStep("setup", f.taskEvent("task.started"), none)
+	_, err := f.make("[steps]\nsetup_folder = { shell = 'echo oops >&2; exit 3' }\n", nil).RunStep("setup_folder", f.taskEvent("task.started"), none)
 	e := barnErr(t, err, "E009")
-	if !strings.Contains(e.Message, "setup") || !strings.Contains(e.Message, "exit 3: oops") {
+	if !strings.Contains(e.Message, "setup_folder") || !strings.Contains(e.Message, "exit 3: oops") {
 		t.Fatal(e.Message)
 	}
 }
 
 func TestAFailingStepCarriesItsExitCode(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("[steps]\nsetup = { shell = 'exit 3' }\n", nil).RunStep("setup", f.taskEvent("task.started"), none)
+	_, err := f.make("[steps]\nsetup_folder = { shell = 'exit 3' }\n", nil).RunStep("setup_folder", f.taskEvent("task.started"), none)
 	var failed *HandlerFailed
 	if !errors.As(err, &failed) || failed.Exit == nil || *failed.Exit != 3 || failed.Err.Code != "E009" {
 		t.Fatal(err)
 	}
-	_, err = f.make("[steps]\nintake = { agent = 'x'}\n", nil).RunStep("intake", f.taskEvent("step.intake"), none)
+	_, err = f.make("[steps]\nwrite_task = { agent = 'x'}\n", nil).RunStep("write_task", f.taskEvent("step.write_task"), none)
 	if !errors.As(err, &failed) || failed.Exit != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestAStepPastItsTimeoutIsE009(t *testing.T) {
 	old := StepTimeout
 	StepTimeout = 200 * time.Millisecond
 	t.Cleanup(func() { StepTimeout = old })
-	_, err := f.make("[steps]\nsetup = { shell = 'sleep 5' }\n", nil).RunStep("setup", f.taskEvent("task.started"), none)
+	_, err := f.make("[steps]\nsetup_folder = { shell = 'sleep 5' }\n", nil).RunStep("setup_folder", f.taskEvent("task.started"), none)
 	if e := barnErr(t, err, "E009"); !strings.Contains(e.Message, "timed out") {
 		t.Fatal(e.Message)
 	}
@@ -272,15 +272,15 @@ func TestAStepPastItsTimeoutIsE009(t *testing.T) {
 
 func TestLaunchRefusalCarriesStderr(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("[steps]\nlaunch = { shell = 'echo too many tasks running >&2; exit 1' }\n", nil).RunStep("launch", f.taskEvent("task.started"), none)
-	if e := barnErr(t, err, "E009"); e.Message != "step launch failed: too many tasks running" {
+	_, err := f.make("[steps]\ncheck_launch = { shell = 'echo too many tasks running >&2; exit 1' }\n", nil).RunStep("check_launch", f.taskEvent("task.started"), none)
+	if e := barnErr(t, err, "E009"); e.Message != "step check_launch failed: too many tasks running" {
 		t.Fatal(e.Message)
 	}
-	_, err = f.make("[steps]\nlaunch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n", nil).RunStep("launch", f.taskEvent("task.started"), none)
-	if e := barnErr(t, err, "E009"); e.Message != "step launch failed: retry later" {
+	_, err = f.make("[steps]\ncheck_launch = { shell = 'echo too busy >&2; echo retry later >&2; exit 1' }\n", nil).RunStep("check_launch", f.taskEvent("task.started"), none)
+	if e := barnErr(t, err, "E009"); e.Message != "step check_launch failed: retry later" {
 		t.Fatalf("%q", e.Message)
 	}
-	got, err := f.make("[steps]\nlaunch = { shell = 'exit 0' }\n", nil).RunStep("launch", f.taskEvent("task.started"), answer("no"))
+	got, err := f.make("[steps]\ncheck_launch = { shell = 'exit 0' }\n", nil).RunStep("check_launch", f.taskEvent("task.started"), answer("no"))
 	if err != nil || got != "" {
 		t.Fatal(got, err)
 	}
@@ -291,20 +291,20 @@ func TestLaunchRefusalCarriesStderr(t *testing.T) {
 func TestSwitchToIsOnlyForOnLimit(t *testing.T) {
 	f := setup(t)
 	h := f.make("[steps]\non_limit = { switch_to = 'fake:b' }\n", nil)
-	h.Config.Steps.Set("setup", config.RecipeStep{Handlers: []config.HandlerSpec{{Kind: "switch_to", Value: "fake:b"}}})
+	h.Config.Steps.Set("setup_folder", config.RecipeStep{Handlers: []config.HandlerSpec{{Kind: "switch_to", Value: "fake:b"}}})
 	got, err := h.RunStep("on_limit", f.taskEvent("harness.limit"), answer("x"))
 	if err != nil || got != "" {
 		t.Fatal(got, err)
 	}
-	_, err = h.RunStep("setup", f.taskEvent("task.started"), none)
+	_, err = h.RunStep("setup_folder", f.taskEvent("task.started"), none)
 	barnErr(t, err, "E009")
 }
 
 func TestAnAgentLaunchesOnItsAccount(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nintake = { agent = 'Create $BARN_TASK from $BARN_TEXT in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b' }\n", nil)
-	event := f.taskEvent("step.intake", "text", "the text")
-	got, err := h.RunStep("intake", event, answer("default"))
+	h := f.make("[steps]\nwrite_task = { agent = 'Create $BARN_TASK from $BARN_TEXT in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b' }\n", nil)
+	event := f.taskEvent("step.write_task", "text", "the text")
+	got, err := h.RunStep("write_task", event, answer("default"))
 	if err != nil || got != "" {
 		t.Fatal(got, err)
 	}
@@ -313,7 +313,7 @@ func TestAnAgentLaunchesOnItsAccount(t *testing.T) {
 	}
 	spec := f.stub.launched[0]
 	path := event.Data.Get("path").(string)
-	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth from the text in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-intake" {
+	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth from the text in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-write_task" {
 		t.Fatalf("%+v", spec)
 	}
 }
@@ -334,14 +334,14 @@ func TestAnAgentFallsBackToDefaultOnAndTasksDir(t *testing.T) {
 
 func TestAnAgentWithoutAnAccountIsE009(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}}, f.taskEvent("task.started"), 5*time.Second, "setup")
+	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}}, f.taskEvent("task.started"), 5*time.Second, "setup_folder")
 	barnErr(t, err, "E009")
 }
 
 func TestAPythonHandlerIsE005(t *testing.T) {
 	f := setup(t)
 	path := filepath.Join(f.dir, "config.toml")
-	os.WriteFile(path, []byte("[steps]\nsetup = { python = 'barn_test_handlers:answer' }\n"), 0o644)
+	os.WriteFile(path, []byte("[steps]\nsetup_folder = { python = 'barn_test_handlers:answer' }\n"), 0o644)
 	_, err := config.LoadConfig(path, nil)
 	e := barnErr(t, err, "E005")
 	if !strings.Contains(e.Message, `python handlers were removed; run it as a shell handler, such as { shell = "python3 -m barn_test_handlers" }`) {
@@ -351,7 +351,7 @@ func TestAPythonHandlerIsE005(t *testing.T) {
 
 func TestAPythonSpecBuiltByHandIsE009(t *testing.T) {
 	f := setup(t)
-	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "python", Value: "m:f"}, f.taskEvent("task.started"), 5*time.Second, "setup")
+	_, err := f.make("", nil).RunHandler(config.HandlerSpec{Kind: "python", Value: "m:f"}, f.taskEvent("task.started"), 5*time.Second, "setup_folder")
 	barnErr(t, err, "E009")
 }
 
@@ -460,9 +460,9 @@ func TestEmitWarnsWhenTheLogCantBeWritten(t *testing.T) {
 
 func TestStepEventsAreNeverLogged(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nsetup = { shell = 'true' }\n", nil)
-	h.RunStep("setup", f.taskEvent("step.setup"), none)
-	h.RunStep("prompt", f.taskEvent("step.prompt"), answer("p"))
+	h := f.make("[steps]\nsetup_folder = { shell = 'true' }\n", nil)
+	h.RunStep("setup_folder", f.taskEvent("step.setup_folder"), none)
+	h.RunStep("start_message", f.taskEvent("step.start_message"), answer("p"))
 	if got := readKinds(t, h, ""); len(got) != 0 {
 		t.Fatal(kindsOf(got))
 	}

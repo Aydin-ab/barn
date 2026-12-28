@@ -315,9 +315,9 @@ func TestFinishJSON(t *testing.T) {
 func TestFinishForce(t *testing.T) {
 	b, _ := lifecycleBarn(t)
 	barn(t, "start", "fix-auth", "--no-open")
-	b.Config.Steps.Set("finish", config.RecipeStep{Handlers: []config.HandlerSpec{{Kind: "shell", Value: "check"}}})
+	b.Config.Steps.Set("check_finish", config.RecipeStep{Handlers: []config.HandlerSpec{{Kind: "shell", Value: "check"}}})
 	runner(b).Script["sh -c check"] = []run.Completed{{Returncode: 1, Stderr: "nope\n"}}
-	expect(t, []string{"finish", "fix-auth"}, 1, "", "barn: E009 step finish failed: exit 1: nope\n")
+	expect(t, []string{"finish", "fix-auth"}, 1, "", "barn: E009 step check_finish failed: exit 1: nope\n")
 	code, out, errOut := barn(t, "finish", "fix-auth", "--force", "--json")
 	data, err := model.LoadsDict(out)
 	if err != nil || code != 0 || dig(data, "task", "status") != "done" {

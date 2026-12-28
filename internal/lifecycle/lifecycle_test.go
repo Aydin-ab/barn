@@ -58,7 +58,7 @@ func TestStartWithOnInNoOpenAndArgs(t *testing.T) {
 
 func TestLaunchRefusalChangesNothing(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nlaunch = { shell = \"busy\" }\n", map[string][]run.Completed{sh("busy"): fails(1, "too many running\n")})
+	b := f.make("[steps]\ncheck_launch = { shell = \"busy\" }\n", map[string][]run.Completed{sh("busy"): fails(1, "too many running\n")})
 	_, err := Start(b, "fix-auth", "", "", nil, true)
 	e := code(t, err, "E009")
 	eq(t, strings.Contains(e.Message, "too many running"), true)
@@ -68,7 +68,7 @@ func TestLaunchRefusalChangesNothing(t *testing.T) {
 
 func TestChooseHandlerAndStepEvents(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nchoose = { shell = \"pick\" }\nsetup = { shell = \"where\" }\nprompt = { shell = \"say\" }\n", map[string][]run.Completed{
+	b := f.make("[steps]\nchoose_account = { shell = \"pick\" }\nsetup_folder = { shell = \"where\" }\nstart_message = { shell = \"say\" }\n", map[string][]run.Completed{
 		sh("pick"): ok("fake:other\n"), sh("where"): ok(""), sh("say"): ok("Go.\n"),
 	})
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -85,11 +85,11 @@ func TestChooseHandlerAndStepEvents(t *testing.T) {
 	todo := filepath.Join(b.Store.Root, "fix-auth")
 	moved := task.Path
 	choose := stdin["pick"]
-	eq(t, choose.Get("kind"), any("step.choose"))
+	eq(t, choose.Get("kind"), any("step.choose_account"))
 	eq(t, choose.Get("account"), nil)
 	eq(t, model.Dumps(choose.Get("data")), model.Dumps(model.NewDict("path", todo)))
 	setupEvent := stdin["where"]
-	eq(t, setupEvent.Get("kind"), any("step.setup"))
+	eq(t, setupEvent.Get("kind"), any("step.setup_folder"))
 	eq(t, setupEvent.Get("account"), any("fake:other"))
 	eq(t, model.Dumps(setupEvent.Get("data")), model.Dumps(model.NewDict("path", moved)))
 	eq(t, model.Dumps(stdin["say"].Get("data")), model.Dumps(model.NewDict("path", moved, "work_dir", moved)))
@@ -98,7 +98,7 @@ func TestChooseHandlerAndStepEvents(t *testing.T) {
 
 func TestChooseWithoutAnAnswerUsesDefaultOn(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nchoose = { shell = \"true\" }\n", map[string][]run.Completed{sh("true"): ok("")})
+	b := f.make("[steps]\nchoose_account = { shell = \"true\" }\n", map[string][]run.Completed{sh("true"): ok("")})
 	eq(t, must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false)).State.On, "fake:work")
 }
 
@@ -118,14 +118,14 @@ func TestSetupHandlerPrintsAFolder(t *testing.T) {
 	f := newFixture(t)
 	work := filepath.Join(f.tmp, "wt")
 	os.Mkdir(work, 0o755)
-	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok(work + "\n")})
+	b := f.make("[steps]\nsetup_folder = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok(work + "\n")})
 	eq(t, must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false)).State.Folder, work)
 	eq(t, f.session("f0001").Get("folder"), any(work))
 }
 
 func TestSetupRelativeAnswerIsInsideTheTaskFolder(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok("work\n")})
+	b := f.make("[steps]\nsetup_folder = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok("work\n")})
 	if err := os.Mkdir(filepath.Join(b.Store.Root, "fix-auth", "work"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestMissingFolderRollsBack(t *testing.T) {
 	b := f.make("", nil)
 	_, err := Start(b, "fix-auth", "", filepath.Join(f.tmp, "nope"), nil, true)
 	e := code(t, err, "E009")
-	eq(t, strings.Contains(e.Message, "setup"), true)
+	eq(t, strings.Contains(e.Message, "setup_folder"), true)
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
 }
 
@@ -171,7 +171,7 @@ func TestLaunchFailureRollsBackToTodo(t *testing.T) {
 
 func TestFailingAgentRollsBack(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nprompt = { shell = \"bad\" }\n", map[string][]run.Completed{sh("bad"): fails(2, "oops\n")})
+	b := f.make("[steps]\nstart_message = { shell = \"bad\" }\n", map[string][]run.Completed{sh("bad"): fails(2, "oops\n")})
 	_, err := Start(b, "fix-auth", "", "", nil, true)
 	code(t, err, "E009")
 	eq(t, find(t, b, "fix-auth").Status, model.Todo)
@@ -196,7 +196,7 @@ func TestProbeProblemsMoveNothing(t *testing.T) {
 
 func TestOpenHandlerGetsTheAttachLine(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nopen = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n", nil)
+	b := f.make("[steps]\nopen_session = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n", nil)
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	line := shlexJoin(attachArgv("f0001"))
 	all := calls(b)
@@ -208,7 +208,7 @@ func TestOpenHandlerGetsTheAttachLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eq(t, ev.Get("kind"), any("step.open"))
+	eq(t, ev.Get("kind"), any("step.open_session"))
 	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path, "attach", line)))
 	sameExecs(t, b)
 }
@@ -305,7 +305,7 @@ func TestFinishWithoutASession(t *testing.T) {
 
 func TestFinishStopsAfterTheFinishStep(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nfinish = { shell = \"check\" }\n", map[string][]run.Completed{sh("check"): fails(1, "tests fail\n")})
+	b := f.make("[steps]\ncheck_finish = { shell = \"check\" }\n", map[string][]run.Completed{sh("check"): fails(1, "tests fail\n")})
 	started(t, b)
 	_, err := Finish(b, "fix-auth", false, false)
 	if err == nil {
@@ -329,7 +329,7 @@ func TestReopenAfterFinishResumesTheStoppedSession(t *testing.T) {
 
 func TestFailingFinishStep(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nfinish = { shell = \"check\" }\n", map[string][]run.Completed{sh("check"): fails(1, "tests fail\n")})
+	b := f.make("[steps]\ncheck_finish = { shell = \"check\" }\n", map[string][]run.Completed{sh("check"): fails(1, "tests fail\n")})
 	started(t, b)
 	_, err := Finish(b, "fix-auth", false, false)
 	code(t, err, "E009")
@@ -444,7 +444,7 @@ func TestReopenFailureMovesBackToDone(t *testing.T) {
 
 func TestReopenWithoutASessionChooses(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nchoose = { shell = \"pick\" }\nhandoff = { shell = \"hand\" }\n", map[string][]run.Completed{
+	b := f.make("[steps]\nchoose_account = { shell = \"pick\" }\ncontinue_message = { shell = \"hand\" }\n", map[string][]run.Completed{
 		sh("pick"): ok("fake:other"), sh("hand"): ok("Again."),
 	})
 	move(t, b, "fix-auth", model.Done)
@@ -594,7 +594,7 @@ func TestReopenRunsSetupWhenTheFolderIsGone(t *testing.T) {
 	work := filepath.Join(f.tmp, "wt")
 	os.Mkdir(work, 0o755)
 	again := filepath.Join(f.tmp, "again")
-	b := f.make("[steps]\nsetup = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok(again + "\n")})
+	b := f.make("[steps]\nsetup_folder = { shell = \"mk\" }\n", map[string][]run.Completed{sh("mk"): ok(again + "\n")})
 	must[*model.Task](t)(Start(b, "fix-auth", "", work, nil, false))
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	os.Remove(work)
@@ -661,7 +661,7 @@ func TestNameFrom(t *testing.T) {
 // An intake handler names the task itself: text with no valid name is still E011.
 func TestIntakeHandlerKeepsTheNameGiven(t *testing.T) {
 	f := newFixture(t)
-	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", nil)
+	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", nil)
 	_, err := New(b, "fix the typo", "")
 	code(t, err, "E011")
 	eq(t, len(calls(b)), 0)
@@ -711,14 +711,14 @@ func TestDerivedNameWithSuffixIsAtMost40(t *testing.T) {
 
 func TestNewWithAnIntakeHandler(t *testing.T) {
 	f := newFixture(t)
-	b := f.barn("[steps]\nintake = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
+	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
 	task, err := New(b, "later", "Some idea")
 	if err != nil || task != nil {
 		t.Fatal(task, err)
 	}
 	path := filepath.Join(b.Store.Root, "later")
 	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
-	eq(t, ev.Get("kind"), any("step.intake"))
+	eq(t, ev.Get("kind"), any("step.write_task"))
 	eq(t, ev.Get("task"), any("later"))
 	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "path", path)))
 	eq(t, isDir(path), true)
@@ -729,10 +729,10 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 
 func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
 	f := newFixture(t)
-	b := f.barn("[steps]\nintake = { shell = \"false\" }\n", map[string][]run.Completed{sh("false"): fails(1, "")})
+	b := f.barn("[steps]\nwrite_task = { shell = \"false\" }\n", map[string][]run.Completed{sh("false"): fails(1, "")})
 	_, err := New(b, "later", "")
 	e := code(t, err, "E009")
-	eq(t, strings.HasPrefix(e.Message, "step intake failed: "), true)
+	eq(t, strings.HasPrefix(e.Message, "step write_task failed: "), true)
 	eq(t, strings.HasSuffix(e.Message, "; barn rm later clears it"), true)
 	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
 	if made := b.Store.Load(filepath.Join(b.Store.Root, "later")).State.CreatedAt; !made.Equal(clock.Now()) {

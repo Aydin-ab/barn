@@ -27,7 +27,7 @@ type Barn struct {
 	RecipePicks []string
 	RecipeDrops []string
 
-	// Started, when set, runs once a command has put a task in progress or switched it, before the open step,
+	// Started, when set, runs once a command has put a task in progress or switched it, before the open_session step,
 	// which may hold the terminal for as long as the session is open.
 	Started func()
 }
