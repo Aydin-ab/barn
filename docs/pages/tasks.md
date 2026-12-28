@@ -102,7 +102,7 @@ barn
 
 `barn status` does the same. You can customize the dashboard with [views](views.md).
 
-To see [the accounts alone](handlers/limits.md#check-each-accounts-usage):
+To see [the accounts alone](customize/limits.md#check-each-accounts-usage):
 
 ```sh
 barn accounts
@@ -152,7 +152,7 @@ barn restore fix-login
     barn attach fix-login
     ```
 
-Add a [handler](handlers/index.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops on a harness that can restore:
+Add a [handler](customize/index.md) for `task.stopped` to have Barn's background [watcher](reference/config/watch.md) tell you when a session stops on a harness that can restore:
 
 ```toml
 [events]
@@ -193,7 +193,7 @@ Add `--keep-session` to leave the session running:
 barn finish fix-login --keep-session
 ```
 
-The task stays *in progress* if your `check_finish` [handler](handlers/index.md#refuse-a-launch-or-a-finish) fails. Add `--force` to finish anyway:
+The task stays *in progress* if your `check_finish` [handler](customize/index.md#refuse-a-launch-or-a-finish) fails. Add `--force` to finish anyway:
 
 ```sh
 barn finish fix-login --force

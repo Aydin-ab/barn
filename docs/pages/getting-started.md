@@ -120,6 +120,6 @@ Run `barn` once more to see the task under *Done*.
 ## Next
 
 - [Manage tasks](tasks.md): switch accounts, reopen a task, reset it.
-- [Replace steps with handlers](handlers/index.md): run your own commands at each step of a task.
+- [Customize Barn](customize/index.md): replace Barn's defaults and react when something changes.
 - [Write a recipe](recipes.md): bundle your own setup to reuse it across tasks.
 - [What Barn is and isn't](explanation/what-barn-is.md): the ideas behind the commands.

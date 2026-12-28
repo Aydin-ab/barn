@@ -84,7 +84,7 @@ It runs once for each task *in progress* on the account. A task whose handler pr
 
 ## Get notified at a limit
 
-A [handler](index.md) for the `harness.limit` [event](../events.md) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
+A [handler](index.md) for the `harness.limit` [event](index.md#react-to-a-change) tells you about a limit but moves no task. It runs once per limit, however many tasks are on the account.
 
 A handler for `harness.reset` runs once the limit's reset time passes:
 

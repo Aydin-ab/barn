@@ -64,10 +64,9 @@ nav:
   - How-to guides:
       - Manage tasks: tasks.md
       - Pass arguments to a harness: arguments.md
-      - Replace steps with handlers:
-          - handlers/index.md
-          - Work around usage limits: handlers/limits.md
-      - React to events: events.md
+      - Customize Barn:
+          - customize/index.md
+          - Work around usage limits: customize/limits.md
       - Make your own dashboard: views.md
       - Write a recipe: recipes.md
       - Install or share a cookbook: cookbooks.md

@@ -118,7 +118,7 @@ A session that's still running gets the message only on a harness that can take 
 
 ### `switch_to`
 
-`{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`, and [Work around usage limits](../../handlers/limits.md) shows it in use.
+`{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`, and [Work around usage limits](../../customize/limits.md) shows it in use.
 
 ## Failures
 

@@ -1,6 +1,6 @@
 # Write a recipe
 
-A recipe is a folder with a `recipe.toml` that sets [handlers](handlers/index.md) you can reuse across tasks.
+A recipe is a folder with a `recipe.toml` that sets [handlers](customize/index.md) you can reuse across tasks.
 
 You can list recipes in your config to apply them to every task they match, or pick one for a single task with `--recipe`.
 
