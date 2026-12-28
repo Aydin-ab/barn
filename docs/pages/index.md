@@ -21,7 +21,7 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 Each agent works in its harness's own session, and how it solves a task is up to you. Barn sits one level up and manages the tasks on your machine.
 
-Barn has [one rule](explanation/what-barn-is.md#one-rule-the-rest-is-yours): each task is a folder that you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
+Barn has [one rule](explanation/what-barn-is.md#why-barn-has-one-rule): each task is a folder that you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
 
 Barn sees the limits of each [harness that reports usage](reference/harnesses.md).
 
@@ -40,4 +40,4 @@ barn finish fix-login                              # mark it done and stop its s
 
 - [Install Barn](install.md) on macOS or Linux.
 - [Run your first task](getting-started.md): set up your accounts, start an agent on a task and finish it.
-- Read [what Barn is and isn't](explanation/what-barn-is.md) for the ideas behind it.
+- Read [why Barn works this way](explanation/what-barn-is.md).

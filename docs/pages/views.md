@@ -1,6 +1,6 @@
 # Make your own dashboard
 
-Barn comes with a default [dashboard](tasks.md#view-the-dashboard) that you can customize with views. A view is a script that reads your tasks and accounts as JSON and prints what you want to see.
+A [view](concepts/views.md) replaces Barn's [dashboard](tasks.md#view-the-dashboard) with what your own script prints.
 
 ## Make a view
 
@@ -74,7 +74,7 @@ Add `--live` to keep the dashboard up:
 barn status --live
 ```
 
-Barn checks every 30 seconds by default. You can change the interval in the view's `view.toml`:
+Change how often it checks in the view's `view.toml`:
 
 ```toml
 description = "What's running, and what's next by priority"
@@ -88,7 +88,7 @@ Or with the `--interval` flag:
 barn status --interval 10s
 ```
 
-Watching costs no more usage than running `barn` because every check reuses the accounts' latest [usage reads](concepts/usage-and-limits.md#how-barn-reads-usage).
+Watching costs no extra usage, since every check reuses the latest [usage reads](concepts/usage-and-limits.md#how-barn-reads-usage).
 
 ## Share it in a cookbook
 
@@ -109,4 +109,3 @@ Its users pick it by its full name:
 default_view = "my-cookbook/focus"
 ```
 
-Nothing in a cookbook runs until they pick it.

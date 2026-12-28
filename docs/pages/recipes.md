@@ -1,8 +1,6 @@
 # Write a recipe
 
-A recipe is a folder with a `recipe.toml` that sets [handlers](customize/index.md) you can reuse across tasks.
-
-You can list recipes in your config to apply them to every task they match, or pick one for a single task with `--recipe`.
+A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so you can reuse them across tasks and share them.
 
 ## Make a recipe
 
@@ -110,8 +108,6 @@ continue_message = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in
 notes = { description = "the notes folder", default = "~/notes" }
 ```
 
-You can use [variables](reference/variables.md) such as `$BARN_TASK` in `text`, in the `file` path and its contents, and in a `shell` command.
-
 ## Put steps back to their defaults
 
 A recipe can put steps back to Barn's defaults with `false`:
@@ -185,8 +181,6 @@ Its users pick it by its full name:
 ```toml
 recipes = ["my-cookbook/repo-folder"]
 ```
-
-Nothing in a cookbook runs until they pick it.
 
 ## Check it before you share
 

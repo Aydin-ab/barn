@@ -1,8 +1,6 @@
-# What Barn is and isn't
+# Why Barn works this way
 
-Barn is a task manager for coding agents. It keeps track of your tasks and starts each one's session in a harness, the program an agent runs in, such as Claude Code.
-
-It doesn't run agents itself.
+Barn manages your tasks and leaves the agents to their harnesses. That keeps it small, so it fits how you already work.
 
 ```mermaid
 flowchart LR
@@ -12,36 +10,40 @@ flowchart LR
     you -->|any editor| files
 ```
 
-## One rule, the rest is yours
+## Why Barn has one rule
 
-Barn has one rule: each task is a folder with a `TASK.md`. [Tasks and sessions](tasks-and-sessions.md#why-a-task-is-a-folder) explains why.
+Barn asks one thing of how you work: each task is a [folder](tasks-and-sessions.md#why-a-task-is-a-folder) with a `TASK.md`.
 
-Everything else is yours: which harness and account run a task, where its session starts, what it's told, what happens at a usage limit and what the dashboard shows. Each has a plain default that you can replace, as [Steps, handlers and recipes](steps-and-recipes.md) explains.
+Everyone works differently, so everything else is a default you can replace:
 
-Barn stays a thin layer between your tasks and your harnesses, so it fits how you already work.
+- The account that runs a task
+- Where its session starts
+- What the session is told
+- What happens at a usage limit
+- What the dashboard shows
 
-## Barn and the harness
+Most of these are [steps](steps-and-recipes.md), and the dashboard is a [view](../concepts/views.md).
 
-Barn starts a session with the harness's own command and keeps its id. Later it asks the harness to open, stop or resume that session.
+## Why Barn works through the harness
 
-The conversation and the account's sign-in stay with the harness, so a session works the same with Barn as without it, and you can always open it with the harness alone.
+Barn drives each session with the harness's own commands, and the conversation and the sign-in stay with the harness. So a session works the same without Barn, and you can always open it with the harness alone.
 
-This keeps Barn small. It also means Barn can only do what [each harness allows](../reference/harnesses.md).
+The cost is that Barn can only do what [each harness allows](../reference/harnesses.md).
 
-## How Barn talks to a harness
+## Why Barn uses only what a harness documents
 
-Barn prefers the parts a harness documents over its internals, which can change in any release.
+A harness documents its commands, its flags and its config folder, and keeps them stable. Its internals can change in any release.
 
-The documented parts include its commands, its flags and its config folder.
+Barn builds on the documented parts alone, so a harness update rarely breaks it.
 
-## When a harness can't do something
+## Why Barn refuses what a harness can't do
 
-Barn says so with an error and leaves the choice to you. It doesn't fake the result.
+A faked result looks like success but does something else. So Barn says so with an error and leaves the choice to you.
 
-For example, it never sends a prompt to a copy of a session when you asked for the session itself, because the copy's work would happen where the task can't see it.
+For example, it never sends a message to a copy of a session when you asked for the session itself. The copy's work would happen where the task can't see it.
 
-## Where your work lives
+## Why Barn keeps everything in plain files
 
-`TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it.
+`TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it. There's no database or server to run, back up or trust.
 
-There's no database or server. The only thing Barn runs in the background is a watcher, and only while a task needs one.
+The only thing Barn runs in the background is the [watcher](../concepts/usage-and-limits.md#the-watcher), and only while a task needs it.

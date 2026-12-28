@@ -31,7 +31,7 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E004` | `{name} is {status}; this needs {needs}`   | Use the command for that status, such as `barn finish` before `barn remove`                                                   |
 | `E005` | `config: {problem} (in {path})`            | Fix it with `barn config --edit`, then run `barn doctor`                                                                      |
 | `E006` | `no harness named {harness}`               | Fix the harness's name. See [Supported harnesses](harnesses.md)                                                               |
-| `E007` | `no account {account} in config`           | Add the account under [`[accounts.<harness>]`](config/index.md#accountsharness)                                               |
+| `E007` | `no account {account} in config`           | Add the account to your [config](config/index.md#accountsharness)                                                             |
 | `E008` | `{account}: {problem}`                     | Install the harness, or sign in to the account                                                                                |
 | `E009` | `step {step} failed: {reason}`             | Read the handler's reason in the message                                                                                      |
 | `E010` | `{harness} can't {capability}`             | Use a harness that can. See [Supported harnesses](harnesses.md)                                                               |

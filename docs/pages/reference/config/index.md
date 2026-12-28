@@ -9,7 +9,7 @@ Barn reads four kinds of file, each time you run a command, so a change applies 
 | [`view.toml`](#viewtoml)     | One [view](../../concepts/views.md)                       |
 | [`TASK.md`](#taskmd)         | One [task](../../concepts/tasks.md)                       |
 
-[Files and folders](../files.md) says where each one lives. Barn [checks a file](../errors.md#format) before a command changes anything, and `barn doctor` checks them all.
+Barn finds each one in [its own folder](../files.md). It [checks a file](../errors.md#format) before a command changes anything, and `barn doctor` checks them all.
 
 ## `config.toml`
 
@@ -155,12 +155,12 @@ Each input is `name = { description = "…", default = "…" }`, and one without
 
 The file lives in the view's [folder](../files.md#your-views-folder).
 
-| Key           | Type     | Meaning                                                                                            |
-| ------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `description` | string   | A short summary of what the view shows                                                             |
-| `shell`       | string   | The command that prints the dashboard, run in the view's folder. Required                          |
-| `interval`    | duration | How often `barn status --live` checks for changes. Default: `"30s"`                                |
-| `inputs`      | table    | The view's [inputs](../../concepts/views.md#inputs), declared as in a [`recipe.toml`](#recipetoml) |
+| Key           | Type     | Meaning                                                                                                |
+| ------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `description` | string   | A short summary of what the view shows                                                                 |
+| `shell`       | string   | The command that prints the dashboard, run in the view's folder. Required                              |
+| `interval`    | duration | How often `barn status --live` checks for changes. Default: `"30s"`                                    |
+| `inputs`      | table    | The view's [inputs](../../concepts/views.md#inputs), declared as a [recipe](#recipetoml) declares them |
 
 ## `TASK.md`
 

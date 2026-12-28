@@ -1,23 +1,6 @@
-# Tasks and sessions
+# Why tasks outlive sessions
 
-A task is a piece of work, and a session is one run of an agent on it. Barn keeps the two apart, so a task outlives any one session.
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "to do" as todo
-    state "in progress" as doing
-    [*] --> todo: barn new
-    todo --> doing: barn start
-    doing --> doing: barn switch
-    doing --> done: barn finish
-    done --> doing: barn reopen
-    doing --> todo: barn reset
-    todo --> [*]: barn remove
-    done --> [*]: barn remove
-```
-
-`barn start` starts a session. `barn switch` starts a new one on another account, and `barn reopen` resumes the last one.
+A [task](../concepts/tasks.md) is a piece of work, and a [session](../concepts/sessions.md) is one run of an agent on it. Barn keeps the two apart, so a task survives any number of sessions.
 
 ## Why a task is a folder
 
@@ -28,16 +11,16 @@ Barn needs one shape for work that it can start, move and resume on any harness.
 - Plain files work with any tool: your editor, git, your scripts and your agents.
 - The folder never moves, so sessions and paths that point to it keep working.
 
-## Only Barn changes a status
+## Why only a command changes a status
 
-A task's status changes only when you run a `barn` command. A task stays *in progress* when its session ends or crashes, because Barn can't tell a finished job from an interrupted one.
+A session that ends looks the same whether its work is done or it was cut off. Barn can't tell the two apart, so it never guesses.
 
-## Why a switch starts a fresh session
+A task stays *in progress* until you run the command that moves it, such as `barn finish`.
 
-Each account keeps its own config folder, which is how two accounts on one harness stay signed in side by side. A session lives in its account's folder, where no other account can open it.
+## Why a switch starts a new session
 
-So `barn switch` starts a new session on the other account and hands the task over with a prompt that points to `TASK.md`.
+Each account keeps its sessions in its own config folder. That's how two accounts on one harness stay signed in side by side, and it's also why no other account can open them.
 
-The new session sees the task's files but not the old conversation.
+So `barn switch` starts a new session on the other account and points it at `TASK.md`. The new session doesn't see the old conversation.
 
-`barn reopen` stays on the same account, so it resumes the last session with its history.
+`barn reopen` stays on the same account, so it can resume the last session with its history.

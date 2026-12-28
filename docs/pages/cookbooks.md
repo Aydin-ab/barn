@@ -1,8 +1,6 @@
 # Install or share a cookbook
 
-A cookbook is a collection of [recipes](recipes.md) and [views](views.md), shared in a repository for example. You can install one to use recipes someone else wrote or write one to share your own.
-
-A cookbook's recipes and views work like your own.
+A [cookbook](concepts/cookbooks.md) shares recipes and views as a git repository. Install one to use what others wrote, or write one to share your own.
 
 ## Install a cookbook
 
@@ -12,7 +10,7 @@ Add a cookbook by its repo:
 barn cookbook add <repo>
 ```
 
-Barn clones it into [your cookbooks folder](reference/files.md#your-cookbooks-folder) and names it after the repo. Its recipes and views are then named `<cookbook>/<name>`, such as `alice/daily`.
+Its recipes and views are then named like `alice/daily`, the cookbook's name then the recipe's.
 
 Give a name after the repo to call it something else:
 
@@ -120,7 +118,7 @@ Take it out of `recipes` in your config to stop using it.
 
 ## Update your cookbooks
 
-Cookbooks never update on their own. You can update all of them at once:
+Update all your cookbooks at once:
 
 ```sh
 barn cookbook update
@@ -132,10 +130,6 @@ Or only the ones you name:
 barn cookbook update barn-cookbook
 ```
 
-Barn lists the recipes and views that changed and uses their new versions from your next command.
-
-It skips a cookbook you [linked in](#write-a-cookbook).
-
 ## Remove a cookbook
 
 Remove a cookbook you no longer use:
@@ -144,15 +138,13 @@ Remove a cookbook you no longer use:
 barn cookbook remove alice
 ```
 
-Barn refuses if your config, a recipe or a task still uses one of its recipes or if your `default_view` is one of its views.
+Barn refuses while one of its recipes or views [is in use](reference/cli/recipes.md#barn-cookbook-remove).
 
 Add `-f` to remove it anyway:
 
 ```sh
 barn cookbook remove -f alice
 ```
-
-Barn deletes the folder with any edits you made in it. It removes only the link for a cookbook you linked in.
 
 ## Include recipes in another recipe
 
@@ -164,9 +156,7 @@ description = "My daily setup"
 includes = ["worktree", "auto-switch"]
 ```
 
-The [includes](concepts/recipes.md#how-includes-apply) apply first in the listed order. The recipe itself applies last so it can override them.
-
-A bare name such as `worktree` means a recipe in the same cookbook or recipes folder as this one. A full name such as `alice/worktree` means a recipe from that cookbook.
+The [includes](concepts/recipes.md#how-includes-apply) apply first, so the recipe itself can override them.
 
 ## Make recipes others can use
 
@@ -199,7 +189,7 @@ A bare name such as `worktree` means a recipe in the same cookbook or recipes fo
 
 ## Write a cookbook
 
-Put each recipe in its own folder in `recipes/` with its scripts and prompt files, and each [view](views.md) in its own folder in `views/`. Barn reads only the folders that hold a `recipe.toml` or a `view.toml`, so you can add other files such as a README:
+Put each recipe in its own folder in `recipes/` with its scripts and prompt files, and each [view](views.md) in its own folder in `views/`:
 
 ```text
 my-cookbook/

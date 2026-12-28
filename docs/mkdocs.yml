@@ -98,7 +98,7 @@ nav:
       - Supported harnesses: reference/harnesses.md
       - Glossary: reference/glossary.md
   - Explanation:
-      - What Barn is and isn't: explanation/what-barn-is.md
-      - Tasks and sessions: explanation/tasks-and-sessions.md
-      - Steps, handlers and recipes: explanation/steps-and-recipes.md
-      - Usage and limits: explanation/usage-and-limits.md
+      - Why Barn works this way: explanation/what-barn-is.md
+      - Why tasks outlive sessions: explanation/tasks-and-sessions.md
+      - Why every decision is a step: explanation/steps-and-recipes.md
+      - Why Barn watches usage: explanation/usage-and-limits.md

@@ -16,7 +16,7 @@ It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes 
 
 Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.
 
-`--start` then starts the task, as [`barn start`](sessions.md#barn-start) does.
+`--start` then starts the task, as `barn start` [does](sessions.md#barn-start).
 
 | Argument    | Description                                                   |
 | ----------- | ------------------------------------------------------------- |

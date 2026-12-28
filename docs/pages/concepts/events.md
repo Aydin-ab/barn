@@ -1,10 +1,10 @@
 # Events
 
-An event is a record of one change, such as a task finishing or an account hitting its limit. Barn appends each event to the event log, and [`barn events`](../reference/cli/status.md#barn-events) prints it.
+An event is a [record](../reference/events.md#the-record) of one change, such as a task finishing or an account hitting its limit. Barn appends each event to the event log, which `barn events` [prints](../reference/cli/status.md#barn-events).
 
 ## React to an event
 
-A [handler](handlers.md) under [`[events]`](../reference/config/index.md#events) runs after every event of one kind:
+A [handler](handlers.md) under `[events]` in your [config](../reference/config/index.md#events) runs after every event of one [kind](../reference/events.md#kinds):
 
 ```toml
 [events]
@@ -13,7 +13,7 @@ A [handler](handlers.md) under [`[events]`](../reference/config/index.md#events)
 
 A kind takes a handler or a list of them, and `"*"` matches every kind. Your config's handlers and each recipe's all run.
 
-An event handler runs after the change, so it can't stop it. A handler that fails is logged as `barn.handler_failed`, and the command still succeeds. [Customize Barn](../customize/index.md#react-to-a-change) has handlers for common events.
+An event handler runs after the change, so it can't stop it. A handler that fails is logged as `barn.handler_failed`, and the command still succeeds. [React to a change](../customize/index.md#react-to-a-change) with handlers for common events.
 
 ## Events with no session
 
@@ -23,4 +23,3 @@ An event handler runs after the change, so it can't stop it. A handler that fail
 
 The [watcher](usage-and-limits.md#the-watcher) logs `harness.limit`, `harness.reset` and `task.stopped`, so their handlers run only while it runs.
 
-[Events](../reference/events.md) lists every kind with its data, and the record Barn writes.

@@ -7,7 +7,7 @@ var descriptions = map[string]string{
 	"new": "It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your " +
 		"[tasks folder](../files.md#your-tasks-folder) and writes its `TASK.md` from the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
-		"`--start` then starts the task, as [`barn start`](sessions.md#barn-start) does.",
+		"`--start` then starts the task, as `barn start` [does](sessions.md#barn-start).",
 	"list": "It sorts them by status, oldest first within each status.",
 	"show": "It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. " +
 		"The recipes in effect come last, each with the reason it applies.",

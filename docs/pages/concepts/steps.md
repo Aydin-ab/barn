@@ -29,13 +29,13 @@ A step that answers a question takes one handler, since a question has one answe
 
 ## Replace a step
 
-Set a step under [`[steps]`](../reference/config/index.md#steps), in your config or a [recipe](recipes.md):
+Set a step under `[steps]` in your [config](../reference/config/index.md#steps) or a [recipe](recipes.md):
 
 ```toml
 [steps]
 open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 ```
 
-`false` puts a step back to Barn's own default. [Customize Barn](../customize/index.md#replace-a-default) has a handler for each step.
+`false` puts a step back to Barn's own default. [Customize Barn](../customize/index.md#replace-a-default) with a handler for each step.
 
-A step's shell handler reads an event that Barn makes for it and never logs, described in [Step events](../reference/events.md#step-events).
+A step's shell handler reads a [step event](../reference/events.md#step-events), which Barn never logs.

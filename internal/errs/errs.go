@@ -38,7 +38,7 @@ var Fixes = map[string]string{
 	"E004": "Use the command for that status, such as `barn finish` before `barn remove`",
 	"E005": "Fix it with `barn config --edit`, then run `barn doctor`",
 	"E006": "Fix the harness's name. See [Supported harnesses](harnesses.md)",
-	"E007": "Add the account under [`[accounts.<harness>]`](config/index.md#accountsharness)",
+	"E007": "Add the account to your [config](config/index.md#accountsharness)",
 	"E008": "Install the harness, or sign in to the account",
 	"E009": "Read the handler's reason in the message",
 	"E010": "Use a harness that can. See [Supported harnesses](harnesses.md)",
