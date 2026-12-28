@@ -12,6 +12,34 @@ type cliPage struct {
 	commands           []string
 }
 
+// commandGroup is one page's commands, as barn --help lists them.
+type commandGroup struct {
+	title string
+	subs  []*parser
+}
+
+// commandGroups splits commands by their reference page, in the pages' order, so barn --help and the
+// reference always group them alike.
+func commandGroups(subs []*parser) []commandGroup {
+	byName := map[string]*parser{}
+	for _, sub := range subs {
+		byName[sub.command()] = sub
+	}
+	var groups []commandGroup
+	for _, page := range cliPages {
+		group := commandGroup{title: strings.ToLower(page.title)}
+		for _, word := range page.commands {
+			if sub, ok := byName[word]; ok {
+				group.subs = append(group.subs, sub)
+			}
+		}
+		if len(group.subs) > 0 {
+			groups = append(groups, group)
+		}
+	}
+	return groups
+}
+
 var cliPages = []cliPage{
 	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"}},
 	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
