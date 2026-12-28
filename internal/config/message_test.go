@@ -79,8 +79,6 @@ func TestMessageRefusals(t *testing.T) {
 		`{ text = "a", shell = "b" }`: "bad message",
 		`{ skill = "/s", file = "a", shell = "b"}`: "bad message",
 		`{ skill = "/s", shell = "b" }`:            `bad message {skill = "/s", shell = "b"}: shell works only on its own, as a shell handler that prints the whole message`,
-		`{ text = "a", account = "fake:a" }`:       "bad message",
-		`{ skill = "/s", args = ["x"] }`:           "bad message",
 		`{ text = 1 }`:                             "bad message",
 		`{ file = "" }`:                            "bad message",
 		`{ python = "m:f" }`:                       "bad message",
@@ -90,34 +88,34 @@ func TestMessageRefusals(t *testing.T) {
 		}
 	}
 	for _, step := range messageSteps {
-		refused(t, "[steps]\n"+step+" = { agent = \"p\", account = \"fake:a\" }\n", "steps."+step+
-			" can't take an agent: it answers with a message, and an agent gives none; write { text = \"…\" }")
+		for key, value := range map[string]string{"session": `{ text = "p", session = "new" }`, "account": `{ text = "a", account = "fake:a" }`, "args": `{ skill = "/s", args = ["x"] }`} {
+			refused(t, "[steps]\n"+step+" = "+value+"\n", "steps."+step+"'s message goes to the session Barn starts, so it takes no "+key)
+		}
+		refused(t, "[steps]\n"+step+" = { agent = { skill = \"/s\" } }\n", "steps."+step+
+			" can't take agent: write the message itself, such as {skill = \"/s\"}")
 		refused(t, "[steps]\n"+step+" = { switch_to = \"fake:a\" }\n", "steps."+step+
 			" can't take switch_to: it works only on on_limit; write { text = \"…\" }")
 		refused(t, "[steps]\n"+step+" = [{ text = \"a\" }]\n", "steps."+step+" takes one handler, not a list")
 	}
 }
 
-// skill, text and file work only in a message: on start_message and continue_message, or in an agent.
+// Outside start_message and continue_message, a message says which session it goes to: write_task and the events ask
+// for it, and the other steps refuse a message.
 func TestMessageKeysElsewhereAreRefused(t *testing.T) {
 	testutil.Isolated(t)
-	for _, value := range []string{`{ skill = "/s" }`, `{ text = "a" }`, `{ file = "a" }`, `{ skill = "/s", shell = "a" }`} {
-		want := ": skill, text and file work only in a message, on start_message and continue_message or in an agent"
+	for _, value := range []string{`{ skill = "/s" }`, `{ text = "a" }`, `{ file = "a" }`} {
 		for _, step := range Steps {
-			if !contains(messageSteps, step) {
-				refusedWith(t, "[steps]\n"+step+" = "+value+"\n", want)
+			switch {
+			case contains(messageSteps, step):
+			case step == "write_task":
+				refused(t, "[steps]\n"+step+" = "+value+"\n", `a message on steps.write_task needs session = "new"`)
+			default:
+				refused(t, "[steps]\n"+step+" = "+value+"\n", "steps."+step+" can't take a message")
 			}
 		}
-		refusedWith(t, "[events]\n\"task.finished\" = "+value+"\n", want)
-		refusedWith(t, "[events]\n\"*\" = [{ shell = \"a\" }, "+value+"]\n", want)
-	}
-}
-
-func refusedWith(t *testing.T, toml, want string) {
-	t.Helper()
-	refused(t, toml, "bad handler {")
-	if _, err := LoadConfig(write(t, t.TempDir(), toml), nil); err == nil || !strings.Contains(err.Error(), want) {
-		t.Errorf("%q: %v", toml, err)
+		want := "bad handler {" + strings.Trim(value, "{} ") + `}: write where the message goes: session = "new" or "task"`
+		refused(t, "[events]\n\"task.finished\" = "+value+"\n", want)
+		refused(t, "[events]\n\"*\" = [{ shell = \"a\" }, "+value+"]\n", want)
 	}
 }
 

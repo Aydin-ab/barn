@@ -135,32 +135,32 @@ func Init(args *Args) (int, error) {
 	return Reply(args, model.NewDict("config", path, "tasks_dir", cfg.TasksDir, "wrote", wrote), text), nil
 }
 
-// handlerValue is a handler as it's shown: a shell command as written, else with a recipe's own values filled in.
-// An agent's message shows as its text when that's all it is.
+// handlerValue is a handler as it's shown, so it loads again: a shell command as written, else with a recipe's own
+// values filled in.
 func handlerValue(spec config.HandlerSpec) *model.Dict {
 	out := model.NewDict()
-	switch {
-	case spec.Kind == "agent" && spec.Message.Kind == "text" && spec.Message.Skill == "":
-		out.Set("agent", handlerValue(*spec.Message).Get("text"))
-	case spec.Kind == "agent":
-		out.Set("agent", handlerValue(*spec.Message))
-	default:
-		value := spec.Value
-		if spec.Kind != "shell" && spec.Env != nil {
-			value = run.Preview(value, spec.Env)
-		}
-		if spec.Skill != "" {
-			out.Set("skill", run.Preview(spec.Skill, spec.Env))
-		}
-		if spec.Kind != "skill" {
-			out.Set(spec.Kind, value)
-		}
+	value := spec.Value
+	if spec.Kind != "shell" && spec.Env != nil {
+		value = run.Preview(value, spec.Env)
+	}
+	if spec.Skill != "" {
+		out.Set("skill", run.Preview(spec.Skill, spec.Env))
+	}
+	if spec.Kind != "skill" {
+		out.Set(spec.Kind, value)
 	}
 	if spec.On != "" {
 		out.Set("account", spec.On)
 	}
 	if spec.Session != "" {
 		out.Set("session", spec.Session)
+	}
+	if len(spec.Args) > 0 {
+		args := []any{}
+		for _, a := range spec.Args {
+			args = append(args, a)
+		}
+		out.Set("args", args)
 	}
 	return out
 }
@@ -727,15 +727,13 @@ func messageFileCheck(cfg *config.Config, name string, spec config.HandlerSpec) 
 	return check(name, true, path)
 }
 
-// specChecks check one handler: a shell command's program, a message's file, and the same in an agent's message.
+// specChecks check one handler: a shell command's program, and a message's file.
 func specChecks(cfg *config.Config, name string, spec config.HandlerSpec) []*model.Dict {
 	switch spec.Kind {
 	case "shell":
 		return []*model.Dict{shellCheck(name, spec)}
 	case "file":
 		return []*model.Dict{messageFileCheck(cfg, name, spec)}
-	case "agent":
-		return specChecks(cfg, name, *spec.Message)
 	}
 	return nil
 }

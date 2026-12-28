@@ -52,7 +52,7 @@ func TestSessionArgvOnClaudeCode(t *testing.T) {
 				"claude --bg":          {{Stdout: "backgrounded · 46457969\n"}},
 				"claude agents --json": {{Stdout: "[]"}},
 			}}
-			h := f.make(accounts+"[harness.claude-code]\nargs = [\"--verbose\"]\n[events]\n\"task.finished\" = { agent = \"Sum up $BARN_TASK\", session = \""+session+
+			h := f.make(accounts+"[harness.claude-code]\nargs = [\"--verbose\"]\n[events]\n\"task.finished\" = { text = \"Sum up $BARN_TASK\", session = \""+session+
 				"\", args = [\"--model\", \"haiku\"] }\n", runner)
 			h.realHarnesses(t.TempDir())
 			task := h.onTask("claude-code:work", claudeRef())
@@ -94,7 +94,7 @@ func TestATaskPromptReachesARunningClaudeCodeSession(t *testing.T) {
 	h := f.make(accounts, runner)
 	h.realHarnesses(t.TempDir())
 	h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
-	if _, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "Sum up."}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
+	if _, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "Sum up.", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
 		t.Fatal(err)
 	}
 	last := runner.Calls[len(runner.Calls)-1]
@@ -109,7 +109,7 @@ func TestATaskPromptReachesARunningClaudeCodeSession(t *testing.T) {
 func TestATaskSessionThatIsntThereFails(t *testing.T) {
 	for _, session := range []string{"task"} {
 		f := setup(t)
-		h := f.make("default_account = 'fake:a'\n[events]\n'*' = { agent = 'p', session = '"+session+"' }\n", nil)
+		h := f.make("default_account = 'fake:a'\n[events]\n'*' = { text = 'p', session = '"+session+"' }\n", nil)
 		h.onTask("fake:a")
 		h.Emit(f.taskEvent("task.reset"))
 		h.Emit(model.Event{Kind: "harness.limit", Source: "fake", Account: "fake:a"})
@@ -117,7 +117,7 @@ func TestATaskSessionThatIsntThereFails(t *testing.T) {
 			t.Fatal(f.stub.launched)
 		}
 		for _, want := range []string{"fix-auth has none", "this event has no task"} {
-			line := `barn: warning: events."*"[0] (agent) failed: session = "` + session + `" needs a task with a session, and ` + want + "\n"
+			line := `barn: warning: events."*"[0] (message) failed: session = "` + session + `" needs a task with a session, and ` + want + "\n"
 			if !strings.Contains(f.stderr.String(), line) {
 				t.Errorf("no %q in %s", line, f.stderr.String())
 			}
@@ -137,7 +137,7 @@ func TestAHarnessThatCantIsE010(t *testing.T) {
 	runner.Running = map[int][]bool{4242: {true}}
 	h.onTask("grok:work", model.SessionRef{Harness: "grok", Account: "work", ID: claudeID,
 		Extra: model.NewDict("pid", 4242, "started", "Fri Dec 18 22:00:00 2026")})
-	_, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	_, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
 	if e := barnErr(t, err, "E010"); e.Message != "grok can't send a prompt to a session that's still running" {
 		t.Error(e.Message)
 	}
@@ -145,7 +145,7 @@ func TestAHarnessThatCantIsE010(t *testing.T) {
 	// The stub harness has neither capability.
 	h = f.make("", runner)
 	h.onTask("fake:a", model.SessionRef{Harness: "fake", Account: "a", ID: "1"})
-	_, err = h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	_, err = h.RunHandler(config.HandlerSpec{Kind: "text", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
 	if e := barnErr(t, err, "E010"); e.Message != "fake can't send a prompt to a task's session" {
 		t.Error(e.Message)
 	}
@@ -174,7 +174,7 @@ func TestAnAgentsAccountFollowsItsTask(t *testing.T) {
 			if c.event != nil {
 				event = *c.event
 			}
-			if _, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}, On: c.own, Args: []string{"$BARN_ACCOUNT"}}, event, EventTimeout, ""); err != nil {
+			if _, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "p", On: c.own, Args: []string{"$BARN_ACCOUNT"}, Session: "new"}, event, EventTimeout, ""); err != nil {
 				t.Fatal(err)
 			}
 			if got := f.stub.launched[0]; got.Account.On() != c.want || got.Args[0] != c.want {
@@ -188,7 +188,7 @@ func TestAnAgentsAccountFollowsItsTask(t *testing.T) {
 func TestAFlagReservedOnTheTasksHarnessFails(t *testing.T) {
 	f := setup(t)
 	runner := &run.ScriptedRunner{}
-	h := f.make("default_account = 'fake:a'\n"+accounts+"[events]\n'task.finished' = { agent = 'p', args = ['--json'] }\n", runner)
+	h := f.make("default_account = 'fake:a'\n"+accounts+"[events]\n'task.finished' = { text = 'p', args = ['--json'], session = 'new' }\n", runner)
 	h.realHarnesses(filepath.Join(f.dir, "cache"))
 	h.onTask("codex:work")
 	h.Emit(f.taskEvent("task.finished"))
@@ -220,7 +220,7 @@ func TestATaskSessionItResumesIsRecorded(t *testing.T) {
 		got = append(got, ref)
 		return nil
 	}
-	if _, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
+	if _, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 || got[0].ID != "1" || got[0].Extra.Get("pid") != 4343 {
@@ -238,7 +238,7 @@ func TestATaskSessionThatWontContinueIsntCopied(t *testing.T) {
 	h := f.make(accounts, runner)
 	h.realHarnesses(t.TempDir())
 	h.onTask("claude-code:work", claudeRef()).State.Folder = t.TempDir()
-	_, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "Sum up."}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+	_, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "Sum up.", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
 	if e := barnErr(t, err, "E014"); !strings.Contains(e.Message, "trust") || f.stderr.Len() > 0 {
 		t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
 	}
@@ -265,7 +265,7 @@ func TestATaskSessionThatMayHaveThePromptIsntResent(t *testing.T) {
 			h := f.make(accounts, runner)
 			h.realHarnesses(t.TempDir())
 			h.onTask("claude-code:work", claudeRef())
-			_, err := h.RunHandler(config.HandlerSpec{Kind: "agent", Message: &config.HandlerSpec{Kind: "text", Value: "p"}, Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
+			_, err := h.RunHandler(config.HandlerSpec{Kind: "text", Value: "p", Session: "task"}, f.taskEvent("task.finished"), EventTimeout, "")
 			if e := barnErr(t, err, "E014"); e.Message != "launch on claude-code:work failed: "+c.reason || f.stderr.Len() > 0 {
 				t.Errorf("%s, stderr %q", e.Message, f.stderr.String())
 			}

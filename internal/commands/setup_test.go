@@ -231,9 +231,9 @@ default_account = "fake:a"
 a = "~/fa"
 [steps]
 setup_folder = { shell = "make-tree" }
-write_task = { agent = "do $BARN_TEXT", account = "fake:a" }
+write_task = { text = "do $BARN_TEXT", account = "fake:a", session = "new" }
 [events]
-"task.finished" = [{ shell = "log-it" }, { agent = "tell me", session = "task" }]
+"task.finished" = [{ shell = "log-it" }, { text = "tell me", session = "task" }]
 [watch]
 interval = "2m"
 `
@@ -252,8 +252,8 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		`default_account = "fake:a"`,
 		`accounts.fake.a = "~/fa"`,
 		`steps.setup_folder = { shell = "make-tree" }`,
-		`steps.write_task = { agent = "do $BARN_TEXT", account = "fake:a" }`,
-		`events."task.finished" = [{ shell = "log-it" }, { agent = "tell me", session = "task" }]`,
+		`steps.write_task = { text = "do $BARN_TEXT", account = "fake:a", session = "new" }`,
+		`events."task.finished" = [{ shell = "log-it" }, { text = "tell me", session = "task" }]`,
 		`watch.interval = "120s"`,
 		`watch.auto = true`,
 	} {
@@ -365,7 +365,7 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	hook := filepath.Join(dir, "hook.sh")
 	script(t, hook)
 	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup_folder = { shell = \"%s --x\" }\ncheck_launch = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
-		"check_finish = { shell = \"sh -c true\" }\nwrite_task = { agent = \"p\" }\n")
+		"check_finish = { shell = \"sh -c true\" }\nwrite_task = { text = \"p\", session = \"new\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) {
 		t.Errorf("got %d %v", code, checks)

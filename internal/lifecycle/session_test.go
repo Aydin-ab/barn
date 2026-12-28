@@ -68,7 +68,7 @@ func TestReopenHandoffGetsTheSessionItResumes(t *testing.T) {
 // one on the same event then finds it running and sends its prompt as a message.
 func TestAnAgentRecordsTheSessionItResumed(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[events]\n\"task.finished\" = [{ agent = \"Sum up.\", session = \"task\" }, { agent = \"And this.\", session = \"task\" }]\n", nil)
+	b := f.make("[events]\n\"task.finished\" = [{ text = \"Sum up.\", session = \"task\" }, { text = \"And this.\", session = \"task\" }]\n", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
 	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
 	eq(t, f.stderr.String(), "")
@@ -83,7 +83,7 @@ func TestAnAgentRecordsTheSessionItResumed(t *testing.T) {
 
 func TestAnAgentRunsOnTheTasksAccount(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[events]\n\"task.started\" = { agent = \"look\" }\n\"task.switched\" = { agent = \"look\" }\n", nil)
+	b := f.make("[events]\n\"task.started\" = { text = \"look\", session = \"new\" }\n\"task.switched\" = { text = \"look\", session = \"new\" }\n", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "fake:other", "", nil, false))
 	eq(t, f.session("f0002").Get("account"), any("other"))
 	must[*model.Task](t)(Switch(b, "fix-auth", "fake:work", false, nil))

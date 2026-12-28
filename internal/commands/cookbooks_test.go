@@ -34,7 +34,7 @@ key = { description = "a key" }
 [steps]
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 [events]
-"task.created" = [{ shell = 'notify "$BARN_INPUT_MSG" "$BARN_TASK"' }, { agent = "Say $BARN_INPUT_MSG to $BARN_TASK.", account = "$BARN_INPUT_TO" }]
+"task.created" = [{ shell = 'notify "$BARN_INPUT_MSG" "$BARN_TASK"' }, { text = "Say $BARN_INPUT_MSG to $BARN_TASK.", account = "$BARN_INPUT_TO", session = "new" }]
 `)
 	return b
 }
@@ -52,7 +52,7 @@ Inputs    to = "fake:work" (yours): the account to switch to
           msg = "all done; bye" (default): what to say
           key (missing): a key
 Steps     on_limit = { switch_to = "fake:work" }
-Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"" }, { agent = "Say all done; bye to $BARN_TASK.", account = "fake:work" }]
+Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"" }, { text = "Say all done; bye to $BARN_TASK.", account = "fake:work", session = "new" }]
 `
 	if code != 0 || out != want {
 		t.Fatalf("%d %s\n%s", code, errOut, out)
@@ -64,7 +64,7 @@ Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"
 		`{"name": "msg", "description": "what to say", "value": "all done; bye", "source": "default"}, ` +
 		`{"name": "key", "description": "a key", "value": null, "source": "missing"}], "args": {}, ` +
 		`"steps": {"on_limit": {"switch_to": "fake:work"}}, ` +
-		`"events": {"task.created": [{"shell": "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\""}, {"agent": "Say all done; bye to $BARN_TASK.", "account": "fake:work"}]}}`
+		`"events": {"task.created": [{"shell": "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\""}, {"text": "Say all done; bye to $BARN_TASK.", "account": "fake:work", "session": "new"}]}}`
 	if got := model.Dumps(data); code != 0 || got != wantJSON {
 		t.Fatalf("%d\n%s\n%s", code, got, wantJSON)
 	}

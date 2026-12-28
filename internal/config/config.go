@@ -32,28 +32,37 @@ var Steps = []string{"write_task", "choose_account", "check_launch", "setup_fold
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "accounts", "harness", "steps", "events",
 	"recipes", "recipes_dir", "cookbooks_dir", "recipe", "default_view", "views_dir", "view", "watch"}
 
-// HandlerSpec is one handler from config. Kind is "shell", "agent" or "switch_to"; Value is the shell
-// command or "harness:account"; On is the harness:account an agent launches on ("" for none); Args are an
-// agent's own arguments for its session, after the harness's. Session is where an agent's message goes: "" for
-// a new session or "task" for the task's current one.
+// HandlerSpec is one handler from config. Kind is "shell" with Value the command, "switch_to" with Value the
+// harness:account, or a message's: Skill is what it starts with ("" for none), and Kind is where its text comes
+// from, "text" or "file" with Value the text or the path, or "skill" when there's only the skill.
 //
-// On start_message and continue_message it's the session's message: Skill is what it starts with ("" for none), and Kind is
-// where its text comes from, "shell", "text" or "file" with Value the command, the text or the path, or
-// "skill" when there's only the skill.
+// Session is where a message goes outside start_message and continue_message: "new" for a new session, or
+// "task" for the task's current one; "" on those two steps, where it goes to the session Barn starts. On is the
+// harness:account a new session launches on ("" for the task's), and Args its own arguments, after the harness's.
 type HandlerSpec struct {
-	Kind  string
-	Value string
-	On    string
-	Args  []string
-	// Session is never "new", which reads as "".
+	Kind    string
+	Value   string
+	On      string
+	Args    []string
 	Session string
 	Skill   string
-	// Message is an agent's message, the prompt it starts with: Kind, Value and Skill as on start_message.
-	Message *HandlerSpec
 	// Env are a recipe's own values, from when it loaded: BARN_RECIPE and BARN_INPUT_<NAME>. A shell command gets
-	// them as variables, a prompt, a text and a file path fill them in with the run's, args with the launch's, and
-	// a skill takes only them.
+	// them as variables, a text and a file path fill them in with the run's, args with the launch's, and a skill
+	// takes only them.
 	Env map[string]string
+}
+
+// IsMessage reports whether spec is a message: a skill, a text or a file.
+func (spec HandlerSpec) IsMessage() bool {
+	return spec.Kind == "skill" || spec.Kind == "text" || spec.Kind == "file"
+}
+
+// Label is the name of spec's kind in Barn's messages: shell, message or switch_to.
+func (spec HandlerSpec) Label() string {
+	if spec.IsMessage() {
+		return "message"
+	}
+	return spec.Kind
 }
 
 // Config is the config file as read. DefaultOn is default_account, "" when it isn't set.
@@ -353,12 +362,6 @@ func valuesProblem(s string, inRecipe bool) error {
 func fieldsProblem(handler *model.Dict, inRecipe bool) error {
 	for _, it := range handler.Items() {
 		key := fmt.Sprint(it.Key)
-		if message, ok := it.Value.(*model.Dict); ok && key == "agent" {
-			if err := fieldsProblem(message, inRecipe); err != nil {
-				return err
-			}
-			continue
-		}
 		values, isList := it.Value.([]any)
 		if !isList {
 			values = []any{it.Value}
@@ -396,8 +399,11 @@ func handler(value any) (HandlerSpec, error) {
 	case string:
 		return HandlerSpec{}, stringHandler(v)
 	case *model.Dict:
-		if v.Has("skill") || v.Has("text") || v.Has("file") {
-			return HandlerSpec{}, problem("bad handler " + Repr(value) + ": skill, text and file work only in a message, on start_message and continue_message or in an agent")
+		if v.Has("agent") && !v.Has("shell") && !v.Has("switch_to") {
+			return HandlerSpec{}, agentGone(v)
+		}
+		if isMessage(v) {
+			return sentMessage(v)
 		}
 		if s, ok := v.Get("python").(string); ok && v.Len() == 1 {
 			module, _, _ := strings.Cut(s, ":")
@@ -423,18 +429,15 @@ func handler(value any) (HandlerSpec, error) {
 		if v.Has("python") {
 			return HandlerSpec{}, badHandler(value)
 		}
-		if v.Has("agent") {
-			return agentHandler(v)
-		}
 	}
 	return HandlerSpec{}, badHandler(value)
 }
 
 func badHandler(value any) error {
-	return problem("bad handler " + Repr(value) + ": write a table with shell, agent or switch_to")
+	return problem("bad handler " + Repr(value) + ": write a table with shell, switch_to or a message")
 }
 
-// ParseHandler is a handler from config: {shell=…}, {agent=…, account=…, args=…, session=…} or {switch_to=…}.
+// ParseHandler is a handler from config: {shell=…}, {switch_to=…}, or a message with its session, account and args.
 // A {python=…} handler is E005: python handlers were removed.
 func ParseHandler(value any) (HandlerSpec, error) {
 	spec, err := readHandler(value, nil, handler)
@@ -676,7 +679,7 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	}
 	eventSpecs := &model.Dict{}
 	for _, e := range eventsRaw.Items() {
-		specs, err := eventHandlers(fmt.Sprint(e.Key), e.Value, func(v any) (HandlerSpec, error) { return readHandler(v, nil, handler) })
+		specs, err := eventHandlers(fmt.Sprint(e.Key), e.Value, func(v any) (HandlerSpec, error) { return readHandler(v, nil, eventParser(fmt.Sprint(e.Key))) })
 		if err != nil {
 			return nil, err
 		}

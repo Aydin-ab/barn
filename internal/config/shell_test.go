@@ -12,10 +12,10 @@ var fieldForms = map[string]string{
 	"shell step":   "[steps]\nopen_session = { shell = '%s' }\n",
 	"shell text":   "[steps]\nstart_message = { shell = '%s' }\n",
 	"shell event":  "[events]\n\"task.created\" = [{ shell = 'a' }, { shell = '%s' }]\n",
-	"agent":        "[steps]\nwrite_task = { agent = '%s' }\n",
-	"event agent":  "[events]\n\"*\" = { agent = '%s' }\n",
-	"account":      "[steps]\nwrite_task = { agent = 'p', account = 'fake:%s' }\n",
-	"agent args":   "[steps]\nwrite_task = { agent = 'p', args = ['a', '%s'] }\n",
+	"agent":        "[steps]\nwrite_task = { text = '%s', session = 'new' }\n",
+	"event agent":  "[events]\n\"*\" = { text = '%s', session = 'new' }\n",
+	"account":      "[steps]\nwrite_task = { text = 'p', account = 'fake:%s', session = 'new' }\n",
+	"agent args":   "[steps]\nwrite_task = { text = 'p', args = ['a', '%s'], session = 'new' }\n",
 	"skill":        "[steps]\nstart_message = { skill = '/s %s' }\n",
 	"text":         "[steps]\ncontinue_message = { text = '%s' }\n",
 	"file":         "[steps]\nstart_message = { file = 'x/%s' }\n",
@@ -104,6 +104,6 @@ func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
 	for _, table := range []string{"[steps]\nwrite_task", "[events]\n\"*\""} {
-		refused(t, table+" = { agent = 'p', on = 'fake:a' }\n", "bad handler")
+		refused(t, table+" = { text = 'p', on = 'fake:a', session = 'new' }\n", "bad handler")
 	}
 }

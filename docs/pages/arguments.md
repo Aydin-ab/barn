@@ -30,11 +30,11 @@ Put the arguments after `--`:
 barn start fix-login -- --model haiku
 ```
 
-## Give an agent its own arguments
+## Give a new session its own arguments
 
-The `args` of an [agent](reference/config/handlers.md#agents) apply only to its own session:
+A [message](reference/config/handlers.md#where-a-message-goes) that starts a new session can take `args` for that session only:
 
 ```toml
 [events]
-"task.finished" = { agent = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", args = ["--model", "haiku"] }
+"task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", args = ["--model", "haiku"] }
 ```

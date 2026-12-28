@@ -131,10 +131,10 @@ func pending(on string) bool {
 
 // handlerAccount is the account spec names and the field that names it; "" for none, or for one still pending.
 func handlerAccount(spec HandlerSpec) (field, on string) {
-	switch spec.Kind {
-	case "switch_to":
+	switch {
+	case spec.Kind == "switch_to":
 		field, on = "switch_to", spec.Value
-	case "agent":
+	case spec.Session != "":
 		field, on = "account", spec.On
 	}
 	if pending(on) {
@@ -147,20 +147,20 @@ func handlerAccount(spec HandlerSpec) (field, on string) {
 // removed one took its record along, and a limit and its reset are an account's.
 var sessionless = []string{"task.created", "task.removed", "harness.limit", "harness.reset"}
 
-// sessionProblem refuses an agent at where that continues or copies a session there never is.
+// sessionProblem refuses a message at where that goes to a task session there never is.
 func sessionProblem(where string, spec HandlerSpec) error {
-	if spec.Session == "" {
+	if spec.Session != "task" {
 		return nil
 	}
 	return problem(fmt.Sprintf(`%s can't take session = %s: there's no task session there; write session = "new"`, where, Repr(spec.Session)))
 }
 
-// handlerArgsProblem refuses an agent whose args set a flag that Barn sets on its account's harness, or
-// without an account on default_account's. A task's session can be on any harness, so its args are checked only
+// handlerArgsProblem refuses a message that starts a new session with args that set a flag Barn sets on its
+// account's harness, or without an account on default_account's. A task's session can be on any harness, so its args are checked only
 // when the handler runs.
 func (c *Config) handlerArgsProblem(steps, events *model.Dict) error {
 	return eachHandler(steps, events, func(at place, spec HandlerSpec) error {
-		if spec.Kind != "agent" || pending(spec.On) || spec.Session != "" {
+		if spec.Session != "new" || pending(spec.On) {
 			return nil
 		}
 		on := spec.On

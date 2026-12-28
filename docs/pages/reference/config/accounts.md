@@ -40,6 +40,6 @@ Barn adds a session's arguments in this order:
 
 1. Your config's `args` for the harness
 2. Each recipe's `args`, in the order the recipes apply. Only a task's own session gets them
-3. The command's `-- <args>`, or an agent's own `args`
+3. The command's `-- <args>`, or a message's own `args` for its session
 
 See [Pass arguments to a harness](../../arguments.md) to set them.

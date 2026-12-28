@@ -4,16 +4,16 @@ Barn's settings live in [one file](../files.md#your-config) at `~/.config/barn/c
 
 Barn reads the file each time you run a command, so a change applies from the next one.
 
-| Page                                  | Covers                                                                          |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments             |
-| [Steps and events](steps.md)          | `[steps]` and `[events]`                                                        |
-| [Handlers](handlers.md)               | Shell handlers, and the messages, agents and switch_to that Barn builds on them |
-| [Variables](variables.md)             | The `$BARN_` variables that handlers get                                        |
-| [Recipes](recipes.md)                 | `[recipe."<name>"]` and `recipe.toml`                                           |
-| [Views](views.md)                     | `[view."<name>"]` and `view.toml`                                               |
-| [Watch](watch.md)                     | `[watch]`                                                                       |
-| [Tasks](tasks.md)                     | The keys of a task's `TASK.md`                                                  |
+| Page                                  | Covers                                                                  |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| [Accounts and harnesses](accounts.md) | `[accounts.<harness>]`, `[harness.<harness>]` and harness arguments     |
+| [Steps and events](steps.md)          | `[steps]` and `[events]`                                                |
+| [Handlers](handlers.md)               | Shell handlers, and the messages and switch_to that Barn builds on them |
+| [Variables](variables.md)             | The `$BARN_` variables that handlers get                                |
+| [Recipes](recipes.md)                 | `[recipe."<name>"]` and `recipe.toml`                                   |
+| [Views](views.md)                     | `[view."<name>"]` and `view.toml`                                       |
+| [Watch](watch.md)                     | `[watch]`                                                               |
+| [Tasks](tasks.md)                     | The keys of a task's `TASK.md`                                          |
 
 ## See and check your config
 

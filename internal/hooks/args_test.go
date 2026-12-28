@@ -20,7 +20,7 @@ args = ["--config", "$BARN_TASK", "${BARN_TASK_PATH}", "$BARN_ACCOUNT", "$HOOKS_
 [harness.codex]
 args = ["--codex"]
 [steps]
-write_task = { agent = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"] }
+write_task = { text = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"], session = "new" }
 `, nil)
 	h.Recipes = []*config.Recipe{{Name: "r", Steps: &model.Dict{}, Events: &model.Dict{},
 		Args: model.NewDict("fake", []string{"--recipe"})}}
@@ -38,7 +38,7 @@ write_task = { agent = "p", account = "fake:b", args = ["--model", "haiku", "$(t
 // Before args, an agent's session got no harness arguments at all.
 func TestAnAgentsSessionGetsTheConfigsHarnessArgs(t *testing.T) {
 	f := setup(t)
-	h := f.make("default_account = 'fake:a'\n[harness.fake]\nargs = [\"--model\", \"opus\"]\n[events]\n'task.finished' = { agent = 'wrap up' }\n", nil)
+	h := f.make("default_account = 'fake:a'\n[harness.fake]\nargs = [\"--model\", \"opus\"]\n[events]\n'task.finished' = { text = 'wrap up', session = 'new' }\n", nil)
 	h.Emit(f.taskEvent("task.finished"))
 	if len(f.stub.launched) != 1 || !reflect.DeepEqual(f.stub.launched[0].Args, []string{"--model", "opus"}) {
 		t.Fatalf("%+v", f.stub.launched)
@@ -52,7 +52,7 @@ func TestARecipesAgentArgsGetItsValues(t *testing.T) {
 	h := f.layered("[harness.fake]\nargs = [\"$BARN_TASK\"]\n", nil, "r", `[inputs]
 model = { description = "m", default = "$BARN_ACCOUNT a" }
 [steps]
-write_task = { agent = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"] }
+write_task = { text = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"], session = "new" }
 `)
 	if _, err := h.RunStep("write_task", f.taskEvent("step.write_task"), none); err != nil {
 		t.Fatal(err)

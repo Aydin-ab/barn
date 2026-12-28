@@ -78,7 +78,7 @@ open_session = [{ shell = '"$BARN_RECIPE/a.sh"' }, { shell = '"$BARN_RECIPE/b.sh
 check_finish = false
 [events]
 "task.started" = { shell = '"$BARN_RECIPE/started.sh" "$BARN_RECIPE"' }
-"task.finished" = { agent = "read $BARN_RECIPE/notes.md" }
+"task.finished" = { text = "read $BARN_RECIPE/notes.md", session = "new" }
 `)
 	cfg := mustLoad(t, write(t, dir, ""))
 	r, err := cfg.LoadRecipe("worktree", "--recipe")
@@ -98,7 +98,7 @@ check_finish = false
 		t.Fatalf("%+v", open)
 	}
 	finished := r.Events.Get("task.finished").([]HandlerSpec)
-	if !reflect.DeepEqual(finished[0], HandlerSpec{Kind: "agent", Message: &HandlerSpec{Kind: "text", Value: "read $BARN_RECIPE/notes.md", Env: env}, Env: env}) {
+	if !reflect.DeepEqual(finished[0], HandlerSpec{Kind: "text", Value: "read $BARN_RECIPE/notes.md", Env: env, Session: "new"}) {
 		t.Fatalf("%+v", finished)
 	}
 	if !r.Steps.Get("check_finish").(RecipeStep).Off {
@@ -115,7 +115,7 @@ check_finish = false
 func TestAnInputIsFixedText(t *testing.T) {
 	testutil.Isolated(t)
 	dir := t.TempDir()
-	recipe(t, dir, "win", "[inputs]\nwindow = { description = \"the window\" }\n[steps]\nopen_session = { shell = 'tmux new-window -n \"$BARN_INPUT_WINDOW\"' }\n[events]\n\"task.started\" = [{ agent = \"open $BARN_INPUT_WINDOW\", account = \"fake:work\" }]\n")
+	recipe(t, dir, "win", "[inputs]\nwindow = { description = \"the window\" }\n[steps]\nopen_session = { shell = 'tmux new-window -n \"$BARN_INPUT_WINDOW\"' }\n[events]\n\"task.started\" = [{ text = \"open $BARN_INPUT_WINDOW\", account = \"fake:work\", session = \"new\" }]\n")
 	recipe(t, dir, "dflt", "[inputs]\nmsg = { description = \"m\", default = \"done $BARN_RECIPE\" }\n")
 	cfg := mustLoad(t, write(t, dir, "[accounts.fake]\nwork = \"~/fake\"\n[recipe.win]\nwindow = \"w-$BARN_TASK\"\n"))
 	r, err := cfg.LoadRecipe("win", "--recipe")

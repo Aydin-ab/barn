@@ -114,7 +114,7 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	t.Setenv("HOOKS_TEST_SECRET", "s3cret")
 	text := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $$BARN_TASK $${BARN_TASK} $$$BARN_TASK a$$b on ${BARN_TASK}.`
 	want := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $BARN_TASK ${BARN_TASK} $fix-auth a$b on fix-auth.`
-	steps := "[steps]\nstart_message = { text = '" + text + "' }\ncontinue_message = { file = \"keep.md\" }\nwrite_task = { agent = '" + text + "', account = \"fake:a\" }\n"
+	steps := "[steps]\nstart_message = { text = '" + text + "' }\ncontinue_message = { file = \"keep.md\" }\nwrite_task = { text = '" + text + "', account = \"fake:a\", session = \"new\" }\n"
 	f.file("keep.md", text)
 	f.file("recipes/r/keep.md", text)
 	for i, h := range []*Hooks{f.make(steps, nil), f.layered("", nil, "r", steps)} {

@@ -14,7 +14,7 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 - Write down tasks and start an agent on each one with the account you choose.
 - See each task's account and running time, along with how close each account is to its usage limits. You can also [customize the dashboard](views.md).
 - Move a task to another account by hand or [have Barn move it when an account hits its limit](handlers/limits.md).
-- [Customize how Barn runs your tasks](handlers/index.md) with your own shell commands, messages and agents.
+- [Customize how Barn runs your tasks](handlers/index.md) with your own shell commands and messages.
 - Bundle your setups into [recipes](recipes.md) that you can combine and [share as a cookbook](cookbooks.md). You can start from the recipes in the official [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
 
 ## How it works

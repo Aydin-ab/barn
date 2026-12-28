@@ -34,7 +34,7 @@ var (
 
 const handlerFailed = "barn.handler_failed"
 
-// Hooks runs the configured handlers. HarnessFor gives the adapter an agent launches on;
+// Hooks runs the configured handlers. HarnessFor gives the adapter a new session launches on;
 // Stderr gets the warnings (os.Stderr when nil).
 type Hooks struct {
 	Config     *config.Config
@@ -48,9 +48,9 @@ type Hooks struct {
 	Recipes []*config.Recipe
 	Resolve func(task string) ([]*config.Recipe, error)
 
-	// Task is the task with this name as it is now, nil for none: its account and session are an agent's.
+	// Task is the task with this name as it is now, nil for none: a sent message uses its account and session.
 	Task func(name string) *model.Task
-	// Resumed records ref, the session an agent resumed, as the task's current one.
+	// Resumed records ref, the session a sent message resumed, as the task's current one.
 	Resumed func(task string, ref model.SessionRef) error
 }
 
@@ -85,7 +85,7 @@ func (h *Hooks) Handlers(step, task string) ([]Handler, error) {
 	var out []Handler
 	if cs, ok := h.Config.Steps.Get(step).(config.RecipeStep); ok {
 		for i, spec := range cs.Handlers {
-			out = append(out, Handler{spec, stepWhere(step, i, len(cs.Handlers), spec.Kind)})
+			out = append(out, Handler{spec, stepWhere(step, i, len(cs.Handlers), spec.Label())})
 		}
 	}
 	for _, r := range recipes {
@@ -98,7 +98,7 @@ func (h *Hooks) Handlers(step, task string) ([]Handler, error) {
 			continue
 		}
 		for i, spec := range rs.Handlers {
-			out = append(out, Handler{spec, recipeWhere(r, "steps."+tomlKey(step), i, len(rs.Handlers), spec.Kind)})
+			out = append(out, Handler{spec, recipeWhere(r, "steps."+tomlKey(step), i, len(rs.Handlers), spec.Label())})
 		}
 	}
 	return out, nil
@@ -144,7 +144,7 @@ func (h *Hooks) HasHandler(step string) bool {
 
 // RunStep is the step's answer: the latest layer's handler's stdout, trimmed, or its message, falling back to the next
 // earlier layer's handler while the answer is empty; def() when no layer has a handler. "" is no answer.
-// An agent answers by launching its session, so Barn doesn't fall back past it.
+// A message that starts a session of its own answers by launching it, so Barn doesn't fall back past it.
 //
 // A handler that fails (non-zero exit, timeout) is E009, except for launch, whose non-zero exit is the
 // refusal: E009 with the handler's stderr as the reason.
@@ -174,15 +174,15 @@ func (h *Hooks) RunStepUntil(step string, event model.Event, session string, def
 			return "", err
 		}
 		answer = answerOf(spec, out)
-		if spec.Kind == "agent" || spec.Kind == "switch_to" || answered(answer) {
+		if spec.Session != "" || spec.Kind == "switch_to" || answered(answer) {
 			return answer, nil
 		}
 	}
 	return answer, nil
 }
 
-// RunHandler runs one handler with the event: shell, a message, or an agent (which launches a session).
-// step is "" for an event handler. An agent or switch_to answers "".
+// RunHandler runs one handler with the event: shell, a message, or a message sent to a session it may launch.
+// step is "" for an event handler. A sent message or switch_to answers "".
 func (h *Hooks) RunHandler(spec config.HandlerSpec, event model.Event, timeout time.Duration, step string) (string, error) {
 	return h.runHandler(spec, event, timeout, step, "")
 }
@@ -200,10 +200,10 @@ func (h *Hooks) runHandler(spec config.HandlerSpec, event model.Event, timeout t
 	}
 	values := h.values(event, session, step)
 	switch {
-	case spec.Kind == "shell", spec.Kind == "skill", spec.Kind == "text", spec.Kind == "file":
+	case spec.Session != "":
+		return "", h.send(spec, event, values, timeout, step, label)
+	case spec.Kind == "shell", spec.IsMessage():
 		return h.message(spec, event, values, timeout, step, label)
-	case spec.Kind == "agent":
-		return "", h.agent(spec, event, values, timeout, step, label)
 	case spec.Kind == "switch_to" && step == "on_limit":
 		return "", nil
 	}
@@ -346,7 +346,7 @@ func (h *Hooks) Emit(event model.Event) {
 	}
 	for _, kind := range kinds {
 		for i, spec := range h.handlers(kind) {
-			specs = append(specs, configured{spec, eventWhere(kind, i, spec.Kind)})
+			specs = append(specs, configured{spec, eventWhere(kind, i, spec.Label())})
 		}
 	}
 	recipes, err := h.recipes(event.Task)
@@ -357,7 +357,7 @@ func (h *Hooks) Emit(event model.Event) {
 		for _, kind := range kinds {
 			list, _ := r.Events.Get(kind).([]config.HandlerSpec)
 			for i, spec := range list {
-				specs = append(specs, configured{spec, "recipe " + r.Name + " " + eventWhere(kind, i, spec.Kind)})
+				specs = append(specs, configured{spec, "recipe " + r.Name + " " + eventWhere(kind, i, spec.Label())})
 			}
 		}
 	}
@@ -505,15 +505,15 @@ func withSkill(skill, text string) string {
 	return skill + " " + text
 }
 
-// agent starts the handler's agent with its message: in a new session, which isn't recorded as the task's, or for
-// session "task" in the task's current session.
-func (h *Hooks) agent(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) error {
+// send sends the handler's message: to a new session, which isn't recorded as the task's, or for session "task" to
+// the task's current session.
+func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) error {
 	var task *model.Task
 	if h.Task != nil && event.Task != "" {
 		task = h.Task(event.Task)
 	}
 	var current *model.SessionRef
-	if spec.Session != "" {
+	if spec.Session == "task" {
 		if task != nil {
 			current = task.State.Current()
 		}
@@ -525,9 +525,9 @@ func (h *Hooks) agent(spec config.HandlerSpec, event model.Event, values map[str
 			return failed(label, fmt.Sprintf("session = %q needs a task with a session, and %s", spec.Session, who))
 		}
 	}
-	on := h.agentAccount(spec, task, current)
+	on := h.sendAccount(spec, task, current)
 	if on == "" {
-		return failed(label, "the agent has no account, and there's no default_account")
+		return failed(label, "the new session has no account, and there's no default_account")
 	}
 	harnessName, _, err := model.ParseOn(on)
 	if err != nil {
@@ -556,13 +556,13 @@ func (h *Hooks) agent(spec config.HandlerSpec, event model.Event, values map[str
 	if flag := registry.ReservedArg(harnessName, args); flag != "" {
 		return failed(label, "args: "+flag+" is set by Barn; remove it")
 	}
-	text, err := h.message(*spec.Message, event, values, timeout, step, label)
+	text, err := h.message(spec, event, values, timeout, step, label)
 	if err != nil {
 		return err
 	}
-	prompt := answerOf(*spec.Message, text)
+	prompt := answerOf(spec, text)
 	if prompt == "" {
-		return failed(label, "the agent's message is empty")
+		return failed(label, "the message is empty")
 	}
 	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: prompt, Name: name + "-" + stepName,
 		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
@@ -599,9 +599,9 @@ func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, curren
 	return adapter.(harness.Sender).Send(current, out)
 }
 
-// agentAccount is the account an agent runs on: the one of the session it continues, else its own, else its task's,
-// else default_account.
-func (h *Hooks) agentAccount(spec config.HandlerSpec, task *model.Task, current *model.SessionRef) string {
+// sendAccount is the account a sent message runs on: the one of the session it continues, else its own, else its
+// task's, else default_account.
+func (h *Hooks) sendAccount(spec config.HandlerSpec, task *model.Task, current *model.SessionRef) string {
 	switch {
 	case current != nil:
 		return current.On()

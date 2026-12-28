@@ -49,7 +49,7 @@ func hasCode(err error, code string) bool {
 	return ok && e.Code == code
 }
 
-// New is the write_task step, then task.created. A nil task when an agent on write_task launched a session that
+// New is the write_task step, then task.created. A nil task when a message on write_task launched a session that
 // will write it. A zero due means none. With no write_task handler, a name that isn't a valid one but holds two or more
 // words is the start of the text, and the task is named from the text.
 func New(b *app.Barn, name, text string) (*model.Task, error) {

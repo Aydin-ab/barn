@@ -22,7 +22,7 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 - Keep each task in its own folder with a `TASK.md` that you and your agents can edit.
 - See where each task runs and for how long, how close each account is to its limits and every event in a log.
 - Switch a running task to another account or harness by hand or automatically when an account hits its limit.
-- Customize each step of a task's life with your own shell commands, messages and agents.
+- Customize each step of a task's life with your own shell commands and messages.
 - Package them as recipes that you can share and turn on or off for each task.
 
 ## Install
@@ -117,7 +117,7 @@ on_limit = { switch_to = "claude-code:personal" }
 # open the task's folder in VS Code when it starts
 "task.started" = { shell = 'code "$BARN_TASK_PATH"' }
 # when a task finishes, its session writes a summary
-"task.finished" = { agent = "Write a short summary of what you did in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
+"task.finished" = { text = "Write a short summary of what you did in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
 > [!TIP]
