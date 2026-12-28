@@ -165,7 +165,7 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order and can include other recipes.
 
-Share yours as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/), or contribute them to the official [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
+Find more in the [community cookbook](https://aydin-ab.github.io/barn-cookbook/), and share yours there or as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/) of your own.
 
 ## Task folders
 

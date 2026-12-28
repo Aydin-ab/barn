@@ -130,11 +130,11 @@ barn new "fix the typo in README" --recipe quick --start
 
 `--start` creates and starts the task in one go, so the recipe's `write_task`, `start_message` and `open_session` all apply.
 
-[barn-cookbook](cookbooks.md#add-the-official-cookbook) has this recipe as `barn-cookbook/quick`.
+The [community cookbook](cookbooks.md#add-the-community-cookbook) has this recipe as `barn-cookbook/quick`.
 
 ## Combine recipes
 
-This setup mixes the `repo-folder` recipe [made above](#make-a-recipe) with four from [barn-cookbook](cookbooks.md#add-the-official-cookbook):
+This setup mixes the `repo-folder` recipe [made above](#make-a-recipe) with four from the [community cookbook](cookbooks.md#add-the-community-cookbook):
 
 ```toml
 recipes = ["barn-cookbook/write-task", "repo-folder", "barn-cookbook/tmux-window", "barn-cookbook/auto-switch", "barn-cookbook/finish-summary"]
@@ -149,13 +149,13 @@ to = "claude-code:personal"
 account = "claude-code:work"
 ```
 
-| Recipe                         | What it does                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `barn-cookbook/write-task`     | Has an agent on the account in `account` write each new task's `TASK.md` from what you type       |
-| `repo-folder`                  | Starts each task that has a `repo` in a worktree of its own                                       |
-| `barn-cookbook/tmux-window`    | Opens each session in a new tmux window                                                           |
-| `barn-cookbook/auto-switch`    | Moves tasks to the account in `to` at a usage limit                                               |
-| `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
+| Recipe                                                                                             | What it does                                                                                      |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [`barn-cookbook/write-task`](https://aydin-ab.github.io/barn-cookbook/recipes/write-task/)         | Has an agent on the account in `account` write each new task's `TASK.md` from what you type       |
+| `repo-folder`                                                                                      | Starts each task that has a `repo` in a worktree of its own                                       |
+| [`barn-cookbook/tmux-window`](https://aydin-ab.github.io/barn-cookbook/recipes/tmux-window/)       | Opens each session in a new tmux window                                                           |
+| [`barn-cookbook/auto-switch`](https://aydin-ab.github.io/barn-cookbook/recipes/auto-switch/)       | Moves tasks to the account in `to` at a usage limit                                               |
+| [`barn-cookbook/finish-summary`](https://aydin-ab.github.io/barn-cookbook/recipes/finish-summary/) | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
 `--recipe` still adds a recipe such as `quick` to one task. It brings back Barn's own `write_task` so that `--start` can start the task at once:
 
