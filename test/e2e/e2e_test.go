@@ -172,6 +172,7 @@ func (w *world) env() []string {
 		"BARN_CONFIG=" + w.config,
 		"BARN_FAKE_DIR=" + w.fake,
 		"BARN_E2E_NOW=" + w.now.Format(time.RFC3339Nano),
+		"BARN_E2E_POLL=0.1s",
 		"PATH=" + w.stubs + string(os.PathListSeparator) + path,
 		"TMPDIR=" + w.root,
 	}

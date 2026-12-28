@@ -36,7 +36,7 @@ const (
 	DefaultHome = "~/.grok"
 )
 
-var SettingKeys = []string{"usage", "usage_interval", "args"}
+var SettingKeys = []string{"usage", "args"}
 
 // ReservedArgs are the flags Barn sets when it launches, resumes or attaches to a session, which its args can't
 // set again, each under both its names in grok --help.

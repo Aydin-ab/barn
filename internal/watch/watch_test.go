@@ -35,7 +35,7 @@ func makeBarn(t *testing.T, extra string) *app.Barn {
 	testutil.Isolated(t)
 	tmp := t.TempDir()
 	path := filepath.Join(tmp, "config.toml")
-	text := fmt.Sprintf("tasks_dir = %q\n[accounts.fake]\nwork = %q\nsecond = %q\n[harness.fake]\nusage_interval = \"15m\"\n%s",
+	text := fmt.Sprintf("tasks_dir = %q\n[accounts.fake]\nwork = %q\nsecond = %q\n[harness.fake]\nusage = \"15m\"\n%s",
 		filepath.Join(tmp, "Tasks"), filepath.Join(tmp, "w"), filepath.Join(tmp, "s"), extra)
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
@@ -405,7 +405,7 @@ func TestWatchOncePrintsLines(t *testing.T) {
 	b := makeBarn(t, "")
 	writeUsage(t, b, "work", full5h)
 	var out bytes.Buffer
-	if err := Watch(b, true, 0, &out); err != nil {
+	if err := Watch(b, true, &out); err != nil {
 		t.Fatal(err)
 	}
 	want := fmt.Sprintf("%s harness.limit fake:work 5-hour 100%%, resets %s\n",
@@ -428,20 +428,14 @@ func TestWatchLoopsAndSleeps(t *testing.T) {
 		}
 	}
 	t.Cleanup(func() { Sleep = saved })
-	watchUntilStopped := func(every float64) {
+	func() {
 		defer func() {
 			if r := recover(); r != (stop{}) {
 				t.Fatalf("recovered %v", r)
 			}
 		}()
-		_ = Watch(b, false, every, &bytes.Buffer{})
-	}
-	watchUntilStopped(5)
-	if !slices.Equal(sleeps, []time.Duration{5 * time.Second, 5 * time.Second}) {
-		t.Fatalf("sleeps %v", sleeps)
-	}
-	sleeps = nil
-	watchUntilStopped(0)
+		_ = Watch(b, false, &bytes.Buffer{})
+	}()
 	if !slices.Equal(sleeps, []time.Duration{time.Minute, time.Minute}) {
 		t.Fatalf("sleeps %v", sleeps)
 	}
@@ -712,7 +706,7 @@ func TestALimitInACachedReadIsRaisedOnce(t *testing.T) {
 	}
 }
 
-// A poll that reused a read made just before doesn't wait another usage_interval for the next one.
+// A poll that reused a read made just before doesn't wait another usage interval for the next one.
 func TestALimitIsSeenWithinUsageIntervalOfTheLastRead(t *testing.T) {
 	b := makeBarn(t, "")
 	dashboard(t, b, false)
@@ -772,7 +766,7 @@ func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
 		"dashboard": func(t *testing.T, b *app.Barn) []model.Event { dashboard(t, b, false); return nil },
 		"watch": func(t *testing.T, b *app.Barn) []model.Event {
 			var found []model.Event
-			if err := Loop(b, true, 0, func(e model.Event) { found = append(found, e) }, nil); err != nil {
+			if err := Loop(b, true, func(e model.Event) { found = append(found, e) }, nil); err != nil {
 				t.Fatal(err)
 			}
 			return found
@@ -782,7 +776,7 @@ func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
 		for _, c := range []struct {
 			window model.UsageWindow
 			after  float64
-		}{{near, 2}, {calm, 15}} {
+		}{{near, 5}, {calm, 15}} {
 			t.Run(fmt.Sprintf("%s at %v%%", name, c.window.UsedPct), func(t *testing.T) {
 				reads := countReads(t)
 				b := makeBarn(t, "")

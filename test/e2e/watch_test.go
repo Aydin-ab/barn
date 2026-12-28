@@ -14,8 +14,7 @@ import (
 )
 
 const (
-	fastWatch = "[watch]\ninterval = \"0.1s\"\n"
-	onLimit   = "[steps]\non_limit = { switch_to = \"fake:second\" }\n"
+	onLimit = "[steps]\non_limit = { switch_to = \"fake:second\" }\n"
 )
 
 // watchWorld is a world with extra in its config and the tasks a and b to do. When the test ends, it kills the
@@ -95,7 +94,7 @@ func (w *world) until(what string, done func() bool) {
 
 // The command's output is read through pipes until they close, so a watcher that held one would hang it.
 func TestStartStartsOneWatcherInTheBackground(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	done := make(chan string, 1)
 	go func() {
 		cmd := exec.Command("/bin/sh", "-c", `out=$("$0" start a --no-open 2>&1); printf %s "$out"`, barn)
@@ -129,7 +128,7 @@ func TestStartStartsOneWatcherInTheBackground(t *testing.T) {
 
 // After an upgrade, the watcher an older Barn started can't read the tasks the new one writes, so the new one takes over.
 func TestAWatcherFromAnOlderBarnIsReplaced(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.ok("start", "a", "--no-open")
 	old := w.running()
 	w.write(w.state("watch.lock"), fmt.Sprintf(`{"pid": %d, "log": %q}`+"\n", old, w.state("watch.log")))
@@ -144,7 +143,7 @@ func TestAWatcherFromAnOlderBarnIsReplaced(t *testing.T) {
 
 // Two commands at once both find the older watcher: one replaces it, and the other uses the new one.
 func TestTwoCommandsAtOnceReplaceAnOlderWatcherOnce(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.ok("new", "c")
 	w.ok("start", "a", "--no-open")
 	old := w.running()
@@ -171,7 +170,7 @@ func TestTwoCommandsAtOnceReplaceAnOlderWatcherOnce(t *testing.T) {
 
 // One started by hand is the user's to stop.
 func TestAWatcherFromAnOlderBarnStartedByHandGetsAWarning(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	cmd := exec.Command(barn, "watch")
 	cmd.Env, cmd.Dir = w.env(), w.root
 	if err := cmd.Start(); err != nil {
@@ -190,7 +189,7 @@ func TestAWatcherFromAnOlderBarnStartedByHandGetsAWarning(t *testing.T) {
 }
 
 func TestOneWatcherAtATime(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.ok("start", "a", "--no-open")
 	pid := w.running()
 	want := fmt.Sprintf("barn: E016 barn watch is already running (process %d, log %s)\n", pid, w.state("watch.log"))
@@ -202,7 +201,7 @@ func TestOneWatcherAtATime(t *testing.T) {
 }
 
 func TestTheWatcherStopsOnceNoTaskIsInProgress(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.ok("start", "a", "--no-open")
 	w.ok("start", "b", "--no-open")
 	pid := w.running()
@@ -217,8 +216,8 @@ func TestTheWatcherStopsOnceNoTaskIsInProgress(t *testing.T) {
 func TestNoWatcherWithoutOnLimitOrWithAutoOff(t *testing.T) {
 	for name, extra := range map[string]string{
 		"auto = false":     "[watch]\nauto = false\n" + onLimit,
-		"no on_limit":      fastWatch,
-		"on_limit = false": fastWatch + "[steps]\non_limit = false\n",
+		"no on_limit":      "",
+		"on_limit = false": "[steps]\non_limit = false\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := watchWorld(t, extra)
@@ -230,7 +229,7 @@ func TestNoWatcherWithoutOnLimitOrWithAutoOff(t *testing.T) {
 }
 
 func TestAKilledWatcherIsReplaced(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.ok("start", "a", "--no-open")
 	first := w.running()
 	w.kill(first)
@@ -250,7 +249,7 @@ func TestDoctorWarnsWhenNoWatcherRuns(t *testing.T) {
 		_, _, errOut := w.run("doctor")
 		return strings.Contains(errOut, warning)
 	}
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	equal(t, warns(w), false)
 	w.ok("start", "a", "--no-open")
 	w.running()
@@ -272,7 +271,7 @@ func TestEveryCommandThatLeavesATaskInProgressStartsTheWatcher(t *testing.T) {
 	w := watchWorld(t, "")
 	w.write(filepath.Join(w.root, "recipes", "auto", "recipe.toml"), onLimit)
 	config := w.read(w.config)
-	w.write(w.config, "recipes = [\"auto\"]\n"+config+fastWatch)
+	w.write(w.config, "recipes = [\"auto\"]\n"+config)
 	for _, argv := range [][]string{
 		{"new", "c", "--start", "--no-open"},
 		{"switch", "c", "fake:second", "--no-open"},
@@ -286,7 +285,7 @@ func TestEveryCommandThatLeavesATaskInProgressStartsTheWatcher(t *testing.T) {
 }
 
 func TestTheBackgroundWatcherRunsOnLimit(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.writeLimit("work")
 	w.ok("start", "a", "--no-open")
 	w.until("a to move", func() bool { return w.taskOf("a")["account"] == "fake:second" })
@@ -297,7 +296,7 @@ func TestTheBackgroundWatcherRunsOnLimit(t *testing.T) {
 
 // It passes every 0.1 s: with no task in progress at first, then after one is finished.
 func TestAWatcherStartedByHandKeepsRunning(t *testing.T) {
-	w := watchWorld(t, fastWatch+onLimit)
+	w := watchWorld(t, onLimit)
 	w.writeLimit("work")
 	printed := filepath.Join(w.root, "by-hand.txt")
 	out, err := os.Create(printed)

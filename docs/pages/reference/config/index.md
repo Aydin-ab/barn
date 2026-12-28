@@ -28,7 +28,7 @@ personal = "~/.claude-personal"
 work = "~/.codex"
 
 [harness.claude-code]
-usage_interval = "10m"
+usage = "10m"
 
 [steps]
 on_limit = { switch_to = "claude-code:personal" }
@@ -42,7 +42,7 @@ open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 dir = "~/src/worktrees"
 
 [watch]
-interval = "60s"
+auto = true
 ```
 
 ### Top-level keys
@@ -81,11 +81,10 @@ Each line names an [account](../../concepts/accounts.md) and the folder it signs
 
 <!-- generated:harness-keys -->
 
-| Key              | Type                 | Meaning                                                                                           |
-| ---------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `usage`          | `"probe"` or `"off"` | `"probe"` reads the account's usage and limits, and `"off"` doesn't. Default: `"probe"`           |
-| `usage_interval` | duration             | How long a usage read is reused: `5m` or more, since each read runs the harness. Default: `"15m"` |
-| `args`           | list of strings      | The harness's command-line arguments for every session Barn launches on it. Default: `[]`         |
+| Key     | Type                | Meaning                                                                                                                   |
+| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `usage` | duration or `"off"` | How long a usage read is reused, `5m` or more since each read runs the harness, or `"off"` for no reads. Default: `"15m"` |
+| `args`  | list of strings     | The harness's command-line arguments for every session Barn launches on it. Default: `[]`                                 |
 
 <!-- /generated:harness-keys -->
 
@@ -105,10 +104,9 @@ Each table holds the [inputs](../../concepts/recipes.md#inputs) of one recipe or
 
 <!-- generated:watch-keys -->
 
-| Key        | Type              | Meaning                                                                                               |
-| ---------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `interval` | duration          | How often `barn watch` polls. Default: `"60s"`                                                        |
-| `auto`     | `true` or `false` | Whether Barn starts `barn watch` in the background while a task in progress needs it. Default: `true` |
+| Key    | Type              | Meaning                                                                                               |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `auto` | `true` or `false` | Whether Barn starts `barn watch` in the background while a task in progress needs it. Default: `true` |
 
 <!-- /generated:watch-keys -->
 

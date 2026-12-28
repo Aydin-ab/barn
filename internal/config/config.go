@@ -73,28 +73,27 @@ func (spec HandlerSpec) Label() string {
 // in order. CookbooksDir holds the cookbooks, each with its recipes in recipes/, named <cookbook>/<recipe>, and
 // its views in views/. ViewsDir holds the views; DefaultView is the one barn status shows, "" for Barn's board.
 type Config struct {
-	Path          string
-	TasksDir      string
-	StateDir      string
-	CacheDir      string
-	DefaultOn     string
-	Accounts      *model.Dict
-	Harness       *model.Dict
-	Steps         *model.Dict
-	Events        *model.Dict
-	WatchInterval float64
-	WatchAuto     bool
-	RecipesDir    string
-	Recipes       []string
-	CookbooksDir  string
-	ViewsDir      string
-	DefaultView   string
-	Raw           *model.Dict
-	loaded        map[string]*Recipe
-	inputs        *model.Dict
-	views         map[string]*View
-	viewValues    *model.Dict
-	env           map[string]string
+	Path         string
+	TasksDir     string
+	StateDir     string
+	CacheDir     string
+	DefaultOn    string
+	Accounts     *model.Dict
+	Harness      *model.Dict
+	Steps        *model.Dict
+	Events       *model.Dict
+	WatchAuto    bool
+	RecipesDir   string
+	Recipes      []string
+	CookbooksDir string
+	ViewsDir     string
+	DefaultView  string
+	Raw          *model.Dict
+	loaded       map[string]*Recipe
+	inputs       *model.Dict
+	views        map[string]*View
+	viewValues   *model.Dict
+	env          map[string]string
 }
 
 // Account is the account for "harness:account", or E007.
@@ -622,18 +621,19 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		if !ok {
 			return nil, problem(fmt.Sprintf("harness.%v must be a table", h.Key))
 		}
-		if v, has := settings.Lookup("usage"); has && v != "probe" && v != "off" {
-			return nil, problem(fmt.Sprintf("harness.%s.usage = %s: write \"probe\" or \"off\"", tomlKey(name), Repr(v)))
-		}
-		if v, has := settings.Lookup("usage_interval"); has {
+		if v, has := settings.Lookup("usage"); has && v != "off" {
 			seconds, err := ParseDuration(v)
 			if err != nil {
-				return nil, problem(fmt.Sprintf("harness.%s.usage_interval: %s", tomlKey(name), err))
-			}
-			if seconds < shortestUsageInterval && settings.Get("usage") != "off" {
-				return nil, problem(fmt.Sprintf("harness.%s.usage_interval = %s is under 5m, and each read runs the harness; write 5m or more",
+				return nil, problem(fmt.Sprintf("harness.%s.usage = %s: write how long a read lasts, such as \"15m\", or \"off\"",
 					tomlKey(name), Repr(v)))
 			}
+			if seconds < ShortestUsageInterval {
+				return nil, problem(fmt.Sprintf("harness.%s.usage = %s is under 5m, and each read runs the harness; write 5m or more",
+					tomlKey(name), Repr(v)))
+			}
+		}
+		if _, has := settings.Lookup("usage_interval"); has {
+			return nil, problem(fmt.Sprintf("harness.%s.usage_interval is now usage: write usage = \"15m\" in its place", tomlKey(name)))
 		}
 		if err := unknownSetting(settings, "harness."+tomlKey(name), registry.SettingKeys(name)); err != nil {
 			return nil, err
@@ -690,14 +690,11 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 	if err != nil {
 		return nil, err
 	}
-	if err := unknownSetting(watch, "watch", []string{"interval", "auto"}); err != nil {
-		return nil, err
+	if _, ok := watch.Lookup("interval"); ok {
+		return nil, problem("watch.interval was removed: delete it, since the watcher checks every minute")
 	}
-	watchEvery := 60.0
-	if v, ok := watch.Lookup("interval"); ok {
-		if watchEvery, err = ParseDuration(v); err != nil {
-			return nil, err
-		}
+	if err := unknownSetting(watch, "watch", []string{"auto"}); err != nil {
+		return nil, err
 	}
 	watchAuto := true
 	if v, ok := watch.Lookup("auto"); ok {
@@ -744,26 +741,25 @@ func build(path string, raw *model.Dict, env map[string]string) (*Config, error)
 		cacheDir = expandPath(cache, env)
 	}
 	cfg := &Config{
-		Path:          path,
-		TasksDir:      expandPath(tasksDir, env),
-		StateDir:      stateDir,
-		CacheDir:      cacheDir,
-		DefaultOn:     defaultOn,
-		Accounts:      accounts,
-		Harness:       harnessTables,
-		Steps:         steps,
-		Events:        eventSpecs,
-		WatchInterval: watchEvery,
-		WatchAuto:     watchAuto,
-		RecipesDir:    dir,
-		Recipes:       recipes,
-		CookbooksDir:  books,
-		ViewsDir:      viewsFolder,
-		DefaultView:   shown,
-		Raw:           raw,
-		inputs:        tables,
-		viewValues:    viewTables,
-		env:           env,
+		Path:         path,
+		TasksDir:     expandPath(tasksDir, env),
+		StateDir:     stateDir,
+		CacheDir:     cacheDir,
+		DefaultOn:    defaultOn,
+		Accounts:     accounts,
+		Harness:      harnessTables,
+		Steps:        steps,
+		Events:       eventSpecs,
+		WatchAuto:    watchAuto,
+		RecipesDir:   dir,
+		Recipes:      recipes,
+		CookbooksDir: books,
+		ViewsDir:     viewsFolder,
+		DefaultView:  shown,
+		Raw:          raw,
+		inputs:       tables,
+		viewValues:   viewTables,
+		env:          env,
 	}
 	if defaultOn != "" {
 		if err := cfg.unknownAccount("default_account", defaultOn); err != nil {

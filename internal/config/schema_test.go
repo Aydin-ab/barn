@@ -28,7 +28,7 @@ var (
 )
 
 // valueReason is a refusal that only the loader can give: about a name inside a text, an account that isn't
-// defined, a flag that an adapter reserves, a usage_interval under 5m, or a file that isn't TOML.
+// defined, a flag that an adapter reserves, a usage under 5m, or a file that isn't TOML.
 var valueReason = regexp.MustCompile(`unknown \$|takes no \$|which it doesn't declare|bad TOML|can't read it|no account .* under \[accounts\]|is set by Barn; remove it|is under 5m, and each read runs the harness`)
 
 // filledReason is a refusal of a field once an input's value is in it, which the schema can't see.
@@ -287,9 +287,9 @@ func TestTheSchemasRefuseWhatTheLoaderRefuses(t *testing.T) {
 		"[harness.nope]\nusage = \"off\"",
 		"[harness.codex]\nusage = \"on\"",
 		"[harness.codex]\nusage = false",
-		"[harness.codex]\nusage_interval = \"soon\"",
-		"[harness.codex]\nusage_interval = 0",
-		"[harness.codex]\nusage_interval = true",
+		"[harness.codex]\nusage = \"soon\"",
+		"[harness.codex]\nusage = 0",
+		"[harness.codex]\nusage = true",
 		"[harness.codex]\nargs = \"--x\"",
 		"[harness.codex]\nargs = [1]",
 		"[harness.codex]\noptions = []",
@@ -300,26 +300,25 @@ func TestTheSchemasRefuseWhatTheLoaderRefuses(t *testing.T) {
 		"[harness.codex]\nusage_intreval = \"15m\"",
 		"[harness.claude-code]\ndir = \"x\"",
 		"[harness.grok]\nsigned_out = []",
-		"[harness.codex]\nusage_interval = \"30 m\"",
-		"[harness.codex]\nusage_interval = \"1_000\"",
-		"[harness.codex]\nusage_interval = \"+5s\"",
-		"[harness.codex]\nusage_interval = \"-5s\"",
-		"[harness.codex]\nusage_interval = \"1e3s\"",
-		"[harness.codex]\nusage_interval = \"1E3\"",
-		"[harness.codex]\nusage_interval = \" 5s \"",
-		"[harness.codex]\nusage_interval = \"99999999999s\"",
-		"[harness.codex]\nusage_interval = 9223372037",
+		"[harness.codex]\nusage = \"30 m\"",
+		"[harness.codex]\nusage = \"1_000\"",
+		"[harness.codex]\nusage = \"+5s\"",
+		"[harness.codex]\nusage = \"-5s\"",
+		"[harness.codex]\nusage = \"1e3s\"",
+		"[harness.codex]\nusage = \"1E3\"",
+		"[harness.codex]\nusage = \" 5s \"",
+		"[harness.codex]\nusage = \"99999999999s\"",
+		"[harness.codex]\nusage = 9223372037",
 		"[watch]\nevrey = \"60s\"",
-		"[watch]\ninterval = \"1000000d\"",
+		"[watch]\ninterval = \"60s\"",
+		"[harness.codex]\nusage = \"probe\"",
+		"[harness.codex]\nusage_interval = \"15m\"",
 		"recipe = 1",
 		"[recipe]\na = \"x\"",
 		"[recipe.a]\nroot = 1",
 		"watch = 60",
-		"[watch]\ninterval = \"0s\"",
 		"[watch]\nauto = \"no\"",
 		"[watch]\nauto = 0",
-		"[watch]\ninterval = -5",
-		"[watch]\ninterval = [60]",
 	}, handlerProblems...) {
 		_, err := LoadConfig(write(t, t.TempDir(), text), nil)
 		refusedByBoth(t, configSchema, text, err)
@@ -399,7 +398,7 @@ func TestTheSchemaTakesTheLoadersDurations(t *testing.T) {
 func TestOnlyTheLoaderAddsUpALongDuration(t *testing.T) {
 	testutil.Isolated(t)
 	for _, text := range []string{"9223372037s", "106752d", "106751d24h"} {
-		config := "[watch]\ninterval = \"" + text + "\"\n"
+		config := "[harness.codex]\nusage = \"" + text + "\"\n"
 		raw, err := decodeTOML(config)
 		if err != nil {
 			t.Fatal(err)

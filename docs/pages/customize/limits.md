@@ -106,19 +106,6 @@ Add `--once` to check once and stop:
 barn watch --once
 ```
 
-Change how often it checks with `--interval`:
-
-```sh
-barn watch --interval 5m
-```
-
-Or in your config:
-
-```toml
-[watch]
-interval = "5m"
-```
-
 !!! note
 
     Restart your watcher after you change your config. Barn's own watcher picks up the change the next time it starts.
@@ -140,7 +127,7 @@ Change how long Barn reuses a harness's usage read:
 
 ```toml
 [harness.claude-code]
-usage_interval = "10m"
+usage = "10m"
 ```
 
 Turn off a harness's usage reads altogether:

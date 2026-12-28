@@ -108,7 +108,7 @@ func report(t *testing.T, b *app.Barn, windows ...model.UsageWindow) {
 func nextRead(t *testing.T, b *app.Barn) time.Duration {
 	t.Helper()
 	at := view(t, b, "fake:work", false, true).ReadAt
-	for _, d := range []time.Duration{time.Minute, 2 * time.Minute, 15 * time.Minute} {
+	for _, d := range []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute} {
 		clock.Set(at.Add(d - time.Second))
 		if !view(t, b, "fake:work", false, true).ReadAt.Equal(at) {
 			t.Fatalf("read again before %v", d)
@@ -122,14 +122,14 @@ func nextRead(t *testing.T, b *app.Barn) time.Duration {
 	return 0
 }
 
-func TestAReadNearALimitIsReusedForTwoMinutes(t *testing.T) {
+func TestAReadNearALimitIsReusedForFiveMinutes(t *testing.T) {
 	fiveHour, weekly := win(60, fiveHours, 2*time.Hour), win(94, week, 6*24*time.Hour)
 	for name, c := range map[string]struct {
 		extra         string
 		first, second model.UsageWindow
 		want          time.Duration
 	}{
-		"5-hour": {"", fiveHour, win(75, fiveHours, 2*time.Hour), 2 * time.Minute},
+		"5-hour": {"", fiveHour, win(75, fiveHours, 2*time.Hour), 5 * time.Minute},
 		"weekly": {"", weekly, win(95, week, 6*24*time.Hour), 15 * time.Minute},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -146,13 +146,13 @@ func TestAReadNearALimitIsReusedForTwoMinutes(t *testing.T) {
 }
 
 // Two equal reads 2 minutes apart: the window's average keeps a late 5-hour window near, and a window with no
-// length goes back to usage_interval.
+// length goes back to the usage interval.
 func TestFlatReadsTwoMinutesApart(t *testing.T) {
 	for name, c := range map[string]struct {
 		window model.UsageWindow
 		want   time.Duration
 	}{
-		"5-hour":    {win(97, fiveHours, 4*time.Hour), 2 * time.Minute},
+		"5-hour":    {win(97, fiveHours, 4*time.Hour), 5 * time.Minute},
 		"weekly":    {win(97, week, 6*24*time.Hour), 15 * time.Minute},
 		"no length": {win(92, 0, -48*time.Hour), 15 * time.Minute},
 	} {

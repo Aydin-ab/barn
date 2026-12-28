@@ -127,7 +127,7 @@ func TestTheLoopEndsWhenItsLockIsLost(t *testing.T) {
 	if err := os.RemoveAll(b.Config.StateDir); err != nil {
 		t.Fatal(err)
 	}
-	if err := Loop(b, false, 5, func(model.Event) {}, lock); err != nil {
+	if err := Loop(b, false, func(model.Event) {}, lock); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -154,7 +154,7 @@ func TestOnlyTheBackgroundLoopEndsWithNoTaskInProgress(t *testing.T) {
 					t.Errorf("went on to another pass: %v", slept)
 				}
 			}()
-			if err := Loop(b, false, 5, func(model.Event) {}, lock); err != nil {
+			if err := Loop(b, false, func(model.Event) {}, lock); err != nil {
 				t.Error(err)
 			}
 		})

@@ -5,20 +5,11 @@ import (
 	"strings"
 
 	"github.com/Aydin-ab/barn/internal/app"
-	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/watch"
 )
 
 func Watch(args *Args) (int, error) {
-	interval := 0.0
-	if args.Interval != nil {
-		var err error
-		if interval, err = config.ParseDuration(*args.Interval); err != nil {
-			fmt.Fprintf(args.Stderr, "barn: watch: --interval: %s\n", err)
-			return 2, nil
-		}
-	}
 	barn, err := load(args)
 	if err != nil {
 		return 1, err
@@ -57,7 +48,7 @@ func Watch(args *Args) (int, error) {
 	defer done()
 	for {
 		select {
-		case r := <-loop(barn, interval, show, lock):
+		case r := <-loop(barn, show, lock):
 			if r.panicked != nil {
 				panic(r.panicked)
 			}
@@ -90,7 +81,7 @@ type result struct {
 }
 
 // loop runs watch.Loop beside the command, which can then answer a Ctrl-C, and sends how it ended.
-func loop(b *app.Barn, interval float64, show func(model.Event), lock *watch.Lock) <-chan result {
+func loop(b *app.Barn, show func(model.Event), lock *watch.Lock) <-chan result {
 	finished := make(chan result, 1)
 	go func() {
 		defer func() {
@@ -98,7 +89,7 @@ func loop(b *app.Barn, interval float64, show func(model.Event), lock *watch.Loc
 				finished <- result{panicked: r}
 			}
 		}()
-		finished <- result{err: watch.Loop(b, false, interval, show, lock)}
+		finished <- result{err: watch.Loop(b, false, show, lock)}
 	}()
 	return finished
 }

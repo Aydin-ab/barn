@@ -127,7 +127,7 @@ on_limit = { switch_to = "claude-code:personal" }
 
 > [!TIP]
 > Barn runs `barn watch` in the background while a task *in progress* needs it, such as one with an `on_limit`.\
-> It reads usage every 15 minutes by default and every 2 minutes near a limit.
+> It reads usage every 15 minutes by default and every 5 minutes near a limit.
 
 ## Recipes
 

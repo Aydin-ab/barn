@@ -126,8 +126,8 @@ func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 }
 
 func TestDoctorPrintsTheConfigsWarnings(t *testing.T) {
-	tasksBarn(t, &run.ScriptedRunner{}, "[watch]\ninterval = \"5s\"\n")
-	same(t, doctorWarnings(t), `watch.interval = "5s" is under 10s, and each poll asks every account; write 10s or more`)
+	tasksBarn(t, &run.ScriptedRunner{}, "[harness.fake]\nargs = [\"--api-key\", \"hunter2\"]\n")
+	same(t, doctorWarnings(t), "harness.fake.args gives --api-key a value: args show in the process list, so keep secrets out of them")
 	if code, _, _ := barn(t, "doctor"); code != 1 { // the tasks folder is missing
 		t.Error(code)
 	}

@@ -291,11 +291,11 @@ func TestATextInSeveralWordsSaysToQuoteIt(t *testing.T) {
 }
 
 func TestEveryIsNilUnlessGiven(t *testing.T) {
-	a, _, _ := parsed(t, "watch", "--once")
+	a, _, _ := parsed(t, "status")
 	if a.Interval != nil {
 		t.Errorf("got %v", *a.Interval)
 	}
-	a, _, _ = parsed(t, "watch", "--interval", "2m")
+	a, _, _ = parsed(t, "status", "--interval", "2m")
 	if a.Interval == nil || *a.Interval != "2m" {
 		t.Errorf("got %v", a.Interval)
 	}
