@@ -73,4 +73,4 @@ Put the script [where your shell looks](../../install.md#set-up-tab-completion).
 
 ## Next
 
-- [Configuration files](../config/index.md): every key in your config, recipes and views.
+- [Task commands](tasks.md): create, list, show, edit and remove tasks.

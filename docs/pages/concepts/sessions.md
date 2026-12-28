@@ -43,4 +43,4 @@ A [message handler](handlers.md#messages) can send text to the task's current se
 
 ## Next
 
-- [Accounts and harnesses](accounts.md): where each session runs.
+- [Steps](steps.md): the decisions inside each command, and how to replace them.

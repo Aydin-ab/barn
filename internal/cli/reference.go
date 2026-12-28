@@ -14,6 +14,8 @@ type cliPage struct {
 }
 
 var cliPages = []cliPage{
+	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"},
+		"- [Task commands](tasks.md): create, list, show, edit and remove tasks."},
 	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
 		[]string{"new", "list", "show", "edit", "cd", "remove"},
 		"- [Session commands](sessions.md): start, switch, restart and finish a task's sessions."},
@@ -24,8 +26,6 @@ var cliPages = []cliPage{
 		"- [Recipe and cookbook commands](recipes.md): check what a recipe runs, and install cookbooks."},
 	{"recipes.md", "Recipe and cookbook commands", "A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.",
 		[]string{"recipe", "cookbook"},
-		"- [Setup commands](setup.md): write a starter config, check your setup and add tab completion."},
-	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"},
 		"- [Configuration files](../config/index.md): every key in your config, recipes and views."},
 }
 
@@ -89,7 +89,7 @@ func referencePages() map[string]string {
 			{"1", "An [error](../errors.md), printed on stderr as `barn: E### <message>`"},
 			{"2", "Bad arguments"},
 			{"130", "Escape or Ctrl-C in the [picker](#picking-from-a-list)"},
-		}) + "\n## Next\n\n- [Task commands](tasks.md): create, list, show, edit and remove tasks.\n"
+		}) + "\n## Next\n\n- [Setup commands](setup.md): write a starter config, check your setup and add tab completion.\n"
 	return pages
 }
 

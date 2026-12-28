@@ -42,4 +42,4 @@ A step's shell handler reads a [step event](../reference/events.md#step-events),
 
 ## Next
 
-- [Handlers](handlers.md): the commands and messages that replace a step or react to an event.
+- [Events](events.md): the changes Barn records, which handlers react to.

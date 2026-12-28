@@ -65,6 +65,7 @@ nav:
       - Install Barn: install.md
       - Run your first task: getting-started.md
   - How-to guides:
+      - Add an account: accounts.md
       - Manage tasks: tasks.md
       - Pass arguments to a harness: arguments.md
       - Customize Barn:
@@ -75,24 +76,24 @@ nav:
       - Install or share a cookbook: cookbooks.md
       - Script Barn: scripting.md
   - Concepts:
+      - Accounts and harnesses: concepts/accounts.md
       - Tasks: concepts/tasks.md
       - Sessions: concepts/sessions.md
-      - Accounts and harnesses: concepts/accounts.md
       - Steps: concepts/steps.md
-      - Handlers: concepts/handlers.md
       - Events: concepts/events.md
+      - Handlers: concepts/handlers.md
+      - Usage and limits: concepts/usage-and-limits.md
+      - Views: concepts/views.md
       - Recipes: concepts/recipes.md
       - Cookbooks: concepts/cookbooks.md
-      - Views: concepts/views.md
-      - Usage and limits: concepts/usage-and-limits.md
   - Reference:
       - CLI:
           - Overview: reference/cli/index.md
+          - Setup: reference/cli/setup.md
           - Tasks: reference/cli/tasks.md
           - Sessions: reference/cli/sessions.md
           - Status and usage: reference/cli/status.md
           - Recipes and cookbooks: reference/cli/recipes.md
-          - Setup: reference/cli/setup.md
       - Configuration files: reference/config/index.md
       - Events: reference/events.md
       - Variables: reference/variables.md

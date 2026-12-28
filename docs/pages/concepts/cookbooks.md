@@ -26,4 +26,4 @@ A cookbook you link into the folder from your own repo stays as you leave it. Up
 
 ## Next
 
-- [Views](views.md): your own dashboard in place of Barn's.
+- [Install or share a cookbook](../cookbooks.md): use recipes others wrote, or share your own.

@@ -2,7 +2,7 @@
 
 A harness is the program an agent runs in: [Claude Code, Codex or Grok Build](../reference/harnesses.md). An account is one sign-in to a harness, named `<harness>:<name>`, such as `claude-code:work`.
 
-Several accounts keep tasks running when one hits its [usage limit](usage-and-limits.md). They also keep work and personal tasks apart.
+[Several accounts](../accounts.md) keep tasks running when one hits its [usage limit](usage-and-limits.md). They also keep work and personal tasks apart.
 
 ## Config folders
 
@@ -32,4 +32,4 @@ Barn adds a session's arguments in this order:
 
 ## Next
 
-- [Steps](steps.md): the decisions inside each command, and how to replace them.
+- [Tasks](tasks.md): what a task is, and the statuses it moves through.
