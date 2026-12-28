@@ -70,7 +70,7 @@ git -C "$folder" worktree remove "$folder"
 
 ## Choose which tasks get it
 
-List the recipe in your config. Without a `match`, it applies to every task:
+List the recipe in your config. A recipe without a `match` applies to every task:
 
 ```toml
 recipes = ["repo-folder", "notify"]
@@ -132,7 +132,7 @@ Leave it out of `recipes` and pick it when you want it:
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-With `--start`, Barn creates and starts the task in one go, so the recipe's `write_task`, `start_message` and `open_session` all apply.
+`--start` creates and starts the task in one go, so the recipe's `write_task`, `start_message` and `open_session` all apply.
 
 [barn-cookbook](cookbooks.md#add-barns-official-cookbook) has this recipe as `barn-cookbook/quick`.
 

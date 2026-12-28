@@ -18,7 +18,7 @@ You can set a handler for one [kind](reference/events.md) of event or use `"*"` 
 
 Each handler reads the event as JSON on stdin.
 
-If one fails, Barn warns and the command still succeeds.
+Barn only warns when one fails. The command still succeeds.
 
 ## Start an agent on an event
 
@@ -29,7 +29,7 @@ A handler can also start an [agent](reference/config/handlers.md#agents) in a ne
 "task.finished" = { agent = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", account = "claude-code:work" }
 ```
 
-Without `account`, it runs on the task's account. Barn fills in `$BARN_TASK` and the other [variables](reference/config/variables.md).
+It runs on the task's account unless you set `account`. Barn fills in `$BARN_TASK` and the other [variables](reference/config/variables.md).
 
 A longer prompt can live in a file, which gets the same variables:
 
@@ -47,7 +47,7 @@ An agent starts a new session by default. Set `session = "task"` to send its mes
 "task.finished" = { agent = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "task" }
 ```
 
-If the session has stopped, Barn continues it with the message.
+Barn continues a stopped session with the message.
 
 !!! note
 
@@ -79,7 +79,7 @@ Add `--task` to see one task's events:
 barn events --task fix-login
 ```
 
-To pick one kind or a time span, filter the JSON. Each event has its `kind` and `time`:
+Filter the JSON to pick one kind or a time span. Each event has its `kind` and `time`:
 
 ```sh
 barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'

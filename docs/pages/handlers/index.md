@@ -29,7 +29,7 @@ choose_account = { shell = '~/.config/barn/scripts/pick-account.sh "$BARN_TASK"'
 setup_folder = { shell = '~/.config/barn/scripts/make-worktree.sh "$BARN_TASK"' }
 ```
 
-Print only the answer on stdout and send everything else to stderr. If the command prints nothing, Barn uses its default.
+Print only the answer on stdout and send everything else to stderr. Barn uses its default when the command prints nothing.
 
 ## Refuse a launch or a finish
 
@@ -70,9 +70,15 @@ start_message = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
 continue_message = { file = "~/prompts/continue.md" }
 ```
 
-With this config, `barn start` sends `/work-on-task <task folder>` and a switch sends the contents of `continue.md`.
+Now `barn start` sends `/work-on-task <task folder>` and a switch sends the contents of `continue.md`.
 
-A [message](../reference/config/handlers.md#messages) can have a `skill`, and a `text` or a `file`. To work out the message with a command, use a shell handler instead: whatever it prints is the message.
+!!! tip "Variables in a file"
+
+    Barn fills in its [variables](../reference/config/variables.md) in a file's contents too, so `continue.md` can use `$BARN_TASK`. Other `$` words such as `$HOME` stay as written.
+
+    Write `$$` for a literal `$`: `$$BARN_TASK` sends the text `$BARN_TASK`.
+
+A [message](../reference/config/handlers.md#messages) can have a `skill`, and a `text` or a `file`. A shell handler can work out the message with a command instead: whatever it prints is the message.
 
 ```toml
 [steps]
@@ -88,7 +94,7 @@ An [agent](../reference/config/handlers.md#agents) can write each new task in a 
 write_task = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
 ```
 
-To have an agent act after something happens, put it under [`[events]`](../events.md). For example, it can write a summary when a task finishes.
+Put an agent under [`[events]`](../events.md) to have it act after something happens. For example, it can write a summary when a task finishes.
 
 ## Go back to a default
 

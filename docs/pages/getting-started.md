@@ -1,6 +1,6 @@
 # Run your first task
 
-Once Barn is [installed](install.md), you can run a task from beginning to end.
+You can run a task from beginning to end once Barn is [installed](install.md).
 
 A task is a folder with a `TASK.md` that says what to do. An agent works on it in the background.
 
@@ -37,7 +37,7 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-For a harness other than Claude Code, use its name and folder from [Supported harnesses](reference/harnesses.md).
+Use the name and folder from [Supported harnesses](reference/harnesses.md) for a harness other than Claude Code.
 
 Save the file and run `barn config` to print the accounts you listed.
 

@@ -14,7 +14,7 @@ Each [supported harness](../harnesses.md) on your `PATH` gets a `default` accoun
 
 It also creates your tasks folder if it's missing.
 
-If you already have a config, Barn keeps it and tells you so. You can replace it with `--force`.
+Barn keeps a config you already have and tells you so. You can replace it with `--force`.
 
 ## `barn doctor`
 
@@ -43,7 +43,7 @@ It checks:
 - each view: its folder, `view.toml`, script and inputs.
 - every `TASK.md`, with a `fail` line for each mistake.
 
-With a task's name, it checks only that task's `TASK.md`:
+Give it a task's name to check only that task's `TASK.md`:
 
 ```text
 ok   task fix-login: valid

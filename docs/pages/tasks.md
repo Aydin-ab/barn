@@ -46,7 +46,7 @@ Print a task's folder:
 barn cd fix-login
 ```
 
-To move there instead, [add a function to your shell](install.md#change-folder-with-barn-cd).
+[Add a function to your shell](install.md#change-folder-with-barn-cd) to move there instead.
 
 Check that a task's `TASK.md` is valid:
 
@@ -54,7 +54,7 @@ Check that a task's `TASK.md` is valid:
 barn doctor fix-login
 ```
 
-With no name, [`barn doctor`](reference/cli/setup.md#barn-doctor) checks your whole setup, every task's `TASK.md` included.
+[`barn doctor`](reference/cli/setup.md#barn-doctor) with no name checks your whole setup, including every task's `TASK.md`.
 
 ## Start a task
 
@@ -68,7 +68,7 @@ Barn opens the session in this terminal. It keeps running in the background when
 
 An account is one sign-in to a [harness](reference/harnesses.md) and is written as `harness:name`, such as `claude-code:work`.
 
-Without `--account`, Barn uses the default account from your config:
+Barn uses the default account from your config unless you pass `--account`:
 
 ```toml
 default_account = "claude-code:work"
@@ -122,7 +122,7 @@ You can also open an earlier session, even on a task that's *done*:
 barn attach fix-login --session 4a3f21
 ```
 
-To find a session's id, list the task's sessions:
+List the task's sessions to find a session's id:
 
 ```sh
 barn show fix-login
@@ -132,7 +132,7 @@ barn show fix-login
 
 A reboot or a crash stops every session but leaves the tasks *in progress*.
 
-On a harness that [can restore](reference/harnesses.md), the dashboard marks those tasks `(stopped)`. You can resume them all where they stopped:
+The dashboard marks those tasks `(stopped)` on a harness that [can restore](reference/harnesses.md). You can resume them all where they stopped:
 
 ```sh
 barn restore
@@ -193,7 +193,7 @@ Add `--keep-session` to leave the session running:
 barn finish fix-login --keep-session
 ```
 
-If your `check_finish` [handler](handlers/index.md#refuse-a-launch-or-a-finish) fails, the task stays *in progress*. Add `--force` to finish anyway:
+The task stays *in progress* if your `check_finish` [handler](handlers/index.md#refuse-a-launch-or-a-finish) fails. Add `--force` to finish anyway:
 
 ```sh
 barn finish fix-login --force

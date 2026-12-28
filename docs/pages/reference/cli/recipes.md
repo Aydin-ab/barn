@@ -13,7 +13,7 @@ barn recipe show <name>
 
 The name can be a cookbook recipe, such as `alice/daily`.
 
-For a `worktree` recipe of your own, it prints:
+It prints this for a `worktree` recipe of your own:
 
 ```text
 Recipe    worktree
@@ -73,4 +73,4 @@ It refuses to delete a cookbook while one of its recipes is in use or `default_v
 
 A recipe is in use when your config lists it, another recipe includes it, or a task *to do* or *in progress* picked it with `--recipe`.
 
-Any edits you made in the cookbook's folder are deleted with it. If you linked the cookbook in, Barn deletes only the link.
+Any edits you made in the cookbook's folder are deleted with it. Barn deletes only the link for a cookbook you linked in.

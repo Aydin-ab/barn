@@ -20,4 +20,4 @@ Barn acts only when you run a command, so `barn watch` runs in the background to
 
 ## Why each task decides at a limit
 
-At a limit, each task *in progress* on that account runs its own `on_limit`. So tasks on one account can go different ways: urgent ones can move to a paid account while the rest wait for the reset.
+Each task *in progress* on an account at its limit runs its own `on_limit`. So tasks on one account can go different ways: urgent ones can move to a paid account while the rest wait for the reset.

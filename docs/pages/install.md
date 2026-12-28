@@ -65,7 +65,7 @@ barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
 barn cd fix-login
 ```
 
-To move there instead, add this function to your shell.
+Add this function to your shell to move there instead.
 
 ### fish
 
@@ -119,12 +119,12 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-If `--work-dir` or a `setup_folder` step starts sessions in another folder, trust that folder or one of its parents too.
+Also trust each folder that `--work-dir` or a `setup_folder` step starts sessions in. Trusting one of its parents works too.
 
 ## Uninstall Barn
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.
-2. If you added them, delete the completion script (`barn.fish` or `_barn`) and the `barn` function.
+2. Delete the completion script (`barn.fish` or `_barn`) and the `barn` function if you added them.
 3. Optionally, remove [Barn's files](reference/files.md): your config, your recipes, views and cookbooks folders, and the state and cache folders.
 
 You can keep your task folders and the `.barn.json` in each.

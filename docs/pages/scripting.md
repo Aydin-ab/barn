@@ -19,17 +19,17 @@ Each task's `frontmatter` holds all the keys in its `TASK.md`, including your ow
 barn list --json | jq -r '.tasks[] | select(.frontmatter.priority == "high") | .name'
 ```
 
-To show such a list as your dashboard, make it a [view](views.md).
+Make such a list a [view](views.md) to show it as your dashboard.
 
 ## Handle errors
 
-The exit code is 0 on success, 1 on an error and 2 on bad arguments. On an error, the JSON object holds the error's [code](reference/errors.md) and message:
+The exit code is 0 on success, 1 on an error and 2 on bad arguments. An error's JSON object holds its [code](reference/errors.md) and message:
 
 ```json
 {"api_version": 1, "error": {"code": "E001", "message": "…"}}
 ```
 
-In a script, check `code`, such as `E001` when no task has that name. The message is written for people, and its wording can change.
+A script should check `code` and not the message. The message is written for people and its wording can change.
 
 ## Create and start a task
 
@@ -39,7 +39,7 @@ Create a task and start it in one call:
 barn new "triage the flaky test" --start --json
 ```
 
-With `--json`, Barn never opens a session or asks you to pick a missing argument. It exits with 2 when an argument is missing.
+`--json` keeps Barn from opening a session or asking you to pick a missing argument. It exits with 2 when an argument is missing.
 
 ## Open a session from your own tool
 

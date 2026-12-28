@@ -22,7 +22,7 @@ barn accounts --refresh
 
 ## Switch one task by hand
 
-When an account nears its limit, switch a task yourself:
+Switch a task yourself when its account nears a limit:
 
 ```sh
 barn switch fix-login claude-code:personal
@@ -32,7 +32,7 @@ It continues in [a new session](../tasks.md#switch-a-task-to-another-account) on
 
 ## Switch tasks at a limit
 
-To have Barn move tasks off an account that hits a limit, set the `on_limit` [step](../reference/config/steps.md#steps) in [your config](../reference/files.md):
+Set the `on_limit` [step](../reference/config/steps.md#steps) in [your config](../reference/files.md) to have Barn move tasks off an account that hits a limit:
 
 ```toml
 [steps]
@@ -43,7 +43,7 @@ Each task *in progress* on that account then switches to `claude-code:personal` 
 
 ## Choose which tasks switch
 
-To switch only the tasks you pick, put `on_limit` in a [recipe](../recipes.md) instead of your config:
+Put `on_limit` in a [recipe](../recipes.md) instead of your config to switch only the tasks you pick:
 
 ```toml
 # ~/.config/barn/recipes/auto-switch/recipe.toml
@@ -63,7 +63,7 @@ A task with no `on_limit` stays where it is.
 
 ## Write your own rule
 
-`switch_to` always moves a task to the same account. For a rule of your own, give `on_limit` a shell command that runs `barn switch` itself:
+`switch_to` always moves a task to the same account. Your own rule is a shell command on `on_limit` that runs `barn switch` itself:
 
 ```toml
 [steps]
@@ -80,7 +80,7 @@ if [ "$hour" -ge 9 ] && [ "$hour" -lt 18 ]; then
 fi
 ```
 
-It runs once for each task *in progress* on the account. When it prints nothing, the task falls back to [the layer before](../reference/config/recipes.md#how-layers-combine), or stays where it is.
+It runs once for each task *in progress* on the account. A task whose handler prints nothing falls back to [the layer before](../reference/config/recipes.md#how-layers-combine) or stays where it is.
 
 ## Get notified at a limit
 
@@ -110,7 +110,7 @@ Add `--once` to check once and stop:
 barn watch --once
 ```
 
-By default, the watcher checks every minute. You can change the interval with the `--interval` flag:
+The watcher checks every minute by default. You can change the interval with the `--interval` flag:
 
 ```sh
 barn watch --interval 5m
@@ -142,7 +142,7 @@ Barn then runs `on_limit` and raises `harness.limit`, `harness.reset` and `task.
 
 ## Read usage more or less often
 
-By default, Barn reuses a usage read for 15 minutes. You can change that for each harness:
+Barn reuses a usage read for 15 minutes by default. You can change that for each harness:
 
 ```toml
 [harness.claude-code]

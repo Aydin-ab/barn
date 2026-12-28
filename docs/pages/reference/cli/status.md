@@ -17,7 +17,7 @@ barn status [--view NAME] [--live] [--interval DURATION]
 | *Done*        | The last 5 tasks                                                                                                     |
 | Accounts      | Each account with its sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one |
 
-On a terminal, a table that's too wide is cut with `…` in its Folder column. Piped output and `--json` are never cut.
+A table too wide for the terminal is cut with `…` in its Folder column. Piped output and `--json` are never cut.
 
 | Option                | Does                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ The dashboard's Accounts table and `barn accounts` have one column per [usage wi
 | `-`                  | The account reports usage, but not that window |
 | `unknown`            | Its usage couldn't be read                     |
 
-When no account reports a window, there's a single `Usage` column of `unknown`.
+A single `Usage` column of `unknown` shows when no account reports a window.
 
 Percentages round down, so only a window at its limit reads `100%`. `--json` keeps the exact number.
 
@@ -65,7 +65,7 @@ barn events [--tail N] [--task T] [--follow]
 - `--task T` prints one task's events, even if the task was removed.
 - `--follow` prints those events, then new ones as they come. `--tail 0 --follow` prints only new ones.
 
-To pick one kind or a time span, [filter `--json`'s output](../../events.md#look-through-the-event-log).
+[Filter `--json`'s output](../../events.md#look-through-the-event-log) to pick one kind or a time span.
 
 ## `barn watch`
 
@@ -75,7 +75,7 @@ Barn [starts a watcher on its own](../config/watch.md#watch) when a task needs o
 barn watch [--once] [--interval DURATION]
 ```
 
-Until you end it, it watches accounts for usage limits and sessions that stop on their own. Each event it logs also runs the handlers for that event:
+It runs until you end it and watches accounts for usage limits and for sessions that stop on their own. Each event it logs also runs the handlers for that event:
 
 | When                    | It                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------- |

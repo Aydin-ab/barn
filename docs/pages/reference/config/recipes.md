@@ -83,7 +83,7 @@ A task's layers come in this order: your config, then the defaults that apply in
 | A step that acts: `check_launch`, `open_session`, `check_finish`                                                     | Every layer's handlers run in order                                                                                   |
 | An event                                                                                                             | Every layer's handlers run                                                                                            |
 
-Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default. For `open_session`, the default opens the session in this terminal.
+Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default. The default for `open_session` opens the session in this terminal.
 
 ## How includes apply
 

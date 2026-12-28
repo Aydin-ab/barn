@@ -6,7 +6,7 @@ You can check your whole setup with `barn doctor` before a command fails.
 
 ## Format
 
-An error prints its code and a message that says what to fix. For a config or recipe problem, the message also names the file:
+An error prints its code and a message that says what to fix. The message also names the file for a config or recipe problem:
 
 ```text
 barn: E005 config: watch.auto = "yes": write true or false (in /home/you/.config/barn/config.toml)
@@ -14,7 +14,7 @@ barn: E005 config: watch.auto = "yes": write true or false (in /home/you/.config
 
 A config or recipe problem stops the command before it changes anything.
 
-With `--json`, the code and message also go to stdout as JSON.
+`--json` also sends the code and message to stdout as JSON.
 
 A warning prints `barn: warning: …` on stderr, and the command still succeeds. Bad arguments print the command's usage.
 
@@ -39,4 +39,4 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E015` | Barn can't write the event log                                                                 | Check the space and permissions of the [state folder](files.md#the-state-folder)          |
 | `E016` | Another `barn watch` is running                                                                | Stop it, or read its log                                                                  |
 | `E018` | `barn cookbook` couldn't add, update or remove a cookbook                                      | Do what the message says                                                                  |
-| `E019` | Barn couldn't send a prompt into a running session                                             | Read the reason. If Claude Code didn't run Barn's mod, update Claude Code                 |
+| `E019` | Barn couldn't send a prompt into a running session                                             | Read the reason. Update Claude Code if it didn't run Barn's mod                           |

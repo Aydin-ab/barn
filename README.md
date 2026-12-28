@@ -141,7 +141,7 @@ to = { description = "the account to move tasks to at a limit" }
 on_limit = { switch_to = "$BARN_INPUT_TO" }
 ```
 
-At the top of your config, list the recipes that every task gets. Then set their inputs:
+Put the recipes every task gets at the top of your config. Then set their inputs:
 
 ```toml
 recipes = ["auto-switch"]
@@ -160,12 +160,12 @@ barn start fix-login --no-recipe auto-switch    # or leave it out
 
 Recipes apply in order and can include other recipes.
 
-To share yours, publish them as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/).\
+Publish yours as a [cookbook](https://aydin-ab.github.io/barn/cookbooks/) to share them.\
 You can contribute your recipes to [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook), the official cookbook.
 
 ## Task folders
 
-`barn cd fix-login` prints the task's folder. To move there instead, [add a function to your shell](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd).
+`barn cd fix-login` prints the task's folder. [Add a function to your shell](https://aydin-ab.github.io/barn/install/#change-folder-with-barn-cd) to move there instead.
 
 ## Shell completions
 
