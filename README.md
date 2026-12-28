@@ -15,17 +15,18 @@ Barn runs coding agents on several tasks at once across your [accounts](https://
 
 A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
-Barn has [one rule](https://aydin-ab.github.io/barn/explanation/what-barn-is/#why-barn-has-one-rule): each task is a folder with a `TASK.md`. Everything else is yours to change, from which account runs it to what happens at a usage limit.
+Barn has one rule: each task is a folder with a `TASK.md` that you and your agents can edit with any tool. Everything else is a default you can change, from where a session starts to what happens at a usage limit. See [Why Barn has one rule](https://aydin-ab.github.io/barn/explanation/what-barn-is/#why-barn-has-one-rule) for more.
 
 ![A terminal recording: barn creates the task fix-login, starts it on Claude Code's work account, shows it in progress with each account's usage, switches it to the personal account with more room, finishes it and shows it done.](docs/pages/assets/demo.gif)
 
 ## What you can do
 
-- Keep each task in its own folder with a `TASK.md` that you and your agents can edit.
-- See where each task runs and for how long, how close each account is to its limits and every event in a log.
-- Switch a running task to another account or harness by hand or automatically when an account hits its limit.
-- Customize each step of a task's life with your own shell commands and messages.
-- Package them as recipes that you can share and turn on or off for each task.
+- [Start tasks](https://aydin-ab.github.io/barn/getting-started/) in the background, each on the account you choose.
+- [See every task](https://aydin-ab.github.io/barn/tasks/#view-the-dashboard) and each account's usage on one dashboard.
+- [Switch accounts](https://aydin-ab.github.io/barn/customize/limits/) by hand, or automatically at a usage limit.
+- [Customize each step](https://aydin-ab.github.io/barn/customize/) with your own commands and messages.
+- [Replace the dashboard](https://aydin-ab.github.io/barn/views/) with your own.
+- [Write recipes](https://aydin-ab.github.io/barn/recipes/) and share them as cookbooks.
 
 ## Install
 

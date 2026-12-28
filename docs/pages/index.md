@@ -11,17 +11,18 @@ A harness is the program a coding agent runs in, such as Claude Code or Codex.
 
 ## What you can do
 
-- Write down tasks and start an agent on each one with the account you choose.
-- See each task's account and running time, along with how close each account is to its usage limits. You can also [customize the dashboard](views.md).
-- Move a task to another account by hand or [have Barn move it when an account hits its limit](customize/limits.md).
-- [Customize how Barn runs your tasks](customize/index.md) with your own shell commands and messages.
-- Bundle your setups into [recipes](recipes.md) that you can combine and [share as a cookbook](cookbooks.md). You can start from the recipes in the official [barn-cookbook](https://github.com/Aydin-ab/barn-cookbook).
+- [Start tasks](getting-started.md) in the background, each on the account you choose.
+- [See every task](tasks.md#view-the-dashboard) and each account's usage on one dashboard.
+- [Switch accounts](customize/limits.md) by hand, or automatically at a usage limit.
+- [Customize each step](customize/index.md) with your own commands and messages.
+- [Replace the dashboard](views.md) with your own.
+- [Write recipes](recipes.md) and share them as cookbooks.
 
 ## How it works
 
 Each agent works in its harness's own session, and how it solves a task is up to you. Barn sits one level up and manages the tasks on your machine.
 
-Barn has [one rule](explanation/what-barn-is.md#why-barn-has-one-rule): each task is a folder that you and your agents can read and edit with any tool. You can change everything else, from where a session starts to what happens at a usage limit.
+Barn has one rule: each task is a folder with a `TASK.md` that you and your agents can edit with any tool. Everything else is a default you can change, from where a session starts to what happens at a usage limit. See [Why Barn has one rule](explanation/what-barn-is.md#why-barn-has-one-rule) for more.
 
 Barn sees the limits of each [harness that reports usage](reference/harnesses.md).
 
