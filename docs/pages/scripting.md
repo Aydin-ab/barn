@@ -29,7 +29,7 @@ The exit code is 0 on success, 1 on an error and 2 on bad arguments. An error's 
 {"api_version": 1, "error": {"code": "E001", "message": "…"}}
 ```
 
-A script should check `code` and not the message. The message is written for people and its wording can change.
+A script should check `code`, since the message is written for people and can change.
 
 ## Create and start a task
 

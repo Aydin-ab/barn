@@ -41,7 +41,7 @@ Lists the tasks to do and in progress.
 barn list [--all] [--status todo|in_progress|done]
 ```
 
-It sorts them by status, oldest first within each status.
+It sorts them by status, then oldest first.
 
 | Option            | Description                                                           |
 | ----------------- | --------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ Opens a task's `TASK.md` in your editor.
 barn edit <task>
 ```
 
-It opens the task's `TASK.md` in `$EDITOR`, or in `vi` when `$EDITOR` is unset.
+It uses `$EDITOR`, or `vi` when it's unset.
 
 `--json` prints the command it would run instead of running it.
 

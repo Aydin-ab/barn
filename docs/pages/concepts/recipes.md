@@ -52,7 +52,7 @@ A `match` doesn't apply to `write_task`, because `barn new` has no `TASK.md` to 
 
 `--recipe` picks a recipe for one task even if it doesn't match, and `--no-recipe` drops one. A pick on `barn new` or `barn start` lasts until the task is done. A pick on any other command, such as `barn switch`, holds for that command only.
 
-`barn show` lists the recipes a task gets and why it gets each one.
+`barn show` lists the recipes a task gets, and why.
 
 ## Layers
 

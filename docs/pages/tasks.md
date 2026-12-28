@@ -38,7 +38,7 @@ Add `--all` to include the *done* ones:
 barn list --all
 ```
 
-Show a task's `TASK.md` along with its status, account and sessions:
+Show a task's `TASK.md` with its status, account and sessions:
 
 ```sh
 barn show fix-login
@@ -68,7 +68,7 @@ Starting a task moves it to *in progress* and starts its session on the account 
 barn start fix-login --account claude-code:work
 ```
 
-The session opens in this terminal, and it keeps running when you detach.
+The session opens in this terminal and keeps running when you detach.
 
 Barn uses the [default account](concepts/accounts.md) from your config unless you pass `--account`:
 

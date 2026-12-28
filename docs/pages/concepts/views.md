@@ -6,7 +6,7 @@ A view is [your own dashboard](../views.md) in place of Barn's. It's a folder wi
 
 ## Inputs
 
-A view takes [inputs](recipes.md#inputs) the way a recipe does. It declares each one under `[inputs]` in its `view.toml`:
+A view declares [inputs](recipes.md#inputs) as a recipe does, under `[inputs]` in its `view.toml`:
 
 ```toml
 description = "One person's tasks"

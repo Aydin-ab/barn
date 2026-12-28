@@ -34,7 +34,7 @@ It checks these:
 - Each view: its folder, `view.toml`, script and inputs.
 - Every `TASK.md`.
 
-It prints an `ok` or `fail` line for each check and exits 1 on any `fail`. Give a task's name to check only its `TASK.md`.
+It prints an `ok` or `fail` line for each check and exits 1 on any `fail`.
 
 A `TASK.md` key that looks misspelled gets a warning, such as `unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.
 

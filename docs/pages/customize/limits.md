@@ -130,7 +130,7 @@ Change how long Barn reuses a harness's usage read:
 usage = "10m"
 ```
 
-Turn off a harness's usage reads altogether:
+Turn off a harness's usage reads:
 
 ```toml
 [harness.claude-code]

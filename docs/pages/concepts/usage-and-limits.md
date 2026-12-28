@@ -35,7 +35,7 @@ The watcher finds an account at a limit, then:
 
 It logs `harness.reset` once the limit's reset time passes.
 
-`on_limit` decides what happens to each task, such as a [switch](handlers.md#switches) to another account. The events tell you about the account: `harness.limit` when it hits a limit, and `harness.reset` when it's back.
+`on_limit` decides what happens to each task, such as a [switch](handlers.md#switches) to another account. The events tell you about the account.
 
 [Work around usage limits](../customize/limits.md) with both.
 

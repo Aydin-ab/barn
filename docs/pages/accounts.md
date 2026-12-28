@@ -24,8 +24,6 @@ Sign in to the harness with its sign-in variable set to a new folder:
     GROK_HOME=~/.grok-personal grok login
     ```
 
-Each account needs a folder of its own.
-
 ## Add it to your config
 
 Open your config:
@@ -44,7 +42,7 @@ personal = "~/.claude-personal"
 
 ## Set the default account
 
-`barn start` uses the default account unless the command names one with `--account`:
+`barn start` uses the default account unless you pass `--account`:
 
 ```toml
 default_account = "claude-code:work"

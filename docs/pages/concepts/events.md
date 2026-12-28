@@ -17,7 +17,7 @@ An event handler runs after the change, so it can't stop it. A handler that fail
 
 ## Sessionless events
 
-`task.created`, `task.removed`, `harness.limit` and `harness.reset` have no task session to send a message to. A [message](handlers.md#targets) on them starts a new session.
+`task.created`, `task.removed`, `harness.limit` and `harness.reset` have no task session, so a [message](handlers.md#targets) on them starts a new one.
 
 ## Watcher events
 

@@ -37,7 +37,7 @@ Opens a task's session in this terminal.
 barn attach <task> [--session ID]
 ```
 
-It opens the session in the folder it works in, and resumes it if it stopped. It works on any task that has been started, even a *done* one.
+It opens the session in the folder it works in, and resumes it if it stopped. It works on any started task, even a *done* one.
 
 `--json` prints the command it would run and its folder instead of attaching.
 
@@ -132,7 +132,7 @@ barn reopen <task> [--fresh] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- 
 
 It moves the task from *done* back to *in progress*. It runs `check_launch`, then resumes the task's last session with the `continue_message` message.
 
-It starts a new session instead with `--fresh`, or when the harness can't resume the last one. `--fresh` first stops a session that's still running, as `barn switch` does. `setup_folder` picks a new folder first if the session's folder is gone.
+It starts a new session instead with `--fresh`, or when the harness can't resume the last one. `setup_folder` picks a new folder first if the session's folder is gone.
 
 A session you kept running at `barn finish` gets the message only on a harness that [takes messages mid-run](../harnesses.md). `barn reopen` refuses while that session runs on any other harness: try again once its turn ends, or add `--fresh`. It also refuses `-- <args>` without `--fresh` on a harness that can't [take them on resume](../harnesses.md).
 
