@@ -22,7 +22,7 @@ Barn acts only when you run a command, but a limit can hit while you're away. So
 
 Only one watcher runs at a time, so no limit is handled twice.
 
-## Decisions at a limit
+## Per-task limit handling
 
 Tasks on one account rarely matter equally. An urgent task should move to an account with room, and the rest can wait for the reset.
 

@@ -2,7 +2,7 @@
 
 A [task](../concepts/tasks.md) is a piece of work, and a [session](../concepts/sessions.md) is one run of an agent on it. Barn keeps the two apart, so a task survives any number of sessions.
 
-## Tasks as folders
+## Task folders
 
 Barn needs one shape for work that it can start, move and resume on any harness. A folder with a `TASK.md` is the smallest shape that does that:
 

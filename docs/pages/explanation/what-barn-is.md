@@ -10,9 +10,9 @@ flowchart LR
     you -->|any editor| files
 ```
 
-## One rule
+## Configurable defaults
 
-Barn asks one thing of how you work: each task is a [folder](tasks-and-sessions.md#tasks-as-folders) with a `TASK.md`.
+Barn asks one thing of how you work: each task is a [folder](tasks-and-sessions.md#task-folders) with a `TASK.md`.
 
 Everyone works differently, so everything else is a default you can replace:
 
@@ -24,25 +24,25 @@ Everyone works differently, so everything else is a default you can replace:
 
 Most of these are [steps](steps-and-recipes.md), and the dashboard is a [view](../concepts/views.md).
 
-## Working through the harness
+## Harness integration
 
 Barn drives each session with the harness's own commands, and the conversation and the sign-in stay with the harness. So a session works the same without Barn, and you can always open it with the harness alone.
 
 The cost is that Barn can only do what [each harness allows](../reference/harnesses.md).
 
-## Documented features only
+## Stable interfaces
 
 A harness documents its commands, its flags and its config folder, and keeps them stable. Its internals can change in any release.
 
 Barn builds on the documented parts alone, so a harness update rarely breaks it.
 
-## Refusing what a harness can't do
+## Unsupported operations
 
 A faked result looks like success but does something else. So Barn refuses with an error and leaves the choice to you.
 
 For example, it never sends a message to a copy of a session when you asked for the session itself. The copy's work would happen where the task can't see it.
 
-## Plain files
+## Storage
 
 `TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it. There's no database or server to run, back up or trust.
 
