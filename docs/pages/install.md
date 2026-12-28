@@ -4,37 +4,35 @@ Install Barn on each macOS or Linux machine where you run coding agents on [supp
 
 ## Install the binary
 
-### Homebrew
+=== "Homebrew"
 
-```sh
-brew install Aydin-ab/tap/barn
-```
+    ```sh
+    brew install Aydin-ab/tap/barn
+    ```
 
-### go install
+=== "go install"
 
-Requires Go 1.27 or later.
+    Requires Go 1.27 or later.
 
-```sh
-go install github.com/Aydin-ab/barn/cmd/barn@latest
-```
+    ```sh
+    go install github.com/Aydin-ab/barn/cmd/barn@latest
+    ```
 
-### From source
+=== "From source"
 
-Requires Go 1.27 or later.
+    Requires Go 1.27 or later.
 
-```sh
-git clone https://github.com/Aydin-ab/barn.git
-cd barn
-make install      # builds ~/.local/bin/barn
-```
+    ```sh
+    git clone https://github.com/Aydin-ab/barn.git
+    cd barn
+    make install      # builds ~/.local/bin/barn
+    ```
 
 ### Verify the installation
 
 ```sh
 barn --version
 ```
-
-Next, [run your first task](getting-started.md) to set up your config and accounts.
 
 ## Set up tab completion
 
