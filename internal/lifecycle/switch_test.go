@@ -161,7 +161,7 @@ func TestSwitchNeedsInProgress(t *testing.T) {
 
 func TestHandoffHandler(t *testing.T) {
 	f := newFixture(t)
-	b := f.makeStarted("[steps]\nhandoff = { shell = \"hand\" }\n", map[string][]run.Completed{sh("hand"): ok("Pick it up.\n")})
+	b := f.makeStarted("[steps]\ncontinue_message = { shell = \"hand\" }\n", map[string][]run.Completed{sh("hand"): ok("Pick it up.\n")})
 	task := must[*model.Task](t)(Switch(b, "fix-auth", "fake:other", false, nil))
 	eqList(t, strs(f.session("f0002").Get("prompts")), []string{"Pick it up."})
 	var ev *model.Dict
@@ -171,7 +171,7 @@ func TestHandoffHandler(t *testing.T) {
 			break
 		}
 	}
-	eq(t, ev.Get("kind"), any("step.handoff"))
+	eq(t, ev.Get("kind"), any("step.continue_message"))
 	eq(t, ev.Get("account"), any("fake:other"))
 	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path)))
 }
@@ -203,7 +203,7 @@ func TestSwitchText(t *testing.T) {
 
 func TestFailingHandoffChangesNothing(t *testing.T) {
 	f := newFixture(t)
-	b := f.makeStarted("[steps]\nhandoff = { shell = \"hand\" }\n", map[string][]run.Completed{sh("hand"): fails(1, "no\n")})
+	b := f.makeStarted("[steps]\ncontinue_message = { shell = \"hand\" }\n", map[string][]run.Completed{sh("hand"): fails(1, "no\n")})
 	_, err := Switch(b, "fix-auth", "fake:other", true, nil)
 	code(t, err, "E009")
 	eq(t, f.session("f0001").Get("state"), any("running"))

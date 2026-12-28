@@ -99,20 +99,20 @@ func TestDoctorChecksEachRecipe(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, path, "recipes = [\"good\", \"gone\"]\n")
-	write(t, filepath.Join(dir, "recipes", "good", "recipe.toml"), "[steps]\nsetup = { shell = '\"$BARN_RECIPE/setup.sh\"' }\nopen = [{ shell = '${BARN_RECIPE}/missing.sh' }]\n")
+	write(t, filepath.Join(dir, "recipes", "good", "recipe.toml"), "[steps]\nsetup_folder = { shell = '\"$BARN_RECIPE/setup.sh\"' }\nopen_session = [{ shell = '${BARN_RECIPE}/missing.sh' }]\n")
 	script(t, filepath.Join(dir, "recipes", "good", "setup.sh"))
-	write(t, filepath.Join(dir, "recipes", "lists", "recipe.toml"), "[steps]\nprompt = [{ shell = \"a\" }, { shell = \"b\" }]\n")
+	write(t, filepath.Join(dir, "recipes", "lists", "recipe.toml"), "[steps]\nstart_message = [{ shell = \"a\" }, { shell = \"b\" }]\n")
 	write(t, filepath.Join(dir, "recipes", "badwhen", "recipe.toml"), "match = { repo = 1 }\n")
 	code, checks, _ := checksOf(t, "doctor")
-	if code != 1 || !ok(checks["recipe good"]) || !ok(checks["recipe good step setup"]) {
+	if code != 1 || !ok(checks["recipe good"]) || !ok(checks["recipe good step setup_folder"]) {
 		t.Fatalf("%d %v", code, checks)
 	}
-	if c := checks["recipe good step open"]; ok(c) || !strings.Contains(c.Get("detail").(string), filepath.Join(dir, "recipes", "good", "missing.sh")+" doesn't exist") {
+	if c := checks["recipe good step open_session"]; ok(c) || !strings.Contains(c.Get("detail").(string), filepath.Join(dir, "recipes", "good", "missing.sh")+" doesn't exist") {
 		t.Error(model.Dumps(c))
 	}
 	for name, want := range map[string]string{
 		"recipe gone":    "unknown recipe \"gone\" in recipes: no folder",
-		"recipe lists":   "steps.prompt takes one handler, not a list",
+		"recipe lists":   "steps.start_message takes one handler, not a list",
 		"recipe badwhen": "match.repo = 1",
 	} {
 		if c := checks[name]; ok(c) || !strings.Contains(c.Get("detail").(string), want) {
@@ -128,15 +128,15 @@ func TestDoctorChecksQuotingOfBarnRecipe(t *testing.T) {
 	dir := filepath.Join(filepath.Dir(path), "my recipes")
 	write(t, path, "recipes_dir = \""+dir+"\"\n")
 	for name, command := range map[string]string{"bare": "$BARN_RECIPE/check.sh", "quoted": `"$BARN_RECIPE/check.sh"`, "prefix": `"$BARN_RECIPE"/check.sh --x`} {
-		write(t, filepath.Join(dir, name, "recipe.toml"), "[steps]\nlaunch = { shell = '"+command+"' }\n")
+		write(t, filepath.Join(dir, name, "recipe.toml"), "[steps]\ncheck_launch = { shell = '"+command+"' }\n")
 		script(t, filepath.Join(dir, name, "check.sh"))
 	}
 	_, checks, _ := checksOf(t, "doctor")
-	if c := checks["recipe bare step launch"]; ok(c) || c.Get("detail") != "$BARN_RECIPE/check.sh needs double quotes: $BARN_RECIPE holds a space" {
+	if c := checks["recipe bare step check_launch"]; ok(c) || c.Get("detail") != "$BARN_RECIPE/check.sh needs double quotes: $BARN_RECIPE holds a space" {
 		t.Error(model.Dumps(c))
 	}
 	for _, name := range []string{"quoted", "prefix"} {
-		if c := checks["recipe "+name+" step launch"]; !ok(c) || c.Get("detail") != filepath.Join(dir, name, "check.sh") {
+		if c := checks["recipe "+name+" step check_launch"]; !ok(c) || c.Get("detail") != filepath.Join(dir, name, "check.sh") {
 			t.Errorf("%s: %s", name, model.Dumps(c))
 		}
 	}
@@ -187,8 +187,8 @@ func TestNewStartTakesRecipes(t *testing.T) {
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\nrecipes = [\"extra\"]\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
 	write(t, filepath.Join(b.Config.RecipesDir, "pick", "recipe.toml"),
-		"[steps]\nlaunch = { shell = \"pick-launch\" }\nfinish = { shell = \"pick-finish\" }\n[events]\n\"task.created\" = { shell = \"pick-created\" }\n")
-	write(t, filepath.Join(b.Config.RecipesDir, "extra", "recipe.toml"), "[steps]\nlaunch = { shell = \"extra-launch\" }\n")
+		"[steps]\ncheck_launch = { shell = \"pick-launch\" }\ncheck_finish = { shell = \"pick-finish\" }\n[events]\n\"task.created\" = { shell = \"pick-created\" }\n")
+	write(t, filepath.Join(b.Config.RecipesDir, "extra", "recipe.toml"), "[steps]\ncheck_launch = { shell = \"extra-launch\" }\n")
 	code, _, stderr := barn(t, "new", "fix-auth", "--start", "--no-open", "--recipe", "pick", "--no-recipe", "extra")
 	if code != 0 {
 		t.Fatal(stderr)
@@ -222,7 +222,7 @@ func TestNewStartWithADerivedName(t *testing.T) {
 	acct := t.TempDir()
 	b := tasksBarn(t, runner, "default_account = \"fake:work\"\n[accounts.fake]\nwork = \""+acct+"\"\n")
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(acct, "fake"))
-	write(t, filepath.Join(b.Config.RecipesDir, "quick", "recipe.toml"), "[steps]\nlaunch = { shell = \"quick-launch\" }\n")
+	write(t, filepath.Join(b.Config.RecipesDir, "quick", "recipe.toml"), "[steps]\ncheck_launch = { shell = \"quick-launch\" }\n")
 	barn(t, "new", "fix-the-typo-in-readme")
 	code, out, stderr := barn(t, "new", "fix the typo in README", "--recipe", "quick", "--start", "--no-open")
 	if code != 0 || !strings.HasPrefix(out, "Created fix-the-typo-in-readme-2 (fix-the-typo-in-readme is taken).\n") {
@@ -250,15 +250,15 @@ func ranLines(r *run.ScriptedRunner) string {
 // The config's own [steps] take a recipe's forms: a list on an act step, false on any step.
 func TestConfigShowsStepListsAndFalse(t *testing.T) {
 	path, _ := configFile(t)
-	write(t, path, "[steps]\nfinish = [{ shell = \"a\" }, { shell = \"b\" }]\nopen = false\nsetup = { shell = \"s\" }\n")
+	write(t, path, "[steps]\ncheck_finish = [{ shell = \"a\" }, { shell = \"b\" }]\nopen_session = false\nsetup_folder = { shell = \"s\" }\n")
 	code, out, _ := barn(t, "config")
-	for _, line := range []string{`steps.finish = [{ shell = "a" }, { shell = "b" }]`, "steps.open = false", `steps.setup = { shell = "s" }`} {
+	for _, line := range []string{`steps.check_finish = [{ shell = "a" }, { shell = "b" }]`, "steps.open_session = false", `steps.setup_folder = { shell = "s" }`} {
 		if code != 0 || !strings.Contains(out, line+"\n") {
 			t.Errorf("no %q in %q", line, out)
 		}
 	}
 	_, data := runJSON(t, "config")
-	if got := model.Dumps(dig(data, "config", "steps")); got != `{"finish": [{"shell": "a"}, {"shell": "b"}], "open": false, "setup": {"shell": "s"}}` {
+	if got := model.Dumps(dig(data, "config", "steps")); got != `{"check_finish": [{"shell": "a"}, {"shell": "b"}], "open_session": false, "setup_folder": {"shell": "s"}}` {
 		t.Error(got)
 	}
 }

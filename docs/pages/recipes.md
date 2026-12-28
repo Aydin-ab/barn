@@ -1,6 +1,6 @@
 # Write a recipe
 
-A recipe is a folder with a `recipe.toml` that sets [handlers](handlers.md) you can reuse across tasks.
+A recipe is a folder with a `recipe.toml` that sets [handlers](handlers/index.md) you can reuse across tasks.
 
 You can list recipes in your config to apply them to every task they match, or pick one for a single task with `--recipe`.
 
@@ -13,10 +13,10 @@ You can list recipes in your config to apply them to every task they match, or p
     match = { repo = "*" }
 
     [steps]
-    setup = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
+    setup_folder = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
     ```
 
-    This one sets the `setup` [step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/recipes.md#recipetoml) a recipe takes.
+    This one sets the `setup_folder` [step](reference/config/steps.md#steps) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/recipes.md#recipetoml) a recipe takes.
 
 2. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
 
@@ -103,8 +103,8 @@ You can keep a prompt file in the recipe's folder and point to it in the step's 
 
 ```toml
 [steps]
-prompt = { skill = "/work-on-task", file = "$BARN_RECIPE/prompt.md" }
-handoff = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_INPUT_NOTES." }
+start_message = { skill = "/work-on-task", file = "$BARN_RECIPE/prompt.md" }
+continue_message = { text = "Pick up $BARN_TASK in $BARN_TASK_PATH. Notes are in $BARN_INPUT_NOTES." }
 
 [inputs]
 notes = { description = "the notes folder", default = "~/notes" }
@@ -118,12 +118,12 @@ A recipe can put steps back to Barn's defaults with `false`:
 
 ```toml
 # quick/recipe.toml, in your recipes folder
-description = "Fast track: Barn's built-in intake, prompt and open"
+description = "Fast track: Barn's own write_task, start_message and open_session"
 
 [steps]
-intake = false
-prompt = false
-open = false
+write_task = false
+start_message = false
+open_session = false
 ```
 
 Leave it out of `recipes` and pick it when you want it:
@@ -132,7 +132,7 @@ Leave it out of `recipes` and pick it when you want it:
 barn new "fix the typo in README" --recipe quick --start
 ```
 
-With `--start`, Barn creates and starts the task in one go, so the recipe's `intake`, `prompt` and `open` all apply.
+With `--start`, Barn creates and starts the task in one go, so the recipe's `write_task`, `start_message` and `open_session` all apply.
 
 [barn-cookbook](cookbooks.md#add-barns-official-cookbook) has this recipe as `barn-cookbook/quick`.
 
@@ -161,7 +161,7 @@ account = "claude-code:work"
 | `barn-cookbook/auto-switch`    | Moves tasks to the account in `to` at a usage limit                                               |
 | `barn-cookbook/finish-summary` | Uses the account in `account` to write a short summary in the task's folder once the task is done |
 
-You can still pick a recipe such as `quick` for one task. It brings back Barn's own intake so that `--start` can start the task at once:
+You can still pick a recipe such as `quick` for one task. It brings back Barn's own `write_task` so that `--start` can start the task at once:
 
 ```sh
 barn new "fix the typo in README" --recipe quick --start

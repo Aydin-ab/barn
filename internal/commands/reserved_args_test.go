@@ -51,9 +51,9 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 // Only a choose handler can pick another account, so with any other recipe a clash is refused before the task is made.
 func TestNewStartRefusesABarnFlagBeforeMakingTheTask(t *testing.T) {
 	b := tasksBarn(t, &run.ScriptedRunner{}, "recipes = [\"plain\"]\ndefault_account = \"codex:a\"\n[accounts.codex]\na = \"~/a\"\n")
-	write(t, recipeFile(b, "plain"), "includes = [\"inner\"]\n[steps]\nchoose = false\nlaunch = { shell = \"true\" }\n")
+	write(t, recipeFile(b, "plain"), "includes = [\"inner\"]\n[steps]\nchoose_account = false\ncheck_launch = { shell = \"true\" }\n")
 	write(t, recipeFile(b, "inner"), "")
-	write(t, recipeFile(b, "chooses"), "[steps]\nchoose = { shell = \"echo codex:a\" }\n")
+	write(t, recipeFile(b, "chooses"), "[steps]\nchoose_account = { shell = \"echo codex:a\" }\n")
 	made := func(name string) bool {
 		_, err := b.Store.Find(name)
 		return err == nil

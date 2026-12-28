@@ -12,8 +12,8 @@ func TestVarsAreGone(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "[vars]\nticket = { description = \"t\" }\n", `unknown key "vars"`)
 	dir := t.TempDir()
-	recipe(t, dir, "r", "[steps]\nsetup = { shell = 'echo \"$BARN_VAR_TICKET\"' }\n")
-	cfg := mustLoad(t, write(t, dir, "[steps]\nsetup = { shell = 'echo \"$BARN_VAR_TICKET\"' }\n"))
+	recipe(t, dir, "r", "[steps]\nsetup_folder = { shell = 'echo \"$BARN_VAR_TICKET\"' }\n")
+	cfg := mustLoad(t, write(t, dir, "[steps]\nsetup_folder = { shell = 'echo \"$BARN_VAR_TICKET\"' }\n"))
 	if _, err := cfg.LoadRecipe("r", "--recipe"); err != nil {
 		t.Error(err)
 	}

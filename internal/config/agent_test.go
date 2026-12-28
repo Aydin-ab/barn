@@ -18,7 +18,6 @@ func TestAnAgentTakesAMessage(t *testing.T) {
 		`{ skill = "/sum" }`:                  {Kind: "skill", Skill: "/sum"},
 		`{ skill = "/sum", text = "" }`:       {Kind: "text", Skill: "/sum"},
 		`{ skill = "/sum", file = "sum.md" }`: {Kind: "file", Value: "sum.md", Skill: "/sum"},
-		`{ shell = "git log -1" }`:            {Kind: "shell", Value: "git log -1"},
 	} {
 		cfg := mustLoad(t, write(t, t.TempDir(), twoAccounts+"[events]\n\"task.finished\" = { agent = "+value+", account = \"codex:main\" }\n"))
 		got := cfg.Events.Get("task.finished").([]HandlerSpec)[0]
@@ -34,7 +33,7 @@ func TestAnAgentNeedsAMessage(t *testing.T) {
 	for value, want := range map[string]string{
 		`{ agent = "" }`:                         `bad handler {agent = ""}: the agent's message is empty`,
 		`{ agent = { text = "" } }`:              `bad handler {agent = {text = ""}}: the agent's message is empty`,
-		`{ agent = { shell = "" } }`:             `bad handler {agent = {shell = ""}}: the agent's message is empty`,
+		`{ agent = { shell = "git log -1" } }`:   `bad message {shell = "git log -1"}`,
 		`{ agent = 1 }`:                          `bad handler {agent = 1}: agent takes text or a message`,
 		`{ agent = {} }`:                         "bad message {}",
 		`{ agent = { text = "a", file = "b" } }`: "bad message",

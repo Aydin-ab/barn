@@ -2,59 +2,47 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](../events.md). Each one gets [variables](variables.md) such as `$BARN_TASK`.
 
-Any handler can be a shell command. Barn also builds in the jobs most setups need:
+Every handler can be a [shell command](#shell-handlers). On top of it, Barn builds in three handlers for the jobs most setups need:
 
-| Form                                     | What it does                                                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `{ shell = "cmd" }`                      | Runs a command with `sh` in the task's folder. It gets the [event](../events.md#handler-input) on stdin |
-| `{ skill = "…", text = "…" }`            | A [message](#messages): the text a session starts with                                                  |
-| `{ agent = "…" }`                        | Starts an [agent](#agents) on a job of its own                                                          |
-| `{ switch_to = "claude-code:personal" }` | Switches the task to that account                                                                       |
+| Handler                   | What it does                            | Works on                            |
+| ------------------------- | --------------------------------------- | ----------------------------------- |
+| A [message](#messages)    | Gives a session the text it starts with | `start_message`, `continue_message` |
+| An [agent](#agents)       | Starts an agent on a job of its own     | `write_task` and events             |
+| [`switch_to`](#switch_to) | Switches the task to another account    | `on_limit`                          |
 
-The built-in forms use only what each harness supports, and spare you its flags. For a setup they don't cover, write a shell handler that calls the harness yourself, with `$BARN_SESSION` and the other variables.
+The built-in handlers use only what each harness supports, and spare you its flags. For a setup they don't cover, write a shell handler that calls the harness yourself, with `$BARN_SESSION` and the other variables.
 
-## Where each form works
+## Shell handlers
 
-| Where                      | Forms                  |
-| -------------------------- | ---------------------- |
-| `intake`                   | `shell` or `agent`     |
-| `choose`, `setup`          | `shell`                |
-| `prompt`, `handoff`        | A message              |
-| `launch`, `open`, `finish` | `shell`                |
-| `on_limit`                 | `switch_to` or `shell` |
-| Events                     | `shell` or `agent`     |
+`{ shell = "cmd" }` runs a command with `sh` in the task's folder. It works on every step and event, and gets the [event](../events.md#handler-input) on stdin.
 
-## Answers
+### What its output means
 
 A step takes something back from its handler, such as the account to use or whether to go on:
 
-| Step                | Its handler's answer                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `choose`            | The account its shell command prints                                 |
-| `setup`             | The folder its shell command prints                                  |
-| `prompt`, `handoff` | Its [message](#messages)                                             |
-| `intake`            | The `TASK.md` it writes                                              |
-| `launch`, `finish`  | Its exit status: non-zero refuses                                    |
-| `on_limit`          | Any output from its shell command, which says it dealt with the task |
+| Step                                | Its handler's answer                          |
+| ----------------------------------- | --------------------------------------------- |
+| `choose_account`                    | The account it prints                         |
+| `setup_folder`                      | The folder it prints                          |
+| `start_message`, `continue_message` | The message it prints                         |
+| `write_task`                        | The `TASK.md` it writes                       |
+| `check_launch`, `check_finish`      | Its exit status: non-zero refuses             |
+| `on_limit`                          | Any output, which says it dealt with the task |
 
 An empty answer falls back to the default, or to [the layer before](recipes.md#how-layers-combine).
 
-## Failures
+## Built-in handlers
 
-A step handler that fails stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
+### Messages
 
-A step handler times out after 600 seconds, and an event handler after 60.
+A message is the text a session starts with. The `start_message` and `continue_message` steps take one, and so does an [agent](#agents).
 
-## Messages
-
-A message is the text a session starts with. The `prompt` and `handoff` steps take one, and so does an [agent](#agents).
-
-You write it as a table with a skill, a text or both:
+You write it as a table with a skill, and a text or a file:
 
 ```toml
 [steps]
-prompt = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
-handoff = { file = "~/prompts/handoff.md" }
+start_message = { skill = "/work-on-task", text = "$BARN_TASK_PATH" }
+continue_message = { file = "~/prompts/continue.md" }
 ```
 
 | Key     | What it adds                                                                                                                                            |
@@ -62,7 +50,6 @@ handoff = { file = "~/prompts/handoff.md" }
 | `skill` | A skill or slash command, such as `"/work-on-task"`. It takes only a recipe's own [variables](variables.md), so put `$BARN_TASK` and the like in `text` |
 | `text`  | Literal text, with its [variables](variables.md) filled in                                                                                              |
 | `file`  | The file's contents, with their variables filled in. A relative path starts from the config's folder, or the recipe's                                   |
-| `shell` | The output of this command, which runs like any shell handler                                                                                           |
 
 !!! note
 
@@ -74,7 +61,7 @@ Barn sends the message as:
 /skill <text>
 ```
 
-`<text>` is the `text`, the `file`'s contents or the `shell` command's output.
+`<text>` is the `text` or the `file`'s contents.
 
 With no skill and an empty text, Barn sends its default prompt:
 
@@ -82,19 +69,19 @@ With no skill and an empty text, Barn sends its default prompt:
 Do the task in TASK.md at $BARN_TASK_PATH.
 ```
 
-The default for `handoff` adds a sentence:
+The default for `continue_message` adds a sentence:
 
 ```text
 Do the task in TASK.md at $BARN_TASK_PATH. Continue where the last session stopped.
 ```
 
-## Agents
+### Agents
 
 An `agent` handler starts an agent on a job of its own, such as writing a new task's `TASK.md` or a summary once a task is done:
 
 ```toml
 [steps]
-intake = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
+write_task = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT" }
 
 [events]
 "task.finished" = { agent = { file = "summary.md" }, session = "task" }
@@ -109,7 +96,7 @@ intake = { agent = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_T
 
 If its message comes out empty, such as from a blank file, the handler fails and starts nothing.
 
-## An agent's session
+#### An agent's session
 
 | `session` | Where the message goes                                         |
 | --------- | -------------------------------------------------------------- |
@@ -117,7 +104,7 @@ If its message comes out empty, such as from a blank file, the handler fails and
 | `"task"`  | The task's own session, which Barn continues if it has stopped |
 
 - `"task"` runs on the task's account in its session's folder, so it takes no `account`.
-- It fails on a task without a session, and Barn refuses it on `intake`, `task.created`, `task.removed` and `harness.limit`.
+- It fails on a task without a session, and Barn refuses it on `write_task`, `task.created`, `task.removed` and `harness.limit`.
 
 A session that's still running gets the message only on a harness that can take one mid-run. On `task.finished` it works on every harness, because `barn finish` stops the session first unless you pass `--keep-session`.
 
@@ -134,3 +121,13 @@ A session that's still running gets the message only on a harness that can take 
     To reach a running session anyway, wait for its run to end and then continue it. You can also stop it and continue it at once, but that interrupts the agent mid-step.
 
     A shell handler can do either with the harness's own commands and `$BARN_SESSION`.
+
+### `switch_to`
+
+`{ switch_to = "claude-code:personal" }` switches the task to that account at a limit, as `barn switch` does. It works only on `on_limit`, and [Work around usage limits](../../handlers/limits.md) shows it in use.
+
+## Failures
+
+A step handler that fails stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
+
+A step handler times out after 600 seconds, and an event handler after 60.

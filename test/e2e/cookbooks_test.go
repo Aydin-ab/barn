@@ -13,7 +13,7 @@ func TestCookbook(t *testing.T) {
 	alice := filepath.Join(w.root, "cookbooks", "alice")
 	w.write(filepath.Join(alice, "README.md"), "# alice's recipes\n\nSet [recipe.\"alice/log\"] file.\n")
 	w.write(filepath.Join(alice, "recipes", "daily", "recipe.toml"), "description = \"alice's day\"\nincludes = [\"log\", \"greet\"]\n")
-	w.write(filepath.Join(alice, "recipes", "greet", "recipe.toml"), "[steps]\nprompt = { shell = \"echo Hello from greet.\" }\n")
+	w.write(filepath.Join(alice, "recipes", "greet", "recipe.toml"), "[steps]\nstart_message = { shell = \"echo Hello from greet.\" }\n")
 	w.write(filepath.Join(alice, "recipes", "log", "recipe.toml"), `[inputs]
 file = { description = "where the log goes" }
 [events]

@@ -41,7 +41,7 @@ The `Note` column shows why an account can't run tasks, such as `at limit` or `n
 
 ## Usage columns
 
-The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
+The dashboard's Accounts table and `barn accounts` have one column per [usage window](../../handlers/limits.md) the accounts report, such as `5-hour`, `Weekly` or `Spend limit`.
 
 | Cell                 | Means                                          |
 | -------------------- | ---------------------------------------------- |

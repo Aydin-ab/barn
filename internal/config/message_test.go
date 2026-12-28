@@ -57,7 +57,6 @@ func TestMessageForms(t *testing.T) {
 		`{ shell = "say" }`:                            {Kind: "shell", Value: "say"},
 		`{ skill = "/work", text = "x" }`:              {Kind: "text", Value: "x", Skill: "/work"},
 		`{ file = "$BARN_TASK_PATH/m", skill = "/w" }`: {Kind: "file", Value: "$BARN_TASK_PATH/m", Skill: "/w"},
-		`{ skill = "/work a", shell = "say" }`:         {Kind: "shell", Value: "say", Skill: "/work a"},
 	} {
 		for _, step := range messageSteps {
 			cfg := mustLoad(t, write(t, t.TempDir(), "[steps]\n"+step+" = "+value+"\n"))
@@ -74,11 +73,12 @@ func TestMessageRefusals(t *testing.T) {
 		`{ skill = "work" }`:          `skill must start with /, such as "/work-on-task"`,
 		`{ skill = "" }`:              `skill must start with /, such as "/work-on-task"`,
 		`{ skill = 3, text = "x" }`:   `skill must start with /, such as "/work-on-task"`,
-		`{}`:                          "bad message {}: write a table with a skill, a text source (text, file or shell), or both",
+		`{}`:                          "bad message {}: write a table with a skill, a text or a file, or a skill and one of the others",
 		`3`:                           "bad message 3",
 		`{ text = "a", file = "b" }`:  `bad message {text = "a", file = "b"}`,
 		`{ text = "a", shell = "b" }`: "bad message",
 		`{ skill = "/s", file = "a", shell = "b"}`: "bad message",
+		`{ skill = "/s", shell = "b" }`:            `bad message {skill = "/s", shell = "b"}: shell works only on its own, as a shell handler that prints the whole message`,
 		`{ text = "a", account = "fake:a" }`:       "bad message",
 		`{ skill = "/s", args = ["x"] }`:           "bad message",
 		`{ text = 1 }`:                             "bad message",
@@ -98,11 +98,11 @@ func TestMessageRefusals(t *testing.T) {
 	}
 }
 
-// skill, text and file work only in a message: on prompt and handoff, or in an agent.
+// skill, text and file work only in a message: on start_message and continue_message, or in an agent.
 func TestMessageKeysElsewhereAreRefused(t *testing.T) {
 	testutil.Isolated(t)
 	for _, value := range []string{`{ skill = "/s" }`, `{ text = "a" }`, `{ file = "a" }`, `{ skill = "/s", shell = "a" }`} {
-		want := ": skill, text and file work only in a message, on the prompt and handoff steps or in an agent"
+		want := ": skill, text and file work only in a message, on start_message and continue_message or in an agent"
 		for _, step := range Steps {
 			if !contains(messageSteps, step) {
 				refusedWith(t, "[steps]\n"+step+" = "+value+"\n", want)
@@ -128,8 +128,8 @@ func TestRecipeMessagesGetTheRecipeAndItsInputs(t *testing.T) {
 	folder := recipe(t, dir, "r", `[inputs]
 who = { description = "w", default = "a $BARN_TASK" }
 [steps]
-prompt = { skill = "/go", text = "$BARN_RECIPE for $BARN_INPUT_WHO on $BARN_TASK" }
-handoff = { file = "$BARN_RECIPE/$BARN_INPUT_WHO/$BARN_TASK.md" }
+start_message = { skill = "/go", text = "$BARN_RECIPE for $BARN_INPUT_WHO on $BARN_TASK" }
+continue_message = { file = "$BARN_RECIPE/$BARN_INPUT_WHO/$BARN_TASK.md" }
 `)
 	env := map[string]string{"BARN_RECIPE": folder, "BARN_INPUT_WHO": "a $BARN_TASK"}
 	cfg := mustLoad(t, write(t, dir, ""))
@@ -137,13 +137,13 @@ handoff = { file = "$BARN_RECIPE/$BARN_INPUT_WHO/$BARN_TASK.md" }
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.Steps.Get("prompt").(RecipeStep).Handlers[0]; got.Value != "$BARN_RECIPE for $BARN_INPUT_WHO on $BARN_TASK" || !reflect.DeepEqual(got.Env, env) || got.Skill != "/go" {
+	if got := r.Steps.Get("start_message").(RecipeStep).Handlers[0]; got.Value != "$BARN_RECIPE for $BARN_INPUT_WHO on $BARN_TASK" || !reflect.DeepEqual(got.Env, env) || got.Skill != "/go" {
 		t.Errorf("%+v", got)
 	}
-	if got := r.Steps.Get("handoff").(RecipeStep).Handlers[0]; cfg.MessageFile(got, map[string]string{"BARN_TASK": "t"}) != folder+"/a $BARN_TASK/t.md" {
+	if got := r.Steps.Get("continue_message").(RecipeStep).Handlers[0]; cfg.MessageFile(got, map[string]string{"BARN_TASK": "t"}) != folder+"/a $BARN_TASK/t.md" {
 		t.Errorf("%+v", got)
 	}
-	recipe(t, dir, "bad", "[steps]\nprompt = { text = \"$BARN_INPUT_NOPE\" }\n")
+	recipe(t, dir, "bad", "[steps]\nstart_message = { text = \"$BARN_INPUT_NOPE\" }\n")
 	if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("bad", "--recipe"); err == nil || !strings.Contains(err.Error(), "uses $BARN_INPUT_NOPE, which it doesn't declare") {
 		t.Error(err)
 	}
@@ -182,33 +182,45 @@ func TestSkillIsFixedText(t *testing.T) {
 who = { description = "w", default = "a $BARN_TASK" }
 go = { description = "g", default = "/go" }
 [steps]
-prompt = { skill = '/work $BARN_RECIPE ${BARN_INPUT_WHO} $$BARN_TASK $5 {"a": {{b}}}' }
-handoff = { skill = "$BARN_INPUT_GO", text = "x" }
+start_message = { skill = '/work $BARN_RECIPE ${BARN_INPUT_WHO} $$BARN_TASK $5 {"a": {{b}}}' }
+continue_message = { skill = "$BARN_INPUT_GO", text = "x" }
 `)
 	r, err := mustLoad(t, write(t, dir, "")).LoadRecipe("r", "--recipe")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.Steps.Get("prompt").(RecipeStep).Handlers[0].Skill; got != `/work $BARN_RECIPE ${BARN_INPUT_WHO} $$BARN_TASK $5 {"a": {{b}}}` {
+	if got := r.Steps.Get("start_message").(RecipeStep).Handlers[0].Skill; got != `/work $BARN_RECIPE ${BARN_INPUT_WHO} $$BARN_TASK $5 {"a": {{b}}}` {
 		t.Error(got)
 	}
-	if got := r.Steps.Get("handoff").(RecipeStep).Handlers[0]; got.Skill != "$BARN_INPUT_GO" || got.Env["BARN_INPUT_GO"] != "/go" {
+	if got := r.Steps.Get("continue_message").(RecipeStep).Handlers[0]; got.Skill != "$BARN_INPUT_GO" || got.Env["BARN_INPUT_GO"] != "/go" {
 		t.Errorf("%+v", got)
 	}
-	recipe(t, dir, "noslash", "[inputs]\nwho = { description = \"w\", default = \"go\" }\n[steps]\nprompt = { skill = \"$BARN_INPUT_WHO\" }\n")
+	recipe(t, dir, "noslash", "[inputs]\nwho = { description = \"w\", default = \"go\" }\n[steps]\nstart_message = { skill = \"$BARN_INPUT_WHO\" }\n")
 	if _, err := mustLoad(t, write(t, dir, "")).LoadRecipe("noslash", "--recipe"); err == nil || !strings.Contains(err.Error(), "skill must start with /") {
 		t.Error(err)
 	}
-	recipe(t, dir, "missing", "[inputs]\nwho = { description = \"w\" }\n[steps]\nprompt = { skill = \"$BARN_INPUT_WHO\" }\n")
+	recipe(t, dir, "missing", "[inputs]\nwho = { description = \"w\" }\n[steps]\nstart_message = { skill = \"$BARN_INPUT_WHO\" }\n")
 	r, err = mustLoad(t, write(t, dir, "")).LoadRecipe("missing", "--recipe")
 	if err != nil {
 		t.Fatalf("an input with no value yet: %v", err)
 	}
-	if got := r.Steps.Get("prompt").(RecipeStep).Handlers[0].Skill; got != "$BARN_INPUT_WHO" {
+	if got := r.Steps.Get("start_message").(RecipeStep).Handlers[0].Skill; got != "$BARN_INPUT_WHO" {
 		t.Error(got)
 	}
 	for _, name := range []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_STEP", "HOME"} {
-		refused(t, "[steps]\nprompt = { skill = \"/work $"+name+"\" }\n", "skill takes no $"+name+": put it in text")
-		refused(t, "[steps]\nprompt = { skill = \"/work ${"+name+"}\" }\n", "skill takes no $"+name+": put it in text")
+		refused(t, "[steps]\nstart_message = { skill = \"/work $"+name+"\" }\n", "skill takes no $"+name+": put it in text")
+		refused(t, "[steps]\nstart_message = { skill = \"/work ${"+name+"}\" }\n", "skill takes no $"+name+": put it in text")
+	}
+}
+
+// On a message step, a shell handler on its own is the base form: what it prints is the message.
+func TestAShellHandlerGivesAMessageStepItsMessage(t *testing.T) {
+	testutil.Isolated(t)
+	for _, step := range messageSteps {
+		cfg := mustLoad(t, write(t, t.TempDir(), "[steps]\n"+step+" = { shell = 'cat notes.md' }\n"))
+		got := cfg.Steps.Get(step).(RecipeStep).Handlers
+		if !reflect.DeepEqual(got, []HandlerSpec{{Kind: "shell", Value: "cat notes.md"}}) {
+			t.Errorf("%s: %+v", step, got)
+		}
 	}
 }

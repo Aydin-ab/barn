@@ -23,13 +23,13 @@ const RecipeFile = "recipe.toml"
 
 // AnswerSteps take one handler per layer, the latest layer's answer winning; the other steps act, every
 // layer's handlers running in layer order.
-var AnswerSteps = []string{"intake", "choose", "setup", "prompt", "handoff", "on_limit"}
+var AnswerSteps = []string{"write_task", "choose_account", "setup_folder", "start_message", "continue_message", "on_limit"}
 
 // stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which an agent can't give,
 // so they refuse one.
 var (
-	stdoutSteps = []string{"choose", "setup", "prompt", "handoff"}
-	exitSteps   = []string{"launch", "finish"}
+	stdoutSteps = []string{"choose_account", "setup_folder", "start_message", "continue_message"}
+	exitSteps   = []string{"check_launch", "check_finish"}
 )
 
 var (
@@ -664,15 +664,15 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 			return RecipeStep{}, problem(fmt.Sprintf(
 				"steps.%s can't take an agent: it answers with a handler's exit status, and an agent gives none; write a shell handler", step))
 		}
-		// On open or on_limit, an agent would only run beside the task.
-		if spec.Kind == "agent" && step == "open" {
-			return RecipeStep{}, problem("steps.open can't take an agent: an agent runs in a session of its own and doesn't open the task's; write a shell handler")
+		// On open_session or on_limit, an agent would only run beside the task.
+		if spec.Kind == "agent" && step == "open_session" {
+			return RecipeStep{}, problem("steps.open_session can't take an agent: an agent runs in a session of its own and doesn't open the task's; write a shell handler")
 		}
 		if spec.Kind == "agent" && step == "on_limit" {
 			return RecipeStep{}, problem("steps.on_limit can't take an agent: an agent runs in a session of its own and doesn't move the task; write switch_to or a shell handler")
 		}
-		if step == "intake" {
-			if err := sessionProblem("steps.intake", spec); err != nil {
+		if step == "write_task" {
+			if err := sessionProblem("steps.write_task", spec); err != nil {
 				return RecipeStep{}, err
 			}
 		}

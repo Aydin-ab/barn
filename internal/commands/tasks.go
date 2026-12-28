@@ -67,10 +67,10 @@ func New(args *Args) (int, error) {
 	}
 	if task == nil {
 		if args.Start {
-			errs.Warn(fmt.Sprintf("%s isn't started: its intake is still running; barn start %s once it has written TASK.md", args.Name, args.Name))
+			errs.Warn(fmt.Sprintf("%s isn't started: its TASK.md is still being written; barn start %s once it's done", args.Name, args.Name))
 		}
-		data := model.NewDict("task", nil, "intake", "running")
-		return Reply(args, data, fmt.Sprintf("Intake is running for %s.", args.Name)), nil
+		data := model.NewDict("task", nil, "write_task", "running")
+		return Reply(args, data, fmt.Sprintf("%s's TASK.md is being written.", args.Name)), nil
 	}
 	problems, err := barn.Store.Validate(task)
 	if err != nil {
@@ -110,7 +110,7 @@ func startsOn(args *Args, cfg *config.Config) string {
 		return args.Account
 	}
 	chooses := func(steps *model.Dict) bool {
-		step, _ := steps.Get("choose").(config.RecipeStep)
+		step, _ := steps.Get("choose_account").(config.RecipeStep)
 		return len(step.Handlers) > 0
 	}
 	if chooses(cfg.Steps) {

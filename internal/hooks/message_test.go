@@ -21,8 +21,8 @@ func (f *fixture) file(rel, text string) string {
 	return path
 }
 
-// Each source with and without a skill, the skill alone, and an empty text: the skill, or no answer, which
-// is Barn's default.
+// Each source with and without a skill, the skill alone, a shell handler, and an empty text: the skill, or no
+// answer, which is Barn's default.
 func TestMessages(t *testing.T) {
 	f := setup(t)
 	f.file("msg.md", "  Keep $BARN_TASK, {task} and $HOME\n")
@@ -34,15 +34,13 @@ func TestMessages(t *testing.T) {
 		`{ file = "msg.md" }`:                          "  Keep fix-auth, {task} and $HOME\n",
 		`{ skill = "/work", file = "msg.md" }`:         "/work   Keep fix-auth, {task} and $HOME\n",
 		`{ shell = "say" }`:                            "Do $BARN_TASK.",
-		`{ skill = "/work", shell = "say" }`:           "/work Do $BARN_TASK.",
 		`{ text = "" }`:                                "",
 		`{ file = "blank.md" }`:                        "",
 		`{ shell = "quiet" }`:                          "",
 		`{ skill = "/work", text = "" }`:               "/work",
 		`{ skill = "/work", file = "blank.md" }`:       "/work",
-		`{ skill = "/work", shell = "quiet" }`:         "/work",
 	} {
-		for _, step := range []string{"prompt", "handoff"} {
+		for _, step := range []string{"start_message", "continue_message"} {
 			h := f.make("[steps]\n"+step+" = "+value+"\n", script("say", "\n Do $BARN_TASK. \n", "quiet", " \n"))
 			got, err := h.RunStep(step, f.taskEvent("step."+step), answer("unused"))
 			if err != nil || got != want {
@@ -55,16 +53,16 @@ func TestMessages(t *testing.T) {
 // text and the file path get the values when the step runs.
 func TestMessagesGetTheRunsValues(t *testing.T) {
 	f := setup(t)
-	event := f.taskEvent("step.handoff")
+	event := f.taskEvent("step.continue_message")
 	path := event.Data.Get("path").(string)
 	f.file("fix-auth/s1.md", "from the file")
 	t.Setenv("MESSAGES", f.dir)
 	for value, want := range map[string]string{
-		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 [] step.handoff handoff {{x}}",
+		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 [] step.continue_message continue_message {{x}}",
 		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION.md" }`:                                                                        "from the file",
 	} {
-		h := f.make("[steps]\nhandoff = "+value+"\n", nil)
-		got, err := h.RunStepFor("handoff", event, "s1", none)
+		h := f.make("[steps]\ncontinue_message = "+value+"\n", nil)
+		got, err := h.RunStepFor("continue_message", event, "s1", none)
 		if err != nil || got != want {
 			t.Errorf("%s: %q, %v; want %q", value, got, err, want)
 		}
@@ -75,13 +73,13 @@ func TestMessagesGetTheRunsValues(t *testing.T) {
 func TestAMessageFileThatCantBeReadIsE009(t *testing.T) {
 	f := setup(t)
 	missing := filepath.Join(f.dir, "fix-auth.md")
-	h := f.make("[steps]\nprompt = { skill = \"/work\", file = \""+f.dir+"/$BARN_TASK.md\" }\n", nil)
-	_, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
-	if e := barnErr(t, err, "E009"); e.Message != "step prompt failed: can't read "+missing+": no such file or directory" {
+	h := f.make("[steps]\nstart_message = { skill = \"/work\", file = \""+f.dir+"/$BARN_TASK.md\" }\n", nil)
+	_, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("unused"))
+	if e := barnErr(t, err, "E009"); e.Message != "step start_message failed: can't read "+missing+": no such file or directory" {
 		t.Error(e.Message)
 	}
-	h = f.make("[steps]\nprompt = { file = \""+f.dir+"\" }\n", nil)
-	_, err = h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
+	h = f.make("[steps]\nstart_message = { file = \""+f.dir+"\" }\n", nil)
+	_, err = h.RunStep("start_message", f.taskEvent("step.start_message"), answer("unused"))
 	if e := barnErr(t, err, "E009"); !strings.Contains(e.Message, "can't read "+f.dir+": ") {
 		t.Error(e.Message)
 	}
@@ -95,14 +93,14 @@ func TestRecipeMessages(t *testing.T) {
 	inputs := "[inputs]\nwho = { description = \"w\", default = \"alice\" }\n[steps]\n"
 	folder := filepath.Join(f.dir, "recipes", "r")
 	for value, want := range map[string]string{
-		`{ text = "$BARN_RECIPE $BARN_INPUT_WHO $BARN_TASK" }`:            folder + " alice fix-auth",
-		`{ skill = "/s", file = "$BARN_RECIPE/$BARN_INPUT_WHO.md" }`:      "/s Hi from the file",
-		`{ file = "$BARN_INPUT_WHO.md" }`:                                 "Hi from the file",
-		`{ skill = "/s", shell = 'echo "$BARN_RECIPE $BARN_INPUT_WHO"' }`: "/s " + folder + " alice",
+		`{ text = "$BARN_RECIPE $BARN_INPUT_WHO $BARN_TASK" }`:       folder + " alice fix-auth",
+		`{ skill = "/s", file = "$BARN_RECIPE/$BARN_INPUT_WHO.md" }`: "/s Hi from the file",
+		`{ file = "$BARN_INPUT_WHO.md" }`:                            "Hi from the file",
+		`{ shell = 'echo "$BARN_RECIPE $BARN_INPUT_WHO"' }`:          folder + " alice",
 		`{ text = "" }`: "from the config",
 	} {
-		h := f.layered("[steps]\nprompt = { text = \"from the config\" }\n", run.SubprocessRunner{}, "r", inputs+"prompt = "+value+"\n")
-		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
+		h := f.layered("[steps]\nstart_message = { text = \"from the config\" }\n", run.SubprocessRunner{}, "r", inputs+"start_message = "+value+"\n")
+		got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("unused"))
 		if err != nil || got != want {
 			t.Errorf("%s: %q, %v; want %q", value, got, err, want)
 		}
@@ -116,19 +114,19 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	t.Setenv("HOOKS_TEST_SECRET", "s3cret")
 	text := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $$BARN_TASK $${BARN_TASK} $$$BARN_TASK a$$b on ${BARN_TASK}.`
 	want := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $BARN_TASK ${BARN_TASK} $fix-auth a$b on fix-auth.`
-	steps := "[steps]\nprompt = { text = '" + text + "' }\nhandoff = { file = \"keep.md\" }\nintake = { agent = '" + text + "', account = \"fake:a\" }\n"
+	steps := "[steps]\nstart_message = { text = '" + text + "' }\ncontinue_message = { file = \"keep.md\" }\nwrite_task = { agent = '" + text + "', account = \"fake:a\" }\n"
 	f.file("keep.md", text)
 	f.file("recipes/r/keep.md", text)
 	for i, h := range []*Hooks{f.make(steps, nil), f.layered("", nil, "r", steps)} {
-		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("unused"))
+		got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("unused"))
 		if err != nil || got != want {
 			t.Errorf("message: %q, %v; want %q", got, err, want)
 		}
-		got, err = h.RunStep("handoff", f.taskEvent("step.handoff"), answer("unused"))
+		got, err = h.RunStep("continue_message", f.taskEvent("step.continue_message"), answer("unused"))
 		if err != nil || got != want {
 			t.Errorf("file: %q, %v; want %q", got, err, want)
 		}
-		if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
+		if _, err := h.RunStep("write_task", f.taskEvent("step.write_task"), none); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.stub.launched[i].Prompt; got != want {
@@ -155,8 +153,8 @@ func TestAFilledValueIsNeverExpanded(t *testing.T) {
 		`{ skill = "/s $BARN_INPUT_REF" }`:                              "/s $HOME",
 		`{ file = "$HOOKS_TEST_REF/$BARN_INPUT_REF.md" }`:               "from the file",
 	} {
-		h := f.layered("", nil, "r", inputs+"prompt = "+value+"\n")
-		got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), none)
+		h := f.layered("", nil, "r", inputs+"start_message = "+value+"\n")
+		got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), none)
 		if err != nil || got != want {
 			t.Errorf("%s: %q, %v; want %q", value, got, err, want)
 		}

@@ -53,8 +53,8 @@ func ran(r *run.ScriptedRunner) string {
 func TestAnswerStepLatestLayerWins(t *testing.T) {
 	f := setup(t)
 	r := script("cfg", "from-config\n", "one", "from-one\n", "two", "from-two\n")
-	h := f.layered("[steps]\nprompt = { shell = \"cfg\" }\n", r, "one", "[steps]\nprompt = { shell = \"one\" }\n", "two", "[steps]\nprompt = { shell = \"two\" }\n")
-	got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
+	h := f.layered("[steps]\nstart_message = { shell = \"cfg\" }\n", r, "one", "[steps]\nstart_message = { shell = \"one\" }\n", "two", "[steps]\nstart_message = { shell = \"two\" }\n")
+	got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
 	if err != nil || got != "from-two" || ran(r) != "two" {
 		t.Fatalf("%q %v %q", got, err, ran(r))
 	}
@@ -63,14 +63,14 @@ func TestAnswerStepLatestLayerWins(t *testing.T) {
 func TestAnswerStepFallsBackOnEmptyAnswer(t *testing.T) {
 	f := setup(t)
 	r := script("cfg", "from-config\n", "one", "  \n", "two", "")
-	h := f.layered("[steps]\nprompt = { shell = \"cfg\" }\n", r, "one", "[steps]\nprompt = { shell = \"one\" }\n", "two", "[steps]\nprompt = { shell = \"two\" }\n")
-	got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
+	h := f.layered("[steps]\nstart_message = { shell = \"cfg\" }\n", r, "one", "[steps]\nstart_message = { shell = \"one\" }\n", "two", "[steps]\nstart_message = { shell = \"two\" }\n")
+	got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
 	if err != nil || got != "from-config" || ran(r) != "two one cfg" {
 		t.Fatalf("%q %v %q", got, err, ran(r))
 	}
 	r = script("one", "", "two", "")
-	h = f.layered("", r, "one", "[steps]\nprompt = { shell = \"one\" }\n", "two", "[steps]\nprompt = { shell = \"two\" }\n")
-	got, err = h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
+	h = f.layered("", r, "one", "[steps]\nstart_message = { shell = \"one\" }\n", "two", "[steps]\nstart_message = { shell = \"two\" }\n")
+	got, err = h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
 	if err != nil || got != "" || ran(r) != "two one" {
 		t.Fatalf("%q %v %q", got, err, ran(r))
 	}
@@ -79,17 +79,17 @@ func TestAnswerStepFallsBackOnEmptyAnswer(t *testing.T) {
 func TestAnswerStepFalseIsTheBuiltIn(t *testing.T) {
 	f := setup(t)
 	r := script("cfg", "from-config\n", "one", "from-one\n")
-	h := f.layered("[steps]\nprompt = { shell = \"cfg\" }\n", r, "one", "[steps]\nprompt = { shell = \"one\" }\n", "quick", "[steps]\nprompt = false\n")
-	got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
+	h := f.layered("[steps]\nstart_message = { shell = \"cfg\" }\n", r, "one", "[steps]\nstart_message = { shell = \"one\" }\n", "quick", "[steps]\nstart_message = false\n")
+	got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
 	if err != nil || got != "built-in" || ran(r) != "" {
 		t.Fatalf("%q %v %q", got, err, ran(r))
 	}
-	if h.HasHandler("prompt") {
+	if h.HasHandler("start_message") {
 		t.Fatal("false left a handler")
 	}
 	r = script("cfg", "", "two", "")
-	h = f.layered("[steps]\nprompt = { shell = \"cfg\" }\n", r, "quick", "[steps]\nprompt = false\n", "two", "[steps]\nprompt = { shell = \"two\" }\n")
-	got, err = h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
+	h = f.layered("[steps]\nstart_message = { shell = \"cfg\" }\n", r, "quick", "[steps]\nstart_message = false\n", "two", "[steps]\nstart_message = { shell = \"two\" }\n")
+	got, err = h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
 	if err != nil || got != "" || ran(r) != "two" {
 		t.Fatalf("a layer after false: %q %v %q", got, err, ran(r))
 	}
@@ -98,19 +98,19 @@ func TestAnswerStepFalseIsTheBuiltIn(t *testing.T) {
 func TestActStepRunsEveryLayerInOrder(t *testing.T) {
 	f := setup(t)
 	r := script("cfg", "", "a1", "", "a2", "", "b", "")
-	h := f.layered("[steps]\nfinish = { shell = \"cfg\" }\n", r, "one", "[steps]\nfinish = [{ shell = \"a1\" }, { shell = \"a2\" }]\n", "two", "[steps]\nfinish = { shell = \"b\" }\n")
-	if failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false); len(failures) != 0 {
+	h := f.layered("[steps]\ncheck_finish = { shell = \"cfg\" }\n", r, "one", "[steps]\ncheck_finish = [{ shell = \"a1\" }, { shell = \"a2\" }]\n", "two", "[steps]\ncheck_finish = { shell = \"b\" }\n")
+	if failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false); len(failures) != 0 {
 		t.Fatal(failures)
 	}
 	if ran(r) != "cfg a1 a2 b" {
 		t.Fatal(ran(r))
 	}
-	handlers, _ := h.Handlers("finish", "fix-auth")
+	handlers, _ := h.Handlers("check_finish", "fix-auth")
 	var where []string
 	for _, x := range handlers {
 		where = append(where, x.Where)
 	}
-	if got := strings.Join(where, "; "); got != "steps.finish (shell); recipe one steps.finish[0] (shell); recipe one steps.finish[1] (shell); recipe two steps.finish (shell)" {
+	if got := strings.Join(where, "; "); got != "steps.check_finish (shell); recipe one steps.check_finish[0] (shell); recipe one steps.check_finish[1] (shell); recipe two steps.check_finish (shell)" {
 		t.Fatal(got)
 	}
 }
@@ -123,15 +123,15 @@ func TestActStepFirstFailureStopsUnlessKeepGoing(t *testing.T) {
 		}}
 	}
 	r := newRunner()
-	h := f.layered("[steps]\nfinish = { shell = \"cfg\" }\n", r, "one", "[steps]\nfinish = [{ shell = \"bad\" }, { shell = \"last\" }]\n")
-	failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false)
+	h := f.layered("[steps]\ncheck_finish = { shell = \"cfg\" }\n", r, "one", "[steps]\ncheck_finish = [{ shell = \"bad\" }, { shell = \"last\" }]\n")
+	failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false)
 	if len(failures) != 1 || ran(r) != "cfg bad" {
 		t.Fatal(failures, ran(r))
 	}
 	barnErr(t, failures[0], "E009")
 	r = newRunner()
 	h.Runner = r
-	failures = h.RunActs("finish", f.taskEvent("step.finish"), "", true)
+	failures = h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", true)
 	if len(failures) != 1 || ran(r) != "cfg bad last" {
 		t.Fatal(failures, ran(r))
 	}
@@ -142,9 +142,9 @@ func TestLaunchAnyRefusalRefuses(t *testing.T) {
 	r := &run.ScriptedRunner{Script: map[string][]run.Completed{
 		"sh -c cfg": {{}}, "sh -c busy": {{Returncode: 1, Stderr: "too busy\n"}},
 	}}
-	h := f.layered("[steps]\nlaunch = { shell = \"cfg\" }\n", r, "one", "[steps]\nlaunch = { shell = \"busy\" }\n")
-	failures := h.RunActs("launch", f.taskEvent("step.launch"), "", false)
-	if len(failures) != 1 || barnErr(t, failures[0], "E009").Message != "step launch failed: too busy" {
+	h := f.layered("[steps]\ncheck_launch = { shell = \"cfg\" }\n", r, "one", "[steps]\ncheck_launch = { shell = \"busy\" }\n")
+	failures := h.RunActs("check_launch", f.taskEvent("step.check_launch"), "", false)
+	if len(failures) != 1 || barnErr(t, failures[0], "E009").Message != "step check_launch failed: too busy" {
 		t.Fatal(failures)
 	}
 }
@@ -152,12 +152,12 @@ func TestLaunchAnyRefusalRefuses(t *testing.T) {
 func TestActStepFalseDropsEarlierLayers(t *testing.T) {
 	f := setup(t)
 	r := script("cfg", "", "a", "", "b", "")
-	h := f.layered("[steps]\nfinish = { shell = \"cfg\" }\n", r, "one", "[steps]\nfinish = { shell = \"a\" }\n", "off", "[steps]\nfinish = false\n")
-	if failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false); len(failures) != 0 || ran(r) != "" {
+	h := f.layered("[steps]\ncheck_finish = { shell = \"cfg\" }\n", r, "one", "[steps]\ncheck_finish = { shell = \"a\" }\n", "off", "[steps]\ncheck_finish = false\n")
+	if failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false); len(failures) != 0 || ran(r) != "" {
 		t.Fatal(failures, ran(r))
 	}
-	h = f.layered("[steps]\nfinish = { shell = \"cfg\" }\n", r, "off", "[steps]\nfinish = false\n", "two", "[steps]\nfinish = { shell = \"b\" }\n")
-	if failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false); len(failures) != 0 || ran(r) != "b" {
+	h = f.layered("[steps]\ncheck_finish = { shell = \"cfg\" }\n", r, "off", "[steps]\ncheck_finish = false\n", "two", "[steps]\ncheck_finish = { shell = \"b\" }\n")
+	if failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false); len(failures) != 0 || ran(r) != "b" {
 		t.Fatal(failures, ran(r))
 	}
 }
@@ -206,32 +206,32 @@ func TestResolveGivesEachEventItsTasksRecipes(t *testing.T) {
 func TestConfigStepListAndFalse(t *testing.T) {
 	f := setup(t)
 	r := script("a", "", "b", "", "c", "")
-	h := f.layered("[steps]\nfinish = [{ shell = \"a\" }, { shell = \"b\" }]\n", r, "one", "[steps]\nfinish = { shell = \"c\" }\n")
-	if failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false); len(failures) != 0 || ran(r) != "a b c" {
+	h := f.layered("[steps]\ncheck_finish = [{ shell = \"a\" }, { shell = \"b\" }]\n", r, "one", "[steps]\ncheck_finish = { shell = \"c\" }\n")
+	if failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false); len(failures) != 0 || ran(r) != "a b c" {
 		t.Fatal(failures, ran(r))
 	}
-	handlers, _ := h.Handlers("finish", "fix-auth")
+	handlers, _ := h.Handlers("check_finish", "fix-auth")
 	var where []string
 	for _, x := range handlers {
 		where = append(where, x.Where)
 	}
-	if got := strings.Join(where, "; "); got != "steps.finish[0] (shell); steps.finish[1] (shell); recipe one steps.finish (shell)" {
+	if got := strings.Join(where, "; "); got != "steps.check_finish[0] (shell); steps.check_finish[1] (shell); recipe one steps.check_finish (shell)" {
 		t.Fatal(got)
 	}
 
 	r = script("a", "")
-	h = f.layered("[steps]\nfinish = false\nprompt = false\n", r)
-	if failures := h.RunActs("finish", f.taskEvent("step.finish"), "", false); len(failures) != 0 || ran(r) != "" {
+	h = f.layered("[steps]\ncheck_finish = false\nstart_message = false\n", r)
+	if failures := h.RunActs("check_finish", f.taskEvent("step.check_finish"), "", false); len(failures) != 0 || ran(r) != "" {
 		t.Fatal(failures, ran(r))
 	}
-	got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in"))
-	if err != nil || got != "built-in" || h.HasHandler("prompt") {
+	got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in"))
+	if err != nil || got != "built-in" || h.HasHandler("start_message") {
 		t.Fatalf("%q %v", got, err)
 	}
 
 	r = script("one", "from-one\n")
-	h = f.layered("[steps]\nprompt = false\n", r, "one", "[steps]\nprompt = { shell = \"one\" }\n")
-	if got, err := h.RunStep("prompt", f.taskEvent("step.prompt"), answer("built-in")); err != nil || got != "from-one" {
+	h = f.layered("[steps]\nstart_message = false\n", r, "one", "[steps]\nstart_message = { shell = \"one\" }\n")
+	if got, err := h.RunStep("start_message", f.taskEvent("step.start_message"), answer("built-in")); err != nil || got != "from-one" {
 		t.Fatalf("a recipe after the config's false: %q %v", got, err)
 	}
 }

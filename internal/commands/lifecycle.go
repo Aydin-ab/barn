@@ -101,7 +101,7 @@ func Attach(args *Args) (int, error) {
 }
 
 // attachJSON prints the task, the argv attach would run and the folder it runs in, and doesn't attach, as start --json skips
-// the open step.
+// the open_session step.
 func attachJSON(args *Args, b *app.Barn) (int, error) {
 	task, command, folder, err := lifecycle.AttachArgv(b, args.Task, args.Session)
 	if err != nil {

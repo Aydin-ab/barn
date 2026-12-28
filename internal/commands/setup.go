@@ -33,10 +33,10 @@ tasks_dir = "~/barn-tasks"
 # state_dir = "~/.local/state/barn"   # the event log; default $XDG_STATE_HOME/barn
 # cache_dir = "~/.cache/barn"         # account caches; default $XDG_CACHE_HOME/barn
 {default_account}{accounts}
-# Steps replace Barn's naive defaults. A handler is a shell command or a prompt.
+# Steps replace Barn's defaults. A handler is a shell command, or a message, agent or switch_to that Barn builds in.
 # [steps]
-# setup = { shell = "~/.config/barn/setup.sh" }
-# prompt = { text = "Do the task in $BARN_TASK_PATH/TASK.md" }
+# setup_folder = { shell = "~/.config/barn/setup.sh" }
+# start_message = { text = "Do the task in $BARN_TASK_PATH/TASK.md" }
 # on_limit = { switch_to = "claude-code:second" }
 
 # Event handlers run after a command's change. "*" gets every kind.

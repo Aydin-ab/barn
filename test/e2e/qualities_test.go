@@ -94,7 +94,7 @@ func TestNothingRunsOnOrIsWrittenElsewhere(t *testing.T) {
 	if err := os.MkdirAll(w.tasks, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	w.writeConfig("[steps]\nsetup = { shell = 'echo " + w.root + " >/dev/null' }\n" +
+	w.writeConfig("[steps]\nsetup_folder = { shell = 'echo " + w.root + " >/dev/null' }\n" +
 		"[events]\n\"*\" = [{ shell = 'test -d " + w.root + "' }]\n")
 	w.ok("doctor")
 	w.ok("config")
@@ -164,7 +164,7 @@ func snapshot(t *testing.T, root string) map[string]time.Time {
 func TestPromptsAreNotStored(t *testing.T) {
 	const marker = "PROMPT-MARKER-7f3a"
 	w := readyWorld(t)
-	w.writeConfig("[steps]\nprompt = { shell = 'echo Do it " + marker + "' }\nhandoff = { shell = 'echo Carry on " + marker + "' }\n")
+	w.writeConfig("[steps]\nstart_message = { shell = 'echo Do it " + marker + "' }\ncontinue_message = { shell = 'echo Carry on " + marker + "' }\n")
 	w.ok("new", "fix-auth")
 	w.ok("start", "fix-auth", "--no-open")
 	w.ok("switch", "fix-auth", "fake:second", "--no-open")

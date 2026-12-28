@@ -22,7 +22,7 @@ func cookbookBarn(t *testing.T, runner *run.ScriptedRunner, inputs string) *app.
 match = { type = ["coding", "research"] }
 includes = ["git-check", "notify"]
 [steps]
-setup = { shell = '"$BARN_RECIPE/setup.sh" "$BARN_TASK"' }
+setup_folder = { shell = '"$BARN_RECIPE/setup.sh" "$BARN_TASK"' }
 `)
 	write(t, filepath.Join(books, "alice", "recipes", "git-check", "recipe.toml"), "match = { repo = \"*\" }\n")
 	write(t, filepath.Join(books, "alice", "recipes", "fmt", "recipe.toml"), "")
@@ -80,12 +80,12 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 	b := cookbookBarn(t, runner, "")
 	write(t, filepath.Join(b.Config.RecipesDir, "models", "recipe.toml"),
 		"[harness.codex]\nargs = []\n[harness.claude-code]\nargs = [\"--model\", \"opus\", \"$HOME/x\", \"a \\\"b\\\"\"]\n"+
-			"[steps]\nprompt = { shell = \"p\" }\n")
+			"[steps]\nstart_message = { shell = \"p\" }\n")
 	code, out, errOut := barn(t, "recipe", "show", "models")
 	want := "Recipe    models\nFolder    " + filepath.Join(b.Config.RecipesDir, "models") + "\nMatch     every task\n" +
 		"Args      codex = []\n" +
 		"          claude-code = [\"--model\", \"opus\", \"$HOME/x\", \"a \\\"b\\\"\"]\n" +
-		"Steps     prompt = { shell = \"p\" }\n"
+		"Steps     start_message = { shell = \"p\" }\n"
 	if code != 0 || out != want {
 		t.Fatalf("%d %s\n%q\n%q", code, errOut, out, want)
 	}
@@ -122,7 +122,7 @@ func TestRecipeShowTreeOfIncludes(t *testing.T) {
 	if got := model.Dumps(data.Get("includes")); got != `[{"name": "alice/git-check", "includes": []}, {"name": "alice/notify", "includes": [{"name": "alice/fmt", "includes": []}]}]` {
 		t.Fatal(got)
 	}
-	if got := dig(data, "steps", "setup", "shell"); got != `"$BARN_RECIPE/setup.sh" "$BARN_TASK"` {
+	if got := dig(data, "steps", "setup_folder", "shell"); got != `"$BARN_RECIPE/setup.sh" "$BARN_TASK"` {
 		t.Fatal(got)
 	}
 	if len(runner.Calls) != 0 {

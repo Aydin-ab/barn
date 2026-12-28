@@ -119,7 +119,7 @@ CLAUDE_CONFIG_DIR=~/.claude claude
 CLAUDE_CONFIG_DIR=~/.claude-personal claude
 ```
 
-If `--work-dir` or a `setup` step starts sessions in another folder, trust that folder or one of its parents too.
+If `--work-dir` or a `setup_folder` step starts sessions in another folder, trust that folder or one of its parents too.
 
 ## Uninstall Barn
 

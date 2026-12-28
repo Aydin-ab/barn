@@ -174,7 +174,7 @@
     },
     "message": {
       "type": "object",
-      "description": "The message a session starts with: a skill, one of text, file and shell, or both.",
+      "description": "The message a session starts with: a skill, a text or a file, or a skill and one of the others.",
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {
@@ -188,21 +188,15 @@
           "type": "string",
           "minLength": 1,
           "description": "A file whose contents are sent, with values such as $BARN_TASK filled in. A relative path starts from the config's folder."
-        },
-        "shell": {"type": "string", "description": "A shell command whose output is sent."}
+        }
       },
-      "allOf": [
-        {"not": {"required": ["text", "file"]}},
-        {"not": {"required": ["text", "shell"]}},
-        {"not": {"required": ["file", "shell"]}}
-      ]
+      "not": {"required": ["text", "file"]}
     },
     "agentMessage": {
-      "description": "An agent's message: text or a command can't be empty without a skill.",
+      "description": "An agent's message: its text can't be empty without a skill.",
       "allOf": [
         {"$ref": "#/$defs/message"},
-        {"not": {"required": ["text"], "properties": {"text": {"maxLength": 0}}, "not": {"required": ["skill"]}}},
-        {"not": {"required": ["shell"], "properties": {"shell": {"maxLength": 0}}, "not": {"required": ["skill"]}}}
+        {"not": {"required": ["text"], "properties": {"text": {"maxLength": 0}}, "not": {"required": ["skill"]}}}
       ]
     },
     "event": {"anyOf": [{"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/agent"}]},
@@ -218,15 +212,15 @@
       "description": "Handlers that replace the steps' defaults; false means Barn's own default.",
       "additionalProperties": false,
       "properties": {
-        "intake": {
+        "write_task": {
           "description": "barn new: writes TASK.md.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newAgent"}]
         },
-        "choose": {
+        "choose_account": {
           "description": "barn start without --account: a command that prints harness:account.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
         },
-        "launch": {
+        "check_launch": {
           "description": "Before each session launch, by barn start, switch, reopen, restore or watch: a command that exits non-zero refuses it.",
           "anyOf": [
             {"$ref": "#/$defs/off"},
@@ -234,15 +228,15 @@
             {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
           ]
         },
-        "setup": {
+        "setup_folder": {
           "description": "barn start: a command that prints the folder the session starts in.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]
         },
-        "prompt": {
-          "description": "barn start: the message the session starts with.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        "start_message": {
+          "description": "barn start: the message the session starts with, or a command that prints it.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/message"}]
         },
-        "open": {
+        "open_session": {
           "description": "After a launch, unless --no-open or --json: opens the session.",
           "anyOf": [
             {"$ref": "#/$defs/off"},
@@ -250,9 +244,9 @@
             {"type": "array", "items": {"$ref": "#/$defs/shell"}, "description": "Commands, run in order."}
           ]
         },
-        "handoff": {
-          "description": "barn switch and barn reopen: the message the next session gets.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/message"}]
+        "continue_message": {
+          "description": "barn switch, reopen and restore: the message the next session gets, or a command that prints it.",
+          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/message"}]
         },
         "on_limit": {
           "description": "An account at its usage limit, seen by barn watch.",
@@ -262,7 +256,7 @@
             {"$ref": "#/$defs/shell"}
           ]
         },
-        "finish": {
+        "check_finish": {
           "description": "barn finish: a command that exits non-zero stops the finish, unless --force.",
           "anyOf": [
             {"$ref": "#/$defs/off"},

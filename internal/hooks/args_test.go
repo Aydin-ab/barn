@@ -20,12 +20,12 @@ args = ["--config", "$BARN_TASK", "${BARN_TASK_PATH}", "$BARN_ACCOUNT", "$HOOKS_
 [harness.codex]
 args = ["--codex"]
 [steps]
-intake = { agent = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"] }
+write_task = { agent = "p", account = "fake:b", args = ["--model", "haiku", "$(touch x)", "a b", "*"] }
 `, nil)
 	h.Recipes = []*config.Recipe{{Name: "r", Steps: &model.Dict{}, Events: &model.Dict{},
 		Args: model.NewDict("fake", []string{"--recipe"})}}
 	event := f.taskEvent("task.created", "text", "t")
-	if _, err := h.RunStep("intake", event, answer("")); err != nil {
+	if _, err := h.RunStep("write_task", event, answer("")); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"--config", "fix-auth", event.Data.Get("path").(string), "fake:b", "env value", "$BARN_TASK", `{"a": 1}`,
@@ -52,9 +52,9 @@ func TestARecipesAgentArgsGetItsValues(t *testing.T) {
 	h := f.layered("[harness.fake]\nargs = [\"$BARN_TASK\"]\n", nil, "r", `[inputs]
 model = { description = "m", default = "$BARN_ACCOUNT a" }
 [steps]
-intake = { agent = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"] }
+write_task = { agent = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--model=${BARN_INPUT_MODEL}", "$BARN_ACCOUNT", "$BARN_SESSION"] }
 `)
-	if _, err := h.RunStep("intake", f.taskEvent("step.intake"), none); err != nil {
+	if _, err := h.RunStep("write_task", f.taskEvent("step.write_task"), none); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"fix-auth", filepath.Join(f.dir, "recipes", "r") + "/x", "--model=$BARN_ACCOUNT a", "fake:b", "$BARN_SESSION"}

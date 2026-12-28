@@ -124,9 +124,9 @@ func TestNewRefusals(t *testing.T) {
 
 func TestNewWithAnIntakeHandler(t *testing.T) {
 	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"sh": {{}}}}
-	b := tasksBarn(t, runner, "[steps]\nintake = { shell = \"make-task\" }\n")
+	b := tasksBarn(t, runner, "[steps]\nwrite_task = { shell = \"make-task\" }\n")
 	code, data := runJSON(t, "new", "later", "Some idea")
-	if code != 0 || !data.Has("task") || data.Get("task") != nil || data.Get("intake") != "running" {
+	if code != 0 || !data.Has("task") || data.Get("task") != nil || data.Get("write_task") != "running" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
 	}
 	path := filepath.Join(b.Store.Root, "later")
@@ -138,7 +138,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if *call.Env["BARN_STEP"] != "intake" || event.Get("kind") != "step.intake" || event.Get("task") != "later" {
+	if *call.Env["BARN_STEP"] != "write_task" || event.Get("kind") != "step.write_task" || event.Get("task") != "later" {
 		t.Errorf("event: %s", *call.Stdin)
 	}
 	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "path", path)) {
@@ -155,7 +155,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
 	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	b := tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
+	b := tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
 	code, data := runJSON(t, "new", "written")
 	if found, err := b.Store.Find("written"); code != 0 || err != nil || found.Meta.Get("type") != "research" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
@@ -170,7 +170,7 @@ func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
 func TestAnIntakeGetsAnEmptyFolder(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
 	write(t, script, "[ -z \"$(ls -A \"$BARN_TASK_PATH\")\" ] || exit 3\nprintf -- '# cloned\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
+	tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
 	code, data := runJSON(t, "new", "cloned")
 	if task, _ := data.Get("task").(*model.Dict); code != 0 || task == nil || task.Get("created_at") != "2026-12-18T23:00:00+01:00" {
 		t.Fatalf("got %d %s", code, model.Dumps(data))
@@ -180,7 +180,7 @@ func TestAnIntakeGetsAnEmptyFolder(t *testing.T) {
 func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "intake.sh")
 	write(t, script, "printf -- '---\\ntype: research\\nworkdir: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	tasksBarn(t, nil, "[steps]\nintake = { shell = \"sh "+script+"\" }\n")
+	tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
 	code, out, errOut := barn(t, "new", "written")
 	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key workdir (did you mean work_dir?)\n" {
 		t.Errorf("got %d %q %q", code, out, errOut)
@@ -520,9 +520,9 @@ func TestRmTakesExactNamesOnly(t *testing.T) {
 }
 
 func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
-	b := tasksBarn(t, nil, "[steps]\nintake = { shell = \"false\" }\n")
+	b := tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"false\" }\n")
 	code, _, errOut := barn(t, "new", "later")
-	if code != 1 || errOut != "barn: E009 step intake failed: exit 1; barn rm later clears it\n" {
+	if code != 1 || errOut != "barn: E009 step write_task failed: exit 1; barn rm later clears it\n" {
 		t.Errorf("got %d %q", code, errOut)
 	}
 	if !isDir(filepath.Join(b.Store.Root, "later")) || len(emitted(t, b)) != 0 {

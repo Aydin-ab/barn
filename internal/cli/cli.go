@@ -132,7 +132,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--keep-session"}, "leave the session running", func(a *commands.Args) { a.KeepSession = true })
 	}
 
-	news := cmd("new", "runs the intake step, which creates the task's folder", append([]*option{
+	news := cmd("new", "runs the write_task step, which creates the task's folder", append([]*option{
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
 		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--work-dir"}, "folder the session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
@@ -167,13 +167,13 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		value([]string{"--work-dir"}, "folder the session works in", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
 		noOpen("don't open the session after launching it"),
 	}, recipe()...), taskArg())
-	switches := cmd("switch", "stays in progress: handoff, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen("")}, recipe()...), taskArg(),
+	switches := cmd("switch", "stays in progress: continue_message, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen("")}, recipe()...), taskArg(),
 		&positional{name: "account", help: "harness:account", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
-	cmd("finish", "in progress → done: finish step; stops the current session unless --keep-session; then the move", append([]*option{
-		flag([]string{"--force"}, "finish even when the finish step fails", func(a *commands.Args) { a.Force = true }),
+	cmd("finish", "in progress → done: check_finish step; stops the current session unless --keep-session; then the move", append([]*option{
+		flag([]string{"--force"}, "finish even when the check_finish step fails", func(a *commands.Args) { a.Force = true }),
 		keepSession(),
 	}, recipe()...), taskArg())
-	reopens := cmd("reopen", "done → in progress: resumes the last session with the handoff prompt where it can; else, or with --fresh, a new one", append([]*option{
+	reopens := cmd("reopen", "done → in progress: resumes the last session with the continue_message where it can; else, or with --fresh, a new one", append([]*option{
 		flag([]string{"--fresh"}, "a new session instead of resuming the last one", func(a *commands.Args) { a.Fresh = true }),
 		noOpen(""),
 	}, recipe()...), taskArg())

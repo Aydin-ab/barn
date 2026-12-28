@@ -74,7 +74,7 @@ func TestInitWritesAStarterConfigAndTheTasksFolder(t *testing.T) {
 			t.Errorf("no %q in %q", part, text)
 		}
 	}
-	if !strings.Contains(string(text), "# Steps replace Barn's naive defaults. A handler is a shell command or a prompt.\n") || strings.Contains(string(text), "Python") {
+	if !strings.Contains(string(text), "# Steps replace Barn's defaults. A handler is a shell command, or a message, agent or switch_to that Barn builds in.\n") || strings.Contains(string(text), "Python") {
 		t.Errorf("the [steps] comment still offers a Python handler: %q", text)
 	}
 	if loadConfig(t, path).Raw.Has("default_account") {
@@ -230,8 +230,8 @@ default_account = "fake:a"
 [accounts.fake]
 a = "~/fa"
 [steps]
-setup = { shell = "make-tree" }
-intake = { agent = "do $BARN_TEXT", account = "fake:a" }
+setup_folder = { shell = "make-tree" }
+write_task = { agent = "do $BARN_TEXT", account = "fake:a" }
 [events]
 "task.finished" = [{ shell = "log-it" }, { agent = "tell me", session = "task" }]
 [watch]
@@ -251,8 +251,8 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 		`cache_dir = "~/C"`,
 		`default_account = "fake:a"`,
 		`accounts.fake.a = "~/fa"`,
-		`steps.setup = { shell = "make-tree" }`,
-		`steps.intake = { agent = "do $BARN_TEXT", account = "fake:a" }`,
+		`steps.setup_folder = { shell = "make-tree" }`,
+		`steps.write_task = { agent = "do $BARN_TEXT", account = "fake:a" }`,
 		`events."task.finished" = [{ shell = "log-it" }, { agent = "tell me", session = "task" }]`,
 		`watch.interval = "120s"`,
 		`watch.auto = true`,
@@ -276,8 +276,8 @@ func TestConfigPrintsTheEffectiveConfig(t *testing.T) {
 			t.Errorf("%s: got %s, want %s", key, got, want)
 		}
 	}
-	if got := model.Dumps(dig(cfg, "steps", "setup")); got != `{"shell": "make-tree"}` {
-		t.Errorf("steps.setup: %s", got)
+	if got := model.Dumps(dig(cfg, "steps", "setup_folder")); got != `{"shell": "make-tree"}` {
+		t.Errorf("steps.setup_folder: %s", got)
 	}
 }
 
@@ -364,19 +364,19 @@ func TestDoctorReportsBadHandlers(t *testing.T) {
 	}
 	hook := filepath.Join(dir, "hook.sh")
 	script(t, hook)
-	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup = { shell = \"%s --x\" }\nlaunch = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
-		"finish = { shell = \"sh -c true\" }\nintake = { agent = \"p\" }\n")
+	write(t, path, fmt.Sprintf("tasks_dir = \"%s\"\n[steps]\nsetup_folder = { shell = \"%s --x\" }\ncheck_launch = { shell = \"no-such-cmd-xyz now\" }\n", tasks, hook)+
+		"check_finish = { shell = \"sh -c true\" }\nwrite_task = { agent = \"p\" }\n")
 	code, checks, _ := checksOf(t, "doctor")
 	if code != 1 || !ok(checks["config"]) || !ok(checks["tasks_dir"]) {
 		t.Errorf("got %d %v", code, checks)
 	}
-	if !ok(checks["step setup"]) || !ok(checks["step finish"]) {
-		t.Errorf("setup %v, finish %v", checks["step setup"], checks["step finish"])
+	if !ok(checks["step setup_folder"]) || !ok(checks["step check_finish"]) {
+		t.Errorf("setup %v, finish %v", checks["step setup_folder"], checks["step check_finish"])
 	}
-	if ok(checks["step launch"]) || !strings.Contains(checks["step launch"].Get("detail").(string), "no-such-cmd-xyz") {
-		t.Errorf("launch: %v", model.Dumps(checks["step launch"]))
+	if ok(checks["step check_launch"]) || !strings.Contains(checks["step check_launch"].Get("detail").(string), "no-such-cmd-xyz") {
+		t.Errorf("launch: %v", model.Dumps(checks["step check_launch"]))
 	}
-	if _, found := checks["step intake"]; found || len(checks) != 7 {
+	if _, found := checks["step write_task"]; found || len(checks) != 7 {
 		t.Errorf("%d checks", len(checks))
 	}
 }
@@ -566,11 +566,11 @@ func TestDoctorExpandsVarsAndTildeInTheFirstWord(t *testing.T) {
 	script(t, setup)
 	t.Setenv("HOOKS", filepath.Dir(setup))
 	for _, command := range []string{"$HOME/bin/setup.sh --x", "${HOOKS}/setup.sh", "~/bin/setup.sh"} {
-		if c := commands.ShellCheck("step setup", command); !ok(c) {
+		if c := commands.ShellCheck("step setup_folder", command); !ok(c) {
 			t.Errorf("%s: %s", command, model.Dumps(c))
 		}
 	}
-	missing := commands.ShellCheck("step setup", "$HOME/bin/nope.sh")
+	missing := commands.ShellCheck("step setup_folder", "$HOME/bin/nope.sh")
 	if ok(missing) || !strings.Contains(missing.Get("detail").(string), filepath.Join(home, "bin", "nope.sh")) {
 		t.Errorf("got %s", model.Dumps(missing))
 	}
@@ -599,7 +599,7 @@ func TestDoctorPassesShellBuiltinsAssignmentsAndSyntax(t *testing.T) {
 		"no-such-cmd-xyz && true",
 		"no-such-cmd-xyz $(date)",
 	} {
-		if c := commands.ShellCheck("step finish", command); !ok(c) {
+		if c := commands.ShellCheck("step check_finish", command); !ok(c) {
 			t.Errorf("%s: %s", command, model.Dumps(c))
 		}
 	}
@@ -607,7 +607,7 @@ func TestDoctorPassesShellBuiltinsAssignmentsAndSyntax(t *testing.T) {
 
 func TestDoctorStillFailsAPlainMissingCommand(t *testing.T) {
 	noClaude(t)
-	if c := commands.ShellCheck("step finish", "no-such-cmd-xyz --flag"); ok(c) {
+	if c := commands.ShellCheck("step check_finish", "no-such-cmd-xyz --flag"); ok(c) {
 		t.Errorf("got %s", model.Dumps(c))
 	}
 }
@@ -630,7 +630,7 @@ state_dir = %s
 [harness.fake]
 dir = "line one\nline two \"quoted\""
 [steps]
-setup = { shell = "printf 'a\tb\n'" }
+setup_folder = { shell = "printf 'a\tb\n'" }
 [events]
 "odd.\"x\"" = [{ shell = "echo \"hi\"" }]
 `, config.Repr(odd), config.Repr(odd+"S"), config.Repr(odd+"A")))
@@ -650,7 +650,7 @@ setup = { shell = "printf 'a\tb\n'" }
 		{[]string{"state_dir"}, `~/say "hi" \ thereS`},
 		{[]string{"accounts", "fake", "a.b"}, `~/say "hi" \ thereA`},
 		{[]string{"harness", "fake", "dir"}, "line one\nline two \"quoted\""},
-		{[]string{"steps", "setup", "shell"}, "printf 'a\tb\n'"},
+		{[]string{"steps", "setup_folder", "shell"}, "printf 'a\tb\n'"},
 	} {
 		var v any = got
 		for _, k := range c.keys {

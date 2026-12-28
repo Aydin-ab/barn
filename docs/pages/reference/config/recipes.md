@@ -52,7 +52,7 @@ window = { description = "the tmux window name", default = "barn" }
 
 [steps]
 on_limit = { switch_to = "$BARN_INPUT_TO" }
-open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
+open_session = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 ```
 
 `to` has no `default`, so it's required. Barn refuses any command that uses the recipe until you [set it in your config](#recipename).
@@ -65,7 +65,7 @@ open = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 
 The `recipes` list in your config holds the defaults. A default with a [`match`](#match) applies only to the tasks it matches, and one without applies to every task.
 
-A `match` doesn't apply to `intake`, because `barn new` has no `TASK.md` to match yet.
+A `match` doesn't apply to `write_task`, because `barn new` has no `TASK.md` to match yet.
 
 `--recipe` picks a recipe for one task even if it doesn't match, and `--no-recipe` drops one.
 
@@ -77,13 +77,13 @@ A pick on `barn new` or `barn start` lasts until the task is done. A pick on [an
 
 A task's layers come in this order: your config, then the defaults that apply in their list order, then the recipes you picked.
 
-| Kind                                                                              | What happens                                                                                                          |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| A step that answers: `intake`, `choose`, `setup`, `prompt`, `handoff`, `on_limit` | The last layer that sets it wins. An empty answer falls back to the layer before it, and so on down to Barn's default |
-| A step that acts: `launch`, `open`, `finish`                                      | Every layer's handlers run in order                                                                                   |
-| An event                                                                          | Every layer's handlers run                                                                                            |
+| Kind                                                                                                                 | What happens                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| A step that answers: `write_task`, `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | The last layer that sets it wins. An empty answer falls back to the layer before it, and so on down to Barn's default |
+| A step that acts: `check_launch`, `open_session`, `check_finish`                                                     | Every layer's handlers run in order                                                                                   |
+| An event                                                                                                             | Every layer's handlers run                                                                                            |
 
-Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default. For `open`, the default opens the session in this terminal.
+Setting a step to `false` drops every earlier layer's handlers and brings back Barn's default. For `open_session`, the default opens the session in this terminal.
 
 ## How includes apply
 

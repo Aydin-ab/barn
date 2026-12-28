@@ -26,7 +26,7 @@ import (
 
 // Steps are the steps a [steps] handler can replace, in the order a task meets them.
 // hooks.Steps is this list; it lives here because config checks [steps] and hooks imports config.
-var Steps = []string{"intake", "choose", "launch", "setup", "prompt", "open", "handoff", "on_limit", "finish"}
+var Steps = []string{"write_task", "choose_account", "check_launch", "setup_folder", "start_message", "open_session", "continue_message", "on_limit", "check_finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "accounts", "harness", "steps", "events",
@@ -37,7 +37,7 @@ var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "a
 // agent's own arguments for its session, after the harness's. Session is where an agent's message goes: "" for
 // a new session or "task" for the task's current one.
 //
-// On prompt and handoff it's the session's message: Skill is what it starts with ("" for none), and Kind is
+// On start_message and continue_message it's the session's message: Skill is what it starts with ("" for none), and Kind is
 // where its text comes from, "shell", "text" or "file" with Value the command, the text or the path, or
 // "skill" when there's only the skill.
 type HandlerSpec struct {
@@ -48,7 +48,7 @@ type HandlerSpec struct {
 	// Session is never "new", which reads as "".
 	Session string
 	Skill   string
-	// Message is an agent's message, the prompt it starts with: Kind, Value and Skill as on the prompt step.
+	// Message is an agent's message, the prompt it starts with: Kind, Value and Skill as on start_message.
 	Message *HandlerSpec
 	// Env are a recipe's own values, from when it loaded: BARN_RECIPE and BARN_INPUT_<NAME>. A shell command gets
 	// them as variables, a prompt, a text and a file path fill them in with the run's, args with the launch's, and
@@ -397,7 +397,7 @@ func handler(value any) (HandlerSpec, error) {
 		return HandlerSpec{}, stringHandler(v)
 	case *model.Dict:
 		if v.Has("skill") || v.Has("text") || v.Has("file") {
-			return HandlerSpec{}, problem("bad handler " + Repr(value) + ": skill, text and file work only in a message, on the prompt and handoff steps or in an agent")
+			return HandlerSpec{}, problem("bad handler " + Repr(value) + ": skill, text and file work only in a message, on start_message and continue_message or in an agent")
 		}
 		if s, ok := v.Get("python").(string); ok && v.Len() == 1 {
 			module, _, _ := strings.Cut(s, ":")

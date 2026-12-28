@@ -107,9 +107,9 @@ A handler is a shell command or a prompt that Barn runs at a [step](https://aydi
 ```toml
 [steps]
 # start each task in its own git worktree
-setup = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
+setup_folder = { shell = 'test -d ~/worktrees/"$BARN_TASK" || git -C ~/src/app worktree add ~/worktrees/"$BARN_TASK" >&2 && echo ~/worktrees/"$BARN_TASK"' }
 # open each session in a new tmux window
-open = { shell = 'tmux new-window "$BARN_ATTACH"' }
+open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 # move tasks to another account when theirs hits a usage limit
 on_limit = { switch_to = "claude-code:personal" }
 

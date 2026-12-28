@@ -69,16 +69,16 @@ func TestDoctorWarnsAboutALimitHandlerNoHarnessCanTrigger(t *testing.T) {
 
 func TestDoctorWarnsAboutASkillOnlySomeAccountsHave(t *testing.T) {
 	b := tasksBarn(t, &run.ScriptedRunner{}, "[accounts.claude-code]\nhas = \"~/has\"\nlacks = \"~/lacks\"\n"+
-		"[accounts.codex]\na = \"~/lacks\"\n[steps]\nprompt = { skill = \"/work-on-task fast\", text = \"x\" }\n")
+		"[accounts.codex]\na = \"~/lacks\"\n[steps]\nstart_message = { skill = \"/work-on-task fast\", text = \"x\" }\n")
 	home := os.Getenv("HOME")
 	write(t, recipeFile(b, "r"), "[inputs]\nskill = { description = \"d\", default = \"up\" }\nother = { description = \"d\" }\n"+
-		"[steps]\nhandoff = { skill = \"/pick-$BARN_INPUT_SKILL\" }\nprompt = { skill = \"/$BARN_INPUT_OTHER\" }\n")
+		"[steps]\ncontinue_message = { skill = \"/pick-$BARN_INPUT_SKILL\" }\nstart_message = { skill = \"/$BARN_INPUT_OTHER\" }\n")
 	same(t, doctorWarnings(t)) // none has them: they may be bundled, from a plugin or in the project
 	write(t, filepath.Join(home, "has", "skills", "tasks", "SKILL.md"), "---\nname: work-on-task\n---\nx\n")
 	write(t, filepath.Join(home, "has", "commands", "pick-up.md"), "")
 	same(t, doctorWarnings(t),
-		"steps.prompt starts with /work-on-task, which claude-code:lacks doesn't have; claude-code:has does",
-		"recipe r steps.handoff starts with /pick-up, which claude-code:lacks doesn't have; claude-code:has does")
+		"steps.start_message starts with /work-on-task, which claude-code:lacks doesn't have; claude-code:has does",
+		"recipe r steps.continue_message starts with /pick-up, which claude-code:lacks doesn't have; claude-code:has does")
 	write(t, filepath.Join(home, "lacks", "skills", "work-on-task", "SKILL.md"), "")
 	write(t, filepath.Join(home, "lacks", "commands", "pick-up.md"), "")
 	same(t, doctorWarnings(t))

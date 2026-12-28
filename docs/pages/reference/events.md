@@ -52,20 +52,20 @@ A shell handler reads the event as JSON on stdin. It also gets [variables](confi
 
 ## Step events
 
-A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup` reads this one:
+A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup_folder` reads this one:
 
 ```json
-{"schema_version": 1, "kind": "step.setup", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
+{"schema_version": 1, "kind": "step.setup_folder", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
  "data": {"path": "/home/you/barn-tasks/fix-login"}}
 ```
 
-`account` is null until `choose` has picked one.
+`account` is null until `choose_account` has picked one.
 
-| Step                | `data` adds                                                                   |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `intake`            | `text`                                                                        |
-| `prompt`, `handoff` | `work_dir`                                                                    |
-| `launch`            | `command`: the launching command, such as `start`                             |
-| `open`              | `work_dir` and `attach`. `attach` is the command that attaches to the session |
-| `on_limit`          | The `harness.limit` event's `data`                                            |
+| Step                                | `data` adds                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `write_task`                        | `text`                                                                        |
+| `start_message`, `continue_message` | `work_dir`                                                                    |
+| `check_launch`                      | `command`: the launching command, such as `start`                             |
+| `open_session`                      | `work_dir` and `attach`. `attach` is the command that attaches to the session |
+| `on_limit`                          | The `harness.limit` event's `data`                                            |
