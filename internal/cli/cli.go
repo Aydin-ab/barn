@@ -78,8 +78,8 @@ func checked(names []string, help string, check func(string) error, set func(a *
 	return o
 }
 
-func choice(names []string, choices []string, set func(a *commands.Args, v string)) *option {
-	o := value(names, "", set)
+func choice(names []string, help string, choices []string, set func(a *commands.Args, v string)) *option {
+	o := value(names, help, set)
 	o.choices = choices
 	return o
 }
@@ -89,6 +89,20 @@ func (o *option) completes(c completer) *option {
 	o.complete = c
 	return o
 }
+
+// as names o's value in usage and help, such as DIR, and returns o.
+func (o *option) as(metavar string) *option {
+	o.metavar = metavar
+	return o
+}
+
+// defaultCommand is what a bare barn runs.
+const defaultCommand = "status"
+
+const (
+	jsonHelp   = "print JSON for scripts"
+	configHelp = "read the config from this file instead of BARN_CONFIG or the default path"
+)
 
 func taskArg() *positional {
 	return &positional{name: "task", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Task = vs[0] }}
@@ -103,15 +117,15 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	main := &parser{out: out, prog: "barn", tail: "<command> ...", help: "Organize, launch and watch agent tasks.", opts: []*option{
 		helpOption(),
 		{flags: []string{"--version"}, help: "show program's version number and exit"},
-		flag([]string{"--json"}, "print one JSON object", func(a *commands.Args) { a.JSON = true }),
-		value([]string{"--config"}, "config file (default: BARN_CONFIG, then XDG)", func(a *commands.Args, v string) { a.Config = v }).completes(anyFile),
+		flag([]string{"--json"}, jsonHelp, func(a *commands.Args) { a.JSON = true }),
+		value([]string{"--config"}, configHelp, func(a *commands.Args, v string) { a.Config = v }).completes(anyFile),
 	}}
 	var subs []*parser
 	cmd := func(name, help string, opts []*option, pos ...*positional) *parser {
 		common := []*option{
 			helpOption(),
-			flag([]string{"--json"}, "print one JSON object", func(a *commands.Args) { a.JSON = true }),
-			value([]string{"--config"}, "config file (default: BARN_CONFIG, then XDG)", func(a *commands.Args, v string) { a.Config = v }).completes(anyFile),
+			flag([]string{"--json"}, jsonHelp, func(a *commands.Args) { a.JSON = true }),
+			value([]string{"--config"}, configHelp, func(a *commands.Args, v string) { a.Config = v }).completes(anyFile),
 		}
 		p := &parser{out: out, prog: "barn " + name, help: help, opts: append(common, opts...), pos: pos}
 		subs = append(subs, p)
@@ -121,8 +135,8 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--no-open"}, help, func(a *commands.Args) { a.NoOpen = true })
 	}
 	recipe := func() []*option {
-		pick := value([]string{"--recipe"}, "use this recipe too (repeatable)", func(a *commands.Args, v string) { a.Recipes = append(a.Recipes, v) })
-		drop := value([]string{"--no-recipe"}, "leave out this default recipe (repeatable)", func(a *commands.Args, v string) { a.NoRecipes = append(a.NoRecipes, v) })
+		pick := value([]string{"--recipe"}, "add this recipe to the ones that match (repeatable)", func(a *commands.Args, v string) { a.Recipes = append(a.Recipes, v) })
+		drop := value([]string{"--no-recipe"}, "leave out this recipe and its includes (repeatable)", func(a *commands.Args, v string) { a.NoRecipes = append(a.NoRecipes, v) })
 		for _, o := range []*option{pick, drop} {
 			o.metavar, o.repeat, o.complete = "NAME", true, recipeNames
 		}
@@ -132,13 +146,13 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		return flag([]string{"--keep-session"}, "leave the session running", func(a *commands.Args) { a.KeepSession = true })
 	}
 
-	news := cmd("new", "runs the write_task step, which creates the task's folder", append([]*option{
+	news := cmd("new", "creates a task", append([]*option{
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
-		value([]string{"--account"}, "harness:account, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
-		value([]string{"--work-dir"}, "folder the session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
+		value([]string{"--account"}, "the account to start it on, such as claude-code:work, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
+		value([]string{"--work-dir"}, "the folder its session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).as("DIR").completes(anyFolder),
 		noOpen("don't open the session, with --start"),
 	}, recipe()...),
-		&positional{name: "name", complete: nothing, set: func(a *commands.Args, vs []string) { a.Name = vs[0] }},
+		&positional{name: "name", help: "the task's name, or its text alone", complete: nothing, set: func(a *commands.Args, vs []string) { a.Name = vs[0] }},
 		&positional{name: "text", nargs: "?", help: "what the task is, in quotes", complete: nothing, set: func(a *commands.Args, vs []string) {
 			if len(vs) > 0 {
 				a.Text = vs[0]
@@ -148,52 +162,52 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	which := func(all string) []*option {
 		return []*option{
 			flag([]string{"--all"}, all, func(a *commands.Args) { a.All = true }),
-			choice([]string{"--status"}, statuses, func(a *commands.Args, v string) { a.Status = v }),
+			choice([]string{"--status"}, "show only the tasks with this status", statuses, func(a *commands.Args, v string) { a.Status = v }),
 		}
 	}
-	cmd("list", "lists to do and in progress; --all adds done", which("include done tasks"))
-	cmd("show", "shows TASK.md, plus status, account, folder, time since start, sessions and recipes in effect", nil, taskArg())
-	cmd("cd", "prints the folder's path, for cd \"$(barn cd x)\"", nil, taskArg())
+	cmd("list", "lists the tasks to do and in progress", which("add the done tasks"))
+	cmd("show", "shows a task", nil, taskArg())
+	cmd("cd", "prints a task's folder", nil, taskArg())
 	attached := taskArg()
 	attached.complete = tasksIn(model.InProgress)
 	session := value([]string{"--session"}, "an earlier session: its id, or a unique start of one", func(a *commands.Args, v string) { a.Session = v })
 	session.metavar, session.complete = "ID", taskSessions
-	cmd("attach", "opens the task's current session here, or an earlier one with --session", []*option{session}, attached)
+	cmd("attach", "opens a task's session in this terminal", []*option{session}, attached)
 	removed := taskArg()
-	removed.complete = taskFolders
-	cmd("remove", "deletes a task from to do or done", []*option{}, removed)
-	starts := cmd("start", "to do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session", append([]*option{
-		value([]string{"--account"}, "harness:account", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
-		value([]string{"--work-dir"}, "folder the session works in", func(a *commands.Args, v string) { a.WorkDir = v }).completes(anyFolder),
-		noOpen("don't open the session after launching it"),
+	removed.help, removed.complete = "the task's exact name", taskFolders
+	cmd("remove", "deletes a task", []*option{}, removed)
+	starts := cmd("start", "starts a task", append([]*option{
+		value([]string{"--account"}, "the account to start it on, such as claude-code:work", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
+		value([]string{"--work-dir"}, "the folder its session works in", func(a *commands.Args, v string) { a.WorkDir = v }).as("DIR").completes(anyFolder),
+		noOpen("don't open the session once it starts"),
 	}, recipe()...), taskArg())
-	switches := cmd("switch", "stays in progress: continue_message, stops the current session if it can, launches on the account in the same folder", append([]*option{noOpen("")}, recipe()...), taskArg(),
-		&positional{name: "account", help: "harness:account", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
-	cmd("finish", "in progress → done: check_finish step; stops the current session unless --keep-session; then the move", append([]*option{
-		flag([]string{"--force"}, "finish even when the check_finish step fails", func(a *commands.Args) { a.Force = true }),
+	switches := cmd("switch", "moves a task to another account", append([]*option{noOpen("don't open the new session")}, recipe()...), taskArg(),
+		&positional{name: "account", help: "the account to move it to, such as codex:work", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
+	cmd("finish", "marks a task done", append([]*option{
+		flag([]string{"--force"}, "finish even when the check_finish step refuses", func(a *commands.Args) { a.Force = true }),
 		keepSession(),
 	}, recipe()...), taskArg())
-	reopens := cmd("reopen", "done → in progress: resumes the last session with the continue_message where it can; else, or with --fresh, a new one", append([]*option{
-		flag([]string{"--fresh"}, "a new session instead of resuming the last one", func(a *commands.Args) { a.Fresh = true }),
-		noOpen(""),
+	reopens := cmd("reopen", "takes a done task back to in progress", append([]*option{
+		flag([]string{"--fresh"}, "start a new session instead of resuming the last one", func(a *commands.Args) { a.Fresh = true }),
+		noOpen("don't open the session"),
 	}, recipe()...), taskArg())
-	cmd("restore", "stays in progress: resumes each session that stopped, such as after a reboot; names limit it to those tasks", []*option{},
+	cmd("restore", "brings back sessions that stopped", []*option{},
 		&positional{name: "task", nargs: "*", help: "task name, or a unique start of one", complete: taskNames, set: func(a *commands.Args, vs []string) { a.Tasks = vs }})
-	cmd("reset", "in progress → to do: stops the current session as finish does, unless --keep-session", append([]*option{keepSession()}, recipe()...), taskArg())
-	view := value([]string{"--view"}, "show this view (default: default_view)", func(a *commands.Args, v string) { a.View = v })
+	cmd("reset", "puts a task back in to do", append([]*option{keepSession()}, recipe()...), taskArg())
+	view := value([]string{"--view"}, "show this view instead of default_view", func(a *commands.Args, v string) { a.View = v })
 	view.metavar, view.complete = "NAME", viewNames
-	cmd("status", "the dashboard: In progress, To do, Done, Accounts", []*option{
+	cmd("status", "prints the dashboard", []*option{
 		view,
-		flag([]string{"--live"}, "redraw until Ctrl-C", func(a *commands.Args) { a.Live = true }),
-		checked([]string{"--interval"}, "redraw this often, as --live: 30s, 15m (default: the view's interval, or 30s)", func(v string) error {
+		flag([]string{"--live"}, "redraw whenever the dashboard changes, until Ctrl-C", func(a *commands.Args) { a.Live = true }),
+		checked([]string{"--interval"}, "check this often, such as 30s or 15m, which turns on --live (default: the view's interval, or 30s)", func(v string) error {
 			_, err := config.ParseDuration(v)
 			return err
-		}, func(a *commands.Args, v string) { a.Interval = &v }).completes(nothing),
+		}, func(a *commands.Args, v string) { a.Interval = &v }).as("DURATION").completes(nothing),
 	})
-	cmd("accounts", "each account: installed, signed in, usage and limits; --refresh skips the cache", []*option{
-		flag([]string{"--refresh"}, "read usage now instead of using the cache", func(a *commands.Args) { a.Refresh = true }),
+	cmd("accounts", "shows each account's usage and limits", []*option{
+		flag([]string{"--refresh"}, "read usage now instead of reusing the last read", func(a *commands.Args) { a.Refresh = true }),
 	})
-	tail := &option{flags: []string{"--tail"}, value: true, metavar: "N", complete: nothing, help: "the last N (default 20)", set: func(a *commands.Args, v string) error {
+	tail := &option{flags: []string{"--tail"}, value: true, metavar: "N", complete: nothing, help: "print the last N events (default 20)", set: func(a *commands.Args, v string) error {
 		n, err := pyInt(v)
 		if err == nil && n < 0 {
 			return errors.New("must be 0 or more")
@@ -201,35 +215,35 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		a.Tail = &n
 		return err
 	}}
-	cmd("events", "the event log, newest last", []*option{
+	cmd("events", "prints the event log", []*option{
 		tail,
-		value([]string{"--task"}, "", func(a *commands.Args, v string) { a.Task = v }).completes(taskNames),
-		flag([]string{"--follow"}, "keep printing new events", func(a *commands.Args) { a.Follow = true }),
+		value([]string{"--task"}, "print only this task's events, even after it was removed", func(a *commands.Args, v string) { a.Task = v }).completes(taskNames),
+		flag([]string{"--follow"}, "then print new events as they come, or only new ones with --tail 0", func(a *commands.Args) { a.Follow = true }),
 	})
-	cmd("watch", "watches accounts for usage limits and sessions for stops, logs each event and runs its handlers", []*option{
-		flag([]string{"--once"}, "", func(a *commands.Args) { a.Once = true }),
-		checked([]string{"--interval"}, "30s, 15m, 2h40m (default: [watch] interval, or 60s)", func(v string) error {
+	cmd("watch", "watches for usage limits and stopped sessions", []*option{
+		flag([]string{"--once"}, "check once and stop", func(a *commands.Args) { a.Once = true }),
+		checked([]string{"--interval"}, "check this often, such as 30s or 2h40m (default: the watch interval in your config, or 60s)", func(v string) error {
 			_, err := config.ParseDuration(v)
 			return err
-		}, func(a *commands.Args, v string) { a.Interval = &v }).completes(nothing),
+		}, func(a *commands.Args, v string) { a.Interval = &v }).as("DURATION").completes(nothing),
 	})
-	cmd("init", "writes a starter config and makes the tasks folder", []*option{
-		flag([]string{"--force"}, "overwrite an existing config", func(a *commands.Args) { a.Force = true }),
+	cmd("init", "writes a starter config", []*option{
+		flag([]string{"--force"}, "replace an existing config", func(a *commands.Args) { a.Force = true }),
 	})
-	cmd("doctor", "checks config, tasks folder, accounts, handlers, recipes, views and every TASK.md, or one task's TASK.md", nil,
-		&positional{name: "task", nargs: "?", complete: taskNames, set: func(a *commands.Args, vs []string) {
+	cmd("doctor", "checks your setup, or one task's TASK.md", nil,
+		&positional{name: "task", nargs: "?", help: "check only this task's TASK.md", complete: taskNames, set: func(a *commands.Args, vs []string) {
 			if len(vs) > 0 {
 				a.Task = vs[0]
 			}
 		}})
-	cmd("config", "prints the effective config or its path, or opens it in $EDITOR", []*option{
+	cmd("config", "prints your config", []*option{
 		flag([]string{"--path"}, "print the config file's path", func(a *commands.Args) { a.Path = true }),
 		flag([]string{"--edit"}, "open the config in $EDITOR", func(a *commands.Args) { a.Edit = true }),
 	})
 	var recipes *parser
-	recipes = cmd("recipe", "recipe show <name>: prints a recipe as it would run, running nothing", nil,
+	recipes = cmd("recipe", "shows what a recipe would run", nil,
 		&positional{name: "action", help: "show", choices: []allowed{
-			{"show", "prints a recipe as it would run, running nothing"},
+			{"show", "shows what a recipe would run", "<name>"},
 		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
 		&positional{name: "name", nargs: "?", help: "for show: recipe name, or <cookbook>/<recipe>", complete: shownRecipe, set: func(a *commands.Args, vs []string) {
 			switch {
@@ -241,15 +255,16 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		}},
 	)
 	var books *parser
-	books = cmd("cookbook", "cookbook add <repo> [<name>]: clones a cookbook; cookbook update [<name>...]: pulls cookbooks; cookbook remove <name>: deletes one", []*option{
-		flag([]string{"-f", "--force"}, "for remove: even when its recipes are in use", func(a *commands.Args) { a.Force = true }),
-	},
-		&positional{name: "action", help: "add, update or remove", choices: []allowed{
-			{"add", "clones a cookbook into your cookbooks folder"},
-			{"update", "pulls each cookbook, or the ones named"},
-			{"remove", "deletes a cookbook"},
-		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
-		&positional{name: "arg", nargs: "*", help: "add: <repo> [<name>]; update: [<name>...]; remove: <name>", complete: cookbookArg,
+	force := flag([]string{"-f", "--force"}, "delete it even when its recipes are in use", func(a *commands.Args) { a.Force = true })
+	force.only = []string{"remove"}
+	bookActions := []allowed{
+		{"add", "installs a cookbook", "<repo> [<name>]"},
+		{"update", "updates cookbooks", "[<name>...]"},
+		{"remove", "deletes a cookbook", "<name>"},
+	}
+	books = cmd("cookbook", "installs, updates or deletes cookbooks", []*option{force},
+		&positional{name: "action", help: "add, update or remove", choices: bookActions, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
+		&positional{name: "arg", nargs: "*", help: "the arguments its action takes", complete: cookbookArg,
 			set: func(a *commands.Args, vs []string) {
 				if most := map[string]int{"add": 2, "remove": 1}[a.Action]; most > 0 && len(vs) > most {
 					books.fail("unrecognized arguments: %s", strings.Join(vs[most:], " "))
@@ -262,10 +277,10 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 				}
 			}},
 	)
-	cmd("completion", "prints the tab completion script for a shell: fish or zsh", nil,
-		&positional{name: "shell", help: "fish or zsh", choices: []allowed{{"fish", "for fish"}, {"zsh", "for zsh"}},
+	cmd("completion", "prints a tab-completion script", nil,
+		&positional{name: "shell", help: "fish or zsh", choices: []allowed{{value: "fish", help: "for fish"}, {value: "zsh", help: "for zsh"}},
 			set: func(a *commands.Args, vs []string) { a.Shell = vs[0] }})
-	const toHarness = "args passed to the harness as they are"
+	const toHarness = "arguments for the harness, passed as they are"
 	starts.harness, switches.harness, reopens.harness = toHarness, toHarness, toHarness
 	news.harness = toHarness + ", with --start"
 	main.subs = subs
@@ -345,10 +360,13 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 					}
 				}
 			}
+			for _, o := range sub.given {
+				if len(o.only) > 0 && !contains(o.only, a.Action) {
+					sub.fail("argument %s: not allowed with action %s", o.name(), a.Action)
+				}
+			}
 			if a.Command == "cookbook" {
 				switch {
-				case a.Force && a.Action != "remove":
-					sub.fail("argument -f/--force: not allowed with action %s", a.Action)
 				case a.Action == "add" && a.Repo == "":
 					sub.fail("the following arguments are required: repo")
 				case a.Action == "remove" && len(a.Cookbooks) == 0:
@@ -415,7 +433,7 @@ func Main(argv []string, stdin io.Reader, stdout, stderr io.Writer) (code int) {
 	}
 	command := a.Command
 	if command == "" {
-		command = "status"
+		command = defaultCommand
 	}
 	if !a.JSON && (command != "cd" || isTerminal(stdout)) {
 		out.w = &printable{w: stdout}

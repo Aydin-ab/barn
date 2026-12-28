@@ -34,6 +34,8 @@ The docs site is built from `docs/` with [Zensical](https://zensical.org). Previ
 uvx zensical serve -f docs/mkdocs.yml
 ```
 
+The CLI reference is generated from the help in `internal/cli`. Run `make docs` after you change that help, or `make check` fails.
+
 Run `make demo` to render the README's GIF and screenshot again (needs [VHS](https://github.com/charmbracelet/vhs)).
 
 ## Commits and pull requests

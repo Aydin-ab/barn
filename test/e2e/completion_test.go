@@ -46,7 +46,7 @@ func (w *world) shell(argv ...string) string {
 func TestFishCompletion(t *testing.T) {
 	w := tabWorld(t)
 	for _, c := range []struct{ line, want string }{
-		{`barn sta`, "start\tto do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session\nstatus\tthe dashboard: In progress, To do, Done, Accounts\n"},
+		{`barn sta`, "start\tstarts a task\nstatus\tprints the dashboard\n"},
 		{`barn show `, "fix-login\tin progress\nship-release\tto do\n"},
 		{`barn show "fix`, "fix-login\tin progress\n"},
 		{`barn switch fix-login fake:s`, "fake:second\t"},

@@ -1,72 +1,91 @@
-# Task commands
+<!-- Generated from Barn's CLI parser by make docs. Edit internal/cli, not this page. -->
 
+# Task commands
 
 A [task](../config/tasks.md) is a folder in your [tasks folder](../files.md#your-tasks-folder) that holds a `TASK.md`.
 
 ## `barn new`
 
-`barn new` creates a task.
+Creates a task.
 
 ```text
-barn new <name> ["<text>"] [--start [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]]
+barn new <name> [<text>] [--start] [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs the `write_task` [step](../config/steps.md#all-steps), which makes `<name>/` in your tasks folder and writes its `TASK.md` from the text:
+It runs the `write_task` [step](../config/steps.md#all-steps), which makes `<name>/` in your [tasks folder](../files.md#your-tasks-folder) and writes its `TASK.md` from the text.
 
-```sh
-barn new fix-login "Fix the login redirect"
-```
+Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.
 
-Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken:
+`--start` then starts the task, as [`barn start`](sessions.md#barn-start) does.
 
-```sh
-barn new "fix the typo in README"    # names it fix-the-typo-in-readme
-```
+| Argument    | Description                                                   |
+| ----------- | ------------------------------------------------------------- |
+| `<name>`    | The task's name, or its text alone                            |
+| `<text>`    | What the task is, in quotes                                   |
+| `-- <args>` | Arguments for the harness, passed as they are, with `--start` |
 
-`--start` also starts the task and lets you use the `--account`, `--work-dir`, `--no-open` and `-- <args>` options of `barn start`. See [Shared options](index.md#shared-options) for `--recipe`.
-
-A `write_task` handler writes `TASK.md` instead of Barn and gets the text in the `BARN_TEXT` [variable](../config/variables.md).
-
-Event: `task.created`.
+| Option              | Description                                                            |
+| ------------------- | ---------------------------------------------------------------------- |
+| `--start`           | Start the task once it is created                                      |
+| `--account ACCOUNT` | The account to start it on, such as `claude-code:work`, with `--start` |
+| `--work-dir DIR`    | The folder its session works in, with `--start`                        |
+| `--no-open`         | Don't open the session, with `--start`                                 |
+| `--recipe NAME`     | Add this recipe to the ones that match (repeatable)                    |
+| `--no-recipe NAME`  | Leave out this recipe and its includes (repeatable)                    |
 
 ## `barn list`
 
-`barn list` shows the tasks *to do* and *in progress*. It sorts them by status and puts the oldest first within each one.
+Lists the tasks to do and in progress.
 
 ```text
 barn list [--all] [--status todo|in_progress|done]
 ```
 
-You can add the *done* tasks with `--all` or show only one status with `--status`.
+It sorts them by status, oldest first within each status.
+
+| Option            | Description                                                           |
+| ----------------- | --------------------------------------------------------------------- |
+| `--all`           | Add the done tasks                                                    |
+| `--status STATUS` | Show only the tasks with this status: `todo`, `in_progress` or `done` |
 
 ## `barn show`
 
-`barn show` prints a task's `TASK.md` followed by its status, account, folder, time since start and sessions.
+Shows a task.
 
 ```text
 barn show <task>
 ```
 
-It also lists the recipes in effect and the reason for each one.
+It prints the task's `TASK.md`, then its status, account, folder, time since start and sessions. The recipes in effect come last, each with the reason it applies.
+
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
 
 ## `barn cd`
 
-`barn cd` prints the path of a task's folder.
+Prints a task's folder.
 
 ```text
 barn cd <task>
 ```
 
-You can go there with `cd "$(barn cd fix-login)"` or add [a small shell function](../../install.md#change-folder-with-barn-cd) so `barn cd` changes the folder itself.
+Change to it with `cd "$(barn cd fix-login)"`, or add [a shell function](../../install.md#change-folder-with-barn-cd) so that `barn cd` changes the folder itself.
+
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
 
 ## `barn remove`
 
-`barn remove` deletes a task that is *to do* or *done*.
+Deletes a task.
 
 ```text
 barn remove <task>
 ```
 
-You have to give the task's exact name.
+It deletes the task's folder. The task must be *to do* or *done*.
 
-Event: `task.removed`.
+| Argument | Description           |
+| -------- | --------------------- |
+| `<task>` | The task's exact name |
