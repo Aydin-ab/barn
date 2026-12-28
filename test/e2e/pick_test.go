@@ -34,19 +34,30 @@ func (w *world) onTerminal(wait, keys string, argv ...string) string {
 	return strings.ReplaceAll(w.shell(append([]string{"zsh", "-f", script, wait, keys}, argv...)...), "\r\n", "\n")
 }
 
-// wrapper is the function for shell in the install page, by its first line.
+// wrapper is the function for shell in the install page, by its first line, without the indent of the tab it
+// sits in.
 func wrapper(t *testing.T, start string) string {
 	t.Helper()
 	page, err := os.ReadFile(filepath.Join(repo, "docs", "pages", "install.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, rest, found := strings.Cut(string(page), "\n"+start)
-	body, _, closed := strings.Cut(rest, "\n```")
-	if !found || !closed {
-		t.Fatalf("no %q in install.md", start)
+	var body []string
+	indent := ""
+	for _, line := range strings.Split(string(page), "\n") {
+		code := strings.TrimLeft(line, " ")
+		switch {
+		case body == nil && strings.HasPrefix(code, start):
+			indent = line[:len(line)-len(code)]
+			body = []string{code}
+		case body != nil && line == indent+"```":
+			return strings.Join(body, "\n") + "\n"
+		case body != nil:
+			body = append(body, strings.TrimPrefix(line, indent))
+		}
 	}
-	return start + body + "\n"
+	t.Fatalf("no %q in install.md", start)
+	return ""
 }
 
 func TestPickOnATerminal(t *testing.T) {
