@@ -89,3 +89,7 @@ Only one watcher runs at a time, even with `--once`. `--json` prints each event 
 | --------------------- | ------------------------------------------------------------------------------------------------- |
 | `--once`              | Check once and stop                                                                               |
 | `--interval DURATION` | Check this often, such as `30s` or `2h40m` (default: the watch interval in your config, or `60s`) |
+
+## Next
+
+- [Recipe and cookbook commands](recipes.md): check what a recipe runs, and install cookbooks.

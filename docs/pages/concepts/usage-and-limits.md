@@ -36,3 +36,8 @@ It logs `harness.reset` once the limit's reset time passes.
 `on_limit` decides what happens to each task, such as a [switch](handlers.md#switch_to) to another account. The events tell you about the account: `harness.limit` when it hits a limit, and `harness.reset` when it's back.
 
 [Work around usage limits](../customize/limits.md) with both.
+
+## Next
+
+- [Work around usage limits](../customize/limits.md): switch tasks before an account runs out.
+- [Why Barn watches usage](../explanation/usage-and-limits.md): the reasons behind the watcher.

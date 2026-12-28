@@ -27,3 +27,7 @@ Only one watcher runs at a time, so no limit is handled twice.
 Tasks on one account rarely matter equally. An urgent task should move to an account with room, and the rest can wait for the reset.
 
 So each task *in progress* runs its own `on_limit`. A recipe can give urgent tasks a switch while the others wait.
+
+## Next
+
+- [Work around usage limits](../customize/limits.md): set up a switch at a limit.

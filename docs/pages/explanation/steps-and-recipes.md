@@ -24,3 +24,7 @@ A question has one answer, so a step that answers takes a single handler. Action
 ## Why recipes include others
 
 A recipe can include other recipes, so a whole setup goes under one name. Its own handlers apply last, so it can override anything it includes.
+
+## Next
+
+- [Why Barn watches usage](usage-and-limits.md): why Barn reads each account's usage and acts at a limit.

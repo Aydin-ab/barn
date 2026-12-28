@@ -246,3 +246,8 @@ barn remove fix-login
 ```
 
 Finish or reset a task *in progress* before you delete it.
+
+## Next
+
+- [Pass arguments to a harness](arguments.md): give a task's sessions options such as `--model`.
+- [Customize Barn](customize/index.md): replace Barn's defaults with your own commands and messages.

@@ -47,3 +47,7 @@ For example, it never sends a message to a copy of a session when you asked for 
 `TASK.md` is yours, and Barn keeps its own record in `.barn.json` beside it. There's no database or server to run, back up or trust.
 
 The only thing Barn runs in the background is the [watcher](../concepts/usage-and-limits.md#the-watcher), and only while a task needs it.
+
+## Next
+
+- [Why tasks outlive sessions](tasks-and-sessions.md): why a task is a folder, and a session only one run on it.

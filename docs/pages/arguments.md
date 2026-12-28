@@ -38,3 +38,7 @@ A [message](concepts/handlers.md#where-a-message-goes) that starts a new session
 [events]
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", args = ["--model", "haiku"] }
 ```
+
+## Next
+
+- [Customize Barn](customize/index.md): replace Barn's defaults with your own commands and messages.

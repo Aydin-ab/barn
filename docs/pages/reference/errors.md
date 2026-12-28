@@ -44,3 +44,7 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E019` | `sending to session {id} failed: {reason}` | Read the reason. Update Claude Code if it didn't run Barn's mod                                                               |
 
 <!-- /generated:codes -->
+
+## Next
+
+- [Files and folders](files.md): where Barn keeps your tasks, its state and its caches.

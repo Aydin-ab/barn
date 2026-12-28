@@ -88,3 +88,7 @@ A view's command reads one JSON object on stdin, and its [variables](../referenc
 Barn prints the command's output unchanged.
 
 Barn falls back to its own dashboard when the command fails or runs longer than 10 seconds. A warning above it says why.
+
+## Next
+
+- [Usage and limits](usage-and-limits.md): how Barn reads each account's usage, and what happens at a limit.

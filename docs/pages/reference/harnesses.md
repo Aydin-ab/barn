@@ -31,3 +31,7 @@ Barn can start, stop and resume sessions in each of these:
 | Claude Code | `claude --bg`                      | `claude attach`, or `claude --resume` once stopped | `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session` |
 | Codex       | `codex exec`, in the background    | `codex resume`                                     | `--json`, `--skip-git-repo-check`                                                                                                                |
 | Grok Build  | `grok`, headless in the background | `grok -r`                                          | `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`                                                                |
+
+## Next
+
+- [Glossary](glossary.md): every term these pages use.

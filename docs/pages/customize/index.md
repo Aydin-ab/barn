@@ -184,3 +184,7 @@ Filter the JSON to pick one kind or a time span. Each event has its `kind` and `
 barn events --json --tail 500 | jq '.events[] | select(.kind == "task.finished")'
 ```
 
+## Next
+
+- [Work around usage limits](limits.md): switch tasks to another account when one hits its limit.
+- [Write a recipe](../recipes.md): bundle your handlers to reuse them across tasks.

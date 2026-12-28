@@ -81,3 +81,7 @@ A session that's still running gets the message only on a harness that can take 
 A step handler that fails stops the command. An event handler that fails is logged as `barn.handler_failed`, and the command still succeeds.
 
 A step handler times out after 600 seconds, and an event handler after 60.
+
+## Next
+
+- [Events](events.md): the changes Barn records, which handlers react to.

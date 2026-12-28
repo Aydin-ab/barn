@@ -60,3 +60,8 @@ barn events --follow --json
 ```
 
 Each line is an [event record](reference/events.md#the-record).
+
+## Next
+
+- [Events](reference/events.md): every event kind and the data it carries.
+- [Tasks](concepts/tasks.md): the first of the Concepts pages, which explain how each part of Barn works.

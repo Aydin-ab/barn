@@ -40,3 +40,7 @@ A Codex or Grok Build session ends after each turn, so it never counts as stoppe
 ## Messages to a running session
 
 A [message handler](handlers.md#messages) can send text to the task's current session. A session that's still running gets it only on a harness that takes [messages mid-run](../reference/harnesses.md).
+
+## Next
+
+- [Accounts and harnesses](accounts.md): where each session runs.

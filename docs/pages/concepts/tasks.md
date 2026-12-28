@@ -35,3 +35,7 @@ stateDiagram-v2
 ```
 
 A status changes only when you run a command. A task stays *in progress* when its [session](sessions.md) ends or crashes.
+
+## Next
+
+- [Sessions](sessions.md): how an agent runs on a task, and when its session stops.
