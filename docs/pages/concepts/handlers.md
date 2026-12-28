@@ -2,7 +2,7 @@
 
 A handler replaces a [step](steps.md)'s default or runs after an [event](events.md). Each one gets [variables](../reference/variables.md) such as `$BARN_TASK`.
 
-A handler takes one of three forms, each with its own [keys](../reference/config/index.md#handlers):
+A shell command is the general form of a handler: it runs any command, on any step or event. Messages and switches are built-in shortcuts for the handlers most setups need, so each takes one line of config and no harness flags.
 
 | Form                               | What it does                                                              | Works on                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -10,7 +10,7 @@ A handler takes one of three forms, each with its own [keys](../reference/config
 | A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
 | A [switch](#switch_to)             | Switches the task to another account                                      | `on_limit`                                                   |
 
-A message and `switch_to` use only what each harness supports and spare you its flags. A setup they don't cover can use a shell command that calls the harness itself with `$BARN_SESSION` and the other variables.
+Fall back to a shell command for anything the shortcuts don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
 
 ## Shell commands
 
