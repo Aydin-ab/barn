@@ -15,7 +15,7 @@ import (
 
 // ownKinds are every task.* and barn.* event kind Barn raises. Other kinds are open: a harness can add its own.
 var ownKinds = []string{"task.created", "task.started", "task.switched", "task.finished", "task.reopened",
-	"task.restored", "task.reset", "task.removed", "task.stopped", "barn.handler_failed"}
+	"task.restored", "task.restarted", "task.reset", "task.removed", "task.stopped", "barn.handler_failed"}
 
 // EventKinds are the kinds Barn and its adapters raise.
 func EventKinds() []string { return append(append([]string{}, ownKinds...), registry.EventKinds...) }

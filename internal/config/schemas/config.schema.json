@@ -283,6 +283,7 @@
               "task.finished",
               "task.reopened",
               "task.restored",
+              "task.restarted",
               "task.reset",
               "task.removed",
               "task.stopped",

@@ -134,6 +134,20 @@ func Finish(args *Args) (int, error) {
 	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil
 }
 
+func Restart(args *Args) (int, error) {
+	barn, err := loadStarts(args)
+	if err != nil {
+		return 1, err
+	}
+	picks(barn, args)
+	task, err := lifecycle.Restart(barn, args.Task, opens(args), harnessArgs(args))
+	if err != nil {
+		return 1, err
+	}
+	text := fmt.Sprintf("Restarted %s on %s (session %s).", task.Name, task.State.On, session(task))
+	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil
+}
+
 func Reopen(args *Args) (int, error) {
 	barn, err := loadStarts(args)
 	if err != nil {

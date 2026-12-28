@@ -521,6 +521,90 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	return task, nil
 }
 
+// Restart is step check_launch; stop the current session; resume it in place on its account with the continue_message;
+// task.restarted with data. A resume that fails leaves the session recorded as stopped, for barn restore.
+func Restart(b *app.Barn, name string, open bool, args []string) (*model.Task, error) {
+	task, err := b.Store.Find(name)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.Store.CheckWritable(task); err != nil {
+		return nil, err
+	}
+	if err := need(task, "restart"); err != nil {
+		return nil, err
+	}
+	current := task.State.Current()
+	if current == nil {
+		return nil, errs.New("E013", task.Name)
+	}
+	previous := *current
+	restore, err := useRecipes(b, task)
+	if err != nil {
+		return nil, err
+	}
+	defer restore()
+	on := previous.On()
+	account, err := b.Account(on)
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckArgs(on, args); err != nil {
+		return nil, err
+	}
+	h, err := b.Harness(account.Harness)
+	if err != nil {
+		return nil, err
+	}
+	probe, err := h.Probe(account)
+	if err != nil {
+		return nil, err
+	}
+	if err := probeProblem(probe, on); err != nil {
+		return nil, err
+	}
+	if !harness.Can(h, "stop", &probe) {
+		return nil, errs.New("E010", h.Name(), "stop this session")
+	}
+	if err := checkLaunch(b, task, on, "restart"); err != nil {
+		return nil, err
+	}
+	if err := h.(harness.Stopper).Stop(previous); err != nil {
+		return nil, err
+	}
+	at, ref, err := relaunch(b, task, &previous, account, h, probe, false, args)
+	state := &task.State
+	if err != nil {
+		state.Current().Ended = "stopped"
+		if serr := b.Store.SaveState(task); serr != nil {
+			warn("session %s was stopped but %s couldn't record it: %v", previous.ID, store.Sidecar, serr)
+		}
+		return nil, err
+	}
+	state.On, state.Folder = on, at
+	if ref.ID == previous.ID {
+		state.Sessions[len(state.Sessions)-1] = ref
+	} else {
+		state.Current().Ended = "stopped"
+		state.Sessions = append(state.Sessions, ref)
+	}
+	if err := b.Store.SaveState(task); err != nil {
+		return nil, err
+	}
+	data := withSession(where(task), task)
+	data.Set("previous_session_id", previous.ID)
+	b.Hooks.Emit(model.Event{Kind: "task.restarted", Source: "barn", At: clock.Now(), Task: task.Name, Account: on, Data: data})
+	if b.Started != nil {
+		b.Started()
+	}
+	if open {
+		if err := openStep(b, task, h, ref); err != nil {
+			return nil, err
+		}
+	}
+	return task, nil
+}
+
 // Reset stops the current session unless keepSession, as Finish does; → todo; task.reset with data
 // stopped.
 func Reset(b *app.Barn, name string, keepSession bool) (*model.Task, error) {
@@ -796,6 +880,7 @@ var TaskStatuses = map[string][]model.Status{
 	"reset":   {model.InProgress},
 	"reopen":  {model.Done},
 	"restore": {model.InProgress},
+	"restart": {model.InProgress},
 	"remove":  {model.Todo, model.Done},
 }
 

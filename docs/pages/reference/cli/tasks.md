@@ -62,6 +62,22 @@ It prints the task's `TASK.md`, then its status, account, folder, time since sta
 | -------- | ----------------------------------- |
 | `<task>` | Task name, or a unique start of one |
 
+## `barn edit`
+
+Opens a task's `TASK.md` in your editor.
+
+```text
+barn edit <task>
+```
+
+It opens the task's `TASK.md` in `$EDITOR`, or in `vi` when `$EDITOR` is unset.
+
+`--json` prints the command it would run instead of running it.
+
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
+
 ## `barn cd`
 
 Prints a task's folder.

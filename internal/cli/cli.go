@@ -24,11 +24,13 @@ var Commands = map[string]commands.Func{
 	"new":      commands.New,
 	"list":     commands.List,
 	"show":     commands.Show,
+	"edit":     commands.Edit,
 	"cd":       commands.Cd,
 	"remove":   commands.Remove,
 	"start":    commands.Start,
 	"attach":   commands.Attach,
 	"switch":   commands.Switch,
+	"restart":  commands.Restart,
 	"finish":   commands.Finish,
 	"reopen":   commands.Reopen,
 	"restore":  commands.Restore,
@@ -47,7 +49,7 @@ var Commands = map[string]commands.Func{
 }
 
 // TakesArgs are the commands that take harness args after "--".
-var TakesArgs = map[string]bool{"start": true, "switch": true, "reopen": true}
+var TakesArgs = map[string]bool{"start": true, "switch": true, "restart": true, "reopen": true}
 
 // takesArgs is whether command takes harness args: one of TakesArgs, or new with --start.
 func takesArgs(command string, start bool) bool {
@@ -167,6 +169,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	}
 	cmd("list", "lists the tasks to do and in progress", which("add the done tasks"))
 	cmd("show", "shows a task", nil, taskArg())
+	cmd("edit", "opens a task's TASK.md in your editor", nil, taskArg())
 	cmd("cd", "prints a task's folder", nil, taskArg())
 	attached := taskArg()
 	attached.complete = tasksIn(model.InProgress)
@@ -183,6 +186,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 	}, recipe()...), taskArg())
 	switches := cmd("switch", "moves a task to another account", append([]*option{noOpen("don't open the new session")}, recipe()...), taskArg(),
 		&positional{name: "account", help: "the account to move it to, such as codex:work", complete: accountNames, set: func(a *commands.Args, vs []string) { a.Account = vs[0] }})
+	restarts := cmd("restart", "stops a task's session and resumes it", append([]*option{noOpen("don't open the session")}, recipe()...), taskArg())
 	cmd("finish", "marks a task done", append([]*option{
 		flag([]string{"--force"}, "finish even when the check_finish step refuses", func(a *commands.Args) { a.Force = true }),
 		keepSession(),
@@ -281,7 +285,7 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		&positional{name: "shell", help: "fish or zsh", choices: []allowed{{value: "fish", help: "for fish"}, {value: "zsh", help: "for zsh"}},
 			set: func(a *commands.Args, vs []string) { a.Shell = vs[0] }})
 	const toHarness = "arguments for the harness, passed as they are"
-	starts.harness, switches.harness, reopens.harness = toHarness, toHarness, toHarness
+	starts.harness, switches.harness, restarts.harness, reopens.harness = toHarness, toHarness, toHarness, toHarness
 	news.harness = toHarness + ", with --start"
 	main.subs = subs
 	return main, subs

@@ -222,6 +222,48 @@ func TestConfigEditRunsTheEditorThroughTheRunner(t *testing.T) {
 	}
 }
 
+func TestEditOpensTheTasksTaskMDInTheEditor(t *testing.T) {
+	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"my-editor": {{}}}}
+	b := tasksBarn(t, runner, "")
+	task, err := b.Store.Create("fix-login", model.NewDict(), "# fix-login\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EDITOR", "my-editor --wait")
+	if code, _, errOut := barn(t, "edit", "fix-login"); code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	want := []run.Call{{Argv: []string{"my-editor", "--wait", filepath.Join(task.Path, "TASK.md")}, Env: map[string]*string{}, Exec: true}}
+	if !reflect.DeepEqual(runner.Calls, want) {
+		t.Errorf("got %+v", runner.Calls)
+	}
+}
+
+// Under --json, barn edit prints the command it would run, with vi when $EDITOR is empty, and runs nothing.
+func TestEditJSONPrintsTheCommandInsteadOfRunningIt(t *testing.T) {
+	runner := &run.ScriptedRunner{}
+	b := tasksBarn(t, runner, "")
+	task, err := b.Store.Create("fix-login", model.NewDict(), "# fix-login\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("EDITOR", "")
+	code, out, errOut := barn(t, "edit", "fix-login", "--json")
+	if code != 0 {
+		t.Fatalf("got %d %q", code, errOut)
+	}
+	data, err := model.LoadsDict(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := data.Get("edit"), []any{"vi", filepath.Join(task.Path, "TASK.md")}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if len(runner.Calls) != 0 {
+		t.Errorf("ran %+v", runner.Calls)
+	}
+}
+
 const fullConfig = `
 tasks_dir = "~/T"
 state_dir = "~/S"

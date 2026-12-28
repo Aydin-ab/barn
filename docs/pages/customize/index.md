@@ -45,7 +45,7 @@ Each command runs in the task's folder, where its `TASK.md` is.
 
 Barn shows the reason and changes nothing, so a failed `check_finish` keeps the task *in progress*. You can still [force the finish](../tasks.md#finish-a-task).
 
-The `$BARN_COMMAND` [variable](../reference/variables.md) names the launching command. This script checks only `barn start`, so switches, reopens and restores go through:
+The `$BARN_COMMAND` [variable](../reference/variables.md) names the launching command. This script checks only `barn start`, so switches, restarts, reopens and restores go through:
 
 ```sh
 #!/bin/sh
