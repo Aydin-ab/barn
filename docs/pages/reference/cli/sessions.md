@@ -1,149 +1,161 @@
+<!-- Generated from Barn's CLI parser by make docs. Edit internal/cli, not this page. -->
+
 # Session commands
 
 A [session](../../explanation/what-barn-is.md#barn-and-the-harness) is one run of an agent on a task, in a harness.
 
-| Command                         | Status change           | Event           |
-| ------------------------------- | ----------------------- | --------------- |
-| [`barn start`](#barn-start)     | *to do* → *in progress* | `task.started`  |
-| [`barn attach`](#barn-attach)   | none                    |                 |
-| [`barn switch`](#barn-switch)   | stays *in progress*     | `task.switched` |
-| [`barn finish`](#barn-finish)   | *in progress* → *done*  | `task.finished` |
-| [`barn reopen`](#barn-reopen)   | *done* → *in progress*  | `task.reopened` |
-| [`barn restore`](#barn-restore) | stays *in progress*     | `task.restored` |
-| [`barn reset`](#barn-reset)     | *in progress* → *to do* | `task.reset`    |
-
-See [Shared options](index.md#shared-options) for `--recipe`, `--no-open` and `-- <args>`.
-
 ## `barn start`
 
-`barn start` puts an agent to work on a task.
+Starts a task.
 
 ```text
-barn start <task> [--account H:A] [--work-dir DIR] [--no-open] [-- <args>]
+barn start <task> [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs the [steps](../config/steps.md#all-steps) `choose_account` → `check_launch` → `setup_folder` → `start_message` before it starts the session and the `open_session` step after.
+It moves the task from *to do* to *in progress*. It runs the [steps](../config/steps.md#all-steps) `choose_account`, `check_launch`, `setup_folder` and `start_message`, starts the session, then runs `open_session`.
 
 `--account` skips `choose_account`, and `--work-dir` skips `setup_folder`.
 
+| Argument    | Description                                   |
+| ----------- | --------------------------------------------- |
+| `<task>`    | Task name, or a unique start of one           |
+| `-- <args>` | Arguments for the harness, passed as they are |
+
+| Option              | Description                                            |
+| ------------------- | ------------------------------------------------------ |
+| `--account ACCOUNT` | The account to start it on, such as `claude-code:work` |
+| `--work-dir DIR`    | The folder its session works in                        |
+| `--no-open`         | Don't open the session once it starts                  |
+| `--recipe NAME`     | Add this recipe to the ones that match (repeatable)    |
+| `--no-recipe NAME`  | Leave out this recipe and its includes (repeatable)    |
+
 ## `barn attach`
 
-`barn attach` opens a task's session in this terminal so you can talk to its agent.
+Opens a task's session in this terminal.
 
 ```text
 barn attach <task> [--session ID]
 ```
 
-The session opens in the folder it works in. A stopped session resumes when you attach.
+It opens the session in the folder it works in, and resumes it if it stopped. It works on any task that has been started, even a *done* one.
 
-You can attach to any task that has been started, even a *done* one.
+`--json` prints the command it would run and its folder instead of attaching.
 
-You can open an earlier session with its id from `barn show` or just the start of that id:
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
 
-```sh
-barn attach fix-login --session 4645
-```
-
-`--json` prints the command it would run and its folder instead of attaching:
-
-```json
-{"api_version": 1, "task": {…}, "attach": […], "work_dir": "…"}
-```
+| Option         | Description                                          |
+| -------------- | ---------------------------------------------------- |
+| `--session ID` | An earlier session: its id, or a unique start of one |
 
 ## `barn switch`
 
-`barn switch` moves a task to another account, such as one that still has usage left.
+Moves a task to another account.
 
 ```text
-barn switch <task> <account> [--no-open] [-- <args>]
+barn switch <task> <account> [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs `check_launch` and `continue_message` and stops the current session if the harness can. The new session then starts on the other account in the same folder:
+The task stays *in progress*. Barn runs `check_launch` and `continue_message`, stops the current session if the harness can, and starts a new session on the other account in the same folder.
 
-```sh
-barn switch fix-login claude-code:personal
-```
+`setup_folder` picks a new folder first if that folder is gone.
 
-`setup_folder` picks a new folder first if the session's folder is gone.
+| Argument    | Description                                     |
+| ----------- | ----------------------------------------------- |
+| `<task>`    | Task name, or a unique start of one             |
+| `<account>` | The account to move it to, such as `codex:work` |
+| `-- <args>` | Arguments for the harness, passed as they are   |
+
+| Option             | Description                                         |
+| ------------------ | --------------------------------------------------- |
+| `--no-open`        | Don't open the new session                          |
+| `--recipe NAME`    | Add this recipe to the ones that match (repeatable) |
+| `--no-recipe NAME` | Leave out this recipe and its includes (repeatable) |
 
 ## `barn finish`
 
-`barn finish` marks a task *done* when its work is complete.
+Marks a task done.
 
 ```text
-barn finish <task> [--force] [--keep-session]
+barn finish <task> [--force] [--keep-session] [--recipe NAME] [--no-recipe NAME]
 ```
 
-It first runs the `check_finish` step and stops the current session if the harness can.
+It moves the task from *in progress* to *done*. It runs `check_finish` first: a [handler](../config/handlers.md) that exits non-zero keeps the task *in progress* unless you add `--force`.
 
-A `check_finish` [handler](../config/handlers.md) that exits non-zero keeps the task from finishing unless you add `--force`. You can leave the session running with `--keep-session`.
+It then stops the session if the harness can, unless you add `--keep-session`, and prints whether the session stopped or still runs. Barn warns you and still finishes the task when the harness can't stop sessions.
 
-It then says what happened to the session:
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
 
-```text
-Finished fix-login; session 46457969 stopped.
-Finished fix-login. Session 46457969 on claude-code:work is still running.
-```
-
-It prints the second line with `--keep-session` or when the session couldn't be stopped. Barn warns you and still finishes the task when the harness can't stop sessions.
+| Option             | Description                                         |
+| ------------------ | --------------------------------------------------- |
+| `--force`          | Finish even when the `check_finish` step refuses    |
+| `--keep-session`   | Leave the session running                           |
+| `--recipe NAME`    | Add this recipe to the ones that match (repeatable) |
+| `--no-recipe NAME` | Leave out this recipe and its includes (repeatable) |
 
 ## `barn reopen`
 
-`barn reopen` takes a *done* task back to *in progress* when it needs more work.
+Takes a done task back to in progress.
 
 ```text
-barn reopen <task> [--fresh] [--no-open] [-- <args>]
+barn reopen <task> [--fresh] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs `check_launch` and then resumes the task's last session with the `continue_message` prompt.
+It moves the task from *done* back to *in progress*. It runs `check_launch`, then resumes the task's last session with the `continue_message` message.
 
-A session you kept running at `barn finish` gets the prompt only on a harness that can take one mid-run.
+It starts a new session instead with `--fresh`, or when the harness can't resume the last one. `setup_folder` picks a new folder first if the session's folder is gone.
 
-!!! note
+A session you kept running at `barn finish` gets the message only on a harness that [takes messages mid-run](../harnesses.md). `barn reopen` fails while that session runs on any other harness.
 
-    A running Claude Code session gets the prompt as a message. `barn reopen` fails while a Codex or Grok Build session is still running.
+| Argument    | Description                                   |
+| ----------- | --------------------------------------------- |
+| `<task>`    | Task name, or a unique start of one           |
+| `-- <args>` | Arguments for the harness, passed as they are |
 
-`barn reopen` starts a new session when you add `--fresh` or the harness can't resume the last one.
-
-`setup_folder` picks a new folder first if the session's folder is gone.
+| Option             | Description                                          |
+| ------------------ | ---------------------------------------------------- |
+| `--fresh`          | Start a new session instead of resuming the last one |
+| `--no-open`        | Don't open the session                               |
+| `--recipe NAME`    | Add this recipe to the ones that match (repeatable)  |
+| `--no-recipe NAME` | Leave out this recipe and its includes (repeatable)  |
 
 ## `barn restore`
 
-`barn restore` brings back sessions that stopped on their own, such as after a reboot.
+Brings back sessions that stopped.
 
 ```text
-barn restore [<task> ...]
+barn restore [<task>...]
 ```
 
-You can restore every stopped session or only the tasks you name:
+It resumes each task *in progress* whose session stopped, such as after a reboot, or only the tasks you name. It runs `check_launch` for each one, and `setup_folder` too if the session's folder is gone. It then resumes the session with the `continue_message` message, or starts a new one when the harness can't resume it.
 
-```sh
-barn restore              # every task in progress whose session stopped
-barn restore fix-login    # only this task
-```
+The sessions stay in the background until you open them with `barn attach`. Tasks on harnesses that [can't restore](../harnesses.md) are skipped unless you name them.
 
-It does this for each task:
+It prints a line for each task it restores, and `Nothing to restore.` when there's none. A failed task prints its error and the others go on, then Barn exits 1.
 
-1. runs `check_launch`.
-2. runs `setup_folder` to pick a new folder, if the session's folder is gone.
-3. resumes the session with the `continue_message` prompt, or starts a new one when the harness can't resume it.
-
-The sessions stay in the background until you open them with `barn attach`. It skips tasks on harnesses that [can't restore](../harnesses.md) unless you name them.
-
-It prints one line per restored task, or `Nothing to restore.`:
-
-```text
-Restored fix-login on claude-code:work (session 46457969).
-```
-
-Barn prints a failed task's error, continues with the others and exits 1 at the end.
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
 
 ## `barn reset`
 
-`barn reset` sets a task aside by putting it back in *to do*.
+Puts a task back in to do.
 
 ```text
-barn reset <task> [--keep-session]
+barn reset <task> [--keep-session] [--recipe NAME] [--no-recipe NAME]
 ```
 
-It stops the current session and prints what happened to it, as `barn finish` does. `--keep-session` leaves it running.
+It moves the task from *in progress* back to *to do*. It stops the session and prints what happened to it, as `barn finish` does, unless you add `--keep-session`.
+
+| Argument | Description                         |
+| -------- | ----------------------------------- |
+| `<task>` | Task name, or a unique start of one |
+
+| Option             | Description                                         |
+| ------------------ | --------------------------------------------------- |
+| `--keep-session`   | Leave the session running                           |
+| `--recipe NAME`    | Add this recipe to the ones that match (repeatable) |
+| `--no-recipe NAME` | Leave out this recipe and its includes (repeatable) |

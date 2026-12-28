@@ -1,81 +1,72 @@
-# Setup commands
+<!-- Generated from Barn's CLI parser by make docs. Edit internal/cli, not this page. -->
 
+# Setup commands
 
 ## `barn init`
 
-`barn init` writes a starter config. You run it once after you install Barn.
+Writes a starter config.
 
 ```text
 barn init [--force]
 ```
 
+Run it once after you install Barn. Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`, and the first one becomes your default account.
 
-Each [supported harness](../harnesses.md) on your `PATH` gets a `default` account at its usual folder, such as `claude-code:default` at `~/.claude`. The first one in that list becomes your default account.
+It also creates your tasks folder if it's missing. It keeps a config you already have and says so, unless you add `--force`.
 
-It also creates your tasks folder if it's missing.
-
-Barn keeps a config you already have and tells you so. You can replace it with `--force`.
+| Option    | Description                |
+| --------- | -------------------------- |
+| `--force` | Replace an existing config |
 
 ## `barn doctor`
 
-`barn doctor` checks your setup. You can run it after you change something or when a command fails.
+Checks your setup, or one task's `TASK.md`.
 
 ```text
 barn doctor [<task>]
 ```
 
-It exits 1 on any `fail`:
+It checks these:
 
-```text
-ok   config: /home/you/.config/barn/config.toml
-ok   config not writable by others: /home/you/.config/barn/config.toml is mode 0600
-ok   tasks_dir: /home/you/barn-tasks
-fail account claude-code:default: not signed in
-ok   tasks valid: 0 tasks, 0 warnings
-```
+- Your config, your tasks folder, and whether each account is installed and signed in.
+- Your handlers' scripts and commands.
+- Each recipe: its folder, `recipe.toml`, scripts and `match`, and each listed recipe's inputs, accounts and includes.
+- Each view: its folder, `view.toml`, script and inputs.
+- Every `TASK.md`.
 
-It checks:
+It prints an `ok` or `fail` line for each check and exits 1 on any `fail`. Give a task's name to check only its `TASK.md`.
 
-- your config, your tasks folder and whether each account is installed and signed in.
-- your handlers' scripts and commands.
-- each recipe: its folder, `recipe.toml`, scripts and `match`.
-- each listed recipe's inputs and accounts, with its includes.
-- each view: its folder, `view.toml`, script and inputs.
-- every `TASK.md`, with a `fail` line for each mistake.
+A `TASK.md` key that looks like a misspelling of one Barn reads gets a warning, such as `unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.
 
-Give it a task's name to check only that task's `TASK.md`:
-
-```text
-ok   task fix-login: valid
-```
-
-Any other key you add is fine. It warns only about a key that looks like a misspelling of one Barn reads:
-
-```text
-barn: warning: fix-login: unknown key workdir (did you mean work_dir?)
-```
+| Argument | Description                      |
+| -------- | -------------------------------- |
+| `<task>` | Check only this task's `TASK.md` |
 
 ## `barn config`
 
-`barn config` shows your config or opens it for editing.
+Prints your config.
 
 ```text
 barn config [--path] [--edit]
 ```
 
-It prints the config Barn uses with its defaults, as TOML you could paste back.
+It prints the config Barn uses, with its defaults, as TOML you could paste back. Comments after it list every recipe with its description and `match`, then every view.
 
-Comments after the config list every recipe with its description and `match`, then every view.
-
-- `--path` prints the config file's path.
-- `--edit` opens it in `$EDITOR`.
+| Option   | Description                  |
+| -------- | ---------------------------- |
+| `--path` | Print the config file's path |
+| `--edit` | Open the config in `$EDITOR` |
 
 ## `barn completion`
 
-`barn completion` prints a tab-completion script for your shell.
+Prints a tab-completion script.
 
 ```text
-barn completion fish|zsh
+barn completion <shell>
 ```
 
-Put the script [where your shell looks](../../install.md#set-up-tab-completion). You never need to regenerate it.
+Put the script [where your shell looks](../../install.md#set-up-tab-completion). It asks Barn for every completion, so you never need to regenerate it.
+
+| Argument  | Description |
+| --------- | ----------- |
+| `<shell>` | Fish or zsh |

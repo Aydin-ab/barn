@@ -29,9 +29,9 @@ func TestMainHelpListsTheCommands(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"  list                   lists to do and in progress; --all adds done\n",
-		"  remove                 deletes a task from to do or done\n",
-		"  start                  to do → in progress: steps choose_account, check_launch, setup_folder, start_message; launches; then open_session\n",
+		"  list                   lists the tasks to do and in progress\n",
+		"  remove                 deletes a task\n",
+		"  start                  starts a task\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)
@@ -44,7 +44,7 @@ func TestHelpShowsArgsAfterDoubleDash(t *testing.T) {
 	for _, name := range []string{"start", "switch", "reopen", "new"} {
 		code, out, _ := call(name, "--help")
 		usage, _, _ := strings.Cut(out, "\n")
-		if code != 0 || !strings.HasSuffix(usage, " [-- <args>]") || !strings.Contains(out, "\n  -- <args>              args passed to the harness as they are") {
+		if code != 0 || !strings.HasSuffix(usage, " [-- <args>]") || !strings.Contains(out, "\n  -- <args>              arguments for the harness, passed as they are") {
 			t.Errorf("%s: %d\n%s", name, code, out)
 		}
 	}
@@ -66,5 +66,56 @@ func TestShortCommandNamesAreGone(t *testing.T) {
 		if code != 2 || !strings.Contains(errOut, want) {
 			t.Errorf("barn %s: %d %q", argv, code, errOut)
 		}
+	}
+}
+
+// A command's --help is plain text within 80 columns: its summary, its description without Markdown, its
+// arguments and options, and for cookbook and recipe each action with its usage.
+func TestCommandHelpIsPlainTextWithin80Columns(t *testing.T) {
+	_, subs := buildParsers(nil)
+	for _, p := range subs {
+		code, out, _ := call(p.command(), "--help")
+		if code != 0 {
+			t.Fatalf("%s: %d", p.command(), code)
+		}
+		lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+		for _, line := range lines[1:] {
+			if n := len([]rune(line)); n > 80 {
+				t.Errorf("%s: %d columns: %q", p.command(), n, line)
+			}
+			if strings.Contains(line, "`") || strings.Contains(line, "](") || mdEmphasis.MatchString(line) || strings.HasPrefix(line, "#") {
+				t.Errorf("%s: Markdown in %q", p.command(), line)
+			}
+		}
+		if !strings.Contains(out, "\n\n"+sentence(p.help)+"\n") {
+			t.Errorf("%s: no summary %q in:\n%s", p.command(), sentence(p.help), out)
+		}
+		described := descriptions[p.command()]
+		for _, ps := range p.pos {
+			if cs := actions(ps); described == "" && len(cs) > 0 {
+				described = descriptions[p.command()+" "+cs[0].value]
+			}
+		}
+		first := strings.Fields(plainInline(described))
+		if len(first) < 3 || !strings.Contains(strings.Join(strings.Fields(out), " "), strings.Join(first[:3], " ")) {
+			t.Errorf("%s: no description in:\n%s", p.command(), out)
+		}
+		for _, ps := range p.pos {
+			for _, c := range ps.choices {
+				if ps.name == "action" && !strings.Contains(out, "\n    "+c.value+" "+c.usage+" ") {
+					t.Errorf("%s: no action %s %s in:\n%s", p.command(), c.value, c.usage, out)
+				}
+			}
+		}
+	}
+}
+
+// The Markdown of a description becomes plain text: links keep their words, code and emphasis lose their marks,
+// and lists and code blocks keep their shape.
+func TestPlainTextFromMarkdown(t *testing.T) {
+	got := strings.Join(wrapMarkdown("Runs the `check_launch` [step](../x.md#y), on *to do* tasks only, which matches `{ repo = \"*\" }` here.\n\n- one\n- `two`\n\n```sh\nbarn start x\n```\n\n### Usage columns\n\nA cell shows it.", 40), "\n")
+	want := "Runs the check_launch step, on to do\ntasks only, which matches { repo = \"*\" }\nhere.\n\n  - one\n  - two\n\n    barn start x\n\nUsage columns:\n\nA cell shows it."
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

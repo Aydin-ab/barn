@@ -118,7 +118,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"start", "--recipe", ""}, recipes, ":0"},
 		{[]string{"status", "--view", ""}, []string{"focus\tWhat's next", "alice/plan\t"}, ":0"},
 		{[]string{"finish", "fix", "--no-recipe", ""}, recipes, ":0"},
-		{[]string{"recipe", ""}, []string{"show\tprints a recipe as it would run, running nothing"}, ":0"},
+		{[]string{"recipe", ""}, []string{"show\tshows what a recipe would run"}, ":0"},
 		{[]string{"recipe", "show", ""}, recipes, ":0"},
 		{[]string{"recipe", "nope", ""}, nil, ":0"},
 
@@ -170,7 +170,7 @@ func TestCompleteCommands(t *testing.T) {
 			want = append(want, name+"\t"+p.help)
 		}
 	}
-	if !contains(want, "remove\tdeletes a task from to do or done") || contains(want, "ls\tlists to do and in progress; --all adds done") {
+	if !contains(want, "remove\tdeletes a task") || contains(want, "ls\tlists to do and in progress; --all adds done") {
 		t.Fatal(want)
 	}
 	for _, words := range [][]string{{}, {""}, {"--json", ""}, {"--config", "x.toml", ""}, {"--config=x", "s"}} {
@@ -199,7 +199,7 @@ func TestCompleteOptions(t *testing.T) {
 			t.Errorf("%q: got %q, want %q", c.words, got, c.want)
 		}
 	}
-	if got, _ := tab(t, "events", "-"); !contains(got, "--follow\tkeep printing new events") {
+	if got, _ := tab(t, "events", "-"); !contains(got, "--follow\tthen print new events as they come, or only new ones with --tail 0") {
 		t.Errorf("no help: %q", got)
 	}
 }

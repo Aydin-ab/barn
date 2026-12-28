@@ -1,5 +1,5 @@
 # make check: format, vet and tests, the gate every pull request passes.
-.PHONY: check lint test build install coverage demo
+.PHONY: check lint test build install coverage demo docs
 check: lint test
 lint:
 	test -z "$$(gofmt -l cmd internal test)"
@@ -14,6 +14,8 @@ install:
 coverage:
 	go test -count=1 -coverprofile="$${TMPDIR:-/tmp}/barn-cover.out" ./...
 	go tool cover -func="$${TMPDIR:-/tmp}/barn-cover.out" | tail -1
+docs:
+	go test ./internal/cli -run TestCLIReferenceMatchesTheParser -count=1 -update
 demo: build
 	vhs docs/demo/demo.tape
 	vhs docs/demo/status.tape

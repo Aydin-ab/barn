@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Aydin-ab/barn/internal/commands"
 )
@@ -20,6 +22,7 @@ type option struct {
 	value    bool
 	choices  []string
 	repeat   bool      // it may be given more than once
+	only     []string  // the actions it goes with, when its command takes one
 	complete completer // what a tab offers for its value; an option with choices offers those
 	help     string
 	set      func(a *commands.Args, v string) error
@@ -34,10 +37,12 @@ type positional struct {
 	set      func(a *commands.Args, vs []string)
 }
 
-// allowed is one of the only values a positional takes, with its help line.
+// allowed is one of the only values a positional takes, with its help line. An action, such as cookbook's add,
+// also has the usage of the arguments after it.
 type allowed struct {
 	value string
 	help  string
+	usage string
 }
 
 type parser struct {
@@ -50,6 +55,7 @@ type parser struct {
 	pos     []*positional
 	harness string
 	subs    []*parser
+	given   []*option // the options parse applied, in order
 }
 
 // usageError is argparse's error: a usage line and "prog: error: message", exit 2.
@@ -107,10 +113,22 @@ func (o *option) meta() string {
 	return strings.ToUpper(strings.ReplaceAll(strings.TrimLeft(o.flags[len(o.flags)-1], "-"), "-", "_"))
 }
 
+// helpWidth is the width --help wraps to, and helpColumn the column its help lines start at.
+const (
+	helpWidth  = 80
+	helpColumn = 25
+)
+
+// printHelp prints the summary and description after the usage line, then the arguments and options, then the
+// description's sections and each action's description.
 func (p *parser) printHelp(w io.Writer) {
 	fmt.Fprintln(w, p.usage())
 	if p.help != "" {
-		fmt.Fprintf(w, "\n%s\n", p.help)
+		fmt.Fprintf(w, "\n%s\n", sentence(p.help))
+	}
+	body, sections := splitSections(descriptions[p.command()])
+	if body != "" {
+		fmt.Fprintf(w, "\n%s\n", strings.Join(wrapMarkdown(body, helpWidth), "\n"))
 	}
 	if len(p.subs) > 0 {
 		fmt.Fprintln(w, "\ncommands:")
@@ -119,16 +137,19 @@ func (p *parser) printHelp(w io.Writer) {
 			if len(sub.aliases) > 0 {
 				head += " (" + strings.Join(sub.aliases, ", ") + ")"
 			}
-			fmt.Fprintf(w, "  %-22s %s\n", head, sub.help)
+			item(w, "  "+head, sub.help)
 		}
 	}
 	if len(p.pos) > 0 || p.harness != "" {
 		fmt.Fprintln(w, "\npositional arguments:")
 		for _, ps := range p.pos {
-			fmt.Fprintf(w, "  %-22s %s\n", ps.name, ps.help)
+			item(w, "  "+ps.name, ps.help)
+			for _, c := range actions(ps) {
+				item(w, "    "+c.value+" "+c.usage, c.help)
+			}
 		}
 		if p.harness != "" {
-			fmt.Fprintf(w, "  %-22s %s\n", "-- <args>", p.harness)
+			item(w, "  -- <args>", p.harness)
 		}
 	}
 	fmt.Fprintln(w, "\noptions:")
@@ -137,8 +158,140 @@ func (p *parser) printHelp(w io.Writer) {
 		if o.value {
 			head += " " + o.meta()
 		}
-		fmt.Fprintf(w, "  %-22s %s\n", head, o.help)
+		item(w, "  "+head, o.help)
 	}
+	if sections != "" {
+		fmt.Fprintf(w, "\n%s\n", strings.Join(wrapMarkdown(sections, helpWidth), "\n"))
+	}
+	for _, ps := range p.pos {
+		for _, c := range actions(ps) {
+			fmt.Fprintf(w, "\n%s %s:\n", c.value, c.usage)
+			for _, line := range wrapMarkdown(descriptions[p.command()+" "+c.value], helpWidth-2) {
+				fmt.Fprintln(w, strings.TrimRight("  "+line, " "))
+			}
+		}
+	}
+}
+
+// actions is the choices of ps when it's a command's action, such as cookbook's add, update and remove.
+func actions(ps *positional) []allowed {
+	if ps.name != "action" {
+		return nil
+	}
+	return ps.choices
+}
+
+// item prints head with its help in the column after it, wrapped. A head too long for its column puts the help on
+// the next line, as argparse does.
+func item(w io.Writer, head, help string) {
+	lines := wrapLine(help, helpWidth-helpColumn, "", "")
+	pad := strings.Repeat(" ", helpColumn)
+	switch {
+	case len(lines) == 0:
+		fmt.Fprintln(w, head)
+		return
+	case utf8.RuneCountInString(head) < helpColumn-1:
+		fmt.Fprintf(w, "%s%s%s\n", head, pad[utf8.RuneCountInString(head):], lines[0])
+		lines = lines[1:]
+	default:
+		fmt.Fprintln(w, head)
+	}
+	for _, line := range lines {
+		fmt.Fprintln(w, pad+line)
+	}
+}
+
+// sentence is a help line as a sentence: a capital first letter and a full stop.
+func sentence(s string) string {
+	if s == "" {
+		return s
+	}
+	r, n := utf8.DecodeRuneInString(s)
+	s = string(unicode.ToUpper(r)) + s[n:]
+	if !strings.HasSuffix(s, ".") {
+		s += "."
+	}
+	return s
+}
+
+// splitSections cuts a description at its first "### " heading: the body comes before the arguments and options,
+// the sections after them.
+func splitSections(md string) (body, sections string) {
+	if i := strings.Index(md, "\n### "); i >= 0 {
+		return strings.TrimSpace(md[:i]), strings.TrimSpace(md[i:])
+	}
+	return strings.TrimSpace(md), ""
+}
+
+var (
+	mdLink     = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
+	mdCode     = regexp.MustCompile("`([^`]*)`")
+	mdEmphasis = regexp.MustCompile(`\*([^*\s][^*]*)\*`)
+	codeMark   = regexp.MustCompile("\x00([0-9]+)\x00")
+)
+
+// plainInline drops a line's Markdown: a link keeps its words, and code and emphasis lose their marks.
+func plainInline(s string) string {
+	s = mdLink.ReplaceAllString(s, "$1")
+	var code []string
+	s = mdCode.ReplaceAllStringFunc(s, func(m string) string {
+		code = append(code, m[1:len(m)-1])
+		return "\x00" + strconv.Itoa(len(code)-1) + "\x00"
+	})
+	s = mdEmphasis.ReplaceAllString(s, "$1")
+	return codeMark.ReplaceAllStringFunc(s, func(m string) string {
+		i, _ := strconv.Atoi(strings.Trim(m, "\x00"))
+		return code[i]
+	})
+}
+
+// wrapMarkdown renders a description as plain text wrapped to width: paragraphs, "- " lists, "### " headings
+// and fenced code, with a blank line between blocks.
+func wrapMarkdown(md string, width int) []string {
+	var out []string
+	for i, block := range strings.Split(strings.TrimSpace(md), "\n\n") {
+		if i > 0 {
+			out = append(out, "")
+		}
+		lines := strings.Split(block, "\n")
+		switch {
+		case strings.HasPrefix(block, "```"):
+			for _, line := range lines[1 : len(lines)-1] {
+				out = append(out, "    "+line)
+			}
+		case strings.HasPrefix(block, "### "):
+			out = append(out, strings.TrimPrefix(block, "### ")+":")
+		case strings.HasPrefix(block, "- "):
+			for _, line := range lines {
+				out = append(out, wrapLine(plainInline(strings.TrimPrefix(line, "- ")), width, "  - ", "    ")...)
+			}
+		default:
+			out = append(out, wrapLine(plainInline(strings.Join(lines, " ")), width, "", "")...)
+		}
+	}
+	return out
+}
+
+// wrapLine fills words into lines of at most width, the first starting with first and the rest with rest.
+func wrapLine(text string, width int, first, rest string) []string {
+	var lines []string
+	line, empty := first, true
+	for _, word := range strings.Fields(text) {
+		if !empty && utf8.RuneCountInString(line)+1+utf8.RuneCountInString(word) > width {
+			lines = append(lines, line)
+			line, empty = rest, true
+		}
+		if empty {
+			line += word
+		} else {
+			line += " " + word
+		}
+		empty = false
+	}
+	if !empty {
+		lines = append(lines, line)
+	}
+	return lines
 }
 
 func (p *parser) fail(format string, args ...any) {
@@ -332,6 +485,7 @@ func (ps *positional) badChoice(vs []string) string {
 }
 
 func (p *parser) apply(a *commands.Args, o *option, v string) {
+	p.given = append(p.given, o)
 	if o.flags[0] == "-h" {
 		p.printHelp(p.out)
 		panic(exit{})
