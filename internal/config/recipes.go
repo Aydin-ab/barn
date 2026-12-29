@@ -23,7 +23,7 @@ const RecipeFile = "recipe.toml"
 
 // AnswerSteps take one handler per layer, the latest layer's answer winning. The other steps act, every
 // layer's handlers running in layer order.
-var AnswerSteps = []string{"write_task", "choose_account", "setup_folder", "start_message", "continue_message", "on_limit"}
+var AnswerSteps = []string{"choose_account", "setup_folder", "start_message", "continue_message", "on_limit"}
 
 // stdoutSteps answer with their handler's stdout and exitSteps with its exit status, which a message that starts a
 // session of its own can't give, so they refuse one.
@@ -645,11 +645,6 @@ func stepHandlers(step string, value any, why string, parse func(any) (HandlerSp
 		}
 		if spec.Kind == "switch_to" && step != "on_limit" {
 			return RecipeStep{}, problem(fmt.Sprintf("steps.%s can't take switch_to: it works only on on_limit", step))
-		}
-		if step == "write_task" {
-			if err := sessionProblem("steps.write_task", spec); err != nil {
-				return RecipeStep{}, err
-			}
 		}
 		out.Handlers = append(out.Handlers, spec)
 	}

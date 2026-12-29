@@ -39,7 +39,7 @@ func TestConfigReferenceMatchesTheSchemas(t *testing.T) {
 	for _, key := range sent.keys {
 		meaning := cellText(describe(sent.object(key), defs))
 		if _, inBoth := started.values[key]; !inBoth {
-			meaning += ". Only on `write_task` and events"
+			meaning += ". Only on events"
 		}
 		handlers = append(handlers, []string{"`" + key + "`", "Message", meaning})
 	}

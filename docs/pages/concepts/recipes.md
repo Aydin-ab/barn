@@ -48,8 +48,6 @@ A task must match every key, and a key its `TASK.md` lacks never matches.
 
 The `recipes` list in your config holds the defaults. A default with a `match` applies only to the tasks it matches, and one without applies to every task.
 
-A `match` doesn't apply to `write_task`, because `barn new` has no `TASK.md` to match yet.
-
 `--recipe` picks a recipe for one task even if it doesn't match, and `--no-recipe` drops one. A pick on `barn new` or `barn start` lasts until the task is done. A pick on any other command, such as `barn switch`, holds for that command only.
 
 `barn show` lists the recipes a task gets, and why.
@@ -60,7 +58,7 @@ A task's layers come in this order: your config, then the defaults that apply in
 
 | Kind                                                                                                                 | What happens                                                                                                          |
 | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| A step that answers: `write_task`, `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | The last layer that sets it wins. An empty answer falls back to the layer before it, and so on down to Barn's default |
+| A step that answers: `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | The last layer that sets it wins. An empty answer falls back to the layer before it, and so on down to Barn's default |
 | A step that acts: `check_launch`, `open_session`, `check_finish`                                                     | Every layer's handlers run in order                                                                                   |
 | An event                                                                                                             | Every layer's handlers run                                                                                            |
 

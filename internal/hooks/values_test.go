@@ -17,9 +17,9 @@ const printArgs = `for a in "$@"; do printf '[%s]\n' "$a"; done`
 func TestShellHandlerGetsEachValueAsAVariable(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
-	event := f.taskEvent("step.write_task", "text", "AB 12; touch PWNED $(touch PWNED2)", "session_id", "s-2")
-	spec := config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TASK" "$BARN_TASK_PATH" "$BARN_ACCOUNT" "$BARN_SESSION" "$BARN_TEXT"; ` + printArgs}
-	got, err := h.RunHandler(spec, event, 5*time.Second, "write_task")
+	event := f.taskEvent("step.open_session", "attach", "AB 12; touch PWNED $(touch PWNED2)", "session_id", "s-2")
+	spec := config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TASK" "$BARN_TASK_PATH" "$BARN_ACCOUNT" "$BARN_SESSION" "$BARN_ATTACH"; ` + printArgs}
+	got, err := h.RunHandler(spec, event, 5*time.Second, "open_session")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,16 +45,16 @@ func TestAValueNeverRunsAsCode(t *testing.T) {
 		"a`b`touch " + pwned + "`c",
 		"line1\nEOF\ntouch " + pwned + "\n#x",
 	} {
-		event := f.taskEvent("step.write_task", "text", value)
+		event := f.taskEvent("step.open_session", "attach", value)
 		for template, before := range map[string]string{
-			`printf '%s\n' "$BARN_TEXT"`:                           "",
-			`x="Task $BARN_TEXT"; printf '%s\n' "$x"`:              "Task ",
-			"# don't break\nprintf '%s\\n' \"$BARN_TEXT\"":         "",
-			"cat <<EOF\n$BARN_TEXT\nEOF":                           "",
-			"cat <<'EOF' | sh\nprintf '%s\\n' \"$BARN_TEXT\"\nEOF": "",
-			`sh -c 'printf "%s\n" "$BARN_TEXT"'`:                   "",
+			`printf '%s\n' "$BARN_ATTACH"`:                           "",
+			`x="Task $BARN_ATTACH"; printf '%s\n' "$x"`:              "Task ",
+			"# don't break\nprintf '%s\\n' \"$BARN_ATTACH\"":         "",
+			"cat <<EOF\n$BARN_ATTACH\nEOF":                           "",
+			"cat <<'EOF' | sh\nprintf '%s\\n' \"$BARN_ATTACH\"\nEOF": "",
+			`sh -c 'printf "%s\n" "$BARN_ATTACH"'`:                   "",
 		} {
-			got, _ := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: template}, event, 5*time.Second, "write_task")
+			got, _ := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: template}, event, 5*time.Second, "open_session")
 			if _, err := os.Stat(pwned); err == nil {
 				t.Fatalf("%q ran the value as code", template)
 			}
@@ -65,16 +65,16 @@ func TestAValueNeverRunsAsCode(t *testing.T) {
 	}
 }
 
-func TestIntakeGetsTextAndOpenGetsAttach(t *testing.T) {
+func TestCheckGetsCommandAndOpenGetsAttach(t *testing.T) {
 	f := setup(t)
 	h := f.make("", nil)
-	intake := f.taskEvent("step.write_task", "text", "fix it; now")
-	got, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_TEXT" "${BARN_ATTACH-unset}"; ` + printArgs}, intake, 5*time.Second, "write_task")
-	if err != nil || got != "[fix it; now]\n[unset]\n" {
+	check := f.taskEvent("step.check_launch", "command", "start")
+	got, err := h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_COMMAND" "${BARN_ATTACH-unset}"; ` + printArgs}, check, 5*time.Second, "check_launch")
+	if err != nil || got != "[start]\n[unset]\n" {
 		t.Fatalf("%q %v", got, err)
 	}
 	open := f.taskEvent("step.open_session", "attach", "fake attach 1")
-	got, err = h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_ATTACH" "${BARN_TEXT-unset}"; ` + printArgs}, open, 5*time.Second, "open_session")
+	got, err = h.RunHandler(config.HandlerSpec{Kind: "shell", Value: `set -- "$BARN_ATTACH" "${BARN_COMMAND-unset}"; ` + printArgs}, open, 5*time.Second, "open_session")
 	if err != nil || got != "[fake attach 1]\n[unset]\n" {
 		t.Fatalf("%q %v", got, err)
 	}
@@ -83,11 +83,11 @@ func TestIntakeGetsTextAndOpenGetsAttach(t *testing.T) {
 // A barn run from a handler doesn't hand its own handlers the values of the run that started it.
 func TestHandlersGetNoValuesLeftOverFromAnotherRun(t *testing.T) {
 	t.Setenv("BARN_INPUT_OLD", "stale")
-	t.Setenv("BARN_TEXT", "stale")
+	t.Setenv("BARN_ATTACH", "stale")
 	t.Setenv("BARN_TASK", "outer")
 	f := setup(t)
 	h := f.make("", nil)
-	spec := config.HandlerSpec{Kind: "shell", Value: `env | grep -cE '^BARN_INPU[T]_OLD=|^BARN_TEX[T]='; printf '%s\n' "$BARN_TASK"`}
+	spec := config.HandlerSpec{Kind: "shell", Value: `env | grep -cE '^BARN_INPU[T]_OLD=|^BARN_ATTAC[H]='; printf '%s\n' "$BARN_TASK"`}
 	got, _ := h.RunHandler(spec, f.taskEvent("task.started"), 5*time.Second, "")
 	if got != "0\nfix-auth\n" {
 		t.Fatalf("%q", got)
@@ -125,12 +125,12 @@ func TestRunStepForGivesTheSession(t *testing.T) {
 
 func TestAnAgentGetsEveryValue(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nwrite_task = { text = '$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] $BARN_TEXT [$BARN_ATTACH] $BARN_EVENT $BARN_STEP', account = 'fake:b', session = 'new' }\n", nil)
-	event := f.taskEvent("step.write_task", "text", "the text")
-	if _, err := h.RunStepFor("write_task", event, "s-1", none); err != nil {
+	h := f.make("", nil)
+	spec := config.HandlerSpec{Kind: "text", Value: "$BARN_TASK $BARN_ACCOUNT [$BARN_SESSION] [$BARN_COMMAND] [$BARN_ATTACH] $BARN_EVENT [$BARN_STEP]", On: "fake:b", Session: "new"}
+	if _, err := h.RunHandler(spec, f.taskEvent("task.finished", "session_id", "s-1"), EventTimeout, ""); err != nil {
 		t.Fatal(err)
 	}
-	if got := f.stub.launched[0].Prompt; got != "fix-auth fake:a [s-1] the text [] step.write_task write_task" {
+	if got := f.stub.launched[0].Prompt; got != "fix-auth fake:a [s-1] [] [] task.finished []" {
 		t.Fatal(got)
 	}
 }

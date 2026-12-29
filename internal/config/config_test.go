@@ -27,7 +27,6 @@ usage = "15m"
 args = []
 
 [steps]
-write_task   = { text = "/create-task $BARN_TEXT", account = "claude-code:work", session = "new" }
 setup_folder = { shell = "~/.config/barn/setup.sh" }
 on_limit     = { switch_to = "claude-code:second" }
 open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
@@ -175,7 +174,7 @@ func TestParseHandlerForms(t *testing.T) {
 		want  HandlerSpec
 	}{
 		{model.NewDict("shell", "echo hi"), HandlerSpec{Kind: "shell", Value: "echo hi"}},
-		{model.NewDict("text", "do $BARN_TEXT", "session", "new"), HandlerSpec{Kind: "text", Value: "do $BARN_TEXT", Session: "new"}},
+		{model.NewDict("text", "do $BARN_TASK", "session", "new"), HandlerSpec{Kind: "text", Value: "do $BARN_TASK", Session: "new"}},
 		{model.NewDict("text", "p", "account", "fake:a", "session", "new"), HandlerSpec{Kind: "text", Value: "p", On: "fake:a", Session: "new"}},
 		{model.NewDict("switch_to", "claude-code:second"), HandlerSpec{Kind: "switch_to", Value: "claude-code:second"}},
 	}
@@ -327,9 +326,6 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	if !reflect.DeepEqual(settings, map[string]any{"usage": "15m", "args": []any{}}) {
 		t.Errorf("%#v", settings)
 	}
-	if got := cfg.Steps.Get("write_task"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "text", Value: "/create-task $BARN_TEXT", On: "claude-code:work", Session: "new"}}}) {
-		t.Error(got)
-	}
 	if got := cfg.Steps.Get("on_limit"); !reflect.DeepEqual(got, RecipeStep{Handlers: []HandlerSpec{{Kind: "switch_to", Value: "claude-code:second"}}}) {
 		t.Error(got)
 	}
@@ -346,7 +342,7 @@ func TestTheSpecExampleLoads(t *testing.T) {
 	for _, k := range cfg.Steps.Keys() {
 		keys = append(keys, k.(string))
 	}
-	if strings.Join(keys, " ") != "write_task setup_folder on_limit open_session" {
+	if strings.Join(keys, " ") != "setup_folder on_limit open_session" {
 		t.Error("steps keep the file's order:", keys)
 	}
 }
@@ -399,6 +395,7 @@ func TestBadConfigIsE005NamingPathAndProblem(t *testing.T) {
 		{"[harness.fake]\nusage = 299\n", `harness.fake.usage = 299: write 5m or more, since each read runs the harness`},
 		{"[harness.fake]\nusage_interval = '10m'\n", `harness.fake.usage_interval is now usage: write usage = "15m" in its place`},
 		{"recent_done = 5\n", "recent_done was removed: delete it, since the dashboard shows the last 5 done tasks"},
+		{"[steps]\nwrite_task = { shell = 'x' }\n", "steps.write_task was removed: delete it, since barn new only makes the task's folder and TASK.md"},
 		{"tasks_dir = 3\n", "tasks_dir"},
 		{"state_dir = 3\n", "state_dir"},
 		{"state_dir = ''\n", "state_dir"},
@@ -468,5 +465,17 @@ func TestUsageIsAtLeastFiveMinutes(t *testing.T) {
 		if _, err := LoadConfig(write(t, t.TempDir(), text), nil); err != nil {
 			t.Errorf("%q: %v", text, err)
 		}
+	}
+}
+
+// A config or recipe that still turns write_task off says to delete it, as the quick recipes did.
+func TestWriteTaskSaysItWasRemoved(t *testing.T) {
+	testutil.Isolated(t)
+	const want = "steps.write_task was removed: delete it, since barn new only makes the task's folder and TASK.md"
+	if got := loadProblem(t, "[steps]\nwrite_task = false\n"); !strings.Contains(got, want) {
+		t.Errorf("config: %s", got)
+	}
+	if got := recipeProblem(t, "", "[steps]\nwrite_task = false\n", false); !strings.Contains(got, want) {
+		t.Errorf("recipe: %s", got)
 	}
 }

@@ -2,7 +2,6 @@ package config
 
 import (
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -64,7 +63,6 @@ args = []
 dir = "~/fake"
 
 [steps]
-write_task = { text = "/my-intake $BARN_TEXT", account = "claude-code:work", session = "new" }
 on_limit = { switch_to = "claude-code:personal" }
 open_session = [{ shell = 'notify "$BARN_TASK"' }, { shell = 'open "$BARN_ATTACH"' }]
 
@@ -108,7 +106,7 @@ func TestUnknownKeysAndBadUsageAreE005(t *testing.T) {
 	}
 }
 
-// Every step but write_task refuses a message sent to a session, in [steps] and in a recipe, saying why: a step that
+// Every step refuses a message sent to a session, in [steps] and in a recipe, saying why: a step that
 // answers with output or an exit status gets none from it, start_message and continue_message send theirs to the
 // session Barn starts, and on open_session and on_limit it would run beside the task.
 func TestStepsRefuseASentMessage(t *testing.T) {
@@ -147,24 +145,6 @@ func TestStepsRefuseASentMessage(t *testing.T) {
 			t.Errorf("recipe %s: %s %s", step, e.Code, e.Message)
 		}
 	}
-
-	const account = "[accounts.claude-code]\nwork = \"~/.claude\"\n"
-	steps := "[steps]\n" +
-		"write_task = { text = \"/create-task $BARN_TEXT\", account = \"claude-code:work\", session = \"new\" }\n"
-	cfg := mustLoad(t, write(t, t.TempDir(), account+steps))
-	if got := cfg.Steps.Get("write_task").(RecipeStep).Handlers[0]; !reflect.DeepEqual(got, HandlerSpec{Kind: "text", Value: "/create-task $BARN_TEXT", On: "claude-code:work", Session: "new"}) {
-		t.Error(got)
-	}
-	dir := t.TempDir()
-	recipe(t, dir, "create-task", steps)
-	cfg = mustLoad(t, write(t, dir, account))
-	r, err := cfg.LoadRecipe("create-task", "--recipe")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := r.Steps.Get("write_task").(RecipeStep).Handlers[0]; got.Session != "new" || got.On != "claude-code:work" {
-		t.Error(got)
-	}
 }
 
 // An [accounts.<h>] table for a harness Barn doesn't have is E005 when the config loads.
@@ -188,7 +168,6 @@ func TestSwitchToOutsideOnLimitIsRefusedWhenLoading(t *testing.T) {
 	const switchTo = `{ switch_to = "claude-code:x" }`
 	cases := map[string]string{
 		"[steps]\nchoose_account = " + switchTo + "\n":                                            "steps.choose_account can't take switch_to: it works only on on_limit",
-		"[steps]\nwrite_task = " + switchTo + "\n":                                                "steps.write_task can't take switch_to: it works only on on_limit",
 		"[steps]\ncheck_launch = [{ shell = 'exit 0' }, " + switchTo + "]\n":                      "steps.check_launch can't take switch_to: it works only on on_limit",
 		"[steps]\nopen_session = [" + switchTo + "]\n":                                            "steps.open_session can't take switch_to: it works only on on_limit",
 		"[steps]\ncheck_finish = [" + switchTo + "]\n":                                            "steps.check_finish can't take switch_to: it works only on on_limit",

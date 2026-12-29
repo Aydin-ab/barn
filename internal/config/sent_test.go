@@ -81,9 +81,9 @@ func TestARecipesSentMessageGetsTheRecipesValues(t *testing.T) {
 	}
 }
 
-// Only write_task and events send a message to a session of its own. The other steps answer with output or an exit
-// status, or act on the task, so they refuse a message before asking for its session.
-func TestOnlyWriteTaskAndEventsSendAMessage(t *testing.T) {
+// Only events send a message to a session of its own. The steps answer with output or an exit status, or act on
+// the task, so they refuse a message before asking for its session.
+func TestOnlyEventsSendAMessage(t *testing.T) {
 	testutil.Isolated(t)
 	for step, want := range map[string]string{
 		"choose_account": "steps.choose_account can't take a message: it answers with a handler's output; write a shell handler",
@@ -99,12 +99,10 @@ func TestOnlyWriteTaskAndEventsSendAMessage(t *testing.T) {
 	}
 }
 
-// write_task and the events with no task session take only a new session, and say so when the session is missing.
+// The events with no task session take only a new session, and say so when the session is missing.
 func TestWhereThereIsNoTaskSessionAMessageStartsANewOne(t *testing.T) {
 	testutil.Isolated(t)
 	for toml, want := range map[string]string{
-		"[steps]\nwrite_task = { text = \"x\" }\n":                             `a message on steps.write_task needs session = "new": there's no task session there`,
-		"[steps]\nwrite_task = { text = \"x\", session = \"task\" }\n":         `steps.write_task needs session = "new", not "task": there's no task session there`,
 		"[events]\n\"task.created\" = { text = \"x\" }\n":                      `a message on events."task.created" needs session = "new": there's no task session there`,
 		"[events]\n\"harness.limit\" = { text = \"x\", session = \"task\" }\n": `events."harness.limit" needs session = "new", not "task"`,
 	} {

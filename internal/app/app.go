@@ -187,7 +187,7 @@ func FromConfig(cfg *config.Config, runner run.Runner) *Barn {
 	if runner == nil {
 		runner = run.SubprocessRunner{}
 	}
-	return NewBarn(cfg, store.NewTaskStore(cfg.TasksDir, cfg.StateDir), events.NewEventLog(filepath.Join(cfg.StateDir, "events.jsonl")), runner)
+	return NewBarn(cfg, store.NewTaskStore(cfg.TasksDir), events.NewEventLog(filepath.Join(cfg.StateDir, "events.jsonl")), runner)
 }
 
 // Load reads the config at configPath ("" for the default) and builds a Barn over it.

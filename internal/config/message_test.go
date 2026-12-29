@@ -99,16 +99,14 @@ func TestMessageRefusals(t *testing.T) {
 	}
 }
 
-// Outside start_message and continue_message, a message says which session it goes to: write_task and the events ask
-// for it, and the other steps refuse a message.
+// Outside start_message and continue_message, a message says which session it goes to: the events ask for it, and
+// the other steps refuse a message.
 func TestMessageKeysElsewhereAreRefused(t *testing.T) {
 	testutil.Isolated(t)
 	for _, value := range []string{`{ skill = "/s" }`, `{ text = "a" }`, `{ file = "a" }`} {
 		for _, step := range Steps {
 			switch {
 			case contains(messageSteps, step):
-			case step == "write_task":
-				refused(t, "[steps]\n"+step+" = "+value+"\n", `a message on steps.write_task needs session = "new"`)
 			default:
 				refused(t, "[steps]\n"+step+" = "+value+"\n", "steps."+step+" can't take a message")
 			}
@@ -153,14 +151,14 @@ func TestMessageFileExpandsAndResolves(t *testing.T) {
 	dir := t.TempDir()
 	cfg := mustLoad(t, write(t, dir, ""))
 	for path, want := range map[string]string{
-		"~/m.md":        filepath.Join(home, "m.md"),
-		"$NOTES/m.md":   "/notes/m.md",
-		"${NOTES}/m.md": "/notes/m.md",
-		"/a/m.md":       "/a/m.md",
-		"m.md":          filepath.Join(dir, "m.md"),
-		"$UNSET_X/m.md": filepath.Join(dir, "$UNSET_X/m.md"),
-		"/$$NOTES/{x}":  "/$NOTES/{x}",
-		"/a/$BARN_TEXT": "/a",
+		"~/m.md":          filepath.Join(home, "m.md"),
+		"$NOTES/m.md":     "/notes/m.md",
+		"${NOTES}/m.md":   "/notes/m.md",
+		"/a/m.md":         "/a/m.md",
+		"m.md":            filepath.Join(dir, "m.md"),
+		"$UNSET_X/m.md":   filepath.Join(dir, "$UNSET_X/m.md"),
+		"/$$NOTES/{x}":    "/$NOTES/{x}",
+		"/a/$BARN_ATTACH": "/a",
 	} {
 		if got := cfg.MessageFile(HandlerSpec{Kind: "file", Value: path}, nil); got != want {
 			t.Errorf("%s: %s, want %s", path, got, want)
@@ -205,7 +203,7 @@ continue_message = { skill = "$BARN_INPUT_GO", text = "x" }
 	if got := r.Steps.Get("start_message").(RecipeStep).Handlers[0].Skill; got != "$BARN_INPUT_WHO" {
 		t.Error(got)
 	}
-	for _, name := range []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_TEXT", "BARN_STEP", "HOME"} {
+	for _, name := range []string{"BARN_TASK", "BARN_TASK_PATH", "BARN_ACCOUNT", "BARN_SESSION", "BARN_COMMAND", "BARN_STEP", "HOME"} {
 		refused(t, "[steps]\nstart_message = { skill = \"/work $"+name+"\" }\n", "skill takes no $"+name+": put it in text")
 		refused(t, "[steps]\nstart_message = { skill = \"/work ${"+name+"}\" }\n", "skill takes no $"+name+": put it in text")
 	}

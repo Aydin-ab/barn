@@ -58,8 +58,8 @@ func TestMessagesGetTheRunsValues(t *testing.T) {
 	f.file("fix-auth/s1.md", "from the file")
 	t.Setenv("MESSAGES", f.dir)
 	for value, want := range map[string]string{
-		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION [$BARN_TEXT$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 [] step.continue_message continue_message {{x}}",
-		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION.md" }`:                                                                        "from the file",
+		`{ text = "$BARN_TASK $BARN_TASK_PATH $BARN_ACCOUNT $BARN_SESSION [$BARN_COMMAND$BARN_ATTACH] $BARN_EVENT $BARN_STEP {{x}}" }`: "fix-auth " + path + " fake:a s1 [] step.continue_message continue_message {{x}}",
+		`{ file = "$MESSAGES/$BARN_TASK/$BARN_SESSION.md" }`:                                                                           "from the file",
 	} {
 		h := f.make("[steps]\ncontinue_message = "+value+"\n", nil)
 		got, err := h.RunStepFor("continue_message", event, "s1", none)
@@ -114,7 +114,7 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 	t.Setenv("HOOKS_TEST_SECRET", "s3cret")
 	text := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $$BARN_TASK $${BARN_TASK} $$$BARN_TASK a$$b on ${BARN_TASK}.`
 	want := `{"a": {"b": [1]}} {{x}} {} {task ${HOOKS_TEST_SECRET} $HOOKS_TEST_SECRET $1 ${x:-y} $(id) $BARN_TASK ${BARN_TASK} $fix-auth a$b on fix-auth.`
-	steps := "[steps]\nstart_message = { text = '" + text + "' }\ncontinue_message = { file = \"keep.md\" }\nwrite_task = { text = '" + text + "', account = \"fake:a\", session = \"new\" }\n"
+	steps := "[steps]\nstart_message = { text = '" + text + "' }\ncontinue_message = { file = \"keep.md\" }\n[events]\n\"task.finished\" = { text = '" + text + "', account = \"fake:a\", session = \"new\" }\n"
 	f.file("keep.md", text)
 	f.file("recipes/r/keep.md", text)
 	for i, h := range []*Hooks{f.make(steps, nil), f.layered("", nil, "r", steps)} {
@@ -126,8 +126,9 @@ func TestPromptsKeepEverythingButBarnsNames(t *testing.T) {
 		if err != nil || got != want {
 			t.Errorf("file: %q, %v; want %q", got, err, want)
 		}
-		if _, err := h.RunStep("write_task", f.taskEvent("step.write_task"), none); err != nil {
-			t.Fatal(err)
+		h.Emit(f.taskEvent("task.finished"))
+		if len(f.stub.launched) <= i {
+			t.Fatal(f.stderr.String())
 		}
 		if got := f.stub.launched[i].Prompt; got != want {
 			t.Errorf("agent: %q, want %q", got, want)

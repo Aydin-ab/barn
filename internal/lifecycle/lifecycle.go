@@ -48,45 +48,17 @@ func hasCode(err error, code string) bool {
 	return ok && e.Code == code
 }
 
-// New is the write_task step, then task.created. A nil task when a message on write_task launched a session that
-// will write it. With no write_task handler, a name that isn't a valid one but holds two or more words is the start
-// of the text, and the task is named from the text.
+// New makes the task's folder and TASK.md, then task.created. A name that isn't a valid one but holds two or more
+// words is the start of the text, and the task is named from the text.
 func New(b *app.Barn, name, text string) (*model.Task, error) {
-	var task *model.Task
 	restore, err := useRecipes(b, nil)
 	if err != nil {
 		return nil, err
 	}
 	defer restore()
-	if b.Hooks.HasHandler("write_task") {
-		path, err := b.Store.MakeFolder(name)
-		if err != nil {
-			return nil, err
-		}
-		event := model.Event{Kind: "step.write_task", Source: "barn", At: clock.Now(), Task: name,
-			Data: model.NewDict("text", text, "path", path)}
-		written := func(answer string) bool { return answer != "" || isFile(filepath.Join(path, store.TaskFile)) }
-		if _, err := b.Hooks.RunStepUntil("write_task", event, "", none, written); err != nil {
-			b.Store.Made(path)
-			e, ok := barnError(err)
-			if !ok || e.Code != "E009" {
-				return nil, err
-			}
-			reason := strings.TrimPrefix(e.Message, "step write_task failed: ")
-			return nil, errs.New("E009", "write_task", reason+"; barn remove "+name+" clears it")
-		}
-		if !isFile(filepath.Join(path, store.TaskFile)) {
-			return nil, park(b, b.Store.Load(path))
-		}
-		if err := b.Store.Made(path); err != nil {
-			return nil, err
-		}
-		task = b.Store.Load(path)
-	} else {
-		if task, err = create(b, name, text, model.NewDict()); err != nil {
-			return nil, err
-		}
-		name = task.Name
+	task, err := create(b, name, text, model.NewDict())
+	if err != nil {
+		return nil, err
 	}
 	if err := remember(b, task); err != nil {
 		return nil, err
@@ -94,7 +66,7 @@ func New(b *app.Barn, name, text string) (*model.Task, error) {
 	if _, err := useRecipes(b, task); err != nil {
 		return nil, err
 	}
-	b.Hooks.Emit(model.Event{Kind: "task.created", Source: "barn", At: clock.Now(), Task: name,
+	b.Hooks.Emit(model.Event{Kind: "task.created", Source: "barn", At: clock.Now(), Task: task.Name,
 		Data: withSession(where(task), task)})
 	return task, nil
 }
@@ -827,15 +799,6 @@ func useRecipes(b *app.Barn, task *model.Task) (func(), error) {
 	previous := b.Hooks.Recipes
 	b.Hooks.Recipes = app.InEffect(applied)
 	return func() { b.Hooks.Recipes = previous }, nil
-}
-
-// park keeps the picks in the parked sidecar of a task whose intake still runs, so its folder stays empty.
-func park(b *app.Barn, task *model.Task) error {
-	if len(b.RecipePicks) == 0 && len(b.RecipeDrops) == 0 {
-		return nil
-	}
-	b.Remember(task)
-	return b.Store.Park(task)
 }
 
 // remember saves the command's picks and drops, if any, in task's sidecar, as new does.

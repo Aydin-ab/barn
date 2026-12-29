@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/app"
-	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
@@ -249,48 +248,16 @@ func TestOpenListsRunInLayerOrder(t *testing.T) {
 	}
 }
 
-func TestNewPicksApplyToIntakeAndAreRemembered(t *testing.T) {
+// A pick on new is remembered, and the task.created handlers of the recipes in effect run.
+func TestNewPicksAreRemembered(t *testing.T) {
 	f := newFixture(t)
-	f.recipe("quick", "[steps]\nwrite_task = false\n")
+	f.recipe("quick", "[steps]\nopen_session = false\n")
 	f.recipe("noisy", "[events]\n\"task.created\" = { shell = \"noisy\" }\n")
-	b := f.withDefaults(`["noisy"]`, "[steps]\nwrite_task = { shell = \"slow-intake\" }\n", map[string][]run.Completed{sh("noisy"): ok("")}, false)
+	b := f.withDefaults(`["noisy"]`, "", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
 	task := must[*model.Task](t)(New(b, "fast", "fix the typo"))
 	eqList(t, b.Store.Load(task.Path).State.Recipes, []string{"quick"})
 	eq(t, ranShell(b), "noisy")
-}
-
-// A pick for an intake that's still running is saved alongside when Barn made the task, not over it.
-func TestNewPicksForARunningIntakeKeepWhenTheTaskWasMade(t *testing.T) {
-	f := newFixture(t)
-	f.recipe("r", "[steps]\nopen_session = { shell = \"x\" }\n")
-	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
-	b.RecipePicks = []string{"r"}
-	if task, err := New(b, "later", "Some idea"); err != nil || task != nil {
-		t.Fatal(task, err)
-	}
-	path := filepath.Join(b.Store.Root, "later")
-	if entries, err := os.ReadDir(path); err != nil || len(entries) != 0 {
-		t.Fatal("a running intake's folder stays empty:", entries, err)
-	}
-	state := b.Store.Load(path).State
-	eqList(t, state.Recipes, []string{"r"})
-	if !state.CreatedAt.Equal(clock.Now()) {
-		t.Fatal(state.CreatedAt)
-	}
-}
-
-func TestIntakeFallsBackPastAnEmptyAnswerUnlessItWroteTheTask(t *testing.T) {
-	f := newFixture(t)
-	f.recipe("mine", "[steps]\nwrite_task = { shell = \"my-intake\" }\n")
-	b := f.withDefaults(`["mine"]`, "[steps]\nwrite_task = { shell = \"cfg-intake\" }\n", map[string][]run.Completed{
-		sh("my-intake"): ok(""), sh("cfg-intake"): ok(""),
-	}, false)
-	task, err := New(b, "later", "")
-	if err != nil || task != nil {
-		t.Fatal(task, err)
-	}
-	eq(t, ranShell(b), "my-intake cfg-intake")
 }
 
 func TestFinishFirstFailureAbortsUnlessForce(t *testing.T) {

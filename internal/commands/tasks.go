@@ -65,13 +65,6 @@ func New(args *Args) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	if task == nil {
-		if args.Start {
-			errs.Warn(fmt.Sprintf("%s isn't started: its TASK.md is still being written (barn start %s once it's done)", args.Name, args.Name))
-		}
-		data := model.NewDict("task", nil, "write_task", "running")
-		return Reply(args, data, fmt.Sprintf("%s's TASK.md is being written.", args.Name)), nil
-	}
 	problems, err := barn.Store.Validate(task)
 	if err != nil {
 		return 1, err

@@ -11,15 +11,17 @@ import (
 // in, after the skill. A new session starts with it.
 func TestASentMessageStartsANewSession(t *testing.T) {
 	f := setup(t)
-	f.file("intake.md", "Write $BARN_TASK from $BARN_TEXT, for $$5.\n")
+	f.file("wrap.md", "Wrap $BARN_TASK up, for $$5.\n")
 	for value, want := range map[string]string{
-		`file = "intake.md"`:                 "Write fix-auth from the text, for $5.\n",
-		`skill = "/new", file = "intake.md"`: "/new Write fix-auth from the text, for $5.\n",
-		`text = "Write $BARN_TASK."`:         "Write fix-auth.",
+		`file = "wrap.md"`:                  "Wrap fix-auth up, for $5.\n",
+		`skill = "/wrap", file = "wrap.md"`: "/wrap Wrap fix-auth up, for $5.\n",
+		`text = "Wrap $BARN_TASK up."`:      "Wrap fix-auth up.",
 	} {
-		h := f.make("[steps]\nwrite_task = { "+value+", account = \"fake:b\", session = \"new\" }\n", nil)
-		if _, err := h.RunStep("write_task", f.taskEvent("step.write_task", "text", "the text"), none); err != nil {
-			t.Fatal(value, err)
+		h := f.make("[events]\n\"task.finished\" = { "+value+", account = \"fake:b\", session = \"new\" }\n", nil)
+		before := len(f.stub.launched)
+		h.Emit(f.taskEvent("task.finished"))
+		if len(f.stub.launched) != before+1 {
+			t.Fatal(value, f.stderr.String())
 		}
 		launched := f.stub.launched[len(f.stub.launched)-1]
 		if launched.Prompt != want || launched.Account.On() != "fake:b" {
@@ -32,7 +34,7 @@ func TestASentMessageStartsANewSession(t *testing.T) {
 func TestASentMessageThatComesOutEmptyFails(t *testing.T) {
 	f := setup(t)
 	f.file("blank.md", " \n")
-	for _, value := range []string{`file = "blank.md"`, `text = "$BARN_TEXT"`} {
+	for _, value := range []string{`file = "blank.md"`, `text = "$BARN_SESSION"`} {
 		h := f.make("[events]\n\"task.finished\" = { "+value+", account = \"fake:b\", session = \"new\" }\n", nil)
 		spec := h.Config.Events.Get("task.finished").([]config.HandlerSpec)[0]
 		_, err := h.RunHandler(spec, f.taskEvent("task.finished"), EventTimeout, "")

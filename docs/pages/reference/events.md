@@ -66,7 +66,6 @@ A step's shell handler reads an event that Barn makes for it and never logs. For
 
 | Step                                | `data` adds                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------- |
-| `write_task`                        | `text`                                                                        |
 | `start_message`, `continue_message` | `work_dir`                                                                    |
 | `check_launch`                      | `command`: the launching command, such as `start`                             |
 | `open_session`                      | `work_dir` and `attach`. `attach` is the command that attaches to the session |

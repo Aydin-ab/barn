@@ -53,7 +53,7 @@ func kinds(events []model.Event) []string {
 	return out
 }
 
-func TestNewDefaultIntake(t *testing.T) {
+func TestNewWritesTheTaskFile(t *testing.T) {
 	b := tasksBarn(t, nil, "")
 	code, out, _ := barn(t, "new", "fix-auth", "Fix the login")
 	if code != 0 || out != "Created fix-auth.\n" {
@@ -121,74 +121,20 @@ func TestNewRefusals(t *testing.T) {
 	}
 }
 
-func TestNewWithAnIntakeHandler(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
-	b := tasksBarn(t, runner, "[steps]\nwrite_task = { shell = \"make-task\" }\n")
-	code, data := runJSON(t, "new", "later", "Some idea")
-	if code != 0 || !data.Has("task") || data.Get("task") != nil || data.Get("write_task") != "running" {
-		t.Fatalf("got %d %s", code, model.Dumps(data))
-	}
-	path := filepath.Join(b.Store.Root, "later")
-	if len(runner.Calls) != 1 {
-		t.Fatalf("calls: %+v", runner.Calls)
-	}
-	call := runner.Calls[0]
-	event, err := model.LoadsDict(*call.Stdin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if *call.Env["BARN_STEP"] != "write_task" || event.Get("kind") != "step.write_task" || event.Get("task") != "later" {
-		t.Errorf("event: %s", *call.Stdin)
-	}
-	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "path", path, "session_id", nil)) {
-		t.Errorf("data: %s", got)
-	}
-	if !isDir(path) || isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {
-		t.Error("the folder isn't as intake left it")
-	}
-	if events := emitted(t, b); len(events) != 0 {
-		t.Errorf("events: %v", kinds(events))
-	}
-}
-
-func TestNewWithAnIntakeHandlerThatWritesTaskMD(t *testing.T) {
-	script := filepath.Join(t.TempDir(), "intake.sh")
-	write(t, script, "printf -- '---\\ntype: research\\ncreated: 2026-12-18\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	b := tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
-	code, data := runJSON(t, "new", "written")
-	if found, err := b.Store.Find("written"); code != 0 || err != nil || found.Meta.Get("type") != "research" {
-		t.Fatalf("got %d %s", code, model.Dumps(data))
-	}
-	events := emitted(t, b)
-	if len(events) != 1 || events[0].Kind != "task.created" || events[0].Task != "written" {
-		t.Errorf("events: %v", kinds(events))
-	}
-}
-
-// An intake gets an empty folder, so a git clone into it works, and Barn records when it made the task afterwards.
-func TestAnIntakeGetsAnEmptyFolder(t *testing.T) {
-	script := filepath.Join(t.TempDir(), "intake.sh")
-	write(t, script, "[ -z \"$(ls -A \"$BARN_TASK_PATH\")\" ] || exit 3\nprintf -- '# cloned\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
-	code, data := runJSON(t, "new", "cloned")
-	if task, _ := data.Get("task").(*model.Dict); code != 0 || task == nil || task.Get("created_at") != "2026-12-18T23:00:00+01:00" {
-		t.Fatalf("got %d %s", code, model.Dumps(data))
-	}
-}
-
+// A task.created handler may rewrite TASK.md, so barn new checks it after the handlers ran.
 func TestNewWarnsOfALikelyTypoAsAWarning(t *testing.T) {
-	script := filepath.Join(t.TempDir(), "intake.sh")
+	script := filepath.Join(t.TempDir(), "rewrite.sh")
 	write(t, script, "printf -- '---\\ntype: research\\nworkdir: x\\n---\\nhi\\n' > \"$BARN_TASK_PATH/TASK.md\"\n")
-	tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"sh "+script+"\" }\n")
+	tasksBarn(t, nil, "[events]\n\"task.created\" = { shell = \"sh "+script+"\" }\n")
 	code, out, errOut := barn(t, "new", "written")
 	if code != 0 || out != "Created written.\n" || errOut != "barn: warning: written: unknown key workdir (did you mean work_dir?)\n" {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 }
 
-func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
+func TestAFolderWithNoTaskFileIsNotATask(t *testing.T) {
 	b := populated(t)
-	if _, err := b.Store.MakeFolder("half"); err != nil {
+	if err := os.Mkdir(filepath.Join(b.Store.Root, "half"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, argv := range [][]string{{"start", "half", "--no-open"}, {"show", "half"}, {"cd", "half"}} {
@@ -204,9 +150,9 @@ func TestAFolderWithNoTaskFileIsNotATaskYet(t *testing.T) {
 	}
 }
 
-func TestAnIntakeFolderIsNeverAPrefixOfAnotherTask(t *testing.T) {
+func TestAFolderWithNoTaskFileIsNeverAPrefixOfAnotherTask(t *testing.T) {
 	b := populated(t)
-	if _, err := b.Store.MakeFolder("foo"); err != nil {
+	if err := os.Mkdir(filepath.Join(b.Store.Root, "foo"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	now := clock.Now()
@@ -448,7 +394,7 @@ func TestDoctorChecksOneTask(t *testing.T) {
 		t.Errorf("got %d %q %q", code, out, errOut)
 	}
 	root := b.Store.Root
-	if _, err := b.Store.MakeFolder("empty"); err != nil {
+	if err := os.Mkdir(filepath.Join(root, "empty"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(root, "ui", "TASK.md"), "---\ntype: coding\nworkdir: x\n---\n")
@@ -515,23 +461,6 @@ func TestRmTakesExactNamesOnly(t *testing.T) {
 	}
 	if code, _, _ := barn(t, "cd", "bas"); code != 0 {
 		t.Errorf("cd bas: %d", code)
-	}
-}
-
-func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
-	b := tasksBarn(t, nil, "[steps]\nwrite_task = { shell = \"false\" }\n")
-	code, _, errOut := barn(t, "new", "later")
-	if code != 1 || errOut != "barn: E009 step write_task failed: exit 1; barn remove later clears it\n" {
-		t.Errorf("got %d %q", code, errOut)
-	}
-	if !isDir(filepath.Join(b.Store.Root, "later")) || len(emitted(t, b)) != 0 {
-		t.Error("intake's folder should stay, with no event")
-	}
-	if code, out, errOut := barn(t, "remove", "later"); code != 0 || out != "Removed later.\n" || errOut != "" {
-		t.Errorf("rm: %d %q %q", code, out, errOut)
-	}
-	if exists(filepath.Join(b.Store.Root, "later")) {
-		t.Error("later is still there")
 	}
 }
 

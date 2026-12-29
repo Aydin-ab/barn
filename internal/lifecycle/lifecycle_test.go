@@ -653,7 +653,7 @@ func TestShlexJoin(t *testing.T) {
 
 // New and Remove are tested through barn new and barn remove in the commands' tests. These check them directly.
 
-func TestNewDefaultIntake(t *testing.T) {
+func TestNewWritesTheTaskFile(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
 	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login"))
@@ -688,16 +688,7 @@ func TestNameFrom(t *testing.T) {
 	}
 }
 
-// An intake handler names the task itself: text with no valid name is still E011.
-func TestIntakeHandlerKeepsTheNameGiven(t *testing.T) {
-	f := newFixture(t)
-	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", nil)
-	_, err := New(b, "fix the typo", "")
-	code(t, err, "E011")
-	eq(t, len(calls(b)), 0)
-}
-
-// With no intake handler, text with no valid name names the task; a taken name gets -2, -3.
+// Text with no valid name names the task, and a taken name gets -2, -3.
 func TestNewNamesATaskFromItsText(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
@@ -737,40 +728,6 @@ func TestDerivedNameWithSuffixIsAtMost40(t *testing.T) {
 	eq(t, must[*model.Task](t)(New(b, long, "")).Name, "abcdefghijabcdefghijabcdefghijabcdefgh-2")
 	keep := "re-run the flaky tests"
 	eq(t, must[*model.Task](t)(New(b, keep, "")).Name, "re-run-the-flaky-tests")
-}
-
-func TestNewWithAnIntakeHandler(t *testing.T) {
-	f := newFixture(t)
-	b := f.barn("[steps]\nwrite_task = { shell = \"make-task\" }\n", map[string][]run.Completed{sh("make-task"): ok("")})
-	task, err := New(b, "later", "Some idea")
-	if err != nil || task != nil {
-		t.Fatal(task, err)
-	}
-	path := filepath.Join(b.Store.Root, "later")
-	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
-	eq(t, ev.Get("kind"), any("step.write_task"))
-	eq(t, ev.Get("task"), any("later"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "path", path, "session_id", nil)))
-	eq(t, isDir(path), true)
-	eq(t, isDir(filepath.Join(path, "refs")), false)
-	eq(t, isFile(filepath.Join(path, "TASK.md")), false)
-	eqList(t, kinds(t, b), []string{})
-}
-
-func TestFailedIntakeSaysHowToClearIt(t *testing.T) {
-	f := newFixture(t)
-	b := f.barn("[steps]\nwrite_task = { shell = \"false\" }\n", map[string][]run.Completed{sh("false"): fails(1, "")})
-	_, err := New(b, "later", "")
-	e := code(t, err, "E009")
-	eq(t, strings.HasPrefix(e.Message, "step write_task failed: "), true)
-	eq(t, strings.HasSuffix(e.Message, "; barn remove later clears it"), true)
-	eq(t, isDir(filepath.Join(b.Store.Root, "later")), true)
-	if made := b.Store.Load(filepath.Join(b.Store.Root, "later")).State.CreatedAt; !made.Equal(clock.Now()) {
-		t.Fatal(made)
-	}
-	eqList(t, kinds(t, b), []string{})
-	must[*model.Task](t)(Remove(b, "later"))
-	eq(t, isDir(filepath.Join(b.Store.Root, "later")), false)
 }
 
 func TestRmRefusals(t *testing.T) {

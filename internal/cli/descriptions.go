@@ -4,8 +4,8 @@ package cli
 // barn <command> --help prints as plain text and the CLI reference prints as it is. Links are relative to
 // docs/pages/reference/cli. A "### " heading starts a section, which --help prints after the options.
 var descriptions = map[string]string{
-	"new": "It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your " +
-		"[tasks folder](../files.md#tasks-folder) and writes its `TASK.md` from the text.\n\n" +
+	"new": "It makes `<name>/` in your [tasks folder](../files.md#tasks-folder), with a `TASK.md` holding the name " +
+		"and the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
 		"`--start` also [starts the task](sessions.md#barn-start).",
 	"list": "It sorts them by status, then oldest first.",

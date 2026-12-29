@@ -7,7 +7,7 @@ A shell command is the general form of a handler: it runs any command, on any st
 | Form                               | What it does                                                              | Works on                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | A [shell command](#shell-commands) | Runs your command                                                         | Every step and event                                         |
-| A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message`, `write_task` and events |
+| A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message` and events              |
 | A [switch](#switches)              | Switches the task to another account                                      | `on_limit`                                                   |
 
 Fall back to a shell command for anything the built-in handlers don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
@@ -42,13 +42,11 @@ Barn fills in its [variables](../reference/variables.md#scope) in the text and i
 
 #### Targets
 
-A message on `start_message` or `continue_message` goes to the session Barn starts for the task. A message on `write_task` or an event says where it goes with `session`:
+A message on `start_message` or `continue_message` goes to the session Barn starts for the task. A message on an event says where it goes with `session`:
 
 ```toml
-[steps]
-write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT", session = "new" }
-
 [events]
+"task.created" = { text = "Draft a plan for $BARN_TASK in $BARN_TASK_PATH/PLAN.md", session = "new" }
 "task.finished" = { file = "summary.md", session = "task" }
 ```
 
@@ -57,7 +55,7 @@ write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BAR
 !!! note "Opening a new session"
     Barn doesn't track a new session, so `barn attach` can't open it.
 
-    Claude Code names it `<task>-<step>`, or `<task>-event` after an event, so `claude attach fix-login-write_task` opens the one `write_task` started for `fix-login`. Set `CLAUDE_CONFIG_DIR` first to the account's [sign-in folder](../reference/harnesses.md), unless it's the default.
+    Claude Code names it `<task>-event`, so `claude attach fix-login-event` opens the one an event started for `fix-login`. Set `CLAUDE_CONFIG_DIR` first to the account's [sign-in folder](../reference/harnesses.md), unless it's the default.
 
     Codex and Grok Build run a new session headless, so there's nothing to open while it runs.
 
@@ -67,7 +65,7 @@ The handler fails and starts nothing when its message comes out empty, such as f
 
 `session = "task"` sends the message to [the task's current session](sessions.md). That session keeps its own account and folder, so the message takes no `account`. Barn continues the session first if it has stopped.
 
-It fails on a task without a session. Barn refuses it on `write_task`, `task.created`, `task.removed`, `harness.limit` and `harness.reset`.
+It fails on a task without a session. Barn refuses it on `task.created`, `task.removed`, `harness.limit` and `harness.reset`.
 
 A session that's still running gets the message only on a harness that can take one mid-run. A handler on `task.finished` works on every harness, because `barn finish` stops the session first unless you add `--keep-session`.
 

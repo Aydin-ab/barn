@@ -26,7 +26,7 @@ import (
 
 // Steps are the steps a [steps] handler can replace, in the order a task meets them.
 // hooks.Steps is this list. It lives here because config checks [steps] and hooks imports config.
-var Steps = []string{"write_task", "choose_account", "check_launch", "setup_folder", "start_message", "open_session", "continue_message", "on_limit", "check_finish"}
+var Steps = []string{"choose_account", "check_launch", "setup_folder", "start_message", "open_session", "continue_message", "on_limit", "check_finish"}
 
 // keys are the config's top-level keys, in the Configuration reference's order.
 var keys = []string{"tasks_dir", "state_dir", "cache_dir", "default_account", "accounts", "harness", "steps", "events",
@@ -792,6 +792,9 @@ func validAccountName(name string) bool {
 func isStep(name string) bool { return contains(Steps, name) }
 
 func unknownStep(name string) error {
+	if name == "write_task" {
+		return problem("steps.write_task was removed: delete it, since barn new only makes the task's folder and TASK.md")
+	}
 	return problem(fmt.Sprintf("unknown step %s%s; the steps are %s", Repr(name), errs.DidYouMean(name, Steps), strings.Join(Steps, ", ")))
 }
 

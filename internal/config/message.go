@@ -15,14 +15,11 @@ var messageSteps = []string{"start_message", "continue_message"}
 // messageSources are where a message's text comes from. A message has at most one.
 var messageSources = []string{"text", "file"}
 
-// stepParser reads one of step's handlers: a message or a shell handler on the message steps, a handler whose message
-// starts a new session on write_task, else a handler with no message.
+// stepParser reads one of step's handlers: a message or a shell handler on the message steps, else a handler with
+// no message.
 func stepParser(step string) func(any) (HandlerSpec, error) {
-	switch {
-	case contains(messageSteps, step):
+	if contains(messageSteps, step) {
 		return func(value any) (HandlerSpec, error) { return messageTable(step, value) }
-	case step == "write_task":
-		return newSessionOnly("steps.write_task")
 	}
 	return func(value any) (HandlerSpec, error) {
 		if d, ok := value.(*model.Dict); ok && (isMessage(d) || d.Has("agent")) {

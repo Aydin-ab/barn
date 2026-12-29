@@ -12,10 +12,10 @@ var fieldForms = map[string]string{
 	"shell step":   "[steps]\nopen_session = { shell = '%s' }\n",
 	"shell text":   "[steps]\nstart_message = { shell = '%s' }\n",
 	"shell event":  "[events]\n\"task.created\" = [{ shell = 'a' }, { shell = '%s' }]\n",
-	"agent":        "[steps]\nwrite_task = { text = '%s', session = 'new' }\n",
+	"agent":        "[events]\n\"task.created\" = { text = '%s', session = 'new' }\n",
 	"event agent":  "[events]\n\"*\" = { text = '%s', session = 'new' }\n",
-	"account":      "[steps]\nwrite_task = { text = 'p', account = 'fake:%s', session = 'new' }\n",
-	"agent args":   "[steps]\nwrite_task = { text = 'p', args = ['a', '%s'], session = 'new' }\n",
+	"account":      "[events]\n\"task.created\" = { text = 'p', account = 'fake:%s', session = 'new' }\n",
+	"agent args":   "[events]\n\"task.created\" = { text = 'p', args = ['a', '%s'], session = 'new' }\n",
 	"skill":        "[steps]\nstart_message = { skill = '/s %s' }\n",
 	"text":         "[steps]\ncontinue_message = { text = '%s' }\n",
 	"file":         "[steps]\nstart_message = { file = 'x/%s' }\n",
@@ -50,7 +50,7 @@ func TestBracesPassAsWritten(t *testing.T) {
 // own are known only in a recipe. A shell command's names are the shell's.
 func TestUnknownNamesAreRefused(t *testing.T) {
 	testutil.Isolated(t)
-	known := "; the names are $BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_TEXT, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP"
+	known := "; the names are $BARN_TASK, $BARN_TASK_PATH, $BARN_ACCOUNT, $BARN_SESSION, $BARN_COMMAND, $BARN_ATTACH, $BARN_EVENT, $BARN_STEP"
 	for form, toml := range fieldForms {
 		for _, name := range []string{"BARN_TSK", "BARN_TASKS", "BARN_VAR_TICKET"} {
 			text := strings.ReplaceAll(toml, "%s", "a ${"+name+"}")
@@ -103,7 +103,7 @@ func TestBarnOnIsAnUnknownName(t *testing.T) {
 func TestOldAccountKeysAreUnknown(t *testing.T) {
 	testutil.Isolated(t)
 	refused(t, "default_on = 'fake:a'\n", `unknown key "default_on"`)
-	for _, table := range []string{"[steps]\nwrite_task", "[events]\n\"*\""} {
+	for _, table := range []string{"[events]\n\"task.created\"", "[events]\n\"*\""} {
 		refused(t, table+" = { text = 'p', on = 'fake:a', session = 'new' }\n", "bad handler")
 	}
 }
