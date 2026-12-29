@@ -244,6 +244,9 @@ func TestConverseHelper(t *testing.T) {
 		t.Skip("only as a helper")
 	}
 	SubprocessRunner{}.Converse([]string{"sh", "-c", "sleep 30 & echo $! > " + pidfile + "; wait"}, Options{}, is("never"))
+	// Converse re-raised the signal, and the runtime ends the process on another thread: wait for that rather than
+	// exit 0 first.
+	time.Sleep(5 * time.Second)
 }
 
 func TestConverseEndsTheGroupOnTermAndHup(t *testing.T) {
