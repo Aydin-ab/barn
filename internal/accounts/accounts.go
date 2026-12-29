@@ -287,6 +287,17 @@ func reusable(probe model.Probe) bool {
 	return probe.Installed && (probe.SignedIn == nil || *probe.SignedIn)
 }
 
+// recheckAfter is how long barn watch reuses a probe that found the harness missing or the account signed out.
+// The dashboard probes such an account each time, so a fresh sign-in shows there at once.
+const recheckAfter = 5 * time.Minute
+
+// Unusable is whether the account's cached probe, younger than recheckAfter, found its harness missing or the
+// account signed out, so barn watch can skip the account.
+func Unusable(b *app.Barn, account model.Account) bool {
+	c := readCache(cachePath(b, account))
+	return c != nil && !reusable(c.probe) && clock.Now().Sub(c.readAt) < recheckAfter
+}
+
 // View is the account's probe and, when the adapter declares usage and withUsage is set, its usage.
 //
 // It uses the cache when that is younger than reusedFor, its probe is reusable and refresh is false, else reads live

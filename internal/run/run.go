@@ -495,6 +495,7 @@ type Call struct {
 type ScriptedRunner struct {
 	Script   map[string][]Completed
 	Detaches []Detached
+	Exits    map[int]int
 	Running  map[int][]bool
 	Calls    []Call
 	// SignalErr is what each Signal returns, nil by default.
@@ -611,4 +612,12 @@ func pyList(argv []string) string {
 		quoted[i] = pyQuote(a)
 	}
 	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+// ExitCode is the scripted exit code of pid, from Exits.
+func (r *ScriptedRunner) ExitCode(pid int) (int, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	code, ok := r.Exits[pid]
+	return code, ok
 }

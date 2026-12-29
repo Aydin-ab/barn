@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -69,8 +70,14 @@ func (r SubprocessRunner) Detach(argv []string, opts DetachOptions) (Detached, e
 		return Detached{}, startError(err)
 	}
 	pid := cmd.Process.Pid
+	c := &child{done: make(chan struct{})}
+	children.Store(pid, c)
+	go func() {
+		cmd.Wait()
+		c.code = cmd.ProcessState.ExitCode()
+		close(c.done)
+	}()
 	started, err := startTime(r, pid)
-	go cmd.Wait()
 	if err != nil {
 		_ = syscall.Kill(-pid, syscall.SIGKILL)
 		return Detached{}, fmt.Errorf("stopped process %d: can't read its start time: %w", pid, err)
@@ -349,4 +356,44 @@ func ended(r Runner, pgid int, err error) bool {
 		}
 	}
 	return true
+}
+
+// ExitCoder is a Runner that tells a detached child's exit code.
+type ExitCoder interface {
+	ExitCode(pid int) (int, bool)
+}
+
+// child is a process Detach started: done closes once it has exited and been reaped, and code is then its exit
+// code, -1 when a signal ended it.
+type child struct {
+	done chan struct{}
+	code int
+}
+
+// children are the processes Detach started in this run of Barn, by pid.
+var children sync.Map
+
+// ExitCode is the exit code of a child Detach started, once it has ended: -1 when a signal ended it. It's
+// false while the child runs, and for a process Barn didn't start.
+func (r SubprocessRunner) ExitCode(pid int) (int, bool) {
+	v, ok := children.Load(pid)
+	if !ok {
+		return 0, false
+	}
+	c := v.(*child)
+	select {
+	case <-c.done:
+		return c.code, true
+	default:
+	}
+	if r.Alive(pid) {
+		return 0, false
+	}
+	// Reaped, so Wait is returning.
+	select {
+	case <-c.done:
+		return c.code, true
+	case <-time.After(time.Second):
+		return 0, false
+	}
 }

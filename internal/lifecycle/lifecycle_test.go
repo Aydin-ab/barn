@@ -87,12 +87,12 @@ func TestChooseHandlerAndStepEvents(t *testing.T) {
 	choose := stdin["pick"]
 	eq(t, choose.Get("kind"), any("step.choose_account"))
 	eq(t, choose.Get("account"), nil)
-	eq(t, model.Dumps(choose.Get("data")), model.Dumps(model.NewDict("path", todo)))
+	eq(t, model.Dumps(choose.Get("data")), model.Dumps(model.NewDict("path", todo, "session_id", nil)))
 	setupEvent := stdin["where"]
 	eq(t, setupEvent.Get("kind"), any("step.setup_folder"))
 	eq(t, setupEvent.Get("account"), any("fake:other"))
-	eq(t, model.Dumps(setupEvent.Get("data")), model.Dumps(model.NewDict("path", moved)))
-	eq(t, model.Dumps(stdin["say"].Get("data")), model.Dumps(model.NewDict("path", moved, "work_dir", moved)))
+	eq(t, model.Dumps(setupEvent.Get("data")), model.Dumps(model.NewDict("path", moved, "session_id", nil)))
+	eq(t, model.Dumps(stdin["say"].Get("data")), model.Dumps(model.NewDict("path", moved, "work_dir", moved, "session_id", nil)))
 	eqList(t, kindsOnly(t, b), []string{"task.started"})
 }
 
@@ -209,7 +209,7 @@ func TestOpenHandlerGetsTheAttachLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	eq(t, ev.Get("kind"), any("step.open_session"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path, "attach", line)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path, "attach", line, "session_id", "f0001")))
 	sameExecs(t, b)
 }
 
@@ -750,7 +750,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	ev := must[*model.Dict](t)(model.LoadsDict(*calls(b)[0].Stdin))
 	eq(t, ev.Get("kind"), any("step.write_task"))
 	eq(t, ev.Get("task"), any("later"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "path", path)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("text", "Some idea", "path", path, "session_id", nil)))
 	eq(t, isDir(path), true)
 	eq(t, isDir(filepath.Join(path, "refs")), false)
 	eq(t, isFile(filepath.Join(path, "TASK.md")), false)

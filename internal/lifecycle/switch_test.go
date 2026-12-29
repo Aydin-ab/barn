@@ -173,7 +173,7 @@ func TestHandoffHandler(t *testing.T) {
 	}
 	eq(t, ev.Get("kind"), any("step.continue_message"))
 	eq(t, ev.Get("account"), any("fake:other"))
-	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path)))
+	eq(t, model.Dumps(ev.Get("data")), model.Dumps(model.NewDict("path", task.Path, "work_dir", task.Path, "session_id", "f0001")))
 }
 
 // The commands package builds the --json reply; here, what it reads, with nothing opened.

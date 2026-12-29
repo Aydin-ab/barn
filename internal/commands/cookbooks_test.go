@@ -257,3 +257,18 @@ func TestConfigListsCookbookRecipesAndInputs(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// recipe show fills a recipe's own variables in its args, as a launch does, and leaves the rest as written.
+func TestRecipeShowFillsTheRecipesOwnVariablesInArgs(t *testing.T) {
+	runner := &run.ScriptedRunner{}
+	b := cookbookBarn(t, runner, "")
+	dir := filepath.Join(b.Config.RecipesDir, "dirs")
+	write(t, filepath.Join(dir, "recipe.toml"),
+		"[inputs]\nmodel = { description = \"the model\", default = \"opus\" }\n"+
+			"[harness.claude-code]\nargs = [\"--add-dir\", \"$BARN_RECIPE/skills\", \"--model\", \"${BARN_INPUT_MODEL}\", \"$BARN_TASK_PATH\", \"$HOME/x\"]\n")
+	code, data := runJSON(t, "recipe", "show", "dirs")
+	want := `{"claude-code": ["--add-dir", "` + dir + `/skills", "--model", "opus", "$BARN_TASK_PATH", "$HOME/x"]}`
+	if got := model.Dumps(data.Get("args")); code != 0 || got != want {
+		t.Fatalf("%d\n%s\n%s", code, got, want)
+	}
+}

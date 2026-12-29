@@ -292,3 +292,27 @@ func TestScriptedDetachConverseSignalAlive(t *testing.T) {
 		t.Fatal("no error")
 	}
 }
+
+// The runner tells a detached child's exit code once it has ended: -1 for a signal, and none while it runs.
+func TestDetachReportsTheExitCode(t *testing.T) {
+	dir := t.TempDir()
+	opts := DetachOptions{StdoutFile: filepath.Join(dir, "out"), StderrFile: filepath.Join(dir, "out")}
+	r := SubprocessRunner{}
+	quick := started(t, []string{"sh", "-c", "exit 3"}, opts)
+	waitGone(t, quick.Pid, 3*time.Second)
+	if code, ok := r.ExitCode(quick.Pid); !ok || code != 3 {
+		t.Errorf("exit 3: %d %v", code, ok)
+	}
+	slow := started(t, []string{"sleep", "30"}, opts)
+	if code, ok := r.ExitCode(slow.Pid); ok {
+		t.Errorf("a running child: %d", code)
+	}
+	syscall.Kill(slow.Pid, syscall.SIGKILL)
+	waitGone(t, slow.Pid, 3*time.Second)
+	if code, ok := r.ExitCode(slow.Pid); !ok || code != -1 {
+		t.Errorf("killed: %d %v", code, ok)
+	}
+	if _, ok := r.ExitCode(1); ok {
+		t.Error("a process Barn didn't start")
+	}
+}

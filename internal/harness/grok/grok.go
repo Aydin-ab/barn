@@ -232,8 +232,8 @@ func promptSource(file string) (arg, stdin string) {
 	return "/dev/stdin", file
 }
 
-// endedEarly watches the process for earlyExit. When it has already ended without its final JSON, the
-// reason is the first line grok wrote on stderr.
+// endedEarly watches the process for earlyExit. One that has already ended failed unless it exited 0, when the
+// runner tells, with a successful final JSON. The reason is the first line grok wrote on stderr, else its exit.
 func (g *Grok) endedEarly(d run.Detached, files runFiles) string {
 	for waited := time.Duration(0); g.Runner.Alive(d.Pid); waited += poll {
 		if waited >= earlyExit {
@@ -241,16 +241,28 @@ func (g *Grok) endedEarly(d run.Detached, files runFiles) string {
 		}
 		time.Sleep(poll)
 	}
-	if out, err := os.ReadFile(files.stdout); err == nil {
-		if result := jsonFrom(string(out)); result != nil && result.Get("is_error") == false {
-			return ""
+	code, known := 0, false
+	if r, ok := g.Runner.(run.ExitCoder); ok {
+		code, known = r.ExitCode(d.Pid)
+	}
+	if !known || code == 0 {
+		if out, err := os.ReadFile(files.stdout); err == nil {
+			if result := jsonFrom(string(out)); result != nil && result.Get("is_error") == false {
+				return ""
+			}
 		}
 	}
 	reason := ""
 	if errText, err := os.ReadFile(files.stderr); err == nil {
 		reason = firstLine(string(errText))
 	}
-	if reason == "" {
+	switch {
+	case reason != "":
+	case known && code > 0:
+		reason = fmt.Sprintf("grok exited with code %d", code)
+	case known && code < 0:
+		reason = "a signal ended grok"
+	default:
 		reason = "grok exited at once"
 	}
 	return reason
