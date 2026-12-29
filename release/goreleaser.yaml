@@ -50,7 +50,10 @@ homebrew_casks:
     repository:
       owner: Aydin-ab
       name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+      # The workflow's own token can't write to another repo, so the tap's deploy key pushes the cask.
+      git:
+        url: "git@github.com:Aydin-ab/homebrew-tap.git"
+        private_key: "{{ .Env.HOMEBREW_TAP_KEY }}"
     commit_msg_template: "barn {{ .Tag }}"
     hooks:
       post:
