@@ -46,7 +46,7 @@ barn restart fix-login --fresh -- --model opus
 
 ## Set arguments for a new session
 
-A [message](concepts/handlers.md#targets) that starts a new session can take `args` for that session only:
+A [message](concepts/handlers.md#send-to-a-new-session) that starts a new session can take `args` for that session only:
 
 ```toml
 [events]

@@ -114,7 +114,7 @@ A task is a folder in [your tasks folder](https://aydin-ab.github.io/barn/refere
 
 ## Handlers
 
-A handler is a shell command, a message Barn sends to a session, or a switch to another account. It runs at a [step](https://aydin-ab.github.io/barn/concepts/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/reference/events/). Put handlers under `[steps]` or `[events]` in your config:
+A handler is a shell command, a message Barn sends to a session, or a switch to another account. It runs at a [step](https://aydin-ab.github.io/barn/concepts/steps/) of a task's life or after an [event](https://aydin-ab.github.io/barn/concepts/events/). Put handlers under `[steps]` or `[events]` in your config:
 
 ```toml
 [steps]

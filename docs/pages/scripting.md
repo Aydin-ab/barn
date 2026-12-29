@@ -59,9 +59,9 @@ Add `--follow` to print events as Barn logs them:
 barn events --follow --json
 ```
 
-Each line is an [event record](reference/events.md#record-format).
+Each line is an [event record](concepts/events.md#record-format).
 
 ## Next
 
-- [Events](reference/events.md): every event kind and the data it carries.
+- [Events](concepts/events.md): every event kind and the data it carries.
 - [Accounts and harnesses](concepts/accounts.md): the first of the Concepts pages, which explain how each part of Barn works.

@@ -40,11 +40,9 @@ continue_message = { file = "~/prompts/continue.md" }
 
 Barn sends it as `/skill <text>`, where `<text>` is the `text` or the file's contents. It sends the step's [default](steps.md#all-steps) when there's no skill and the text is empty.
 
-Barn fills in its [variables](../reference/variables.md#scope) in the text and in a file's contents.
+Barn fills in its [variables](../reference/variables.md#scope) in the text and in a file's contents. An event's message fails when it comes out empty, such as from a blank file.
 
-#### Targets
-
-A message on `start_message` or `continue_message` goes to the session Barn starts for the task. A message on an event says where it goes with `session`:
+A step's message goes to the session Barn starts for the task. An event's message picks its session with `session`:
 
 ```toml
 [events]
@@ -52,40 +50,27 @@ A message on `start_message` or `continue_message` goes to the session Barn star
 "task.finished" = { file = "summary.md", session = "task" }
 ```
 
-`"new"` starts a background session in the task's folder, on the task's account unless the message names another. A new session uses its account's usage like any other.
+#### Send to a new session
 
-!!! note "Opening a new session"
-    Barn doesn't track a new session, so `barn attach` can't open it.
+`session = "new"` starts a background session in the task's folder. It runs on the task's account unless the message sets `account`.
 
-    Claude Code names it after the task, the event and the time, such as `fix-login-task-finished-20261229-143205`. Open it by part of its name, after setting `CLAUDE_CONFIG_DIR` to the account's [sign-in folder](../reference/harnesses.md) unless it's the default:
+Barn doesn't track it, so `barn attach` can't open it. Claude Code names it after the task, the event and the time, such as `fix-login-task-finished-20261229-143205`. Open it by part of its name, after setting `CLAUDE_CONFIG_DIR` to the account's [sign-in folder](../reference/harnesses.md) unless it's the default:
 
-    ```sh
-    claude attach fix-login-task-finished
-    ```
+```sh
+claude attach fix-login-task-finished
+```
 
-    Codex and Grok Build run a new session headless, so there's nothing to open while it runs.
+Codex and Grok Build run it headless, so there's nothing to open.
 
-The handler fails and starts nothing when its message comes out empty, such as from a blank file.
+#### Send to the task's session
 
-#### Task session
+`session = "task"` sends the message to [the task's current session](sessions.md). Barn continues a stopped session with it. The session keeps its own account, so the message takes no `account`.
 
-`session = "task"` sends the message to [the task's current session](sessions.md). That session keeps its own account and folder, so the message takes no `account`. Barn continues the session first if it has stopped.
+Only Claude Code takes a message while the session runs. The agent weighs it as a teammate's request, so it may decline one that doesn't fit its task. The session's permission rules still apply.
 
-It fails on a task without a session. Barn refuses it on `task.created`, `task.removed`, `harness.limit` and `harness.reset`.
+The handler fails on Codex and Grok Build while the session runs. A handler on `task.finished` works on every harness, since `barn finish` stops the session first unless you pass `--keep-session`.
 
-A session that's still running gets the message only on a harness that can take one mid-run. A handler on `task.finished` works on every harness, because `barn finish` stops the session first unless you add `--keep-session`.
-
-!!! note "Claude Code"
-
-    A running session gets the message live, sent from another session named `barn`.
-
-    The agent weighs it as a teammate's request rather than your own prompt, so it may decline one that doesn't fit its task. The session's permission prompts and rules still apply.
-
-!!! note "Codex and Grok Build"
-
-    They can't take a message while a session runs, so the handler fails there.
-
-    Continuing the session once its run ends still reaches it. Stopping and continuing it at once also works, but interrupts the agent mid-step. A shell command can do either with the harness's own commands and `$BARN_SESSION`.
+A `"task"` message fails on a task without a session. Barn refuses one on `task.created`, `task.removed`, `harness.limit` and `harness.reset`, which never have one.
 
 ### Switches
 
