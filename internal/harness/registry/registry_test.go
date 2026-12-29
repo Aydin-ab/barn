@@ -42,7 +42,7 @@ func TestGetHarnessBuildsTheAdapterInItsStateFolder(t *testing.T) {
 	testutil.Isolated(t)
 	withFake(t)
 	state := t.TempDir()
-	h, err := GetHarness("fake", map[string]any{}, &run.ScriptedRunner{}, state)
+	h, err := GetHarness("fake", map[string]any{}, &run.ScriptedRunner{Lenient: true}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,21 +53,21 @@ func TestGetHarnessBuildsTheAdapterInItsStateFolder(t *testing.T) {
 	if f.Folder() != filepath.Join(state, "harness", "fake") {
 		t.Fatal(f.Folder())
 	}
-	h, err = GetHarness("claude-code", map[string]any{}, &run.ScriptedRunner{}, state)
+	h, err = GetHarness("claude-code", map[string]any{}, &run.ScriptedRunner{Lenient: true}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := h.(*claudecode.ClaudeCode); !ok {
 		t.Fatalf("%T", h)
 	}
-	h, err = GetHarness("codex", map[string]any{}, &run.ScriptedRunner{}, state)
+	h, err = GetHarness("codex", map[string]any{}, &run.ScriptedRunner{Lenient: true}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if c, ok := h.(*codex.Codex); !ok || c.CacheDir != filepath.Join(state, "harness", "codex") {
 		t.Fatalf("%T", h)
 	}
-	h, err = GetHarness("grok", map[string]any{}, &run.ScriptedRunner{}, state)
+	h, err = GetHarness("grok", map[string]any{}, &run.ScriptedRunner{Lenient: true}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestGetHarnessBuildsTheAdapterInItsStateFolder(t *testing.T) {
 }
 
 func TestUnknownHarnessIsE006(t *testing.T) {
-	_, err := GetHarness("nope", nil, &run.ScriptedRunner{}, t.TempDir())
+	_, err := GetHarness("nope", nil, &run.ScriptedRunner{Lenient: true}, t.TempDir())
 	e, ok := err.(*errs.Error)
 	if !ok || e.Code != "E006" || e.Message != "no harness named nope" {
 		t.Fatal(err)
@@ -91,7 +91,7 @@ func TestReservedArgsHoldEveryFlagOfASessionsCommands(t *testing.T) {
 	withFake(t)
 	const uuid = "46457969-e64c-45cb-a2f5-9edf1f6d64d9"
 	for name, id := range map[string]string{"claude-code": "46457969", "codex": uuid, "grok": uuid, "fake": "f0001"} {
-		runner := &run.ScriptedRunner{}
+		runner := &run.ScriptedRunner{Lenient: true}
 		h, err := GetHarness(name, map[string]any{}, runner, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -147,7 +147,7 @@ func TestEventKindsAreTheOnesTheAdaptersRaise(t *testing.T) {
 	testutil.Isolated(t)
 	var raised []string
 	for _, name := range HarnessNames() {
-		h, err := GetHarness(name, map[string]any{}, &run.ScriptedRunner{}, t.TempDir())
+		h, err := GetHarness(name, map[string]any{}, &run.ScriptedRunner{Lenient: true}, t.TempDir())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -196,7 +196,7 @@ func TestTheHarnessesPageMatchesTheAdapters(t *testing.T) {
 	}
 	for _, m := range rows {
 		display, name := m[1], m[2]
-		h, err := GetHarness(name, map[string]any{}, &run.ScriptedRunner{}, t.TempDir())
+		h, err := GetHarness(name, map[string]any{}, &run.ScriptedRunner{Lenient: true}, t.TempDir())
 		if err != nil {
 			t.Fatal(name, err)
 		}

@@ -241,7 +241,7 @@ func TestEditOpensTheTasksTaskMDInTheEditor(t *testing.T) {
 
 // A $EDITOR that can't be split into a command is the user's to fix, so it's E020, not a Barn bug.
 func TestAMalformedEditorIsE020(t *testing.T) {
-	b := tasksBarn(t, &run.ScriptedRunner{}, "")
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "")
 	if _, err := b.Store.Create("fix-login", model.NewDict(), "# fix-login\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestAMalformedEditorIsE020(t *testing.T) {
 
 // Under --json, barn edit prints the command it would run, with vi when $EDITOR is empty, and runs nothing.
 func TestEditJSONPrintsTheCommandInsteadOfRunningIt(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := tasksBarn(t, runner, "")
 	task, err := b.Store.Create("fix-login", model.NewDict(), "# fix-login\n")
 	if err != nil {

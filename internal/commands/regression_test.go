@@ -130,7 +130,7 @@ func regressionBarn(t *testing.T) (*app.Barn, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{}})
+	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{"python3 -c": {{}}}})
 	if err := b.Store.EnsureLayout(); err != nil {
 		t.Fatal(err)
 	}

@@ -496,8 +496,11 @@ type ScriptedRunner struct {
 	Script   map[string][]Completed
 	Detaches []Detached
 	Exits    map[int]int
-	Running  map[int][]bool
-	Calls    []Call
+	// Lenient answers a command with no scripted reply with exit 127, as a missing program would. Without it,
+	// such a command panics, so the test that sent it fails.
+	Lenient bool
+	Running map[int][]bool
+	Calls   []Call
 	// SignalErr is what each Signal returns, nil by default.
 	SignalErr error
 	mu        sync.Mutex
@@ -517,6 +520,9 @@ func (r *ScriptedRunner) answer(argv []string) Completed {
 	}
 	replies := r.Script[best]
 	if bestLen < 0 || len(replies) == 0 {
+		if !r.Lenient {
+			panic(fmt.Sprintf("ScriptedRunner: no scripted reply for %s", pyList(argv)))
+		}
 		return Completed{argv, 127, "", fmt.Sprintf("no scripted reply for %s", pyList(argv))}
 	}
 	done := replies[0]

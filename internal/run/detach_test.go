@@ -271,6 +271,7 @@ func TestScriptedDetachConverseSignalAlive(t *testing.T) {
 	if done.Returncode != 0 || done.Stdout != "a\nb\n" || done.Stderr != "e" {
 		t.Fatalf("got %+v", done)
 	}
+	r.Lenient = true
 	if done := r.Converse([]string{"grok"}, Options{}, is("b")); done.Returncode != 127 {
 		t.Fatalf("got %+v", done)
 	}

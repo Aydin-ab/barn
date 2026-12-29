@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -230,5 +231,32 @@ func TestRunningFollowsTheSessionState(t *testing.T) {
 	}
 	if must(h.Running(ref))(t)[0] {
 		t.Fatal("a stopped session is running")
+	}
+}
+
+// Launches at once, from goroutines or processes sharing the folder, each get an id of their own.
+func TestLaunchesAtOnceGetIDsOfTheirOwn(t *testing.T) {
+	h, tmp := setup(t)
+	ids := make([]string, 16)
+	var wg sync.WaitGroup
+	for i := range ids {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ref, err := h.Launch(spec(tmp, "go"))
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			ids[i] = ref.ID
+		}()
+	}
+	wg.Wait()
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			t.Errorf("%s twice in %v", id, ids)
+		}
+		seen[id] = true
 	}
 }

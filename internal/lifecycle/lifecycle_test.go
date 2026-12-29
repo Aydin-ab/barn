@@ -196,7 +196,7 @@ func TestProbeProblemsMoveNothing(t *testing.T) {
 
 func TestOpenHandlerGetsTheAttachLine(t *testing.T) {
 	f := newFixture(t)
-	b := f.make("[steps]\nopen_session = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n", nil)
+	b := f.make("[steps]\nopen_session = { shell = 'tmux new-window \"$BARN_ATTACH\"' }\n", map[string][]run.Completed{"/bin/sh -c": {{}}})
 	task := must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, true))
 	line := shlexJoin(attachArgv("f0001"))
 	all := calls(b)
@@ -217,7 +217,7 @@ func TestAttach(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
-	b.Runner.(*run.ScriptedRunner).Script["python3"] = []run.Completed{{Returncode: 3}}
+	b.Runner.(*run.ScriptedRunner).Script["python3 -c"] = []run.Completed{{Returncode: 3}}
 	eq(t, must[int](t)(Attach(b, "fix", "")), 3)
 	sameExecs(t, b, attachArgv("f0001"))
 }

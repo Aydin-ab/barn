@@ -70,6 +70,7 @@ func TestProbeCantTellOnAnotherExitCode(t *testing.T) {
 func TestProbeNotInstalled(t *testing.T) {
 	e := setup(t)
 	r := newRecorder(map[string][]run.Completed{})
+	r.Lenient = true
 	p, _ := e.adapter(r, nil).Probe(e.account)
 	if p.Installed || p.SignedIn != nil || p.Detail != "no scripted reply for ['codex', '--version']" {
 		t.Errorf("probe %s", model.Dumps(p.ToJSON()))

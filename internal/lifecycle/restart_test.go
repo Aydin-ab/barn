@@ -105,6 +105,7 @@ func onClaudeCode(f *fixture) *app.Barn {
 		"claude --bg":          ok("backgrounded · 46457969 · fix-auth\n  claude attach 46457969    open in this terminal\n"),
 		"claude stop":          ok("stopped 46457969\n"),
 		"claude agents --json": {{Stdout: claudeAgents}, {Stdout: claudeAgents}, {Stdout: "[]"}},
+		"ps":                   {{Returncode: 1}}, // the stopped session's process is gone
 	})
 }
 

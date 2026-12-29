@@ -10,7 +10,7 @@ import (
 
 // A flag Barn sets, after --, is a bad argument: exit 2 with the usage, no harness run and nothing changed.
 func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := tasksBarn(t, runner, "default_account = \"codex:a\"\n[accounts.codex]\na = \"~/a\"\n[accounts.claude-code]\nb = \"~/b\"\n")
 	for _, name := range []string{"planned", "going", "finished"} {
 		if code, _, errOut := barn(t, "new", name, "x"); code != 0 {
@@ -50,7 +50,7 @@ func TestArgsAfterTheDashesCantSetABarnFlag(t *testing.T) {
 
 // Only a choose handler can pick another account, so with any other recipe a clash is refused before the task is made.
 func TestNewStartRefusesABarnFlagBeforeMakingTheTask(t *testing.T) {
-	b := tasksBarn(t, &run.ScriptedRunner{}, "recipes = [\"plain\"]\ndefault_account = \"codex:a\"\n[accounts.codex]\na = \"~/a\"\n")
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "recipes = [\"plain\"]\ndefault_account = \"codex:a\"\n[accounts.codex]\na = \"~/a\"\n")
 	write(t, recipeFile(b, "plain"), "includes = [\"inner\"]\n[steps]\nchoose_account = false\ncheck_launch = { shell = \"true\" }\n")
 	write(t, recipeFile(b, "inner"), "")
 	write(t, recipeFile(b, "chooses"), "[steps]\nchoose_account = { shell = \"echo codex:a\" }\n")
