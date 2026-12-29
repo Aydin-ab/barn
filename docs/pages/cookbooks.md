@@ -40,7 +40,7 @@ Use its recipes anywhere a recipe name goes, such as in your config:
 recipes = ["barn-cookbook/tmux-window"]
 
 [recipe."barn-cookbook/auto-switch"]
-to = "claude-code:personal"
+account = "claude-code:personal"
 ```
 
 Or for one task:
@@ -95,15 +95,15 @@ barn cookbook add <her repo> alice
     About     Move tasks to another account at a limit
     Folder    ~/.config/barn/cookbooks/alice/recipes/auto-switch
     Match     every task
-    Inputs    to (missing): the account to move tasks to at a limit
-    Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
+    Inputs    account (missing): the account to move tasks to at a limit
+    Steps     on_limit = { switch_to = "$BARN_INPUT_ACCOUNT" }
     ```
 
 3. Set the inputs it needs in your config:
 
     ```toml
     [recipe."alice/auto-switch"]
-    to = "claude-code:personal"
+    account = "claude-code:personal"
     ```
 
 4. Try it on one task:
@@ -179,11 +179,13 @@ The [includes](concepts/recipes.md#includes) apply first, so the recipe itself c
     description = "Switches tasks to another account at a usage limit"
 
     [inputs]
-    to = { description = "the account to switch tasks to at a usage limit, as harness:account" }
+    account = { description = "the account to switch tasks to at a usage limit, as harness:account" }
 
     [steps]
-    on_limit = { switch_to = "$BARN_INPUT_TO" }
+    on_limit = { switch_to = "$BARN_INPUT_ACCOUNT" }
     ```
+
+- Name each input after what it holds, such as `account` or `worktrees_dir`, not after a word like `to`.
 
 - Check each dependency in the `check_launch` step and print what's missing on stderr. A non-zero exit refuses the launch before anything changes:
 
