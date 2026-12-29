@@ -721,6 +721,24 @@ func IsCookbookName(name string) bool {
 	return recipeName.MatchString(name)
 }
 
+// IsRecipeName reports whether name can name a recipe: lowercase letters, digits and -.
+func IsRecipeName(name string) bool {
+	return recipeName.MatchString(name)
+}
+
+// Isolated is a copy of c as a new user's config would be, for checking recipes and views from elsewhere. It finds
+// your own recipes in recipesDir, your own views in viewsDir and the cookbooks in cookbooksDir. It has no default
+// recipes, no default view and no inputs set, and its errors point at path instead of your config file.
+func (c *Config) Isolated(path, recipesDir, viewsDir, cookbooksDir string) *Config {
+	n := *c
+	n.Path = path
+	n.RecipesDir, n.ViewsDir, n.CookbooksDir = recipesDir, viewsDir, cookbooksDir
+	n.Recipes, n.DefaultView = nil, ""
+	n.loaded, n.views = nil, nil
+	n.inputs, n.viewValues = model.NewDict(), model.NewDict()
+	return &n
+}
+
 // CookbookWarning is what barn doctor warns about the folder name in cookbooks_dir, or "": a bad name, which Barn
 // skips, or no recipes folder.
 func (c *Config) CookbookWarning(name string) string {

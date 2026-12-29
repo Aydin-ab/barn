@@ -244,13 +244,17 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		flag([]string{"--edit"}, "open the config in $EDITOR", func(a *commands.Args) { a.Edit = true }),
 	})
 	var recipes *parser
-	recipes = cmd("recipe", "shows what a recipe would run", nil,
-		&positional{name: "action", help: "show", choices: []allowed{
+	dir := value([]string{"--dir"}, "make it in this folder, not your recipes folder", func(a *commands.Args, v string) { a.Dir = v }).as("DIR").completes(anyFolder)
+	dir.only = []string{"new"}
+	recipes = cmd("recipe", "lists, shows or creates recipes", []*option{dir},
+		&positional{name: "action", help: "list, show or new", choices: []allowed{
+			{"list", "lists every recipe with its description", "[<cookbook>]"},
 			{"show", "shows what a recipe would run", "<name>"},
+			{"new", "creates a recipe", "<name>"},
 		}, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
-		&positional{name: "name", nargs: "?", help: "for show: recipe name, or <cookbook>/<recipe>", complete: shownRecipe, set: func(a *commands.Args, vs []string) {
+		&positional{name: "name", nargs: "?", help: "for show: a recipe, or <cookbook>/<recipe>. For list: a cookbook. For new: a name", complete: recipeArg, set: func(a *commands.Args, vs []string) {
 			switch {
-			case a.Action == "show" && len(vs) == 0:
+			case (a.Action == "show" || a.Action == "new") && len(vs) == 0:
 				recipes.require(recipes.pos[1])
 			case len(vs) > 0:
 				a.Name = vs[0]
@@ -264,16 +268,20 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		{"add", "installs a cookbook", "<repo> [<name>]"},
 		{"update", "updates cookbooks", "[<name>...]"},
 		{"remove", "deletes a cookbook", "<name>"},
+		{"check", "checks a cookbook before you share it", "[<folder>] [<name>]"},
 	}
-	books = cmd("cookbook", "installs, updates or deletes cookbooks", []*option{force},
-		&positional{name: "action", help: "add, update or remove", choices: bookActions, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
+	books = cmd("cookbook", "installs, updates, deletes or checks cookbooks", []*option{force},
+		&positional{name: "action", help: "add, update, remove or check", choices: bookActions, set: func(a *commands.Args, vs []string) { a.Action = vs[0] }},
 		&positional{name: "arg", nargs: "*", help: "the arguments its action takes", complete: cookbookArg,
 			set: func(a *commands.Args, vs []string) {
-				if most := map[string]int{"add": 2, "remove": 1}[a.Action]; most > 0 && len(vs) > most {
+				if most := map[string]int{"add": 2, "remove": 1, "check": 2}[a.Action]; most > 0 && len(vs) > most {
 					books.fail("unrecognized arguments: %s", strings.Join(vs[most:], " "))
 				}
-				if a.Action == "add" && len(vs) > 0 {
+				switch {
+				case a.Action == "add" && len(vs) > 0:
 					a.Repo, vs = vs[0], vs[1:]
+				case a.Action == "check" && len(vs) > 0:
+					a.Folder, vs = vs[0], vs[1:]
 				}
 				if len(vs) > 0 {
 					a.Cookbooks = vs

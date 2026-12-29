@@ -61,7 +61,7 @@ func TestShortCommandNamesAreGone(t *testing.T) {
 	for argv, want := range map[string]string{
 		"rm x":          "invalid choice: 'rm'",
 		"ls":            "invalid choice: 'ls'",
-		"cookbook rm x": "invalid choice: 'rm' (choose from add, update, remove)",
+		"cookbook rm x": "invalid choice: 'rm' (choose from add, update, remove, check)",
 	} {
 		code, _, errOut := call(strings.Fields(argv)...)
 		if code != 2 || !strings.Contains(errOut, want) {
@@ -103,7 +103,8 @@ func TestCommandHelpIsPlainTextWithin80Columns(t *testing.T) {
 		}
 		for _, ps := range p.pos {
 			for _, c := range ps.choices {
-				if ps.name == "action" && !strings.Contains(out, "\n    "+c.value+" "+c.usage+" ") {
+				head := "\n    " + c.value + " " + c.usage
+				if ps.name == "action" && !strings.Contains(out, head+" ") && !strings.Contains(out, head+"\n") {
 					t.Errorf("%s: no action %s %s in:\n%s", p.command(), c.value, c.usage, out)
 				}
 			}

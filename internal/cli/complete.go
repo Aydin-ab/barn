@@ -378,16 +378,34 @@ func viewNames(l *line) ([]candidate, directive) {
 	return out, 0
 }
 
-// shownRecipe is barn recipe's name, which only show takes.
-func shownRecipe(l *line) ([]candidate, directive) {
-	if !slices.Equal(l.args, []string{"show"}) {
-		return nil, 0
+// recipeArg is barn recipe's name: a recipe for show, a cookbook for list. new takes a new name.
+func recipeArg(l *line) ([]candidate, directive) {
+	switch {
+	case slices.Equal(l.args, []string{"show"}):
+		return recipeNames(l)
+	case slices.Equal(l.args, []string{"list"}):
+		l.none = "No cookbooks."
+		cfg := l.config()
+		if cfg == nil {
+			return nil, 0
+		}
+		var out []candidate
+		for _, name := range cfg.Cookbooks() {
+			out = append(out, candidate{value: name})
+		}
+		return out, 0
 	}
-	return recipeNames(l)
+	return nil, 0
 }
 
-// cookbookArg offers the cookbooks for barn cookbook update, each once, and for remove's one name.
+// cookbookArg offers the cookbooks for barn cookbook update, each once, remove's one name, and check's folder.
 func cookbookArg(l *line) ([]candidate, directive) {
+	if len(l.args) > 0 && l.args[0] == "check" {
+		if len(l.args) == 1 {
+			return anyFolder(l)
+		}
+		return nil, 0
+	}
 	if len(l.args) == 0 || l.args[0] != "update" && (l.args[0] != "remove" || len(l.args) > 1) {
 		return nil, 0
 	}

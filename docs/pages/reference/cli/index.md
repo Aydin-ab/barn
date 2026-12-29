@@ -30,10 +30,13 @@
 | [`barn accounts`](status.md#barn-accounts)                | Shows each account's usage and limits         |
 | [`barn events`](status.md#barn-events)                    | Prints the event log                          |
 | [`barn watch`](status.md#barn-watch)                      | Watches for usage limits and stopped sessions |
+| [`barn recipe list`](recipes.md#barn-recipe-list)         | Lists every recipe with its description       |
 | [`barn recipe show`](recipes.md#barn-recipe-show)         | Shows what a recipe would run                 |
+| [`barn recipe new`](recipes.md#barn-recipe-new)           | Creates a recipe                              |
 | [`barn cookbook add`](recipes.md#barn-cookbook-add)       | Installs a cookbook                           |
 | [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks                             |
 | [`barn cookbook remove`](recipes.md#barn-cookbook-remove) | Deletes a cookbook                            |
+| [`barn cookbook check`](recipes.md#barn-cookbook-check)   | Checks a cookbook before you share it         |
 
 ## Global options
 

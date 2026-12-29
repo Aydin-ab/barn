@@ -4,19 +4,32 @@ A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so y
 
 ## Make a recipe
 
-1. Write the recipe's `recipe.toml` in a new folder of your [recipes folder](reference/files.md#recipes-folder), such as `~/.config/barn/recipes/repo-folder/`:
+1. Create the recipe's folder in your [recipes folder](reference/files.md#recipes-folder):
+
+    ```sh
+    barn recipe new repo-folder
+    ```
+
+    ```text
+    Created repo-folder in ~/.config/barn/recipes/repo-folder.
+    ```
+
+    It holds a starter `recipe.toml`, a `README.md`, and a `check.sh` that checks what the recipe needs before each launch.
+
+2. Set what the recipe does in its `recipe.toml`:
 
     ```toml
     description = "Work in a folder of its own for a task with a repo"
     match = { repo = "*" }
 
     [steps]
+    check_launch = { shell = '"$BARN_RECIPE/check.sh"' }
     setup_folder = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
     ```
 
-    This one sets the `setup_folder` [step](concepts/steps.md#replacing-a-step) for each task whose `TASK.md` has a `repo`. See [every key](reference/config/index.md#recipetoml) a recipe takes.
+    This one sets the `setup_folder` [step](concepts/steps.md#replacing-a-step) for each task whose `TASK.md` has a `repo`, and keeps the starter's `check_launch`. See [every key](reference/config/index.md#recipetoml) a recipe takes.
 
-2. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
+3. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
 
     ```sh
     #!/bin/sh
@@ -37,7 +50,7 @@ A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so y
         chmod +x ~/.config/barn/recipes/repo-folder/make-folder.sh
         ```
 
-3. Preview what the recipe runs:
+4. Preview what the recipe runs:
 
     ```sh
     barn recipe show repo-folder
@@ -45,7 +58,7 @@ A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so y
 
     `barn doctor` checks all your recipes along with the rest of your setup.
 
-4. Optionally, declare [inputs](concepts/recipes.md#inputs) in the `recipe.toml` for values that each user sets in their config, such as an account.
+5. Optionally, declare [inputs](concepts/recipes.md#inputs) in the `recipe.toml` for values that each user sets in their config, such as an account.
 
 ## Clean up after a task
 
@@ -173,8 +186,15 @@ my-cookbook/
     repo-folder/
       README.md
       recipe.toml
+      check.sh
       make-folder.sh
       remove-folder.sh
+```
+
+Or start it there with `--dir`:
+
+```sh
+barn recipe new repo-folder --dir ~/src/my-cookbook/recipes
 ```
 
 Its users pick it by its full name:
@@ -185,14 +205,19 @@ recipes = ["my-cookbook/repo-folder"]
 
 ## Validate a recipe
 
-Check each recipe as a new user would, with a scratch config that sets only its inputs:
+Check each recipe and view in your cookbook as a new user's Barn would load them:
 
 ```sh
-barn recipe show my-cookbook/repo-folder --config scratch.toml
-barn doctor --config scratch.toml
+barn cookbook check ~/src/my-cookbook
 ```
 
-Every line of `barn doctor` should say `ok`.
+```text
+ok   recipe my-cookbook/repo-folder: /home/you/src/my-cookbook/recipes/repo-folder/recipe.toml
+ok   recipe my-cookbook/repo-folder step check_launch: /home/you/src/my-cookbook/recipes/repo-folder/check.sh
+ok   recipe my-cookbook/repo-folder step setup_folder: /home/you/src/my-cookbook/recipes/repo-folder/make-folder.sh
+```
+
+Every line should say `ok`. Barn also warns about a recipe or view with no `README.md` or `description`.
 
 ## Next
 

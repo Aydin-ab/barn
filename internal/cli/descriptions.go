@@ -93,6 +93,14 @@ var descriptions = map[string]string{
 		"`unknown key workdir (did you mean work_dir?)`. Barn ignores any other key you add.",
 	"config": "It fills in Barn's defaults and prints TOML you could paste back. " +
 		"Comments after it list every recipe with its description and `match`, then every view.",
+	"recipe list": "It prints each recipe in your [recipes folder](../files.md#recipes-folder), then each cookbook's, with its " +
+		"description. A cookbook's name narrows it to that cookbook's recipes. Your " +
+		"[default recipes](../../concepts/recipes.md#default-recipes) say `(default)`, and a recipe that can't load says why.",
+	"recipe new": "It makes the recipe's folder in your [recipes folder](../files.md#recipes-folder), or in `--dir`, with three files:\n\n" +
+		"- `recipe.toml`, with a description to replace and a `check_launch` step that runs `check.sh`\n" +
+		"- `check.sh`, which checks what the recipe needs before each launch\n" +
+		"- `README.md`, with the sections a [shared recipe](../../cookbooks.md#write-the-readmes) has\n\n" +
+		"The README names it `<cookbook>/<name>` in a cookbook's `recipes/` folder.",
 	"recipe show": "It runs nothing. The name can be a cookbook's recipe, such as `alice/daily`.\n\n" +
 		"It prints the recipe's description, folder, `match`, includes, inputs, args, steps and events. " +
 		"Each input is marked `yours`, `default` or `missing` to show where its value comes from. " +
@@ -110,6 +118,13 @@ var descriptions = map[string]string{
 		"`-f` removes it anyway. A recipe is in use when your config lists it, another recipe includes it, or a task " +
 		"*to do* or *in progress* picked it with `--recipe`.\n\n" +
 		"It deletes the cookbook's folder with any edits you made in it. Barn deletes only the link for a cookbook you linked in.",
+	"cookbook check": "It checks each recipe and view in a cookbook folder, the current one by default, as a new user's Barn " +
+		"would load them. It installs nothing.\n\n" +
+		"Each must load, its includes must resolve, and each handler's program must exist. " +
+		"An include can name a recipe in one of your installed cookbooks. Your own recipes, views and inputs don't count, so a " +
+		"required input left unset is fine.\n\n" +
+		"The cookbook is named `<name>`, or after its folder. It prints a line for each check, as `barn doctor` does, and warns " +
+		"about a recipe or view with no `README.md` or description. It exits 1 when a check fails.",
 	"completion": "Put the script [where your shell looks](../../install.md#set-up-tab-completion). " +
 		"It asks Barn for every completion, so you never need to regenerate it.",
 }
