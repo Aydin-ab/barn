@@ -272,7 +272,7 @@ func TestBarnsBoardGoesLiveToo(t *testing.T) {
 }
 
 func TestDoctorChecksEachView(t *testing.T) {
-	b := tasksBarn(t, &run.ScriptedRunner{}, "default_view = \"gone\"\n")
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "default_view = \"gone\"\n")
 	views := filepath.Join(filepath.Dir(b.Config.Path), "views")
 	write(t, filepath.Join(views, "focus", "view.toml"), "shell = \"./focus.sh\"\n")
 	script(t, filepath.Join(views, "focus", "focus.sh"))

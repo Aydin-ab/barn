@@ -147,7 +147,7 @@ func TestExecReturnsTheExitCode(t *testing.T) {
 }
 
 func TestScriptedRunnerMatchesTheLongestPrefix(t *testing.T) {
-	r := &ScriptedRunner{Script: map[string][]Completed{
+	r := &ScriptedRunner{Lenient: true, Script: map[string][]Completed{
 		"claude":        {{Stdout: "a"}},
 		"claude agents": {{Stdout: "b"}},
 	}}
@@ -179,7 +179,7 @@ func TestScriptedRunnerRepliesInTurnAndRecordsCalls(t *testing.T) {
 	if !c[1].Exec || c[1].Cwd != "/w" || c[1].Argv[1] != "y" || *c[2].Stdin != "in" {
 		t.Fatalf("got %+v", c)
 	}
-	if done := (&ScriptedRunner{}).Run([]string{"a b"}, Options{}); done.Stderr != "no scripted reply for ['a b']" {
+	if done := (&ScriptedRunner{Lenient: true}).Run([]string{"a b"}, Options{}); done.Stderr != "no scripted reply for ['a b']" {
 		t.Fatalf("got %q", done.Stderr)
 	}
 }
@@ -234,4 +234,15 @@ func TestMergedEnvDropsInheritedRunValues(t *testing.T) {
 	if !strings.Contains(got, "BARN_CONFIG=/c") || !strings.Contains(got, "BARN_SESSION=inner") {
 		t.Errorf("env: %s", got)
 	}
+}
+
+// A runner that isn't Lenient fails the test that sends a command with no scripted reply.
+func TestAStrictRunnerPanicsOnAnUnscriptedCommand(t *testing.T) {
+	defer func() {
+		if r := recover(); r != "ScriptedRunner: no scripted reply for ['codex', 'exec']" {
+			t.Errorf("recovered %v", r)
+		}
+	}()
+	(&ScriptedRunner{Script: map[string][]Completed{"claude": {{}}}}).Run([]string{"codex", "exec"}, Options{})
+	t.Error("no panic")
 }

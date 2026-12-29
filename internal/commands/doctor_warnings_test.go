@@ -52,7 +52,7 @@ func TestDoctorWarnsAboutALimitHandlerNoHarnessCanTrigger(t *testing.T) {
 		"[accounts.grok]\na = \"~/a\"\n[accounts.codex]\na = \"~/a\"\n":                 true,
 		"[accounts.fake]\na = \"~/a\"\n":                                                true,
 	} {
-		b := tasksBarn(t, &run.ScriptedRunner{}, "recipes = [\"top\"]\n"+accounts+handlers)
+		b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "recipes = [\"top\"]\n"+accounts+handlers)
 		write(t, recipeFile(b, "top"), "includes = [\"auto\"]\n")
 		write(t, recipeFile(b, "auto"), handlers)
 		write(t, recipeFile(b, "unlisted"), handlers)
@@ -63,12 +63,12 @@ func TestDoctorWarnsAboutALimitHandlerNoHarnessCanTrigger(t *testing.T) {
 		same(t, doctorWarnings(t), "steps.on_limit"+tail, `events."harness.limit"`+tail,
 			"recipe auto steps.on_limit"+tail, `recipe auto events."harness.limit"`+tail)
 	}
-	tasksBarn(t, &run.ScriptedRunner{}, "[steps]\non_limit = false\n")
+	tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "[steps]\non_limit = false\n")
 	same(t, doctorWarnings(t))
 }
 
 func TestDoctorWarnsAboutASkillOnlySomeAccountsHave(t *testing.T) {
-	b := tasksBarn(t, &run.ScriptedRunner{}, "[accounts.claude-code]\nhas = \"~/has\"\nlacks = \"~/lacks\"\n"+
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "[accounts.claude-code]\nhas = \"~/has\"\nlacks = \"~/lacks\"\n"+
 		"[accounts.codex]\na = \"~/lacks\"\n[steps]\nstart_message = { skill = \"/work-on-task fast\", text = \"x\" }\n")
 	home := os.Getenv("HOME")
 	write(t, recipeFile(b, "r"), "[inputs]\nskill = { description = \"d\", default = \"up\" }\nother = { description = \"d\" }\n"+
@@ -90,7 +90,7 @@ func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 	const accounts = "default_account = \"fake:work\"\n[accounts.fake]\nwork = \"~/work\"\n"
 	const text = "[inputs]\nto = { description = \"d\", default = \"claude-code:personal\" }\n[steps]\non_limit = { switch_to = \"$BARN_INPUT_TO\" }\n"
 	const problem = `recipe r: steps.on_limit.switch_to (input "to"): no account "claude-code:personal" under [accounts]; the accounts are fake:work`
-	b := tasksBarn(t, &run.ScriptedRunner{}, "recipes = [\"top\"]\n"+accounts)
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "recipes = [\"top\"]\n"+accounts)
 	write(t, recipeFile(b, "top"), "includes = [\"r\"]\nmatch = { repo = \"work-app\" }\n")
 	write(t, recipeFile(b, "r"), "match = { repo = \"work-app\" }\n"+text)
 	for _, argv := range [][]string{{"new", "a", "x"}, {"start", "a", "--no-open"}, {"finish", "a"}, {"reopen", "a", "--no-open"}, {"reset", "a"}, {"show", "a"}, {"recipe", "show", "r"}} {
@@ -108,7 +108,7 @@ func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 	}
 	same(t, doctorWarnings(t))
 
-	b = tasksBarn(t, &run.ScriptedRunner{}, accounts)
+	b = tasksBarn(t, &run.ScriptedRunner{Lenient: true}, accounts)
 	write(t, recipeFile(b, "r"), text)
 	_, checks, _ = checksOf(t, "doctor")
 	if c, has := checks["recipe r accounts"]; has || !ok(checks["recipe r"]) {
@@ -118,7 +118,7 @@ func TestAnUndefinedAccountBlocksOnlyTheTasksItsRecipeAppliesTo(t *testing.T) {
 }
 
 func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
-	b := tasksBarn(t, &run.ScriptedRunner{}, "")
+	b := tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "")
 	write(t, recipeFile(b, "r"), "match = { craeted = \"*\", team = \"*\", repo = \"*\", workdir = \"x\" }\n")
 	same(t, doctorWarnings(t), `recipe r match.workdir: no TASK.md has "workdir" (did you mean "work_dir"?)`)
 	write(t, filepath.Join(b.Config.TasksDir, "old", "TASK.md"), "---\nworkdir: x\n---\n# old\n")
@@ -126,7 +126,7 @@ func TestDoctorWarnsAboutAMatchKeyATypoAwayFromAKnownOne(t *testing.T) {
 }
 
 func TestDoctorPrintsTheConfigsWarnings(t *testing.T) {
-	tasksBarn(t, &run.ScriptedRunner{}, "[harness.fake]\nargs = [\"--api-key\", \"hunter2\"]\n")
+	tasksBarn(t, &run.ScriptedRunner{Lenient: true}, "[harness.fake]\nargs = [\"--api-key\", \"hunter2\"]\n")
 	same(t, doctorWarnings(t), "harness.fake.args gives --api-key a value: args show in the process list, so keep secrets out of them")
 	if code, _, _ := barn(t, "doctor"); code != 1 { // the tasks folder is missing
 		t.Error(code)
@@ -168,7 +168,7 @@ func loadsQuietly(t *testing.T, where, text, recipe string) {
 			return
 		}
 	}
-	commands.SetLoad(t, app.FromConfig(cfg, &run.ScriptedRunner{}))
+	commands.SetLoad(t, app.FromConfig(cfg, &run.ScriptedRunner{Lenient: true}))
 	for _, w := range doctorWarnings(t) {
 		if !strings.HasSuffix(w, "which isn't a recipe") {
 			t.Errorf("%s: %s", where, w)
@@ -192,7 +192,7 @@ func viewLoadsQuietly(t *testing.T, where, accounts, view string) {
 		t.Errorf("%s: %v\n%s", where, err, view)
 		return
 	}
-	commands.SetLoad(t, app.FromConfig(cfg, &run.ScriptedRunner{}))
+	commands.SetLoad(t, app.FromConfig(cfg, &run.ScriptedRunner{Lenient: true}))
 	for _, w := range doctorWarnings(t) {
 		t.Errorf("%s: %s", where, w)
 	}

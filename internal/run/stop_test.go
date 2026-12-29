@@ -100,12 +100,12 @@ func TestStopGroupWhenPsCantTellIsAnError(t *testing.T) {
 		"empty":      {"ps": {{Returncode: 0}}},
 		"group":      {"ps -o lstart=": {{Returncode: 1}}, "ps -o pid=": {{Returncode: 2, Stderr: "bad"}}},
 	} {
-		r := &ScriptedRunner{Script: script}
+		r := &ScriptedRunner{Script: script, Lenient: true}
 		if err := StopGroup(r, Detached{Pid: 42, StartedAt: at42}, time.Second); err == nil || strings.Contains(calls(r), "Signal") {
 			t.Fatalf("%s: got %v, calls %v", name, err, calls(r))
 		}
 	}
-	if got := StartTime(&ScriptedRunner{}, 42); got != "" {
+	if got := StartTime(&ScriptedRunner{Lenient: true}, 42); got != "" {
 		t.Fatalf("got %q", got)
 	}
 }

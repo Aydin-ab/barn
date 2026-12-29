@@ -157,6 +157,9 @@ func (f *fixture) barn(toml string, script map[string][]run.Completed) *app.Barn
 	if script == nil {
 		script = map[string][]run.Completed{}
 	}
+	if _, set := script["python3 -c"]; !set {
+		script["python3 -c"] = []run.Completed{{}} // the fake harness's attach command
+	}
 	return app.FromConfig(cfg, &run.ScriptedRunner{Script: script})
 }
 

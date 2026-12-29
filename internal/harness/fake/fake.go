@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/frontmatter"
@@ -177,7 +178,25 @@ func contains(list any, name string) bool {
 }
 
 func (h *FakeHarness) Launch(spec model.LaunchSpec) (model.SessionRef, error) {
-	return h.start(h.nextID(), spec, []any{spec.Prompt})
+	return h.startNew(spec, []any{spec.Prompt})
+}
+
+// startNew starts a session under the next free id, holding the sessions folder's lock from picking the id to
+// writing its file, so launches at once, even from other processes, each get an id of their own.
+func (h *FakeHarness) startNew(spec model.LaunchSpec, prompts []any) (model.SessionRef, error) {
+	dir := filepath.Join(h.Folder(), "sessions")
+	if err := os.MkdirAll(dir, 0o777); err != nil {
+		return model.SessionRef{}, err
+	}
+	lock, err := os.OpenFile(filepath.Join(dir, ".lock"), os.O_CREATE|os.O_RDWR, 0o666)
+	if err != nil {
+		return model.SessionRef{}, err
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return model.SessionRef{}, err
+	}
+	return h.start(h.nextID(), spec, prompts)
 }
 
 func (h *FakeHarness) AttachArgv(ref model.SessionRef) []string {
@@ -199,7 +218,7 @@ func (h *FakeHarness) Resume(ref model.SessionRef, spec model.LaunchSpec) (model
 		return model.SessionRef{}, err
 	}
 	if session == nil {
-		return h.start(h.nextID(), spec, promptsWith(session, spec.Prompt))
+		return h.startNew(spec, promptsWith(session, spec.Prompt))
 	}
 	if session.Get("state") == "running" {
 		return model.SessionRef{}, harness.ErrRunning

@@ -74,7 +74,8 @@ func lifecycleBarn(t *testing.T) (*app.Barn, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{}})
+	// Attach runs each harness's attach command.
+	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{"python3 -c": {{}}, "claude": {{}}, "codex": {{}}, "grok": {{}}}})
 	meta := model.NewDict("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18})
 	if _, err := b.Store.Create("fix-auth", meta, "# fix-auth\n"); err != nil {
 		t.Fatal(err)

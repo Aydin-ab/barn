@@ -253,6 +253,7 @@ func TestProbeBadJson(t *testing.T) {
 func TestProbeNotInstalled(t *testing.T) {
 	e := setup(t)
 	cc, runner := adapter(nil, e)
+	runner.Lenient = true
 	p, _ := cc.Probe(e.second)
 	if p.Installed || p.SignedIn != nil {
 		t.Errorf("got %s", model.Dumps(p.ToJSON()))
@@ -372,7 +373,8 @@ func TestLaunchWithoutID(t *testing.T) {
 
 func TestAttachArgv(t *testing.T) {
 	e := setup(t)
-	cc, _ := adapter(nil, e)
+	cc, runner := adapter(nil, e)
+	runner.Lenient = true
 	ref := model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("config_dir", e.second.ConfigDir)}
 	want := []string{"env", "CLAUDE_CONFIG_DIR=" + e.second.ConfigDir, "claude", "attach", "46457969"}
 	if got := cc.AttachArgv(ref); !slices.Equal(got, want) {

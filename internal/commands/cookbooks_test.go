@@ -40,7 +40,7 @@ on_limit = { switch_to = "$BARN_INPUT_TO" }
 }
 
 func TestRecipeShowPrintsTheRecipeAsItWouldRun(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := cookbookBarn(t, runner, "")
 	code, out, errOut := barn(t, "recipe", "show", "alice/notify")
 	folder := filepath.Join(b.Config.CookbooksDir, "alice", "recipes", "notify")
@@ -76,7 +76,7 @@ Events    "task.created" = [{ shell = "notify \"$BARN_INPUT_MSG\" \"$BARN_TASK\"
 // recipe show lists a recipe's [harness.<h>] args as written, one line per harness in the file's order,
 // and --json gives them under args.
 func TestRecipeShowListsHarnessArgs(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := cookbookBarn(t, runner, "")
 	write(t, filepath.Join(b.Config.RecipesDir, "models", "recipe.toml"),
 		"[harness.codex]\nargs = []\n[harness.claude-code]\nargs = [\"--model\", \"opus\", \"$HOME/x\", \"a \\\"b\\\"\"]\n"+
@@ -106,7 +106,7 @@ func TestRecipeShowListsHarnessArgs(t *testing.T) {
 }
 
 func TestRecipeShowTreeOfIncludes(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := cookbookBarn(t, runner, "")
 	write(t, filepath.Join(b.Config.RecipesDir, "mine", "recipe.toml"), "includes = [\"alice/daily\", \"alice/fmt\"]\n")
 	code, out, errOut := barn(t, "recipe", "show", "mine")
@@ -131,7 +131,7 @@ func TestRecipeShowTreeOfIncludes(t *testing.T) {
 }
 
 func TestRecipeShowErrors(t *testing.T) {
-	b := cookbookBarn(t, &run.ScriptedRunner{}, "")
+	b := cookbookBarn(t, &run.ScriptedRunner{Lenient: true}, "")
 	code, _, errOut := barn(t, "recipe", "show", "alice/nope")
 	if code != 1 || !strings.HasPrefix(errOut, "barn: E005 config: unknown recipe \"alice/nope\" in recipe show: no folder ") {
 		t.Fatalf("%d %q", code, errOut)
@@ -260,7 +260,7 @@ func TestConfigListsCookbookRecipesAndInputs(t *testing.T) {
 
 // recipe show fills a recipe's own variables in its args, as a launch does, and leaves the rest as written.
 func TestRecipeShowFillsTheRecipesOwnVariablesInArgs(t *testing.T) {
-	runner := &run.ScriptedRunner{}
+	runner := &run.ScriptedRunner{Lenient: true}
 	b := cookbookBarn(t, runner, "")
 	dir := filepath.Join(b.Config.RecipesDir, "dirs")
 	write(t, filepath.Join(dir, "recipe.toml"),

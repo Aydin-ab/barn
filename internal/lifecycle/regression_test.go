@@ -8,6 +8,7 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/run"
 	"github.com/Aydin-ab/barn/internal/store"
 )
 
@@ -128,7 +129,7 @@ func TestTaskEventsCarryTheFolder(t *testing.T) {
 
 func TestEventHandlersRunInTheTaskFolder(t *testing.T) {
 	f := newFixture(t)
-	b := f.barn("[events]\n\"task.finished\" = { shell = \"pwd\" }\n", nil)
+	b := f.barn("[events]\n\"task.finished\" = { shell = \"pwd\" }\n", map[string][]run.Completed{"/bin/sh -c": {{}}})
 	write(t, b, "in_progress", "a", "---\ntype: coding\n---\n")
 	must[*model.Task](t)(Finish(b, "a", false, false))
 	var found []string
