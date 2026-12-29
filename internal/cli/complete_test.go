@@ -92,7 +92,7 @@ func TestCompleteValues(t *testing.T) {
 	statuses := []string{"todo\t", "in_progress\t", "done\t"}
 	common := []string{"-h\tshow this help message and exit", "--help\tshow this help message and exit", "--json\tprint JSON for scripts",
 		"--config\tuse this config file instead of BARN_CONFIG or the default path"}
-	newFlags := append(slices.Clone(common), "--start\tstart the task once it is created",
+	newFlags := append(slices.Clone(common), "--set\tset a key in its TASK.md, such as repo=web (repeatable)", "--start\tstart the task once it is created",
 		"--account\tthe account to start it on, such as claude-code:work, with --start", "--work-dir\tthe folder its session works in, with --start",
 		"--no-open\tdon't open the session, with --start", "--recipe\tadd this recipe to the ones that match (repeatable)",
 		"--no-recipe\tleave out this recipe and its includes (repeatable)")

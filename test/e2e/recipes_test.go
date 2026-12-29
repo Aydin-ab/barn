@@ -56,3 +56,16 @@ check_finish = { shell = '"$BARN_RECIPE/log.sh" finished' }
 	}
 	w.fails("E005", "reopen", "fix-auth", "--recipe", "nope")
 }
+
+// A key set on barn new is in TASK.md before the first start, so a default recipe that matches it applies to the
+// task from the start, and only to that task.
+func TestASetKeyMakesARecipeMatch(t *testing.T) {
+	w := readyWorld(t)
+	w.write(filepath.Join(w.root, "recipes", "in-repo", "recipe.toml"), "description = \"tasks with a repo\"\nmatch = { repo = \"*\" }\n")
+	config := w.read(w.config)
+	w.write(w.config, "recipes = [\"in-repo\"]\n"+config)
+	w.ok("new", "with-repo", "--set", "repo=barn")
+	w.ok("new", "without")
+	equal(t, w.ok("show", "with-repo")["recipes"], []any{map[string]any{"name": "in-repo", "reason": "match: repo"}})
+	equal(t, w.ok("show", "without")["recipes"], []any{})
+}

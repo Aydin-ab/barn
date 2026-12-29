@@ -61,7 +61,12 @@ func New(args *Args) (int, error) {
 			return 1, err
 		}
 	}
-	task, err := lifecycle.New(barn, args.Name, args.Text)
+	meta := model.NewDict()
+	for _, kv := range args.Sets {
+		key, value, _ := strings.Cut(kv, "=")
+		meta.Set(key, value)
+	}
+	task, err := lifecycle.New(barn, args.Name, args.Text, meta)
 	if err != nil {
 		return 1, err
 	}

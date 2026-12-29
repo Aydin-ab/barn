@@ -42,7 +42,7 @@ type = ["coding", "research"]   # one of these values
 team = "web"                    # this value
 ```
 
-A task must match every key, and a key its `TASK.md` lacks never matches.
+A task must match every key, and a key its `TASK.md` lacks never matches. Set a key as you create the task with `barn new --set team=web`.
 
 ## Default recipes
 

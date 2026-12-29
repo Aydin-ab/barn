@@ -656,7 +656,7 @@ func TestShlexJoin(t *testing.T) {
 func TestNewWritesTheTaskFile(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
-	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login"))
+	task := must[*model.Task](t)(New(b, "fix-auth", "Fix the login", nil))
 	eq(t, task.Name, "fix-auth")
 	text := string(must[[]byte](t)(os.ReadFile(filepath.Join(b.Store.Root, "fix-auth", "TASK.md"))))
 	eq(t, text, "# fix-auth\n\nFix the login\n")
@@ -664,7 +664,7 @@ func TestNewWritesTheTaskFile(t *testing.T) {
 		t.Fatal(task.State.CreatedAt)
 	}
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-auth", "", "path", task.Path, "session_id", nil)})
-	task = must[*model.Task](t)(New(b, "read-paper", ""))
+	task = must[*model.Task](t)(New(b, "read-paper", "", nil))
 	eq(t, task.Body, "# read-paper\n")
 }
 
@@ -692,15 +692,15 @@ func TestNameFrom(t *testing.T) {
 func TestNewNamesATaskFromItsText(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
-	task := must[*model.Task](t)(New(b, "Fix the typo", "in README"))
+	task := must[*model.Task](t)(New(b, "Fix the typo", "in README", nil))
 	eq(t, task.Name, "fix-the-typo-in-readme")
 	eq(t, task.Body, "# fix-the-typo-in-readme\n\nFix the typo in README\n")
 	eqList(t, kinds(t, b), []string{event("task.created", "fix-the-typo-in-readme", "", "path", task.Path, "session_id", nil)})
-	eq(t, must[*model.Task](t)(New(b, "fix the typo in README", "")).Name, "fix-the-typo-in-readme-2")
-	eq(t, must[*model.Task](t)(New(b, "Fix the typo in README!", "")).Name, "fix-the-typo-in-readme-3")
-	_, err := New(b, "fix-the-typo-in-readme", "")
+	eq(t, must[*model.Task](t)(New(b, "fix the typo in README", "", nil)).Name, "fix-the-typo-in-readme-2")
+	eq(t, must[*model.Task](t)(New(b, "Fix the typo in README!", "", nil)).Name, "fix-the-typo-in-readme-3")
+	_, err := New(b, "fix-the-typo-in-readme", "", nil)
 	code(t, err, "E003")
-	_, err = New(b, "?! ??", "")
+	_, err = New(b, "?! ??", "", nil)
 	eq(t, strings.Contains(code(t, err, "E011").Message, "a task name is lowercase letters, digits and dashes"), true)
 }
 
@@ -709,7 +709,7 @@ func TestNewKeepsASingleBadTokenE011(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
 	for name, text := range map[string]string{"Bad_Name": "", "../x": "", "Fix_it": "the typo in README"} {
-		_, err := New(b, name, text)
+		_, err := New(b, name, text, nil)
 		code(t, err, "E011")
 	}
 	eq(t, len(kinds(t, b)), 0)
@@ -720,14 +720,14 @@ func TestDerivedNameWithSuffixIsAtMost40(t *testing.T) {
 	f := newFixture(t)
 	b := f.barn("", nil)
 	text := "internationalization localization of the app"
-	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-the")
-	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-t-2")
-	eq(t, must[*model.Task](t)(New(b, text, "")).Name, "internationalization-localization-of-t-3")
+	eq(t, must[*model.Task](t)(New(b, text, "", nil)).Name, "internationalization-localization-of-the")
+	eq(t, must[*model.Task](t)(New(b, text, "", nil)).Name, "internationalization-localization-of-t-2")
+	eq(t, must[*model.Task](t)(New(b, text, "", nil)).Name, "internationalization-localization-of-t-3")
 	long := "abcdefghijabcdefghijabcdefghijabcdefghijklm more"
-	eq(t, must[*model.Task](t)(New(b, long, "")).Name, "abcdefghijabcdefghijabcdefghijabcdefghij")
-	eq(t, must[*model.Task](t)(New(b, long, "")).Name, "abcdefghijabcdefghijabcdefghijabcdefgh-2")
+	eq(t, must[*model.Task](t)(New(b, long, "", nil)).Name, "abcdefghijabcdefghijabcdefghijabcdefghij")
+	eq(t, must[*model.Task](t)(New(b, long, "", nil)).Name, "abcdefghijabcdefghijabcdefghijabcdefgh-2")
 	keep := "re-run the flaky tests"
-	eq(t, must[*model.Task](t)(New(b, keep, "")).Name, "re-run-the-flaky-tests")
+	eq(t, must[*model.Task](t)(New(b, keep, "", nil)).Name, "re-run-the-flaky-tests")
 }
 
 func TestRmRefusals(t *testing.T) {

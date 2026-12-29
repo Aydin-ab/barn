@@ -9,12 +9,14 @@ A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md
 Creates a task.
 
 ```text
-barn new <name> [<text>] [--start] [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
+barn new <name> [<text>] [--set KEY=VALUE] [--start] [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
 It makes `<name>/` in your [tasks folder](../files.md#tasks-folder), with a `TASK.md` holding the name and the text.
 
 Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.
+
+`--set repo=web` writes a key in the header of its `TASK.md`, which a recipe can [match](../../concepts/recipes.md#matching). It's repeatable, and each value is plain text.
 
 `--start` also [starts the task](sessions.md#barn-start).
 
@@ -26,6 +28,7 @@ Give only a sentence and Barn names the task after its first words. It adds `-2`
 
 | Option              | Description                                                            |
 | ------------------- | ---------------------------------------------------------------------- |
+| `--set KEY=VALUE`   | Set a key in its `TASK.md`, such as repo=web (repeatable)              |
 | `--start`           | Start the task once it is created                                      |
 | `--account ACCOUNT` | The account to start it on, such as `claude-code:work`, with `--start` |
 | `--work-dir DIR`    | The folder its session works in, with `--start`                        |

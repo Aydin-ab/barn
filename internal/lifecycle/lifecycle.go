@@ -48,15 +48,18 @@ func hasCode(err error, code string) bool {
 	return ok && e.Code == code
 }
 
-// New makes the task's folder and TASK.md, then task.created. A name that isn't a valid one but holds two or more
-// words is the start of the text, and the task is named from the text.
-func New(b *app.Barn, name, text string) (*model.Task, error) {
+// New makes the task's folder and TASK.md, with meta as its header, then task.created. A name that isn't a valid one
+// but holds two or more words is the start of the text, and the task is named from the text.
+func New(b *app.Barn, name, text string, meta *model.Dict) (*model.Task, error) {
+	if meta == nil {
+		meta = model.NewDict()
+	}
 	restore, err := useRecipes(b, nil)
 	if err != nil {
 		return nil, err
 	}
 	defer restore()
-	task, err := create(b, name, text, model.NewDict())
+	task, err := create(b, name, text, meta)
 	if err != nil {
 		return nil, err
 	}
