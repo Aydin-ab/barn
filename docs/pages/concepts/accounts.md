@@ -8,6 +8,8 @@ A harness is the program an agent runs in: [Claude Code, Codex or Grok Build](..
 
 Each account has its own config folder, which holds its sign-in and its sessions. Barn points each session at that folder through the harness's sign-in variable, such as `CLAUDE_CONFIG_DIR`. Two accounts on one harness then stay signed in side by side.
 
+Barn takes the folder from your config, not from the task's `.barn.json`. Stop an account's sessions before removing the account from your config, since Barn can't reach them after.
+
 Your [config](../reference/config/index.md#accountsharness) lists your accounts, in one table per harness:
 
 ```toml

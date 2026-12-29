@@ -85,6 +85,8 @@ Barn leaves alone any folder there that holds other files but no `TASK.md` or `.
 
 Anything else in the folder is yours, and Barn never reads it.
 
+Barn doesn't read a `TASK.md` or `.barn.json` over 1 MiB, and `barn doctor` reports it. Such a `TASK.md` reads as empty. Such a `.barn.json` leaves the task *to do*, and Barn won't change the task until the file is fixed or removed.
+
 ## State folder
 
 Barn keeps its own records in `~/.local/state/barn/` unless you set `state_dir`:

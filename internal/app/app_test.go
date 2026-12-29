@@ -90,3 +90,26 @@ func TestPicksAndDropsApplyInCommandOrder(t *testing.T) {
 		}
 	}
 }
+
+// Barn's store takes each session's sign-in folder from config.
+func TestTheStoreTakesSignInFoldersFromConfig(t *testing.T) {
+	home := testutil.Isolated(t)
+	path := filepath.Join(home, "config.toml")
+	text := "tasks_dir = \"" + filepath.Join(home, "T") + "\"\n[accounts.fake]\nwork = \"" + filepath.Join(home, "w") + "\"\n"
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b, err := Load(path, &run.ScriptedRunner{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Store.SignIn == nil {
+		t.Fatal("no SignIn")
+	}
+	if dir, ok := b.Store.SignIn("fake:work"); !ok || dir != filepath.Join(home, "w") {
+		t.Errorf("fake:work: %q %v", dir, ok)
+	}
+	if _, ok := b.Store.SignIn("fake:gone"); ok {
+		t.Error("fake:gone has a folder")
+	}
+}

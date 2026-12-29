@@ -121,7 +121,7 @@ func checkUTF8(data []byte) error {
 // existing folder below root on the way to dir that is open to others. root itself, the state or
 // cache folder, is tightened only when it is Barn's default ($XDG_STATE_HOME/barn or $XDG_CACHE_HOME/barn, else
 // ~/.local/state/barn or ~/.cache/barn): a configured state_dir or cache_dir may be a shared folder, so its mode
-// is the user's.
+// is the user's. A symlink on the way is left alone, so its target keeps its mode.
 func MkdirPrivate(root, dir string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -132,11 +132,11 @@ func MkdirPrivate(root, dir string) error {
 		if !inside && (p != root || !isDefaultDir(p)) {
 			return nil
 		}
-		info, err := os.Stat(p)
+		info, err := os.Lstat(p)
 		if err != nil {
 			return err
 		}
-		if info.Mode().Perm()&0o077 != 0 {
+		if info.Mode()&os.ModeSymlink == 0 && info.Mode().Perm()&0o077 != 0 {
 			if err := os.Chmod(p, 0o700); err != nil {
 				return err
 			}

@@ -278,3 +278,63 @@ func TestAppendTightensAnOlderDefaultStateFolder(t *testing.T) {
 		t.Errorf("mode %04o", info.Mode().Perm())
 	}
 }
+
+// shrink lowers the line cap and the tail block for one test, so a long line spans several blocks.
+func shrink(t *testing.T) {
+	t.Helper()
+	oldLine, oldBlock := maxLine, tailBlock
+	maxLine, tailBlock = 1024, 256
+	t.Cleanup(func() { maxLine, tailBlock = oldLine, oldBlock })
+}
+
+// A line over maxLine is skipped, by Read and by Read's last n, and the lines around it still read.
+func TestReadSkipsALineOverTheCap(t *testing.T) {
+	testutil.Isolated(t)
+	shrink(t)
+	path := filepath.Join(t.TempDir(), "events.jsonl")
+	log := NewEventLog(path)
+	for _, e := range []model.Event{
+		ev("task.created", "a", 0), ev("task.created", "big", 1, "text", strings.Repeat("x", 4096)), ev("task.started", "a", 2),
+	} {
+		if err := log.Append(e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []*int{nil, intp(5)} {
+		var got []string
+		for _, e := range mustRead(t, NewEventLog(path), n, "") {
+			got = append(got, e.Task+":"+e.Kind)
+		}
+		if strings.Join(got, " ") != "a:task.created a:task.started" {
+			t.Errorf("n %v: %v", n, got)
+		}
+	}
+}
+
+func TestFollowSkipsALineOverTheCap(t *testing.T) {
+	testutil.Isolated(t)
+	shrink(t)
+	log := NewEventLog(filepath.Join(t.TempDir(), "events.jsonl"))
+	log.Append(ev("task.created", "old", 0))
+	big := model.Dumps(ev("task.created", "big", 1, "text", strings.Repeat("x", 4096)).ToDict())
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		log.Append(ev("task.created", "a", 0))
+		f, _ := os.OpenFile(log.Path, os.O_APPEND|os.O_WRONLY, 0)
+		defer f.Close()
+		f.WriteString(big[:2048])
+		time.Sleep(50 * time.Millisecond)
+		f.WriteString(big[2048:] + "\n")
+		log.Append(ev("task.started", "a", 2))
+	}()
+	var got []string
+	for e := range log.Follow("", 10*time.Millisecond) {
+		got = append(got, e.Task+":"+e.Kind)
+		if len(got) == 2 {
+			break
+		}
+	}
+	if strings.Join(got, " ") != "a:task.created a:task.started" {
+		t.Fatal(got)
+	}
+}

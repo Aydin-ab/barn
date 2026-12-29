@@ -273,7 +273,7 @@ func showText(task *model.Task, applied []config.AppliedRecipe) string {
 		lines[i] = strings.TrimRight(r[0]+strings.Repeat(" ", width-len(r[0]))+r[1], " ")
 	}
 	text := ""
-	if b, err := os.ReadFile(filepath.Join(task.Path, store.TaskFile)); err == nil {
+	if b, err := store.ReadFile(filepath.Join(task.Path, store.TaskFile)); err == nil {
 		text = run.DecodeReplace(b)
 	}
 	return strings.Join(lines, "\n") + "\n\n" + strings.TrimRight(text, "\n")

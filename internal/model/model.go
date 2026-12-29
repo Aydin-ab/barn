@@ -146,8 +146,8 @@ func cleanPath(p string) string {
 	return out
 }
 
-// expandUser is Path.expanduser for "~" and "~/...".
-func expandUser(p string) string {
+// ExpandUser is Path.expanduser for "~" and "~/...".
+func ExpandUser(p string) string {
 	if p != "~" && !strings.HasPrefix(p, "~/") {
 		return p
 	}
@@ -403,7 +403,7 @@ type Task struct {
 // WorkDirKey is TASK.md's optional work_dir key, the folder sessions work in, with ~ expanded, or "" when unset.
 func (t *Task) WorkDirKey() string {
 	if v, ok := t.Meta.Get("work_dir").(string); ok && v != "" {
-		return expandUser(cleanPath(v))
+		return ExpandUser(cleanPath(v))
 	}
 	return ""
 }
