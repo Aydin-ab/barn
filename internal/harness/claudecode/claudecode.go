@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -469,11 +470,7 @@ func (c *ClaudeCode) Send(ref model.SessionRef, spec model.LaunchSpec) error {
 	if err != nil {
 		return errs.New("E019", ref.ID, err.Error())
 	}
-	mode := strList(ref.Extra.Get("mode"))
-	if !ref.Extra.Has("mode") {
-		mode = modeFlags(spec.Args)
-	}
-	argv := append([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", dir, "-n", "barn", "--output-format", "json"}, mode...)
+	argv := append([]string{"claude", "-p", "--no-session-persistence", "--plugin-dir", dir, "-n", "barn", "--output-format", "json"}, sendMode(ref, spec)...)
 	argv = append(argv, "--tools", "SendMessage", "--strict-mcp-config", "--model", "haiku")
 	// The prompt goes on stdin, as Launch's does, so ps never shows it.
 	message := "/barn-send " + sessionID + " " + spec.Prompt
@@ -508,6 +505,44 @@ func modeFlags(args []string) []string {
 			mode = append(mode, a)
 		case (a == "--permission-mode" || a == "--settings") && i+1 < len(args):
 			mode = append(mode, a, args[i+1])
+			i++
+		}
+	}
+	return mode
+}
+
+// sendMode is the permission mode Send runs in: the session's recorded mode, with no recorded mode spec's. The
+// sidecar holds the recorded one, which anyone who can write the task folder can change, so Send keeps its
+// permission flags, and a settings file only when spec's args, from the config, recipes and command line, pass it.
+func sendMode(ref model.SessionRef, spec model.LaunchSpec) []string {
+	trusted := modeFlags(spec.Args)
+	if !ref.Extra.Has("mode") {
+		return trusted
+	}
+	recorded := strList(ref.Extra.Get("mode"))
+	value := func(i int) bool { return i < len(recorded) && !strings.HasPrefix(recorded[i], "-") }
+	passed := func(flag, v string) bool {
+		for i := 0; i+1 < len(trusted); i++ {
+			if trusted[i] == flag && trusted[i+1] == v {
+				return true
+			}
+		}
+		return false
+	}
+	var mode []string
+	for i := 0; i < len(recorded); i++ {
+		switch a := recorded[i]; {
+		case a == "--dangerously-skip-permissions":
+			mode = append(mode, a)
+		case strings.HasPrefix(a, "--permission-mode=") && !strings.HasPrefix(strings.TrimPrefix(a, "--permission-mode="), "-"):
+			mode = append(mode, a)
+		case strings.HasPrefix(a, "--settings=") && slices.Contains(trusted, a):
+			mode = append(mode, a)
+		case a == "--permission-mode" && value(i+1):
+			mode = append(mode, a, recorded[i+1])
+			i++
+		case a == "--settings" && value(i+1) && passed(a, recorded[i+1]):
+			mode = append(mode, a, recorded[i+1])
 			i++
 		}
 	}

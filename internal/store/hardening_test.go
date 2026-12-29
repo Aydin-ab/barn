@@ -99,6 +99,42 @@ func TestNaiveTimesKeepTheirMeaning(t *testing.T) {
 	}
 }
 
+// An unreachable session keeps its recorded folder through a save, so it stays unreachable, though Barn never hands
+// that folder to a harness.
+func TestAnUnreachableSessionStaysUnreachableThroughASave(t *testing.T) {
+	s := newStore(t)
+	s.SignIn = func(string) map[string]string { return map[string]string{"work": t.TempDir()} }
+	path := writeTask(t, s.Root, "in_progress", "moved", fm())
+	writeFile(t, filepath.Join(path, Sidecar), `{"schema_version": 1, "status": "in_progress", "sessions": [`+
+		`{"harness": "claude-code", "account": "claude-code:work", "id": "a", "extra": {"config_dir": "/tmp/elsewhere"}}]}`)
+	task := s.Load(path)
+	if ref := task.State.Sessions[0]; !ref.Unreachable || ref.Extra.Has("config_dir") {
+		t.Fatalf("loaded %+v", ref)
+	}
+	if err := s.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(readFile(t, filepath.Join(path, Sidecar)), `"config_dir": "/tmp/elsewhere"`) {
+		t.Errorf("saved %s", readFile(t, filepath.Join(path, Sidecar)))
+	}
+	if ref := s.Load(path).State.Sessions[0]; !ref.Unreachable || ref.Extra.Has("config_dir") {
+		t.Errorf("reloaded %+v", ref)
+	}
+}
+
+// On a case-insensitive disk, a listed folder written in other case is the same folder.
+func TestAFolderInOtherCaseIsTheSameOnACaseInsensitiveDisk(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "case-dir")
+	mkdir(t, dir)
+	other := filepath.Join(filepath.Dir(dir), "Case-Dir")
+	if _, err := os.Stat(other); err != nil {
+		t.Skip("the disk is case-sensitive")
+	}
+	if !sameFolder(other, dir) {
+		t.Error("not the same folder")
+	}
+}
+
 // Barn hands a harness only a sign-in folder from the config: a session's sidecar could name any folder, and the
 // harness would run with that folder's settings. A recorded folder the config lists, even under another account
 // or written another way, becomes the config's text. One it doesn't list marks the session unreachable.

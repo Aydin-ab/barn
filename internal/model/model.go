@@ -169,19 +169,30 @@ type SessionRef struct {
 	StartedAt time.Time
 	Ended     string // "stopped", "switched" or ""
 	// Unreachable is set on load when the sidecar names a sign-in folder the config doesn't list, so Barn won't
-	// run the harness for the session. It isn't saved.
+	// run the harness for the session. It isn't saved. Unlisted is that folder, saved back as recorded so the
+	// session stays unreachable, and never in Extra, where a harness would get it.
 	Unreachable bool
+	Unlisted    string
+}
+
+// ErrUnreachable is E008 for a session whose sidecar names a sign-in folder the config doesn't list.
+func (s SessionRef) ErrUnreachable() *errs.Error {
+	return errs.New("E008", s.On(), "the session's sign-in folder isn't in your config")
 }
 
 // On is "harness:account".
 func (s SessionRef) On() string { return s.Harness + ":" + s.Account }
 
 func (s SessionRef) ToDict() *Dict {
+	extra := s.Extra.Copy()
+	if s.Unreachable && s.Unlisted != "" {
+		extra.Set("config_dir", s.Unlisted)
+	}
 	return NewDict(
 		"harness", s.Harness,
 		"account", s.On(),
 		"id", s.ID,
-		"extra", s.Extra.Copy(),
+		"extra", extra,
 		"started_at", isoOrNil(s.StartedAt),
 		"end_reason", strOrNil(s.Ended),
 	)

@@ -594,6 +594,9 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 // and delivers into one that still runs when the harness can. A session it continues may run under a new process,
 // which the task records, so the next check finds it running.
 func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, current model.SessionRef, out model.LaunchSpec) error {
+	if current.Unreachable {
+		return current.ErrUnreachable()
+	}
 	if !harness.Can(adapter, "resume", nil) {
 		return errs.New("E010", harnessName, "send a prompt to a task's session")
 	}

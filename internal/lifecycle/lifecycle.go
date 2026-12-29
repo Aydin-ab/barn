@@ -436,6 +436,10 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	if err := need(task, "reopen"); err != nil {
 		return nil, err
 	}
+	// Barn can't resume a session it can't reach, nor start a fresh one beside it while it runs.
+	if cur := task.State.Current(); cur != nil && cur.Unreachable && (!fresh || cur.Ended == "") {
+		return nil, unreachable(*cur)
+	}
 	restore, err := useRecipes(b, task)
 	if err != nil {
 		return nil, err
@@ -691,6 +695,10 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 	}
 	if err := need(task, "switch"); err != nil {
 		return nil, false, err
+	}
+	// A new session beside one Barn can't stop would put two agents in one folder.
+	if cur := task.State.Current(); cur != nil && cur.Ended == "" && cur.Unreachable {
+		return nil, false, unreachable(*cur)
 	}
 	restore, err := useRecipes(b, task)
 	if err != nil {
@@ -1075,9 +1083,7 @@ func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
 
 // unreachable is E008 for a session whose sidecar names a sign-in folder the config doesn't list: Barn won't run
 // the harness with an unlisted folder's settings, so it can't reach the session.
-func unreachable(ref model.SessionRef) *errs.Error {
-	return errs.New("E008", ref.On(), "the session's sign-in folder isn't in your config")
-}
+func unreachable(ref model.SessionRef) *errs.Error { return ref.ErrUnreachable() }
 
 func isDir(path string) bool {
 	info, err := os.Stat(path)

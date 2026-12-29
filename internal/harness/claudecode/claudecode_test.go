@@ -713,13 +713,37 @@ func TestSendUsesTheModeTheSessionStartedIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := cc.Send(resumed, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Args: []string{"--dangerously-skip-permissions"}}); err != nil {
+	if err := cc.Send(resumed, model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Args: []string{"--dangerously-skip-permissions", "--settings=s.json"}}); err != nil {
 		t.Fatal(err)
 	}
 	argv := runner.Calls[len(runner.Calls)-1].Argv
 	got := argv[slices.Index(argv, "json")+1 : slices.Index(argv, "--tools")]
 	if !slices.Equal(got, []string{"--permission-mode", "acceptEdits", "--settings=s.json"}) {
 		t.Errorf("%q", argv)
+	}
+}
+
+// A session's recorded mode sits in its sidecar, which anyone who can write the task folder can change. Send keeps
+// only its permission flags, and a settings file only when the config, recipes or command line pass it again.
+func TestSendTakesOnlyPermissionFlagsFromTheSidecar(t *testing.T) {
+	e := setup(t)
+	script := launchScript(t, "bg_launch_stdout")
+	script["claude -p"] = ok(`{"result": "barn-send: delivered"}`)
+	cc, runner := adapter(script, e)
+	ref, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "Do it.", Name: "fix-auth"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref.Extra.Set("mode", []any{"--settings", "evil.json", "--permission-mode", "acceptEdits", "--plugin-dir", "plug",
+		"--settings=s.json", "--permission-mode", "--mcp-config", "--dangerously-skip-permissions", "--settings", "trusted.json"})
+	spec := model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Args: []string{"--settings", "trusted.json"}}
+	if err := cc.Send(ref, spec); err != nil {
+		t.Fatal(err)
+	}
+	argv := runner.Calls[len(runner.Calls)-1].Argv
+	got := argv[slices.Index(argv, "json")+1 : slices.Index(argv, "--tools")]
+	if !slices.Equal(got, []string{"--permission-mode", "acceptEdits", "--dangerously-skip-permissions", "--settings", "trusted.json"}) {
+		t.Errorf("%q", got)
 	}
 }
 

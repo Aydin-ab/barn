@@ -512,3 +512,15 @@ func TestAStepHandlerReadsItsSessionInItsData(t *testing.T) {
 		}
 	}
 }
+
+// A message for the task's session never reaches one whose sign-in folder the config doesn't list.
+func TestAMessageNeverReachesAnUnreachableSession(t *testing.T) {
+	f := setup(t)
+	h := f.make("", nil)
+	ref := model.SessionRef{Harness: "fake", Account: "a", ID: "f0001", Extra: model.NewDict(), Unreachable: true}
+	err := h.toTask(f.stub, "fake", "fix-auth", ref, model.LaunchSpec{})
+	var e *errs.Error
+	if !errors.As(err, &e) || e.Code != "E008" || e.Message != "fake:a: the session's sign-in folder isn't in your config" {
+		t.Fatalf("%v", err)
+	}
+}

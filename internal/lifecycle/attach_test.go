@@ -1,6 +1,7 @@
 package lifecycle
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -107,6 +108,26 @@ func TestFinishWarnsOfASessionInAFolderTheConfigDoesntList(t *testing.T) {
 	eq(t, f.session("f0001").Get("state"), any("running"))
 	eq(t, endeds(task), "f0001:None")
 	eq(t, f.stderr.String(), "barn: warning: session f0001 on fake:work is still running: "+cantReach+"\n")
+}
+
+// A second agent in the same folder would be worse than none, so switch and a fresh reopen refuse.
+func TestSwitchAndAFreshReopenRefuseBesideASessionInAFolderTheConfigDoesntList(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	elsewhere(t, b)
+	_, err := Switch(b, "fix-auth", "fake:other", false, nil)
+	eq(t, code(t, err, "E008").Message, cantReach)
+	f.patch.stop = func(model.SessionRef) error { t.Error("stopped"); return nil }
+	must[*model.Task](t)(Finish(b, "fix-auth", false, false))
+	f.stderr.Reset()
+	_, err = Reopen(b, "fix-auth", true, false, nil)
+	eq(t, code(t, err, "E008").Message, cantReach)
+	eq(t, find(t, b, "fix-auth").Status, model.Done)
+	eq(t, f.session("f0001").Get("state"), any("running"))
+	if paths, _ := filepath.Glob(filepath.Join(f.fakeDir, "sessions", "f*.json")); len(paths) != 1 {
+		t.Errorf("sessions: %v", paths)
+	}
 }
 
 func TestRestartRefusesASessionInAFolderTheConfigDoesntList(t *testing.T) {

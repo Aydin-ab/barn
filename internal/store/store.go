@@ -735,21 +735,20 @@ func (s *TaskStore) signIn(ref *model.SessionRef) {
 		}
 	}
 	ref.Extra.Delete("config_dir")
-	ref.Unreachable = true
+	ref.Unreachable, ref.Unlisted = true, recorded
 }
 
-// sameFolder is whether a and b are one folder, after ~ and symlinks. It only picks which listed folder to use,
-// so a recorded path that resolves elsewhere is never handed to the harness.
+// sameFolder is whether a and b are one folder, after ~: the same file when both exist, as the kernel resolves
+// them, links and case included, else the same cleaned path. It only picks which listed folder to use, so a
+// recorded path that resolves elsewhere is never handed to the harness.
 func sameFolder(a, b string) bool {
-	resolve := func(p string) string {
-		p = model.ExpandUser(p)
-		// EvalSymlinks takes .. after a link physically, where Clean would take it back lexically.
-		if real, err := filepath.EvalSymlinks(p); err == nil {
-			return real
-		}
-		return filepath.Clean(p)
+	a, b = model.ExpandUser(a), model.ExpandUser(b)
+	ia, errA := os.Stat(a)
+	ib, errB := os.Stat(b)
+	if errA == nil && errB == nil {
+		return os.SameFile(ia, ib)
 	}
-	return resolve(a) == resolve(b)
+	return filepath.Clean(a) == filepath.Clean(b)
 }
 
 func writeState(path string, state model.TaskState) error {
