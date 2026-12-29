@@ -7,6 +7,8 @@ var descriptions = map[string]string{
 	"new": "It makes `<name>/` in your [tasks folder](../files.md#tasks-folder), with a `TASK.md` holding the name " +
 		"and the text.\n\n" +
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
+		"`--set repo=web` writes a key in the header of its `TASK.md`, which a recipe can [match](../../concepts/recipes.md#matching). " +
+		"It's repeatable, and each value is plain text.\n\n" +
 		"`--start` also [starts the task](sessions.md#barn-start).",
 	"list": "It sorts them by status, then oldest first.",
 	"show": "It prints the task's status, account, folder and time since start, the recipes in effect with the reason " +

@@ -96,7 +96,7 @@ func TestUnreadableSidecarChangesNothing(t *testing.T) {
 func TestTaskEventsCarryTheFolder(t *testing.T) {
 	f := newFixture(t)
 	b := f.regressionBarn()
-	must[*model.Task](t)(New(b, "a", ""))
+	must[*model.Task](t)(New(b, "a", "", nil))
 	must[*model.Task](t)(Start(b, "a", "", "", nil, false))
 	must[*model.Task](t)(Switch(b, "a", "fake:other", false, nil))
 	must[*model.Task](t)(Reset(b, "a", false))

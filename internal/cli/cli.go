@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"syscall"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/config"
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/model"
+	"github.com/Aydin-ab/barn/internal/store"
 )
 
 // Version is Barn's version, in semver.
@@ -144,11 +146,17 @@ func buildParsers(out io.Writer) (*parser, []*parser) {
 		}
 		return []*option{pick, drop}
 	}
+	setKey := func() *option {
+		o := checked([]string{"--set"}, "set a key in its TASK.md, such as repo=web (repeatable)", checkSet, func(a *commands.Args, v string) { a.Sets = append(a.Sets, v) })
+		o.metavar, o.repeat, o.complete = "KEY=VALUE", true, nothing
+		return o
+	}
 	keepSession := func() *option {
 		return flag([]string{"--keep-session"}, "leave the session running", func(a *commands.Args) { a.KeepSession = true })
 	}
 
 	news := cmd("new", "creates a task", append([]*option{
+		setKey(),
 		flag([]string{"--start"}, "start the task once it is created", func(a *commands.Args) { a.Start = true }),
 		value([]string{"--account"}, "the account to start it on, such as claude-code:work, with --start", func(a *commands.Args, v string) { a.Account = v }).completes(accountNames),
 		value([]string{"--work-dir"}, "the folder its session works in, with --start", func(a *commands.Args, v string) { a.WorkDir = v }).as("DIR").completes(anyFolder),
@@ -361,6 +369,16 @@ func parseArgs(a *commands.Args, argv []string, out io.Writer) {
 					}
 				}
 			}
+			if a.Command == "new" {
+				seen := map[string]bool{}
+				for _, kv := range a.Sets {
+					key, _, _ := strings.Cut(kv, "=")
+					if seen[key] {
+						sub.fail("argument --set: %s is set twice", key)
+					}
+					seen[key] = true
+				}
+			}
 			if a.Command == "status" && a.JSON {
 				for _, given := range []struct {
 					flag string
@@ -561,4 +579,26 @@ func (g *pipeGuard) Write(b []byte) (int, error) {
 		panic(brokenPipe{})
 	}
 	return n, err
+}
+
+// setKeyName is a key --set takes: one a recipe's match can name.
+var setKeyName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// checkSet checks a --set value: KEY=VALUE on one line, with a key a recipe's match can name, and not a near miss of
+// a key Barn reads, such as workdir for work_dir.
+func checkSet(v string) error {
+	key, value, ok := strings.Cut(v, "=")
+	switch {
+	case !ok || key == "":
+		return errors.New("write KEY=VALUE, such as repo=web")
+	case !setKeyName.MatchString(key):
+		return fmt.Errorf("%q isn't a key: use letters, digits, - and _", key)
+	case store.NearKey(key) != "":
+		return fmt.Errorf("unknown key %s (did you mean %s?)", key, store.NearKey(key))
+	case value == "":
+		return fmt.Errorf("%s needs a value", key)
+	case strings.ContainsAny(value, "\r\n"):
+		return fmt.Errorf("%s's value must be one line", key)
+	}
+	return nil
 }

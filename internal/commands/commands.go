@@ -50,6 +50,7 @@ type Args struct {
 	Cookbooks   []string // barn cookbook's cookbook names
 	Shell       string   // barn completion's shell: fish or zsh
 	Recipes     []string // --recipe, in the order given
+	Sets        []string // --set KEY=VALUE, in the order given
 	NoRecipes   []string // --no-recipe
 	View        string   // status --view
 	Live        bool     // status --live

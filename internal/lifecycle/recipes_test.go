@@ -111,7 +111,7 @@ func TestNoRecipeOnStartDropsAPickFromNew(t *testing.T) {
 	f.recipe("quick", "[steps]\nstart_message = { shell = \"quick-prompt\" }\ncheck_finish = { shell = \"quick-finish\" }\n")
 	b := f.barn("", map[string][]run.Completed{sh("quick-prompt"): ok("Quick.\n"), sh("quick-finish"): ok("")})
 	b.RecipePicks = []string{"quick"}
-	must[*model.Task](t)(New(b, "fix-auth", ""))
+	must[*model.Task](t)(New(b, "fix-auth", "", nil))
 	eqList(t, find(t, b, "fix-auth").State.Recipes, []string{"quick"})
 	b.RecipePicks, b.RecipeDrops = nil, []string{"quick"}
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
@@ -130,7 +130,7 @@ func TestRecipeOnStartUndoesADropFromNew(t *testing.T) {
 	f.recipe("base", "[steps]\nstart_message = { shell = \"base-prompt\" }\n")
 	b := f.withDefaults(`["base"]`, "", map[string][]run.Completed{sh("base-prompt"): ok("Base.\n")}, false)
 	b.RecipeDrops = []string{"base"}
-	must[*model.Task](t)(New(b, "fix-auth", ""))
+	must[*model.Task](t)(New(b, "fix-auth", "", nil))
 	b.RecipePicks, b.RecipeDrops = []string{"base"}, nil
 	must[*model.Task](t)(Start(b, "fix-auth", "", "", nil, false))
 	eq(t, prompts(f, "f0001"), "Base.")
@@ -255,7 +255,7 @@ func TestNewPicksAreRemembered(t *testing.T) {
 	f.recipe("noisy", "[events]\n\"task.created\" = { shell = \"noisy\" }\n")
 	b := f.withDefaults(`["noisy"]`, "", map[string][]run.Completed{sh("noisy"): ok("")}, false)
 	b.RecipePicks = []string{"quick"}
-	task := must[*model.Task](t)(New(b, "fast", "fix the typo"))
+	task := must[*model.Task](t)(New(b, "fast", "fix the typo", nil))
 	eqList(t, b.Store.Load(task.Path).State.Recipes, []string{"quick"})
 	eq(t, ranShell(b), "noisy")
 }
