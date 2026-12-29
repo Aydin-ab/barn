@@ -140,3 +140,15 @@ func TestRecipeNewRefusesABadNameOrOneThatExists(t *testing.T) {
 		t.Errorf("--dir with show: %d %q", code, errOut)
 	}
 }
+
+// With --dir naming your own recipes folder, the recipe is yours, not a cookbook's named after the config's folder.
+func TestRecipeNewInYourOwnRecipesFolderIsYours(t *testing.T) {
+	path, _ := configFile(t)
+	write(t, path, "")
+	own := filepath.Join(filepath.Dir(path), "recipes")
+	code, data := runJSON(t, "recipe", "new", "chore", "--dir", own)
+	readme, _ := os.ReadFile(filepath.Join(own, "chore", "README.md"))
+	if code != 0 || data.Get("name") != "chore" || !strings.Contains(string(readme), `recipes = ["chore"]`) {
+		t.Errorf("%d name=%v\n%s", code, data.Get("name"), readme)
+	}
+}

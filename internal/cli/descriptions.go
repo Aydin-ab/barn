@@ -120,7 +120,7 @@ var descriptions = map[string]string{
 		"It deletes the cookbook's folder with any edits you made in it. Barn deletes only the link for a cookbook you linked in.",
 	"cookbook check": "It checks each recipe and view in a cookbook folder, the current one by default, as a new user's Barn " +
 		"would load them. It installs nothing.\n\n" +
-		"Each must load, its includes must resolve, and each handler's program must exist. " +
+		"Each must load under a name Barn can use, its includes must resolve, and each handler's program must exist. " +
 		"An include can name a recipe in one of your installed cookbooks. Your own recipes, views and inputs don't count, so a " +
 		"required input left unset is fine.\n\n" +
 		"The cookbook is named `<name>`, or after its folder. It prints a line for each check, as `barn doctor` does, and warns " +

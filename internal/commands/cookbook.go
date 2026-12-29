@@ -68,16 +68,20 @@ func checkCookbook(args *Args, b *app.Barn) (int, error) {
 			return 1, err
 		}
 	}
-	for _, installed := range b.Config.Cookbooks() {
-		if installed != name {
-			_ = os.Symlink(filepath.Join(b.Config.CookbooksDir, installed), filepath.Join(books, installed))
+	installed, err := filepath.Abs(b.Config.CookbooksDir)
+	if err != nil {
+		return 1, err
+	}
+	for _, other := range b.Config.Cookbooks() {
+		if other != name {
+			_ = os.Symlink(filepath.Join(installed, other), filepath.Join(books, other))
 		}
 	}
 	if err := os.Symlink(abs, filepath.Join(books, name)); err != nil {
 		return 1, err
 	}
 	cfg := b.Config.Isolated(abs, own, views, books)
-	var checks []*model.Dict
+	checks := skippedChecks(abs, name, config.RecipesFolder, config.RecipeFile, "recipe")
 	var warnings []string
 	for _, r := range cfg.CookbookRecipes(name) {
 		full := name + "/" + r
@@ -89,6 +93,7 @@ func checkCookbook(args *Args, b *app.Barn) (int, error) {
 		checks = append(checks, loadedRecipeChecks(cfg, full)...)
 		warnings = append(warnings, sharedWarnings("recipe "+full, recipe.Dir, recipe.Description, "barn recipe list shows")...)
 	}
+	checks = append(checks, skippedChecks(abs, name, config.ViewsFolder, config.ViewFile, "view")...)
 	for _, v := range cfg.CookbookViews(name) {
 		full := name + "/" + v
 		view, loaded := viewLoadChecks(cfg, full, "the cookbook")
@@ -100,7 +105,8 @@ func checkCookbook(args *Args, b *app.Barn) (int, error) {
 	if len(checks) == 0 {
 		return 1, errs.New("E018", name, "has no recipe or view in its recipes or views folder")
 	}
-	real := strings.NewReplacer(filepath.Join(books, name), abs, books, b.Config.CookbooksDir)
+	sep := string(filepath.Separator)
+	real := strings.NewReplacer(filepath.Join(books, name)+sep, abs+sep, books+sep, installed+sep)
 	for _, c := range checks {
 		c.Set("detail", real.Replace(c.Get("detail").(string)))
 	}
@@ -108,6 +114,21 @@ func checkCookbook(args *Args, b *app.Barn) (int, error) {
 		errs.Warn(w)
 	}
 	return replyChecks(args, checks)
+}
+
+// skippedChecks fail each folder in the cookbook's folder (recipes/ or views/) that holds a file (recipe.toml or
+// view.toml) but has a name Barn skips. A folder without that file isn't a recipe or view, so it's left alone.
+func skippedChecks(cookbook, name, folder, file, what string) []*model.Dict {
+	var checks []*model.Dict
+	entries, _ := os.ReadDir(filepath.Join(cookbook, folder))
+	for _, e := range entries {
+		dir := filepath.Join(cookbook, folder, e.Name())
+		if !config.IsRecipeName(e.Name()) && isDir(dir) && exists(filepath.Join(dir, file)) {
+			checks = append(checks, check(what+" "+name+"/"+e.Name(), false,
+				fmt.Sprintf("isn't a %s name (lowercase letters, digits and -), so it's skipped", what)))
+		}
+	}
+	return checks
 }
 
 // sharedWarnings are what a recipe or view in dir lacks for the people it's shared with: a README, and a

@@ -553,7 +553,7 @@ func commandCheck(name, command string, env map[string]string, dir string) *mode
 		return ref
 	})
 	if strings.Contains(first, "$BARN_") || strings.Contains(first, "${BARN_") {
-		return check(name, true, words[0]+" is set when a task runs, not checked")
+		return check(name, true, words[0]+" is set when it runs, not checked")
 	}
 	first = expandUser(expandVars(first))
 	if strings.Contains(first, "/") {
@@ -822,7 +822,7 @@ func inputChecks(cfg *config.Config) []*model.Dict {
 }
 
 // viewLoadChecks checks that the view name loads and that its shell's program exists, from the view's folder once
-// BARN_VIEW and its inputs are filled in. The view is nil when it doesn't load.
+// BARN_VIEW and the inputs that have a value are filled in. The view is nil when it doesn't load.
 func viewLoadChecks(cfg *config.Config, name, from string) (*config.View, []*model.Dict) {
 	v, err := cfg.LoadView(name, from)
 	if err != nil {
@@ -830,7 +830,9 @@ func viewLoadChecks(cfg *config.Config, name, from string) (*config.View, []*mod
 	}
 	env := map[string]string{"BARN_VIEW": v.Dir}
 	for _, in := range v.Inputs {
-		env["BARN_INPUT_"+strings.ToUpper(in.Name)] = in.Value
+		if in.Source != "missing" {
+			env["BARN_INPUT_"+strings.ToUpper(in.Name)] = in.Value
+		}
 	}
 	return v, []*model.Dict{
 		check("view "+name, true, filepath.Join(v.Dir, config.ViewFile)),

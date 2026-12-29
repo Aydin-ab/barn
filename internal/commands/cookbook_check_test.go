@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
 // cleanCookbook is a cookbook folder named name with the recipe tidy, whose check_launch runs its check.sh, and
@@ -148,5 +150,67 @@ func TestCookbookCheckFindsYourCookbooksAndLeavesThemAlone(t *testing.T) {
 	code, out, _ = barn(t, "cookbook", "check", dir)
 	if code != 1 || !strings.Contains(out, "fail recipe mine/tidy includes: ") || strings.Contains(out, b.Config.Path) {
 		t.Errorf("%d %q", code, out)
+	}
+}
+
+// barn cookbook check fails a recipe or view whose folder name Barn can't use, since Barn would skip it. A folder with
+// no recipe.toml or view.toml isn't a recipe or view, so it's left alone.
+func TestCookbookCheckFailsARecipeBarnWouldSkip(t *testing.T) {
+	tasksBarn(t, nil, "")
+	dir := cleanCookbook(t, "mine")
+	write(t, filepath.Join(dir, "recipes", "My_Recipe", "recipe.toml"), "description = \"Odd\"\n")
+	write(t, filepath.Join(dir, "views", "Big View", "view.toml"), "description = \"Odd\"\nshell = \"true\"\n")
+	write(t, filepath.Join(dir, "recipes", "shared", "lib.sh"), "")
+	code, out, _ := barn(t, "cookbook", "check", dir)
+	for _, want := range []string{
+		"\nfail recipe mine/My_Recipe: isn't a recipe name (lowercase letters, digits and -), so it's skipped\n",
+		"\nfail view mine/Big View: isn't a view name (lowercase letters, digits and -), so it's skipped\n",
+	} {
+		if !strings.Contains("\n"+out, want) {
+			t.Errorf("lacks %q:\n%s", want, out)
+		}
+	}
+	if code != 1 || strings.Contains(out, "shared") {
+		t.Errorf("%d %q", code, out)
+	}
+}
+
+// barn cookbook check finds your installed cookbooks with a relative config path too.
+func TestCookbookCheckWorksWithARelativeConfig(t *testing.T) {
+	testutil.Isolated(t)
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "config.toml"), "")
+	write(t, filepath.Join(dir, "cookbooks", "alice", "recipes", "fmt", "recipe.toml"), "description = \"Formats\"\n")
+	book := cleanCookbook(t, "mine")
+	write(t, filepath.Join(book, "recipes", "tidy", "recipe.toml"),
+		"description = \"Tidies up\"\nincludes = [\"alice/fmt\"]\n[steps]\ncheck_launch = { shell = '\"$BARN_RECIPE/check.sh\"' }\n")
+	t.Chdir(dir)
+	code, out, _ := barn(t, "--config", "config.toml", "cookbook", "check", book)
+	if code != 0 || !strings.Contains(out, "ok   recipe mine/tidy includes: alice/fmt\n") {
+		t.Errorf("%d\n%s", code, out)
+	}
+}
+
+// A failure in an installed cookbook names its real file, even when that cookbook's name starts with the checked one's.
+func TestCookbookCheckNamesTheRightFileInAnInstalledCookbook(t *testing.T) {
+	b := tasksBarn(t, nil, "")
+	lint := filepath.Join(b.Config.CookbooksDir, "mine-tools", "recipes", "lint", "recipe.toml")
+	write(t, lint, "not toml [[[\n")
+	dir := cleanCookbook(t, "mine")
+	write(t, filepath.Join(dir, "recipes", "tidy", "recipe.toml"), "description = \"Tidies up\"\nincludes = [\"mine-tools/lint\"]\n")
+	code, out, _ := barn(t, "cookbook", "check", dir)
+	if code != 1 || !strings.Contains(out, lint) {
+		t.Errorf("%d, want %s in:\n%s", code, lint, out)
+	}
+}
+
+// A view whose program comes from a required input passes with the input unset, as a recipe's step does.
+func TestCookbookCheckPassesAViewProgramFromAnUnsetInput(t *testing.T) {
+	tasksBarn(t, nil, "")
+	dir := cleanCookbook(t, "mine")
+	write(t, filepath.Join(dir, "views", "focus", "view.toml"),
+		"description = \"Shows one task\"\nshell = '\"$BARN_INPUT_RENDERER\" --board'\n[inputs]\nrenderer = { description = \"what draws it\" }\n")
+	if code, out, _ := barn(t, "cookbook", "check", dir); code != 0 || !strings.Contains(out, "ok   view mine/focus shell: $BARN_INPUT_RENDERER is set when it runs, not checked\n") {
+		t.Errorf("%d\n%s", code, out)
 	}
 }

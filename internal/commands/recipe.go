@@ -96,7 +96,8 @@ func newRecipe(args *Args) (int, error) {
 		if parent, err = filepath.Abs(expandUser(args.Dir)); err != nil {
 			return 1, err
 		}
-		if book := filepath.Base(filepath.Dir(parent)); filepath.Base(parent) == config.RecipesFolder && config.IsCookbookName(book) {
+		book := filepath.Base(filepath.Dir(parent))
+		if filepath.Base(parent) == config.RecipesFolder && config.IsCookbookName(book) && !samePath(parent, barn.Config.RecipesDir) {
 			full = book + "/" + name
 		}
 	}
@@ -125,6 +126,18 @@ func newRecipe(args *Args) (int, error) {
 		}
 	}
 	return Reply(args, model.NewDict("name", full, "path", dir), "Created "+name+" in "+render.Tilde(dir)+"."), nil
+}
+
+// samePath reports whether a and b name the same folder: the same absolute path, or one folder reached two ways.
+func samePath(a, b string) bool {
+	absA, errA := filepath.Abs(a)
+	absB, errB := filepath.Abs(b)
+	if errA == nil && errB == nil && absA == absB {
+		return true
+	}
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
 // showRecipe is barn recipe show <name>: a recipe as it would run, with its includes, inputs and harness args, as
