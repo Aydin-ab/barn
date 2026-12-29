@@ -5,6 +5,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Aydin-ab/barn/actions/workflows/ci.yml"><img src="https://github.com/Aydin-ab/barn/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Aydin-ab/barn/releases/latest"><img src="https://img.shields.io/github/v/release/Aydin-ab/barn" alt="Latest release"></a>
+  <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Aydin-ab/barn" alt="Go version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Aydin-ab/barn" alt="License"></a>
+</p>
+
+<p align="center">
   <a href="https://aydin-ab.github.io/barn/">Docs</a> |
   <a href="https://aydin-ab.github.io/barn/reference/cli/">CLI reference</a> |
   <a href="https://aydin-ab.github.io/barn/reference/config/">Config reference</a> |
