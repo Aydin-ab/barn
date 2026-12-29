@@ -63,7 +63,9 @@ func TestFishCompletion(t *testing.T) {
 		{`barn --config $HOME/alt.toml switch fix `, "fake:elsewhere\t/b\n"},
 		{`barn --config="$HOME/alt.toml" switch fix `, "fake:elsewhere\t/b\n"},
 		{`barn --config ~/alt.toml switch fix `, "fake:elsewhere\t/b\n"},
-		{`barn new `, ""},
+		{`barn config `, "-h\tshow this help message and exit\n--config\tuse this config file instead of BARN_CONFIG or the default path\n" +
+			"--edit\topen the config in $EDITOR\n--help\tshow this help message and exit\n--json\tprint JSON for scripts\n--path\tprint the config file's path\n"},
+		{`barn recipe `, "list\tlists every recipe with its description\nnew\tcreates a recipe\nshow\tshows what a recipe would run\n"},
 		{`barn show zz`, ""},
 		{`barn --config /nope show `, ""},
 	} {

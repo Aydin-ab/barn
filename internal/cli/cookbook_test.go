@@ -51,6 +51,8 @@ func TestCookbookOffersCookbookNames(t *testing.T) {
 	dir := completeWorld(t)
 	writeFile(t, filepath.Join(dir, "cookbooks", "bob", "README.md"), "")
 	writeFile(t, filepath.Join(dir, "cookbooks", "Not_One", "README.md"), "")
+	flags := []string{"-h\tshow this help message and exit", "--help\tshow this help message and exit", "--json\tprint JSON for scripts",
+		"--config\tuse this config file instead of BARN_CONFIG or the default path"}
 	for _, c := range []struct {
 		words []string
 		want  []string
@@ -58,8 +60,9 @@ func TestCookbookOffersCookbookNames(t *testing.T) {
 		{[]string{"cookbook", "update", ""}, []string{"alice\t", "bob\t"}},
 		{[]string{"cookbook", "update", "alice", ""}, []string{"bob\t"}},
 		{[]string{"cookbook", "remove", ""}, []string{"alice\t", "bob\t"}},
-		{[]string{"cookbook", "remove", "alice", ""}, nil},
-		{[]string{"cookbook", "add", ""}, nil},
+		{[]string{"cookbook", "remove", "alice", ""}, append(slices.Clone(flags), "-f\tdelete it even when its recipes are in use",
+			"--force\tdelete it even when its recipes are in use")},
+		{[]string{"cookbook", "add", ""}, flags},
 	} {
 		if found, more := tab(t, c.words...); !slices.Equal(found, c.want) || more != ":0" {
 			t.Errorf("%q: %q %s", c.words, found, more)
