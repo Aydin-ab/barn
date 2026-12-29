@@ -35,6 +35,17 @@ type Barn struct {
 // NewBarn builds a Barn and its hooks over the other parts.
 func NewBarn(cfg *config.Config, st *store.TaskStore, log *events.EventLog, runner run.Runner) *Barn {
 	b := &Barn{Config: cfg, Store: st, Log: log, Runner: runner, harnesses: map[string]harness.Harness{}}
+	if st.SignIn == nil {
+		st.SignIn = func(harness string) map[string]string {
+			dirs := map[string]string{}
+			for _, account := range cfg.AllAccounts() {
+				if account.Harness == harness {
+					dirs[account.Name] = account.ConfigDir
+				}
+			}
+			return dirs
+		}
+	}
 	b.Hooks = hooks.NewHooks(cfg, runner, log, b.Harness)
 	b.Hooks.Resolve = b.resolve
 	b.Hooks.Task = b.task

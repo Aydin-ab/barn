@@ -842,3 +842,35 @@ func TestWatchRechecksAMissingHarnessEveryFiveMinutes(t *testing.T) {
 		t.Error("not probed again five minutes after the dashboard's probe")
 	}
 }
+
+// Barn can't check a session whose sign-in folder the config doesn't list, so the watcher never reports it stopped.
+func TestWatchSkipsASessionItCantReach(t *testing.T) {
+	b := makeBarn(t, "")
+	account, err := b.Account("fake:work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, dir := range map[string]string{"lost": "/tmp/elsewhere", "gone": account.ConfigDir} {
+		inProgress(t, b, name, "fake:work")
+		task, err := b.Store.Find(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		task.State.Sessions = []model.SessionRef{{Harness: "fake", Account: "work", ID: "f0009", Extra: model.NewDict("config_dir", dir), StartedAt: clock.Now()}}
+		if err := b.Store.SaveState(task); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var stopped []string
+	for range 3 {
+		for _, e := range poll(t, b) {
+			if e.Kind == "task.stopped" {
+				stopped = append(stopped, e.Task)
+			}
+		}
+		moveClock(1)
+	}
+	if strings.Join(stopped, " ") != "gone" {
+		t.Errorf("stopped: %v", stopped)
+	}
+}

@@ -580,8 +580,13 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 	if prompt == "" {
 		return failed(label, "the message is empty")
 	}
+	base := run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch)
+	if spec.Session == "task" {
+		// The task's own session gets the args it launched with, so a resume keeps them.
+		base = h.LaunchArgs(harnessName, launch)
+	}
 	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: prompt, Name: name + "-" + stepName,
-		Args: append(run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch), args...)}
+		Args: append(base, args...)}
 	if spec.Session == "task" {
 		out.Folder = h.sessionFolder(task, event)
 		return h.toTask(adapter, harnessName, event.Task, *current, out)
@@ -590,10 +595,26 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 	return err
 }
 
+// LaunchArgs are a task's own session's harness arguments: the config's [harness.<h>] args, then each recipe in
+// effect's, filled with the recipe's own values too, each filled with launch's.
+func (h *Hooks) LaunchArgs(harnessName string, launch map[string]string) []string {
+	args := run.ExpandArgs(h.Config.HarnessArgs(harnessName), launch)
+	for _, r := range h.Recipes {
+		recipeArgs, _ := r.Args.Get(harnessName).([]string)
+		own := r.Env()
+		maps.Copy(own, launch)
+		args = append(args, run.ExpandArgs(recipeArgs, own)...)
+	}
+	return args
+}
+
 // toTask gives the task's own session the prompt, and never a copy of it: it continues a session that has stopped,
 // and delivers into one that still runs when the harness can. A session it continues may run under a new process,
 // which the task records, so the next check finds it running.
 func (h *Hooks) toTask(adapter harness.Harness, harnessName, task string, current model.SessionRef, out model.LaunchSpec) error {
+	if current.Unreachable {
+		return current.ErrUnreachable()
+	}
 	if !harness.Can(adapter, "resume", nil) {
 		return errs.New("E010", harnessName, "send a prompt to a task's session")
 	}

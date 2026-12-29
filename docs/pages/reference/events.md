@@ -14,6 +14,8 @@ Each event is one line of JSON:
  "data": {"work_dir": "/home/you/barn-tasks/fix-login", "session_id": "46457969", "path": "/home/you/barn-tasks/fix-login"}}
 ```
 
+Barn skips a line that isn't an event, or that's over 16 MiB.
+
 | Field            | Type           | Meaning                                                                                |
 | ---------------- | -------------- | -------------------------------------------------------------------------------------- |
 | `schema_version` | int            | `1`. It goes up only when a field is renamed or removed, never for a new field or kind |

@@ -6,7 +6,6 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -336,6 +335,9 @@ func AttachArgv(b *app.Barn, name, session string) (*model.Task, []string, strin
 		e.Message += fmt.Sprintf(": %q in .barn.json isn't a %s session id", ref.ID, ref.Harness)
 		return nil, nil, "", e
 	}
+	if ref.Unreachable {
+		return nil, nil, "", unreachable(*ref)
+	}
 	folder := task.State.Folder
 	if folder == "" || !isDir(folder) {
 		folder = task.Path
@@ -432,6 +434,10 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	}
 	if err := need(task, "reopen"); err != nil {
 		return nil, err
+	}
+	// Barn can't resume a session it can't reach. checkLaunch refuses a fresh one beside it while it runs.
+	if cur := task.State.Current(); cur != nil && cur.Unreachable && !fresh {
+		return nil, unreachable(*cur)
 	}
 	restore, err := useRecipes(b, task)
 	if err != nil {
@@ -579,6 +585,9 @@ func Restart(b *app.Barn, name string, fresh, open bool, args []string) (*model.
 	}
 	if err := checkLaunch(b, task, on, "restart"); err != nil {
 		return nil, err
+	}
+	if previous.Unreachable {
+		return nil, unreachable(previous)
 	}
 	if err := h.(harness.Stopper).Stop(previous); err != nil {
 		return nil, err
@@ -740,7 +749,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
 		Name: task.Name, Args: launch}
 	stopped := false
-	if old != nil {
+	if old != nil && old.Ended == "" {
 		if stopped, err = stop(b, *old, "{code} {message}"); err != nil {
 			return nil, false, err
 		}
@@ -764,7 +773,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 		}
 	}
 
-	if old != nil {
+	if old != nil && old.Ended == "" {
 		old.Ended = "switched"
 	}
 	state.On, state.Folder = to, at
@@ -910,6 +919,10 @@ func need(task *model.Task, command string) error {
 // checkLaunch runs the check_launch step before command launches a session on on: every layer's handlers, and the
 // first that exits non-zero refuses the launch.
 func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
+	// A new session beside one Barn can't stop would put two agents in one folder.
+	if cur := task.State.Current(); cur != nil && cur.Ended == "" && cur.Unreachable {
+		return unreachable(*cur)
+	}
 	if failures := b.Hooks.RunActs("check_launch", stepEvent("check_launch", task, on, "command", command), "", false); len(failures) > 0 {
 		return failures[0]
 	}
@@ -992,14 +1005,7 @@ func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (stri
 func launchArgs(b *app.Barn, task *model.Task, on string, extra []string) []string {
 	harnessName, _, _ := strings.Cut(on, ":")
 	launch := map[string]string{"BARN_TASK": task.Name, "BARN_TASK_PATH": task.Path, "BARN_ACCOUNT": on}
-	args := run.ExpandArgs(b.Config.HarnessArgs(harnessName), launch)
-	for _, r := range b.Hooks.Recipes {
-		recipeArgs, _ := r.Args.Get(harnessName).([]string)
-		own := r.Env()
-		maps.Copy(own, launch)
-		args = append(args, run.ExpandArgs(recipeArgs, own)...)
-	}
-	return append(args, extra...)
+	return append(b.Hooks.LaunchArgs(harnessName, launch), extra...)
 }
 
 // openStep is the open_session step: the attach command in this terminal, or the open handlers, which get it as
@@ -1032,6 +1038,11 @@ func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.Sessio
 // stop stops ref when its adapter declares stop. An E008 from stop is a warning, with {code} and {message}
 // in warning filled in. True when stopped.
 func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
+	if ref.Unreachable {
+		e := unreachable(ref)
+		warn("%s", strings.NewReplacer("{code}", e.Code, "{message}", e.Message).Replace(warning))
+		return false, nil
+	}
 	h, err := b.Harness(ref.Harness)
 	if err != nil {
 		return false, err
@@ -1061,6 +1072,10 @@ func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
 	}
 	return true, nil
 }
+
+// unreachable is E008 for a session whose sidecar names a sign-in folder the config doesn't list: Barn won't run
+// the harness with an unlisted folder's settings, so it can't reach the session.
+func unreachable(ref model.SessionRef) *errs.Error { return ref.ErrUnreachable() }
 
 func isDir(path string) bool {
 	info, err := os.Stat(path)
@@ -1180,6 +1195,9 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
 		Name: task.Name, Args: launchArgs(b, task, on, args)}
 	if !fresh && current != nil {
+		if current.Unreachable {
+			return "", model.SessionRef{}, unreachable(*current)
+		}
 		if !harness.Can(h, "resume", &probe) {
 			warnMissing(h, "resume this session")
 		} else if ref, err := h.(harness.Resumer).Resume(*current, spec); err == nil {
@@ -1283,6 +1301,9 @@ func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
 	}
 	if !harness.Can(h, "status", &probe) {
 		return task, "unknown", cantTell(h)
+	}
+	if previous.Unreachable {
+		return task, "failed", unreachable(previous)
 	}
 	running, err := h.(harness.StatusReader).Running(previous)
 	if err != nil {

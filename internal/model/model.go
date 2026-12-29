@@ -146,8 +146,8 @@ func cleanPath(p string) string {
 	return out
 }
 
-// expandUser is Path.expanduser for "~" and "~/...".
-func expandUser(p string) string {
+// ExpandUser is Path.expanduser for "~" and "~/...".
+func ExpandUser(p string) string {
 	if p != "~" && !strings.HasPrefix(p, "~/") {
 		return p
 	}
@@ -168,17 +168,31 @@ type SessionRef struct {
 	Extra     *Dict
 	StartedAt time.Time
 	Ended     string // "stopped", "switched" or ""
+	// Unreachable is set on load when the sidecar names a sign-in folder the config doesn't list, so Barn won't
+	// run the harness for the session. It isn't saved. Unlisted is that folder, saved back as recorded so the
+	// session stays unreachable, and never in Extra, where a harness would get it.
+	Unreachable bool
+	Unlisted    string
+}
+
+// ErrUnreachable is E008 for a session whose sidecar names a sign-in folder the config doesn't list.
+func (s SessionRef) ErrUnreachable() *errs.Error {
+	return errs.New("E008", s.On(), "the session's sign-in folder isn't in your config")
 }
 
 // On is "harness:account".
 func (s SessionRef) On() string { return s.Harness + ":" + s.Account }
 
 func (s SessionRef) ToDict() *Dict {
+	extra := s.Extra.Copy()
+	if s.Unreachable && s.Unlisted != "" {
+		extra.Set("config_dir", s.Unlisted)
+	}
 	return NewDict(
 		"harness", s.Harness,
 		"account", s.On(),
 		"id", s.ID,
-		"extra", s.Extra.Copy(),
+		"extra", extra,
 		"started_at", isoOrNil(s.StartedAt),
 		"end_reason", strOrNil(s.Ended),
 	)
@@ -221,7 +235,7 @@ func SessionRefFromDict(d *Dict) (SessionRef, error) {
 	if err != nil {
 		return s, err
 	}
-	return SessionRef{h, name, PyStr(id), extra, started, ended}, nil
+	return SessionRef{Harness: h, Account: name, ID: PyStr(id), Extra: extra, StartedAt: started, Ended: ended}, nil
 }
 
 // TaskStateSchemaVersion is the schema_version of the .barn.json sidecar.
@@ -403,7 +417,7 @@ type Task struct {
 // WorkDirKey is TASK.md's optional work_dir key, the folder sessions work in, with ~ expanded, or "" when unset.
 func (t *Task) WorkDirKey() string {
 	if v, ok := t.Meta.Get("work_dir").(string); ok && v != "" {
-		return expandUser(cleanPath(v))
+		return ExpandUser(cleanPath(v))
 	}
 	return ""
 }

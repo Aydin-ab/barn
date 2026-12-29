@@ -124,7 +124,7 @@ func MarkRunning(b *app.Barn, tasks []*model.Task, rows []*model.Dict, views []a
 	marked := map[string][]*model.Dict{}
 	for i, task := range tasks {
 		ref := task.State.Current()
-		if ref == nil {
+		if ref == nil || ref.Unreachable {
 			continue
 		}
 		on := ref.On()

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Aydin-ab/barn/internal/config"
+	"github.com/Aydin-ab/barn/internal/harness"
 	"github.com/Aydin-ab/barn/internal/model"
 )
 
@@ -60,5 +61,37 @@ write_task = { text = "p", account = "fake:b", args = ["$BARN_RECIPE/x", "--mode
 	want := []string{"fix-auth", filepath.Join(f.dir, "recipes", "r") + "/x", "--model=$BARN_ACCOUNT a", "fake:b", "$BARN_SESSION"}
 	if got := f.stub.launched[0].Args; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q\nwant %q", got, want)
+	}
+}
+
+// argsResumer records the args each resume gets.
+type argsResumer struct {
+	stubHarness
+	args [][]string
+}
+
+func (r *argsResumer) Resume(ref model.SessionRef, spec model.LaunchSpec) (model.SessionRef, error) {
+	r.args = append(r.args, spec.Args)
+	return ref, nil
+}
+
+// A message to the task's own session gets the args the session launched with, the config's and then the
+// recipes', before the handler's own. A session it resumes keeps them, and Claude Code's Send can trust a
+// settings file they pass.
+func TestAMessageToTheTasksSessionGetsTheRecipesArgs(t *testing.T) {
+	f := setup(t)
+	h := f.make("default_account = 'fake:a'\n[harness.fake]\nargs = [\"--model\", \"opus\"]\n", nil)
+	r := &argsResumer{}
+	h.HarnessFor = func(string) (harness.Harness, error) { return r, nil }
+	h.Recipes = []*config.Recipe{{Name: "perm", Steps: &model.Dict{}, Events: &model.Dict{},
+		Args: model.NewDict("fake", []string{"--settings", "$BARN_TASK/perm.json"})}}
+	h.onTask("fake:a", model.SessionRef{Harness: "fake", Account: "a", ID: "1", Extra: model.NewDict()})
+	spec := config.HandlerSpec{Kind: "text", Value: "p", Session: "task", Args: []string{"--verbose"}}
+	if _, err := h.RunHandler(spec, f.taskEvent("task.finished"), EventTimeout, ""); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"--model", "opus", "--settings", "fix-auth/perm.json", "--verbose"}
+	if len(r.args) != 1 || !reflect.DeepEqual(r.args[0], want) {
+		t.Fatalf("got %q\nwant %q", r.args, want)
 	}
 }

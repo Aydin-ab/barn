@@ -2,6 +2,7 @@
 package events
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"io"
@@ -97,7 +98,7 @@ func (l *EventLog) Read(n *int, task string) ([]model.Event, error) {
 	if n != nil {
 		return l.readLast(*n, task)
 	}
-	data, err := os.ReadFile(l.Path)
+	f, err := os.Open(l.Path)
 	if errors.Is(err, fs.ErrNotExist) {
 		l.readEnd, l.read = 0, true
 		return []model.Event{}, nil
@@ -105,15 +106,59 @@ func (l *EventLog) Read(n *int, task string) ([]model.Event, error) {
 	if err != nil {
 		return nil, errs.New("E015", "can't read "+l.Path+": "+strerror(err))
 	}
-	l.readEnd, l.read = int64(bytes.LastIndexByte(data, '\n')+1), true
+	defer f.Close()
 	events := []model.Event{}
-	for _, line := range splitLines(run.DecodeReplace(data)) {
-		if e, ok := parse(line); ok && matches(e, task) {
-			events = append(events, e)
+	end, err := eachLine(f, func(line []byte) {
+		for _, text := range splitLines(run.DecodeReplace(line)) {
+			if e, ok := parse(text); ok && matches(e, task) {
+				events = append(events, e)
+			}
 		}
+	})
+	if err != nil {
+		return nil, errs.New("E015", "can't read "+l.Path+": "+strerror(err))
 	}
+	l.readEnd, l.read = end, true
 	return events, nil
 }
+
+// eachLine calls fn with each line of r up to maxLine, without its line feed, the last one even when no line
+// feed ends it, and skips a longer one without holding it whole. It gives the offset after the last line feed.
+func eachLine(r io.Reader, fn func(line []byte)) (int64, error) {
+	br := bufio.NewReaderSize(r, 64<<10)
+	var pos, end int64
+	var line []byte
+	long := false
+	for {
+		chunk, err := br.ReadSlice('\n')
+		pos += int64(len(chunk))
+		switch {
+		case errors.Is(err, bufio.ErrBufferFull):
+			if !long {
+				if line = append(line, chunk...); len(line) > maxLine {
+					line, long = nil, true
+				}
+			}
+		case err == nil:
+			end = pos
+			if line = append(line, chunk[:len(chunk)-1]...); !long && len(line) <= maxLine {
+				fn(line)
+			}
+			line, long = line[:0], false
+		case errors.Is(err, io.EOF):
+			if line = append(line, chunk...); !long && len(line) > 0 && len(line) <= maxLine {
+				fn(line)
+			}
+			return end, nil
+		default:
+			return end, err
+		}
+	}
+}
+
+// maxLine caps a line Barn reads from the log: a longer one is skipped without being held whole. Barn's own
+// events stay far below it, the longest carrying one command-line argument.
+var maxLine = 16 << 20
 
 // tailBlock is how much readLast reads at a time.
 var tailBlock = 1 << 16
@@ -136,6 +181,9 @@ func (l *EventLog) readLast(n int, task string) ([]model.Event, error) {
 	var found []model.Event
 	// take parses one stretch between line feeds, last line first.
 	take := func(stretch []byte) {
+		if len(stretch) > maxLine {
+			return
+		}
 		lines := splitLines(run.DecodeReplace(stretch))
 		for i := len(lines) - 1; i >= 0 && len(found) < n; i-- {
 			if e, ok := parse(lines[i]); ok && matches(e, task) {
@@ -145,6 +193,9 @@ func (l *EventLog) readLast(n int, task string) ([]model.Event, error) {
 	}
 	pos, sawEnd := info.Size(), false
 	var carry []byte
+	// long is whether the carry was dropped for passing maxLine, so the stretch up to the next line feed
+	// back belongs to a line too long to read.
+	long := false
 	for pos > 0 && (len(found) < n || !sawEnd) {
 		size := int64(min(int64(tailBlock), pos))
 		pos -= size
@@ -161,12 +212,18 @@ func (l *EventLog) readLast(n int, task string) ([]model.Event, error) {
 			if !sawEnd {
 				l.readEnd, sawEnd = pos+int64(i)+1, true
 			}
-			take(data[i+1:])
+			if long {
+				long = false
+			} else {
+				take(data[i+1:])
+			}
 			data = data[:i]
 		}
-		carry = data
+		if carry = data; len(carry) > maxLine {
+			carry, long = nil, true
+		}
 	}
-	if pos == 0 {
+	if pos == 0 && !long {
 		take(carry)
 	}
 	if !sawEnd {
@@ -194,20 +251,32 @@ func (l *EventLog) Follow(task string, poll time.Duration) iter.Seq[model.Event]
 			}
 		}
 		var pending []byte
+		long := false
 		for {
 			var size int64
 			if info, err := os.Stat(l.Path); err == nil {
 				size = info.Size()
 			}
 			if size < offset {
-				offset, pending = 0, nil
+				offset, pending, long = 0, nil, false
 			}
 			if size > offset {
 				chunk := readAt(l.Path, offset, min(size-offset, followChunk))
 				offset += int64(len(chunk))
 				lines := bytes.Split(append(pending, chunk...), []byte("\n"))
-				pending = append([]byte(nil), lines[len(lines)-1]...)
-				for _, line := range lines[:len(lines)-1] {
+				last, complete := lines[len(lines)-1], lines[:len(lines)-1]
+				if long && len(complete) > 0 {
+					complete, long = complete[1:], false
+				}
+				if long || len(last) > maxLine {
+					pending, long = nil, true
+				} else {
+					pending = append([]byte(nil), last...)
+				}
+				for _, line := range complete {
+					if len(line) > maxLine {
+						continue
+					}
 					if e, ok := parse(run.DecodeReplace(line)); ok && matches(e, task) {
 						if !yield(e) {
 							return

@@ -65,17 +65,23 @@ func patchFake(t *testing.T) *stopPatch {
 // lifecycleBarn is the fake on tmp with the task fix-auth to do. It returns the Barn and tmp.
 func lifecycleBarn(t *testing.T) (*app.Barn, string) {
 	t.Helper()
+	return lifecycleBarnWith(t, "")
+}
+
+// lifecycleBarnWith is lifecycleBarn with more config, such as accounts on other harnesses.
+func lifecycleBarnWith(t *testing.T, more string) (*app.Barn, string) {
+	t.Helper()
 	home := testutil.Isolated(t)
 	tmp := t.TempDir()
 	t.Setenv("BARN_FAKE_DIR", filepath.Join(tmp, "fake"))
 	path := filepath.Join(tmp, "config.toml")
-	write(t, path, `tasks_dir = "`+filepath.Join(home, "Tasks")+`"`+"\ndefault_account = \"fake:work\"\n[accounts.fake]\nwork = \""+tmp+"\"\n")
+	write(t, path, `tasks_dir = "`+filepath.Join(home, "Tasks")+`"`+"\ndefault_account = \"fake:work\"\n[accounts.fake]\nwork = \""+tmp+"\"\n"+more)
 	cfg, err := config.LoadConfig(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Attach runs each harness's attach command.
-	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{"python3 -c": {{}}, "claude": {{}}, "codex": {{}}, "grok": {{}}}})
+	b := app.FromConfig(cfg, &run.ScriptedRunner{Script: map[string][]run.Completed{"python3 -c": {{}}, "env": {{}}, "claude": {{}}, "codex": {{}}, "grok": {{}}}})
 	meta := model.NewDict("type", "coding", "created", model.Date{Year: 2026, Month: 12, Day: 18})
 	if _, err := b.Store.Create("fix-auth", meta, "# fix-auth\n"); err != nil {
 		t.Fatal(err)
@@ -359,7 +365,7 @@ func TestReopenArgsReachTheLaunch(t *testing.T) {
 func TestAttachRefusesAMalformedSessionID(t *testing.T) {
 	const uuid = "0199a213-81c0-7800-8aa1-bbab2a035a53"
 	for harnessName, good := range map[string]string{"claude-code": "46457969", "codex": uuid, "grok": uuid} {
-		b, _ := lifecycleBarn(t)
+		b, _ := lifecycleBarnWith(t, "[accounts."+harnessName+"]\nwork = \""+t.TempDir()+"\"\n")
 		task, err := b.Store.Find("fix-auth")
 		if err != nil {
 			t.Fatal(err)

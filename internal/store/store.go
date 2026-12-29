@@ -8,13 +8,16 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -52,8 +55,36 @@ type Problem struct {
 type TaskStore struct {
 	Root string
 	// Parked holds the sidecar of each task whose intake is still running, so the intake's folder stays empty.
-	Parked      string
+	Parked string
+	// SignIn is the sign-in folder the config lists for each account of a harness. A session's sidecar records the
+	// folder it runs in, which could name any folder and have the harness run with that folder's settings, so each
+	// session takes the listed folder that is the recorded one, as the config writes it. A nil SignIn keeps
+	// sessions as recorded.
+	SignIn      func(harness string) map[string]string
+	mu          sync.Mutex
 	badSidecars map[string]bool
+}
+
+// MaxFileSize caps what Barn reads of a TASK.md or a sidecar.
+const MaxFileSize = 1 << 20
+
+var errTooLarge = errors.New("larger than 1 MiB")
+
+// ReadFile reads the TASK.md or sidecar at path, refusing one over MaxFileSize.
+func ReadFile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, MaxFileSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > MaxFileSize {
+		return nil, errTooLarge
+	}
+	return data, nil
 }
 
 // NewTaskStore is the store of the tasks folder root. It parks intakes' sidecars in stateDir's intakes folder. An
@@ -171,7 +202,7 @@ func (s *TaskStore) parked(path string) (model.TaskState, bool) {
 		return model.TaskState{}, false
 	}
 	file := s.parkedFile(path)
-	data, err := os.ReadFile(file)
+	data, err := ReadFile(file)
 	if err != nil {
 		return model.TaskState{}, false
 	}
@@ -511,7 +542,7 @@ func (s *TaskStore) Load(path string) *model.Task {
 	path = filepath.Clean(path)
 	meta := &model.Dict{}
 	text := ""
-	if data, err := os.ReadFile(filepath.Join(path, TaskFile)); err == nil {
+	if data, err := ReadFile(filepath.Join(path, TaskFile)); err == nil {
 		text = run.DecodeReplace(data)
 	}
 	body := text
@@ -519,19 +550,21 @@ func (s *TaskStore) Load(path string) *model.Task {
 		meta, body = m, b
 	}
 	state := model.TaskState{}
-	key := filepath.Clean(path)
-	if s.badSidecars == nil {
-		s.badSidecars = map[string]bool{}
-	}
-	delete(s.badSidecars, key)
+	bad := false
 	if exists(filepath.Join(path, Sidecar)) {
 		if st, err := readState(path); err == nil {
 			state = st
 		} else {
-			s.badSidecars[key] = true
+			bad = true
 		}
 	} else if parked, ok := s.parked(path); ok {
 		state = parked
+	}
+	s.markBad(filepath.Clean(path), bad)
+	if s.SignIn != nil {
+		for i := range state.Sessions {
+			s.signIn(&state.Sessions[i])
+		}
 	}
 	status := model.Todo
 	if state.Status != "" {
@@ -548,7 +581,7 @@ func (s *TaskStore) Load(path string) *model.Task {
 }
 
 func readState(path string) (model.TaskState, error) {
-	data, err := os.ReadFile(filepath.Join(path, Sidecar))
+	data, err := ReadFile(filepath.Join(path, Sidecar))
 	if err != nil {
 		return model.TaskState{}, err
 	}
@@ -574,12 +607,23 @@ func readState(path string) (model.TaskState, error) {
 	return state, nil
 }
 
-// local reads a time with no UTC offset, from a hand-edited sidecar, as local time.
+// local reads a time with no UTC offset, from a hand-edited sidecar, as local time. A zero time stays unset.
 func local(t time.Time) time.Time {
-	if t.Location() != model.Naive {
+	if t.Location() != model.Naive || t.IsZero() {
 		return t
 	}
-	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.Local)
+	u := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.Local)
+	if wall(u).Equal(wall(t)) {
+		return u
+	}
+	// The clock time falls in a daylight-saving gap: keep it, with the offset from a day before.
+	name, before := wall(t).Add(-24 * time.Hour).In(time.Local).Zone()
+	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.FixedZone(name, before))
+}
+
+// wall is t's clock time read as UTC.
+func wall(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
 }
 
 // SetStatus records the task's new status in its sidecar, under the task's lock, and gives the task as it now
@@ -653,6 +697,60 @@ func diskStatus(path string) (model.Status, error) {
 	return state.Status, nil
 }
 
+// markBad records whether the sidecar of the task at key is unreadable, for CheckWritable.
+func (s *TaskStore) markBad(key string, bad bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !bad {
+		delete(s.badSidecars, key)
+		return
+	}
+	if s.badSidecars == nil {
+		s.badSidecars = map[string]bool{}
+	}
+	s.badSidecars[key] = true
+}
+
+// signIn sets ref's config_dir to the folder the config lists for its harness that is the one the sidecar records,
+// its own account's first, as the config writes it. A session with no recorded folder takes its account's. One
+// whose recorded folder the config doesn't list, such as after its account was removed or moved, loses its
+// config_dir and is unreachable.
+func (s *TaskStore) signIn(ref *model.SessionRef) {
+	if ref.Extra == nil {
+		ref.Extra = &model.Dict{}
+	}
+	folders := s.SignIn(ref.Harness)
+	recorded, _ := ref.Extra.Get("config_dir").(string)
+	names := slices.Sorted(maps.Keys(folders))
+	if i := slices.Index(names, ref.Account); i > 0 {
+		names = append([]string{ref.Account}, slices.Delete(names, i, i+1)...)
+	}
+	for _, name := range names {
+		if recorded == "" && name != ref.Account {
+			break
+		}
+		if recorded == "" || sameFolder(recorded, folders[name]) {
+			ref.Extra.Set("config_dir", folders[name])
+			return
+		}
+	}
+	ref.Extra.Delete("config_dir")
+	ref.Unreachable, ref.Unlisted = true, recorded
+}
+
+// sameFolder is whether a and b are one folder, after ~: the same file when both exist, as the kernel resolves
+// them, links and case included, else the same cleaned path. It only picks which listed folder to use, so a
+// recorded path that resolves elsewhere is never handed to the harness.
+func sameFolder(a, b string) bool {
+	a, b = model.ExpandUser(a), model.ExpandUser(b)
+	ia, errA := os.Stat(a)
+	ib, errB := os.Stat(b)
+	if errA == nil && errB == nil {
+		return os.SameFile(ia, ib)
+	}
+	return filepath.Clean(a) == filepath.Clean(b)
+}
+
 func writeState(path string, state model.TaskState) error {
 	text := model.DumpsIndent(state.ToDict(), 2) + "\n"
 	return writeAtomic(filepath.Join(path, Sidecar), []byte(text))
@@ -660,7 +758,10 @@ func writeState(path string, state model.TaskState) error {
 
 // CheckWritable is E011 when the task's sidecar couldn't be read, so SaveState would refuse it.
 func (s *TaskStore) CheckWritable(task *model.Task) error {
-	if s.badSidecars[filepath.Clean(task.Path)] {
+	s.mu.Lock()
+	bad := s.badSidecars[filepath.Clean(task.Path)]
+	s.mu.Unlock()
+	if bad {
 		return errs.New("E011", task.Name, Sidecar+" is unreadable; fix or remove it")
 	}
 	return nil
@@ -725,7 +826,7 @@ func repr(v any) string {
 
 // checkFile is TASK.md's frontmatter, or nil after reporting why there's none.
 func checkFile(taskMD string, errorf func(string)) *model.Dict {
-	data, err := os.ReadFile(taskMD)
+	data, err := ReadFile(taskMD)
 	if errors.Is(err, fs.ErrNotExist) {
 		errorf("no TASK.md")
 		return nil
