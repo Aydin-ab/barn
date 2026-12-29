@@ -54,6 +54,13 @@ write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BAR
 
 `"new"` starts a background session in the task's folder, on the task's account unless the message names another. A new session uses its account's usage like any other.
 
+!!! note "Opening a new session"
+    Barn doesn't track a new session, so `barn attach` can't open it.
+
+    Claude Code names it `<task>-<step>`, or `<task>-event` after an event, so `claude attach fix-login-write_task` opens the one `write_task` started for `fix-login`. Set `CLAUDE_CONFIG_DIR` first to the account's [sign-in folder](../reference/harnesses.md), unless it's the default.
+
+    Codex and Grok Build run a new session headless, so there's nothing to open while it runs.
+
 The handler fails and starts nothing when its message comes out empty, such as from a blank file.
 
 #### Task session
