@@ -18,10 +18,9 @@ import (
 func TestRecipeArguments(t *testing.T) {
 	configFile(t)
 	for want, argv := range map[string][]string{
-		"the following arguments are required: name":  {"recipe", "show"},
-		"invalid choice: 'list' (choose from show)":   {"recipe", "list"},
-		"invalid choice: 'schema' (choose from show)": {"recipe", "schema"},
-		"unrecognized arguments: --schema":            {"config", "--schema"},
+		"the following arguments are required: name":             {"recipe", "show"},
+		"invalid choice: 'schema' (choose from list, show, new)": {"recipe", "schema"},
+		"unrecognized arguments: --schema":                       {"config", "--schema"},
 	} {
 		if code, out, errOut := barn(t, argv...); code != 2 || out != "" || !strings.Contains(errOut, want) {
 			t.Errorf("%v: %d %q %q", argv, code, out, errOut)

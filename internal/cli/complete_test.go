@@ -118,7 +118,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"start", "--recipe", ""}, recipes, ":0"},
 		{[]string{"status", "--view", ""}, []string{"focus\tWhat's next", "alice/plan\t"}, ":0"},
 		{[]string{"finish", "fix", "--no-recipe", ""}, recipes, ":0"},
-		{[]string{"recipe", ""}, []string{"show\tshows what a recipe would run"}, ":0"},
+		{[]string{"recipe", ""}, []string{"list\tlists every recipe with its description", "show\tshows what a recipe would run", "new\tcreates a recipe"}, ":0"},
 		{[]string{"recipe", "show", ""}, recipes, ":0"},
 		{[]string{"recipe", "nope", ""}, nil, ":0"},
 

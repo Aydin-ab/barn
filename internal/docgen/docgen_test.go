@@ -24,6 +24,7 @@ func TestCodeMarksWhatTheTextNamesInCode(t *testing.T) {
 		`one string each, such as ["--model", "opus"], every 5m or 2h40m50s`: "one string each, such as `[\"--model\", \"opus\"]`, every `5m` or `2h40m50s`",
 		"the check_finish step, the task's folder, 100% of a 5-hour window":  "the `check_finish` step, the task's folder, 100% of a 5-hour window",
 		"The command, run by /bin/sh -c in the task's folder":                "The command, run by `/bin/sh -c` in the task's folder",
+		"barn recipe list, then barn recipe new or barn cookbook check":      "`barn recipe list`, then `barn recipe new` or `barn cookbook check`",
 	} {
 		if got := Code(in); got != want {
 			t.Errorf("Code(%q)\n got %q\nwant %q", in, got, want)

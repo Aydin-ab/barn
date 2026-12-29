@@ -32,6 +32,8 @@ type Args struct {
 	Force       bool
 	Account     string // harness:account, for start, switch and new --start
 	WorkDir     string
+	Dir         string // barn recipe new's --dir
+	Folder      string // barn cookbook check's folder
 	NoOpen      bool
 	KeepSession bool
 	Fresh       bool

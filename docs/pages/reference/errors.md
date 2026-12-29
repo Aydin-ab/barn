@@ -43,5 +43,6 @@ A warning prints `barn: warning: …` on stderr, and the command still succeeds.
 | `E018` | `cookbook {name}: {problem}`                 | Do what the message says                                                                                                      |
 | `E019` | `sending to session {id} failed: {reason}`   | Read the reason. Update Claude Code if it didn't run Barn's mod                                                               |
 | `E020` | `EDITOR = {value} can't run: {problem}`      | Fix `EDITOR` in your shell, such as `export EDITOR="code --wait"`                                                             |
+| `E021` | `recipe {name}: {problem}`                   | Do what the message says                                                                                                      |
 
 <!-- /generated:codes -->

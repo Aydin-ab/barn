@@ -553,7 +553,7 @@ func commandCheck(name, command string, env map[string]string, dir string) *mode
 		return ref
 	})
 	if strings.Contains(first, "$BARN_") || strings.Contains(first, "${BARN_") {
-		return check(name, true, words[0]+" is set when a task runs, not checked")
+		return check(name, true, words[0]+" is set when it runs, not checked")
 	}
 	first = expandUser(expandVars(first))
 	if strings.Contains(first, "/") {
@@ -766,24 +766,31 @@ func recipeChecks(cfg *config.Config) []*model.Dict {
 			checks = append(checks, check("recipe "+name, false, e))
 			continue
 		}
-		r, _ := cfg.LoadRecipe(name, "recipes")
-		checks = append(checks, check("recipe "+name, true, filepath.Join(r.Dir, config.RecipeFile)))
-		if len(r.Includes) > 0 {
-			if _, err := cfg.Tree(name, "recipes"); err != nil {
-				checks = append(checks, check("recipe "+name+" includes", false, errMessage(err)))
-			} else {
-				checks = append(checks, check("recipe "+name+" includes", true, strings.Join(r.Includes, ", ")))
-			}
+		checks = append(checks, loadedRecipeChecks(cfg, name)...)
+	}
+	return checks
+}
+
+// loadedRecipeChecks checks a recipe that loads: its includes resolve, and its shell handlers' programs exist once
+// BARN_RECIPE is filled in.
+func loadedRecipeChecks(cfg *config.Config, name string) []*model.Dict {
+	r, _ := cfg.LoadRecipe(name, "recipes")
+	checks := []*model.Dict{check("recipe "+name, true, filepath.Join(r.Dir, config.RecipeFile))}
+	if len(r.Includes) > 0 {
+		if _, err := cfg.Tree(name, "recipes"); err != nil {
+			checks = append(checks, check("recipe "+name+" includes", false, errMessage(err)))
+		} else {
+			checks = append(checks, check("recipe "+name+" includes", true, strings.Join(r.Includes, ", ")))
 		}
-		for _, item := range r.Steps.Items() {
-			for _, spec := range item.Value.(config.RecipeStep).Handlers {
-				checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s step %s", name, item.Key), spec)...)
-			}
+	}
+	for _, item := range r.Steps.Items() {
+		for _, spec := range item.Value.(config.RecipeStep).Handlers {
+			checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s step %s", name, item.Key), spec)...)
 		}
-		for _, item := range r.Events.Items() {
-			for _, spec := range item.Value.([]config.HandlerSpec) {
-				checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s event %s", name, item.Key), spec)...)
-			}
+	}
+	for _, item := range r.Events.Items() {
+		for _, spec := range item.Value.([]config.HandlerSpec) {
+			checks = append(checks, specChecks(cfg, fmt.Sprintf("recipe %s event %s", name, item.Key), spec)...)
 		}
 	}
 	return checks
@@ -814,6 +821,25 @@ func inputChecks(cfg *config.Config) []*model.Dict {
 	return checks
 }
 
+// viewLoadChecks checks that the view name loads and that its shell's program exists, from the view's folder once
+// BARN_VIEW and the inputs that have a value are filled in. The view is nil when it doesn't load.
+func viewLoadChecks(cfg *config.Config, name, from string) (*config.View, []*model.Dict) {
+	v, err := cfg.LoadView(name, from)
+	if err != nil {
+		return nil, []*model.Dict{check("view "+name, false, errMessage(err))}
+	}
+	env := map[string]string{"BARN_VIEW": v.Dir}
+	for _, in := range v.Inputs {
+		if in.Source != "missing" {
+			env["BARN_INPUT_"+strings.ToUpper(in.Name)] = in.Value
+		}
+	}
+	return v, []*model.Dict{
+		check("view "+name, true, filepath.Join(v.Dir, config.ViewFile)),
+		commandCheck("view "+name+" shell", v.Shell, env, v.Dir),
+	}
+}
+
 // viewChecks checks each view there is and default_view's: it loads, its shell's program exists, from the view's
 // folder once BARN_VIEW and its inputs are filled in, and each input it declares has a value.
 func viewChecks(cfg *config.Config) []*model.Dict {
@@ -823,18 +849,9 @@ func viewChecks(cfg *config.Config) []*model.Dict {
 	}
 	var checks []*model.Dict
 	for _, name := range names {
-		v, err := cfg.LoadView(name, "default_view")
-		if err != nil {
-			checks = append(checks, check("view "+name, false, errMessage(err)))
-			continue
-		}
-		checks = append(checks, check("view "+name, true, filepath.Join(v.Dir, config.ViewFile)))
-		env := map[string]string{"BARN_VIEW": v.Dir}
-		for _, in := range v.Inputs {
-			env["BARN_INPUT_"+strings.ToUpper(in.Name)] = in.Value
-		}
-		checks = append(checks, commandCheck("view "+name+" shell", v.Shell, env, v.Dir))
-		if len(v.Inputs) == 0 {
+		v, loaded := viewLoadChecks(cfg, name, "default_view")
+		checks = append(checks, loaded...)
+		if v == nil || len(v.Inputs) == 0 {
 			continue
 		}
 		if err := cfg.MissingViewInput(v); err != nil {

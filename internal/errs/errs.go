@@ -28,6 +28,7 @@ var Catalog = map[string]string{
 	"E018": "cookbook {name}: {problem}",
 	"E019": "sending to session {id} failed: {reason}",
 	"E020": "EDITOR = {value} can't run: {problem}",
+	"E021": "recipe {name}: {problem}",
 }
 
 // Fixes says how to fix each error, for the errors reference. Its links are relative to docs/pages/reference.
@@ -51,6 +52,7 @@ var Fixes = map[string]string{
 	"E018": "Do what the message says",
 	"E019": "Read the reason. Update Claude Code if it didn't run Barn's mod",
 	"E020": "Fix `EDITOR` in your shell, such as `export EDITOR=\"code --wait\"`",
+	"E021": "Do what the message says",
 }
 
 // Error is a Barn error: a catalog code and its message.

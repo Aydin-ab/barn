@@ -48,7 +48,7 @@ var codeSpan = regexp.MustCompile(strings.Join([]string{
 	`"[^"\s][^"]*"`,
 	`\$\{?[A-Z][A-Z_]*\}?(?:<[A-Z]+>)?`,
 	`--[a-z][a-z-]*`,
-	`\bbarn (?:new|list|show|cd|remove|start|attach|switch|finish|reopen|restore|reset|status|accounts|events|watch|init|doctor|config|recipe show|recipe|cookbook add|cookbook update|cookbook remove|cookbook|completion)\b`,
+	`\bbarn (?:new|list|show|cd|remove|start|attach|switch|finish|reopen|restore|reset|status|accounts|events|watch|init|doctor|config|recipe list|recipe show|recipe new|recipe|cookbook add|cookbook update|cookbook remove|cookbook check|cookbook|completion)\b`,
 	`\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b`,
 	`\b[a-z]+(?:_[a-z]+)+\b`,
 	`\b[\w-]+\.(?:md|toml|jsonl|json)\b`,

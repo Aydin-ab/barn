@@ -57,7 +57,19 @@ barn start fix-login --recipe barn-cookbook/auto-switch
 barn cookbook add <her repo> alice
 ```
 
-1. Preview what a recipe runs:
+1. See what each of its recipes does:
+
+    ```sh
+    barn recipe list alice
+    ```
+
+    ```text
+    alice/auto-switch  Move tasks to another account at a limit
+    alice/daily        Alice's daily setup
+    alice/worktree     A git worktree for each task
+    ```
+
+2. Preview what a recipe runs:
 
     ```sh
     barn recipe show alice/daily
@@ -87,20 +99,20 @@ barn cookbook add <her repo> alice
     Steps     on_limit = { switch_to = "$BARN_INPUT_TO" }
     ```
 
-2. Set the inputs it needs in your config:
+3. Set the inputs it needs in your config:
 
     ```toml
     [recipe."alice/auto-switch"]
     to = "claude-code:personal"
     ```
 
-3. Try it on one task:
+4. Try it on one task:
 
     ```sh
     barn start fix-login --recipe alice/daily
     ```
 
-4. List it in your config so every task gets it:
+5. List it in your config so every task gets it:
 
     ```toml
     recipes = ["alice/daily"]

@@ -155,9 +155,10 @@ recipes = ["auto-switch"]
 to = "claude-code:personal"
 ```
 
-Add or drop a recipe for a single task:
+Find a recipe, then add or drop it for a single task:
 
 ```sh
+barn recipe list                                # every recipe, with its description
 barn recipe show auto-switch                    # what it would run, without running it
 barn start fix-login --recipe auto-switch       # add it to this task
 barn start fix-login --no-recipe auto-switch    # or leave it out
