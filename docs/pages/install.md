@@ -55,6 +55,8 @@ barn --version
     barn completion zsh > "$(brew --prefix)/share/zsh/site-functions/_barn"
     ```
 
+Tab then completes commands, flags, tasks, accounts, recipes and cookbooks.
+
 ## Change folder with `barn cd`
 
 `barn cd` prints a task's folder:

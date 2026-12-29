@@ -133,11 +133,26 @@ func candidates(words []string) (found []candidate, more directive) {
 		}
 		return found, 0
 	case len(l.args) < len(p.pos):
-		return p.pos[len(l.args)].values(l)
+		found, more = p.pos[len(l.args)].values(l)
 	case len(p.pos) > 0 && p.pos[len(p.pos)-1].nargs == "*":
-		return p.pos[len(p.pos)-1].values(l)
+		found, more = p.pos[len(p.pos)-1].values(l)
 	}
-	return nil, 0
+	if found == nil && more == 0 && word == "" && l.none == "" && p.knownChoices(l) {
+		return p.optionsLeft(l), 0
+	}
+	return found, more
+}
+
+// knownChoices reports whether each argument given for a positional with choices, such as an action, is one of them.
+// A bare Tab that has nothing else to offer lists the command's flags only then, and only when no lookup of tasks,
+// accounts or the like came up empty.
+func (p *parser) knownChoices(l *line) bool {
+	for i, ps := range p.pos {
+		if i < len(l.args) && len(ps.choices) > 0 && !slices.ContainsFunc(ps.choices, func(c allowed) bool { return c.value == l.args[i] }) {
+			return false
+		}
+	}
+	return true
 }
 
 // readLine reads words and returns the parser of the command they name (main without one, nil for an unknown

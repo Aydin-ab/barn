@@ -90,6 +90,12 @@ func TestCompleteValues(t *testing.T) {
 	accounts := []string{"claude-code:work\t/a/work (default)", "fake:demo\t/a/demo"}
 	recipes := []string{"bad\t", "quick\tSmall fixes: fast", "alice/daily\t"}
 	statuses := []string{"todo\t", "in_progress\t", "done\t"}
+	common := []string{"-h\tshow this help message and exit", "--help\tshow this help message and exit", "--json\tprint JSON for scripts",
+		"--config\tuse this config file instead of BARN_CONFIG or the default path"}
+	newFlags := append(slices.Clone(common), "--start\tstart the task once it is created",
+		"--account\tthe account to start it on, such as claude-code:work, with --start", "--work-dir\tthe folder its session works in, with --start",
+		"--no-open\tdon't open the session, with --start", "--recipe\tadd this recipe to the ones that match (repeatable)",
+		"--no-recipe\tleave out this recipe and its includes (repeatable)")
 	for _, c := range []struct {
 		words []string
 		want  []string
@@ -108,7 +114,7 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"doctor", ""}, all, ":0"},
 		{[]string{"events", "--task", ""}, all, ":0"},
 		{[]string{"start", "--no-open", ""}, []string{"plan" + todo, "write" + todo}, ":0"},
-		{[]string{"show", "fix", ""}, nil, ":0"},
+		{[]string{"show", "fix", ""}, common, ":0"},
 
 		{[]string{"switch", "fix", ""}, accounts, ":0"},
 		{[]string{"switch", "fix", "--no-open", ""}, accounts, ":0"},
@@ -134,8 +140,13 @@ func TestCompleteValues(t *testing.T) {
 		{[]string{"--config="}, nil, ":1"},
 		{[]string{"show", "--config", ""}, nil, ":1"},
 
-		{[]string{"new", ""}, nil, ":0"},
-		{[]string{"new", "x", ""}, nil, ":0"},
+		{[]string{"new", ""}, newFlags, ":0"},
+		{[]string{"config", ""}, append(slices.Clone(common), "--path\tprint the config file's path", "--edit\topen the config in $EDITOR"), ":0"},
+		{[]string{"recipe", "new", ""}, append(slices.Clone(common), "--dir\tmake it in this folder, not your recipes folder"), ":0"},
+		{[]string{"cookbook", "check", ""}, nil, ":2"},
+		{[]string{"config", "p"}, nil, ":0"},
+		{[]string{"completion", "bash", ""}, nil, ":0"},
+		{[]string{"new", "x", ""}, newFlags, ":0"},
 		{[]string{"events", "--tail", ""}, nil, ":0"},
 		{[]string{"start", "--json="}, nil, ":0"},
 		{[]string{"nope", ""}, nil, ":0"},
