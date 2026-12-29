@@ -126,7 +126,7 @@ The first gives every task a `refs/` folder, and the second gives each `fix-` ta
 
 `barn start` reads `TASK.md` afresh, so a recipe that [matches](../concepts/recipes.md#matching) a key a handler added applies from the first start. A key you know as you create the task is simpler to pass with `barn new --set`.
 
-A handler has [60 seconds](../concepts/handlers.md#shell-commands). Slower setup, such as a clone, belongs in [`setup_folder`](#choose-the-account-or-the-folder), which runs at start.
+A handler has [60 seconds](../concepts/handlers.md#shell-commands). A clone or other slow setup belongs in [`setup_folder`](#choose-the-account-or-the-folder) at start.
 
 ### Start a session on an event
 
