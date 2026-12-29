@@ -94,6 +94,8 @@ A [message](../concepts/handlers.md#targets) on `write_task` can start a new ses
 write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT", session = "new" }
 ```
 
+`barn new` returns while the session writes. Barn doesn't track it, so [open it yourself](../concepts/handlers.md#targets) to follow along.
+
 A message can also start a session after something happens, such as [when a task finishes](#start-a-session-on-an-event).
 
 ### Restore a default
@@ -130,7 +132,7 @@ A [message](../concepts/handlers.md#targets) with `session = "new"` starts a new
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", account = "claude-code:work" }
 ```
 
-It runs on the task's account unless you set `account`.
+It runs on the task's account unless you set `account`. Barn doesn't track it, so [open it yourself](../concepts/handlers.md#targets) to follow along.
 
 A longer message can live in a file:
 
