@@ -57,7 +57,11 @@ A message on `start_message` or `continue_message` goes to the session Barn star
 !!! note "Opening a new session"
     Barn doesn't track a new session, so `barn attach` can't open it.
 
-    Claude Code names it `<task>-event`, so `claude attach fix-login-event` opens the one an event started for `fix-login`. Set `CLAUDE_CONFIG_DIR` first to the account's [sign-in folder](../reference/harnesses.md), unless it's the default.
+    Claude Code names it after the task, the event and the time, such as `fix-login-task-finished-20261229-143205`. Open it by part of its name, after setting `CLAUDE_CONFIG_DIR` to the account's [sign-in folder](../reference/harnesses.md) unless it's the default:
+
+    ```sh
+    claude attach fix-login-task-finished
+    ```
 
     Codex and Grok Build run a new session headless, so there's nothing to open while it runs.
 
