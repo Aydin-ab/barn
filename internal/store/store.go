@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -55,10 +56,11 @@ type TaskStore struct {
 	Root string
 	// Parked holds the sidecar of each task whose intake is still running, so the intake's folder stays empty.
 	Parked string
-	// SignIn is an account's sign-in folder from config, which each session uses in place of the folder its
-	// sidecar records: a sidecar could name any folder and have the harness run with that folder's settings. ok
-	// is false for an account config doesn't have. A nil SignIn keeps sessions as recorded.
-	SignIn      func(on string) (dir string, ok bool)
+	// SignIn is the sign-in folder the config lists for each account of a harness. A session's sidecar records the
+	// folder it runs in, which could name any folder and have the harness run with that folder's settings, so each
+	// session takes the listed folder that is the recorded one, as the config writes it. A nil SignIn keeps
+	// sessions as recorded.
+	SignIn      func(harness string) map[string]string
 	mu          sync.Mutex
 	badSidecars map[string]bool
 }
@@ -709,25 +711,45 @@ func (s *TaskStore) markBad(key string, bad bool) {
 	s.badSidecars[key] = true
 }
 
-// signIn sets ref's config_dir to its account's sign-in folder from config, or drops it for an account config
-// doesn't have. A recorded folder that is the configured one, written another way, stays as written.
+// signIn sets ref's config_dir to the folder the config lists for its harness that is the one the sidecar records,
+// its own account's first, as the config writes it. A session with no recorded folder takes its account's. One
+// whose recorded folder the config doesn't list, such as after its account was removed or moved, loses its
+// config_dir and is unreachable.
 func (s *TaskStore) signIn(ref *model.SessionRef) {
-	dir, ok := s.SignIn(ref.On())
 	if ref.Extra == nil {
 		ref.Extra = &model.Dict{}
 	}
-	if !ok {
-		ref.Extra.Delete("config_dir")
-		return
+	folders := s.SignIn(ref.Harness)
+	recorded, _ := ref.Extra.Get("config_dir").(string)
+	names := slices.Sorted(maps.Keys(folders))
+	if i := slices.Index(names, ref.Account); i > 0 {
+		names = append([]string{ref.Account}, slices.Delete(names, i, i+1)...)
 	}
-	if recorded, isText := ref.Extra.Get("config_dir").(string); isText && samePath(recorded, dir) {
-		return
+	for _, name := range names {
+		if recorded == "" && name != ref.Account {
+			break
+		}
+		if recorded == "" || sameFolder(recorded, folders[name]) {
+			ref.Extra.Set("config_dir", folders[name])
+			return
+		}
 	}
-	ref.Extra.Set("config_dir", dir)
+	ref.Extra.Delete("config_dir")
+	ref.Unreachable = true
 }
 
-func samePath(a, b string) bool {
-	return filepath.Clean(model.ExpandUser(a)) == filepath.Clean(model.ExpandUser(b))
+// sameFolder is whether a and b are one folder, after ~ and symlinks. It only picks which listed folder to use,
+// so a recorded path that resolves elsewhere is never handed to the harness.
+func sameFolder(a, b string) bool {
+	resolve := func(p string) string {
+		p = model.ExpandUser(p)
+		// EvalSymlinks takes .. after a link physically, where Clean would take it back lexically.
+		if real, err := filepath.EvalSymlinks(p); err == nil {
+			return real
+		}
+		return filepath.Clean(p)
+	}
+	return resolve(a) == resolve(b)
 }
 
 func writeState(path string, state model.TaskState) error {

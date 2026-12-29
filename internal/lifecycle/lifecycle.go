@@ -336,6 +336,9 @@ func AttachArgv(b *app.Barn, name, session string) (*model.Task, []string, strin
 		e.Message += fmt.Sprintf(": %q in .barn.json isn't a %s session id", ref.ID, ref.Harness)
 		return nil, nil, "", e
 	}
+	if ref.Unreachable {
+		return nil, nil, "", unreachable(*ref)
+	}
 	folder := task.State.Folder
 	if folder == "" || !isDir(folder) {
 		folder = task.Path
@@ -579,6 +582,9 @@ func Restart(b *app.Barn, name string, fresh, open bool, args []string) (*model.
 	}
 	if err := checkLaunch(b, task, on, "restart"); err != nil {
 		return nil, err
+	}
+	if previous.Unreachable {
+		return nil, unreachable(previous)
 	}
 	if err := h.(harness.Stopper).Stop(previous); err != nil {
 		return nil, err
@@ -1032,6 +1038,11 @@ func openStep(b *app.Barn, task *model.Task, h harness.Harness, ref model.Sessio
 // stop stops ref when its adapter declares stop. An E008 from stop is a warning, with {code} and {message}
 // in warning filled in. True when stopped.
 func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
+	if ref.Unreachable {
+		e := unreachable(ref)
+		warn("%s", strings.NewReplacer("{code}", e.Code, "{message}", e.Message).Replace(warning))
+		return false, nil
+	}
 	h, err := b.Harness(ref.Harness)
 	if err != nil {
 		return false, err
@@ -1060,6 +1071,12 @@ func stop(b *app.Barn, ref model.SessionRef, warning string) (bool, error) {
 		return false, nil
 	}
 	return true, nil
+}
+
+// unreachable is E008 for a session whose sidecar names a sign-in folder the config doesn't list: Barn won't run
+// the harness with an unlisted folder's settings, so it can't reach the session.
+func unreachable(ref model.SessionRef) *errs.Error {
+	return errs.New("E008", ref.On(), "the session's sign-in folder isn't in your config")
 }
 
 func isDir(path string) bool {
@@ -1180,6 +1197,9 @@ func relaunch(b *app.Barn, task *model.Task, current *model.SessionRef, account 
 	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
 		Name: task.Name, Args: launchArgs(b, task, on, args)}
 	if !fresh && current != nil {
+		if current.Unreachable {
+			return "", model.SessionRef{}, unreachable(*current)
+		}
 		if !harness.Can(h, "resume", &probe) {
 			warnMissing(h, "resume this session")
 		} else if ref, err := h.(harness.Resumer).Resume(*current, spec); err == nil {
@@ -1283,6 +1303,9 @@ func restoreOne(b *app.Barn, listed *model.Task) (*model.Task, string, error) {
 	}
 	if !harness.Can(h, "status", &probe) {
 		return task, "unknown", cantTell(h)
+	}
+	if previous.Unreachable {
+		return task, "failed", unreachable(previous)
 	}
 	running, err := h.(harness.StatusReader).Running(previous)
 	if err != nil {

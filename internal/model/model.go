@@ -168,6 +168,9 @@ type SessionRef struct {
 	Extra     *Dict
 	StartedAt time.Time
 	Ended     string // "stopped", "switched" or ""
+	// Unreachable is set on load when the sidecar names a sign-in folder the config doesn't list, so Barn won't
+	// run the harness for the session. It isn't saved.
+	Unreachable bool
 }
 
 // On is "harness:account".
@@ -221,7 +224,7 @@ func SessionRefFromDict(d *Dict) (SessionRef, error) {
 	if err != nil {
 		return s, err
 	}
-	return SessionRef{h, name, PyStr(id), extra, started, ended}, nil
+	return SessionRef{Harness: h, Account: name, ID: PyStr(id), Extra: extra, StartedAt: started, Ended: ended}, nil
 }
 
 // TaskStateSchemaVersion is the schema_version of the .barn.json sidecar.

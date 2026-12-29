@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -69,4 +70,51 @@ func TestAttachRunsTheCommandInTheSessionsFolder(t *testing.T) {
 		t.Fatal("no exec")
 	}
 	eq(t, calls[i].Cwd, find(t, b, "fix-auth").Path)
+}
+
+// elsewhere records the task's session in a sign-in folder the config doesn't list, so Barn can't reach it.
+func elsewhere(t *testing.T, b *app.Barn) {
+	t.Helper()
+	task, err := b.Store.Find("fix-auth")
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.State.Current().Extra.Set("config_dir", "/tmp/elsewhere")
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+}
+
+const cantReach = "fake:work: the session's sign-in folder isn't in your config"
+
+func TestAttachRefusesASessionInAFolderTheConfigDoesntList(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	elsewhere(t, b)
+	_, _, _, err := AttachArgv(b, "fix-auth", "")
+	eq(t, code(t, err, "E008").Message, cantReach)
+}
+
+// Finish can't reach such a session, so it says the session still runs rather than record it stopped.
+func TestFinishWarnsOfASessionInAFolderTheConfigDoesntList(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	elsewhere(t, b)
+	task := must[*model.Task](t)(Finish(b, "fix-auth", false, false))
+	eq(t, task.Status, model.Done)
+	eq(t, f.session("f0001").Get("state"), any("running"))
+	eq(t, endeds(task), "f0001:None")
+	eq(t, f.stderr.String(), "barn: warning: session f0001 on fake:work is still running: "+cantReach+"\n")
+}
+
+func TestRestartRefusesASessionInAFolderTheConfigDoesntList(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	elsewhere(t, b)
+	_, err := Restart(b, "fix-auth", false, false, nil)
+	eq(t, code(t, err, "E008").Message, cantReach)
+	eq(t, f.session("f0001").Get("state"), any("running"))
 }

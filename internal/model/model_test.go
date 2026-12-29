@@ -46,7 +46,7 @@ func sameState(t *testing.T, a, b TaskState) {
 
 func TestStateRoundTrips(t *testing.T) {
 	testutil.Isolated(t)
-	ref := SessionRef{"claude-code", "work", "46457969", NewDict("session_id", "4645"), clock.Now(), ""}
+	ref := SessionRef{Harness: "claude-code", Account: "work", ID: "46457969", Extra: NewDict("session_id", "4645"), StartedAt: clock.Now()}
 	state := TaskState{On: "claude-code:work", Folder: "/w", StartedAt: clock.Now(), Sessions: []SessionRef{ref}}
 	again, err := TaskStateFromDict(state.ToDict())
 	if err != nil {

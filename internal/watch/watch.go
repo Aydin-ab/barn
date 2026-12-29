@@ -323,7 +323,7 @@ func stopped(b *app.Barn, s *state, probes map[string]model.Probe) ([]model.Even
 	current := map[string]string{}
 	for _, task := range tasks {
 		ref := task.State.Current()
-		if ref == nil {
+		if ref == nil || ref.Unreachable {
 			continue
 		}
 		current[task.Name] = ref.ID

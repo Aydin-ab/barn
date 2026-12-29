@@ -91,11 +91,11 @@ func TestPicksAndDropsApplyInCommandOrder(t *testing.T) {
 	}
 }
 
-// Barn's store takes each session's sign-in folder from config.
+// Barn's store takes each session's sign-in folder from the folders the config lists for its harness.
 func TestTheStoreTakesSignInFoldersFromConfig(t *testing.T) {
 	home := testutil.Isolated(t)
 	path := filepath.Join(home, "config.toml")
-	text := "tasks_dir = \"" + filepath.Join(home, "T") + "\"\n[accounts.fake]\nwork = \"" + filepath.Join(home, "w") + "\"\n"
+	text := "tasks_dir = \"" + filepath.Join(home, "T") + "\"\n[accounts.fake]\nwork = \"" + filepath.Join(home, "w") + "\"\nsecond = \"" + filepath.Join(home, "s") + "\"\n"
 	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -106,10 +106,10 @@ func TestTheStoreTakesSignInFoldersFromConfig(t *testing.T) {
 	if b.Store.SignIn == nil {
 		t.Fatal("no SignIn")
 	}
-	if dir, ok := b.Store.SignIn("fake:work"); !ok || dir != filepath.Join(home, "w") {
-		t.Errorf("fake:work: %q %v", dir, ok)
+	if got := b.Store.SignIn("fake"); len(got) != 2 || got["work"] != filepath.Join(home, "w") || got["second"] != filepath.Join(home, "s") {
+		t.Errorf("fake: %q", got)
 	}
-	if _, ok := b.Store.SignIn("fake:gone"); ok {
-		t.Error("fake:gone has a folder")
+	if got := b.Store.SignIn("codex"); len(got) != 0 {
+		t.Errorf("codex: %q", got)
 	}
 }

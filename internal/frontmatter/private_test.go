@@ -42,8 +42,9 @@ func TestMkdirPrivateTightensFromRootDown(t *testing.T) {
 	}
 }
 
-// A symlink inside Barn's folder isn't followed: its target, which may be anyone's, keeps its mode.
-func TestMkdirPrivateLeavesASymlinksTarget(t *testing.T) {
+// Barn tightens nothing it reaches through a symlink inside its folder: the link's target and the folders below it
+// may be anyone's.
+func TestMkdirPrivateLeavesWhatASymlinkReaches(t *testing.T) {
 	above := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", above)
 	root := filepath.Join(above, "barn")
@@ -51,20 +52,24 @@ func TestMkdirPrivateLeavesASymlinksTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	target := t.TempDir()
-	if err := os.Chmod(target, 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(target, "codex"), 0o755); err != nil {
 		t.Fatal(err)
+	}
+	for _, p := range []string{target, filepath.Join(target, "codex")} {
+		if err := os.Chmod(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.Symlink(target, filepath.Join(root, "harness")); err != nil {
 		t.Fatal(err)
 	}
-	if err := MkdirPrivate(root, filepath.Join(root, "harness", "codex")); err != nil {
+	if err := MkdirPrivate(root, filepath.Join(root, "harness", "codex", "sessions")); err != nil {
 		t.Fatal(err)
 	}
-	if m := mode(t, target); m != 0o755 {
-		t.Errorf("the symlink's target: %04o", m)
-	}
-	if m := mode(t, filepath.Join(target, "codex")); m != 0o700 {
-		t.Errorf("the folder made through it: %04o", m)
+	for _, p := range []string{target, filepath.Join(target, "codex")} {
+		if m := mode(t, p); m != 0o755 {
+			t.Errorf("%s: %04o", p, m)
+		}
 	}
 }
 
