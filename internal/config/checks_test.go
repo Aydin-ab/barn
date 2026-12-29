@@ -58,7 +58,7 @@ func TestAnUndefinedAccountIsE005(t *testing.T) {
 		"default_account = \"claude-code:wrok\"\n" + twoAccounts:                                                            `default_account: no account "claude-code:wrok" (did you mean "claude-code:work"?)` + list,
 		"default_account = \"claude-cod:work\"\n" + twoAccounts:                                                             `default_account: no account "claude-cod:work" (did you mean "claude-code:work"?)` + list,
 		"default_account = \"codex:work\"\n" + twoAccounts:                                                                  `default_account: no account "codex:work"` + list,
-		twoAccounts + "[steps]\nwrite_task = { text = \"p\", account = \"codex:x\", session = \"new\" }\n":                  `steps.write_task.account: no account "codex:x"` + list,
+		twoAccounts + "[events]\n\"task.created\" = { text = \"p\", account = \"codex:x\", session = \"new\" }\n":           `events."task.created".account: no account "codex:x"` + list,
 		twoAccounts + "[steps]\non_limit = { switch_to = \"codex:mian\" }\n":                                                `steps.on_limit.switch_to: no account "codex:mian" (did you mean "codex:main"?)` + list,
 		twoAccounts + "[events]\n\"*\" = [{ shell = \"a\" }, { text = \"p\", account = \"codex:x\", session = \"new\" }]\n": `events."*"[1].account: no account "codex:x"` + list,
 		"default_account = \"codex:main\"\n":                                                                                `default_account: no account "codex:main" under [accounts]; none is defined`,
@@ -143,21 +143,21 @@ func TestArgsThatSetABarnFlagAreE005(t *testing.T) {
 			both("[harness."+harness+"]\nargs = [\""+flag+"=x\"]\n", want)
 		}
 	}
-	both("[steps]\nwrite_task = { text = \"p\", account = \"codex:main\", args = [\"--json\"], session = \"new\" }\n",
-		"steps.write_task.args: Barn sets --json, so remove it")
+	both("[events]\n\"task.created\" = { text = \"p\", account = \"codex:main\", args = [\"--json\"], session = \"new\" }\n",
+		`events."task.created".args: Barn sets --json, so remove it`)
 	for _, fine := range []string{
 		"[harness.claude-code]\nargs = [\"--model\", \"opus\", \"--verbose\", \"--json\", \"--resumes\", \"--\", \"-p\"]\n",
 		"[harness.codex]\nargs = [\"-c\", \"model=x\", \"-p\", \"work\"]\n",
 		"[harness.fake]\nargs = [\"--resume\", \"-p\"]\n",
 		"[harness.grok]\nargs = [\"-p\", \"--single\", \"--prompt-json\", \"-c\", \"--continue\", \"--fork-session\", \"-m\", \"--model\", \"--add-dir\"]\n",
-		"[steps]\nwrite_task = { text = \"p\", account = \"claude-code:work\", args = [\"--json\"], session = \"new\" }\n",
-		"[steps]\nwrite_task = { text = \"p\", args = [\"--json\"], session = \"new\" }\n",
+		"[events]\n\"task.created\" = { text = \"p\", account = \"claude-code:work\", args = [\"--json\"], session = \"new\" }\n",
+		"[events]\n\"task.created\" = { text = \"p\", args = [\"--json\"], session = \"new\" }\n",
 	} {
 		both(fine, "")
 	}
 	// With no account of its own, an agent launches on default_account.
-	const onDefault = "[steps]\nwrite_task = { text = \"p\", args = [\"--json\"], session = \"new\" }\n"
-	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != "steps.write_task.args: Barn sets --json, so remove it" {
+	const onDefault = "[events]\n\"task.created\" = { text = \"p\", args = [\"--json\"], session = \"new\" }\n"
+	if got := loadProblem(t, "default_account = \"codex:main\"\n"+twoAccounts+onDefault); got != `events."task.created".args: Barn sets --json, so remove it` {
 		t.Error(got)
 	}
 	const input = "[inputs]\nflag = { description = \"d\", default = \"--json\" }\n[harness.codex]\nargs = [\"$BARN_INPUT_FLAG\"]\n"
@@ -183,7 +183,6 @@ func TestASentMessagesSession(t *testing.T) {
 	for _, session := range []string{"task"} {
 		handler := "{ text = \"p\", session = \"" + session + "\" }"
 		const why = ": there's no task session there"
-		both("[steps]\nwrite_task = "+handler+"\n", `steps.write_task needs session = "new", not "`+session+`"`+why)
 		for _, kind := range []string{"harness.limit", "task.created", "task.removed"} {
 			both("[events]\n\""+kind+"\" = [{ shell = \"true\" }, "+handler+"]\n", `events."`+kind+`" needs session = "new", not "`+session+`"`+why)
 		}
@@ -191,7 +190,7 @@ func TestASentMessagesSession(t *testing.T) {
 		both("[events]\n\"task.finished\" = { text = \"p\", account = \"codex:main\", session = \""+session+"\" }\n",
 			`a message with session = "`+session+`" takes no account: it goes to the task's session, on its account`)
 	}
-	both("[steps]\nwrite_task = { text = \"p\", account = \"codex:main\", session = \"new\" }\n[events]\n\"harness.limit\" = { text = \"p\", session = \"new\" }\n", "")
+	both("[events]\n\"task.created\" = { text = \"p\", account = \"codex:main\", session = \"new\" }\n\"harness.limit\" = { text = \"p\", session = \"new\" }\n", "")
 	both("[events]\n\"task.finished\" = { text = \"p\", session = \"other\" }\n", `a message's session is "other": write "new" or "task"`)
 	both("[events]\n\"task.finished\" = { text = \"p\", session = \"fork\" }\n", `a message's session is "fork": write "new" or "task"`)
 	// The task's session can be on any harness, so default_account's flags don't matter.

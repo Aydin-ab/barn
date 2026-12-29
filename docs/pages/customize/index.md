@@ -85,19 +85,6 @@ A shell handler can print the message instead:
 start_message = { shell = '~/.config/barn/scripts/start-message.sh' }
 ```
 
-### Write tasks with an agent
-
-A [message](../concepts/handlers.md#targets) on `write_task` can start a new session that writes each new task:
-
-```toml
-[steps]
-write_task = { text = "Write the task in $BARN_TASK_PATH/TASK.md from this: $BARN_TEXT", session = "new" }
-```
-
-`barn new` returns while the session writes. Barn doesn't track it, so [open it yourself](../concepts/handlers.md#targets) to follow along.
-
-A message can also start a session after something happens, such as [when a task finishes](#start-a-session-on-an-event).
-
 ### Restore a default
 
 Set a step to `false` in a recipe to go back to Barn's default and ignore any handlers set before it:

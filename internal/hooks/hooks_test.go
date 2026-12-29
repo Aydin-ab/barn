@@ -253,7 +253,7 @@ func TestAFailingStepCarriesItsExitCode(t *testing.T) {
 	if !errors.As(err, &failed) || failed.Exit == nil || *failed.Exit != 3 || failed.Err.Code != "E009" {
 		t.Fatal(err)
 	}
-	_, err = f.make("[steps]\nwrite_task = { text = 'x', session = 'new' }\n", nil).RunStep("write_task", f.taskEvent("step.write_task"), none)
+	_, err = f.make("", nil).RunHandler(config.HandlerSpec{Kind: "text", Value: "x", Session: "new"}, f.taskEvent("task.finished"), EventTimeout, "")
 	if !errors.As(err, &failed) || failed.Exit != nil {
 		t.Fatal(err)
 	}
@@ -302,18 +302,15 @@ func TestSwitchToIsOnlyForOnLimit(t *testing.T) {
 
 func TestAnAgentLaunchesOnItsAccount(t *testing.T) {
 	f := setup(t)
-	h := f.make("[steps]\nwrite_task = { text = 'Create $BARN_TASK from $BARN_TEXT in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b', session = 'new' }\n", nil)
-	event := f.taskEvent("step.write_task", "text", "the text")
-	got, err := h.RunStep("write_task", event, answer("default"))
-	if err != nil || got != "" {
-		t.Fatal(got, err)
-	}
+	h := f.make("[events]\n'task.created' = { text = 'Create $BARN_TASK in ${BARN_TASK_PATH}{nope}$NOPE', account = 'fake:b', session = 'new' }\n", nil)
+	event := f.taskEvent("task.created")
+	h.Emit(event)
 	if len(f.stub.launched) != 1 {
-		t.Fatal(f.stub.launched)
+		t.Fatal(f.stub.launched, f.stderr.String())
 	}
 	spec := f.stub.launched[0]
 	path := event.Data.Get("path").(string)
-	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth from the text in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-write_task" {
+	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-event" {
 		t.Fatalf("%+v", spec)
 	}
 }

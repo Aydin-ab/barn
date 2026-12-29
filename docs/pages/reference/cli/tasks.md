@@ -12,7 +12,7 @@ Creates a task.
 barn new <name> [<text>] [--start] [--account ACCOUNT] [--work-dir DIR] [--no-open] [--recipe NAME] [--no-recipe NAME] [-- <args>]
 ```
 
-It runs the `write_task` [step](../../concepts/steps.md#all-steps), which makes `<name>/` in your [tasks folder](../files.md#tasks-folder) and writes its `TASK.md` from the text.
+It makes `<name>/` in your [tasks folder](../files.md#tasks-folder), with a `TASK.md` holding the name and the text.
 
 Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.
 

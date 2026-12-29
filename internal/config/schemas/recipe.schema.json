@@ -156,10 +156,6 @@
       "description": "Handlers that replace the steps' defaults, or false for Barn's own default.",
       "additionalProperties": false,
       "properties": {
-        "write_task": {
-          "description": "barn new: writes TASK.md.",
-          "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}, {"$ref": "#/$defs/newMessage"}]
-        },
         "choose_account": {
           "description": "barn start without --account: a command that prints harness:account.",
           "anyOf": [{"$ref": "#/$defs/off"}, {"$ref": "#/$defs/shell"}]

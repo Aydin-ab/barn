@@ -94,7 +94,6 @@ Barn keeps its own records in `~/.local/state/barn/` unless you set `state_dir`:
 | File           | Holds                                                                           |
 | -------------- | ------------------------------------------------------------------------------- |
 | `events.jsonl` | The event log, [one JSON event per line](events.md)                             |
-| `intakes/`     | The `.barn.json` of each new task whose `TASK.md` is still being written        |
 | `watch.json`   | The time `barn watch` last polled each account and the events it already raised |
 | `watch.lock`   | The lock that the running `barn watch` holds, with its process id and its log   |
 | `watch.log`    | The output of the watcher Barn started, reset for each new one                  |

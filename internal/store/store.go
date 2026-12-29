@@ -4,7 +4,6 @@ package store
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -54,8 +53,6 @@ type Problem struct {
 
 type TaskStore struct {
 	Root string
-	// Parked holds the sidecar of each task whose intake is still running, so the intake's folder stays empty.
-	Parked string
 	// SignIn is the sign-in folder the config lists for each account of a harness. A session's sidecar records the
 	// folder it runs in, which could name any folder and have the harness run with that folder's settings, so each
 	// session takes the listed folder that is the recorded one, as the config writes it. A nil SignIn keeps
@@ -87,14 +84,9 @@ func ReadFile(path string) ([]byte, error) {
 	return data, nil
 }
 
-// NewTaskStore is the store of the tasks folder root. It parks intakes' sidecars in stateDir's intakes folder. An
-// empty stateDir parks none.
-func NewTaskStore(root, stateDir string) *TaskStore {
-	s := &TaskStore{Root: root}
-	if stateDir != "" {
-		s.Parked = filepath.Join(stateDir, "intakes")
-	}
-	return s
+// NewTaskStore is the store of the tasks folder root.
+func NewTaskStore(root string) *TaskStore {
+	return &TaskStore{Root: root}
 }
 
 // EnsureLayout creates the root.
@@ -156,130 +148,13 @@ func (s *TaskStore) StatusOf(path string) model.Status {
 	return statusAt(path)
 }
 
-// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar, it's empty, or its intake
-// has a parked sidecar.
+// isTaskFolder is whether the folder at path is Barn's: it holds a TASK.md or a sidecar, or it's empty.
 func (s *TaskStore) isTaskFolder(path string) bool {
 	if isFile(filepath.Join(path, TaskFile)) || exists(filepath.Join(path, Sidecar)) {
 		return true
 	}
-	if entries, err := os.ReadDir(path); err == nil && len(entries) == 0 {
-		return true
-	}
-	_, ok := s.parked(path)
-	return ok
-}
-
-// parkedFile is where Barn parks the sidecar for the folder at path: one file per tasks folder, however its path is
-// spelled, and name, so stores that share a state folder keep their own.
-func (s *TaskStore) parkedFile(path string) string {
-	name := filepath.Base(path)
-	root := filepath.Clean(s.Root)
-	if real, err := resolve(s.Root); err == nil {
-		root = real
-	}
-	sum := sha256.Sum256([]byte(filepath.Join(root, name)))
-	return filepath.Join(s.Parked, name+"-"+hex.EncodeToString(sum[:6])+".json")
-}
-
-// folderID names the folder at path itself, by its inode, so a folder put in its place doesn't match. Not by its
-// device too, which can change across a reboot or a remount. A link isn't a folder.
-func folderID(path string) (string, bool) {
-	info, err := os.Lstat(path)
-	if err != nil || !info.IsDir() {
-		return "", false
-	}
-	st, ok := info.Sys().(*syscall.Stat_t)
-	if !ok {
-		return "", false
-	}
-	return fmt.Sprint(uint64(st.Ino)), true
-}
-
-// parked is the sidecar parked for the intake of the folder at path, if it has one. One whose folder is gone or was
-// replaced is stale, so parked deletes it.
-func (s *TaskStore) parked(path string) (model.TaskState, bool) {
-	if s.Parked == "" {
-		return model.TaskState{}, false
-	}
-	file := s.parkedFile(path)
-	data, err := ReadFile(file)
-	if err != nil {
-		return model.TaskState{}, false
-	}
-	d, err := model.LoadsDict(string(data))
-	if err != nil {
-		return model.TaskState{}, false
-	}
-	if id, ok := folderID(path); !ok || d.Get("folder") != id {
-		os.Remove(file)
-		return model.TaskState{}, false
-	}
-	stateDict, _ := d.Get("state").(*model.Dict)
-	if stateDict == nil {
-		return model.TaskState{}, false
-	}
-	state, err := model.TaskStateFromDict(stateDict)
-	if err != nil {
-		return model.TaskState{}, false
-	}
-	state.CreatedAt = local(state.CreatedAt)
-	return state, true
-}
-
-func (s *TaskStore) park(path string, state model.TaskState) error {
-	if s.Parked == "" {
-		return nil
-	}
-	id, ok := folderID(path)
-	if !ok {
-		return errs.New("E001", filepath.Base(path))
-	}
-	if err := os.MkdirAll(s.Parked, 0o700); err != nil {
-		return err
-	}
-	d := model.NewDict("path", filepath.Clean(path), "folder", id, "state", state.ToDict())
-	return writeAtomic(s.parkedFile(path), []byte(model.DumpsIndent(d, 2)+"\n"))
-}
-
-func (s *TaskStore) unpark(path string) {
-	if _, ok := s.parked(path); ok {
-		os.Remove(s.parkedFile(path))
-	}
-}
-
-// Park saves the picks of a task whose intake was still running: in its parked sidecar, or in its sidecar once a
-// command has written one. It writes only to the same intake's record, matched by its creation time, so nothing for
-// a task that's gone, a folder put in its place or a new intake of the same name.
-func (s *TaskStore) Park(task *model.Task) error {
-	if s.Parked == "" {
-		return s.SaveState(task)
-	}
-	unlock, err := lockPath(task.Path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	if !exists(filepath.Join(task.Path, Sidecar)) {
-		if parked, ok := s.parked(task.Path); !ok || !parked.CreatedAt.Equal(task.State.CreatedAt) {
-			return nil
-		}
-		return s.park(task.Path, task.State)
-	}
-	state, err := readState(task.Path)
-	if err != nil || !state.CreatedAt.Equal(task.State.CreatedAt) {
-		return nil
-	}
-	if len(state.Recipes) == 0 && len(state.NoRecipes) == 0 {
-		state.Recipes, state.NoRecipes = task.State.Recipes, task.State.NoRecipes
-	}
-	if err := writeState(task.Path, state); err != nil {
-		return err
-	}
-	s.unpark(task.Path)
-	return nil
+	entries, err := os.ReadDir(path)
+	return err == nil && len(entries) == 0
 }
 
 // statusAt is the status in the sidecar at path: to do when there is no sidecar, or one Barn can't read.
@@ -331,7 +206,7 @@ func (s *TaskStore) checkNew(name string) error {
 func dotName(name string) bool { return name == "" || name == "." || name == ".." }
 
 // exact is the folder named exactly name on disk, or "". With tasksOnly, a folder with no TASK.md doesn't
-// count: it isn't a task yet, as an intake may still be writing it.
+// count, since it isn't a task.
 func (s *TaskStore) exact(name string, tasksOnly bool) (string, error) {
 	if dotName(name) {
 		return "", nil
@@ -348,7 +223,7 @@ func (s *TaskStore) exact(name string, tasksOnly bool) (string, error) {
 	return "", nil
 }
 
-// FindExact is the task folder named exactly name, TASK.md or not, so barn remove can clear a failed intake. It
+// FindExact is the task folder named exactly name, TASK.md or not, so barn remove can clear a folder without one. It
 // gives E001 when there is none.
 func (s *TaskStore) FindExact(name string) (*model.Task, error) {
 	path, err := s.exact(name, false)
@@ -473,67 +348,7 @@ func (s *TaskStore) Create(name string, meta *model.Dict, body string) (task *mo
 		return nil, errs.New("E003", name)
 	}
 	done = true
-	if s.Parked != "" {
-		os.Remove(s.parkedFile(target))
-	}
 	return s.Load(target), nil
-}
-
-// MakeFolder makes an empty task folder for a custom intake step to fill. It gives E003 when the name is taken.
-func (s *TaskStore) MakeFolder(name string) (string, error) {
-	if err := s.checkNew(name); err != nil {
-		return "", err
-	}
-	if err := s.EnsureLayout(); err != nil {
-		return "", err
-	}
-	path := s.PathFor(name)
-	if err := os.Mkdir(path, 0o777); err != nil {
-		if errors.Is(err, fs.ErrExist) {
-			return "", errs.New("E003", name)
-		}
-		return "", err
-	}
-	if err := s.park(path, model.TaskState{Status: model.Todo, CreatedAt: clock.Now()}); err != nil {
-		os.Remove(path)
-		return "", err
-	}
-	return path, nil
-}
-
-// Made moves the parked sidecar of an intake's task into its folder once the intake is done, whatever the intake
-// left there. A time already recorded stays, and a sidecar Barn can't read keeps the parked one for later.
-func (s *TaskStore) Made(path string) error {
-	parked, ok := s.parked(path)
-	if !ok {
-		return nil
-	}
-	if info, err := os.Lstat(path); err != nil || !info.IsDir() {
-		s.unpark(path)
-		return nil
-	}
-	unlock, err := lockPath(path)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	state, err := readState(path)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		state = parked
-	case err != nil:
-		return nil
-	case !state.CreatedAt.IsZero():
-		s.unpark(path)
-		return nil
-	default:
-		state.CreatedAt = parked.CreatedAt
-	}
-	if err := writeState(path, state); err != nil {
-		return err
-	}
-	s.unpark(path)
-	return nil
 }
 
 // Load reads the task at path: TASK.md and the sidecar. An unreadable TASK.md or frontmatter reads as a body
@@ -557,8 +372,6 @@ func (s *TaskStore) Load(path string) *model.Task {
 		} else {
 			bad = true
 		}
-	} else if parked, ok := s.parked(path); ok {
-		state = parked
 	}
 	s.markBad(filepath.Clean(path), bad)
 	if s.SignIn != nil {
@@ -652,7 +465,6 @@ func (s *TaskStore) SetStatus(task *model.Task, to model.Status) (*model.Task, e
 	if err := writeState(current.Path, current.State); err != nil {
 		return nil, err
 	}
-	s.unpark(current.Path)
 	return s.Load(task.Path), nil
 }
 
@@ -786,7 +598,6 @@ func (s *TaskStore) SaveState(task *model.Task) error {
 	if err := writeState(task.Path, task.State); err != nil {
 		return err
 	}
-	s.unpark(task.Path)
 	return nil
 }
 
@@ -900,14 +711,7 @@ func (s *TaskStore) Remove(task *model.Task) error {
 	if info, err := os.Lstat(expected); err != nil || !info.IsDir() || !s.isTaskFolder(expected) {
 		return errs.New("E001", task.Name)
 	}
-	_, parked := s.parked(expected)
-	if err := os.RemoveAll(expected); err != nil {
-		return err
-	}
-	if parked {
-		os.Remove(s.parkedFile(expected))
-	}
-	return nil
+	return os.RemoveAll(expected)
 }
 
 func resolve(path string) (string, error) {

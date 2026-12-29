@@ -116,16 +116,16 @@ A [handler](../../concepts/handlers.md) is a table in one of three forms: a shel
 
 <!-- generated:handler-keys -->
 
-| Key         | Handler       | Meaning                                                                                                                                                                                 |
-| ----------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shell`     | Shell command | The command, run by `/bin/sh -c` in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as `"$BARN_TASK"`: keep the double quotes            |
-| `skill`     | Message       | A skill or slash command to start with, such as `"/work-on-task"`                                                                                                                       |
-| `text`      | Message       | Literal text, with values such as `$BARN_TASK` filled in                                                                                                                                |
-| `file`      | Message       | A file whose contents are sent, with values such as `$BARN_TASK` filled in. A relative path starts from the config's folder                                                             |
-| `session`   | Message       | `"new"` starts a session in the task's folder. `"task"` sends the message to the task's current session. Only on `write_task` and events                                                |
-| `account`   | Message       | The account a new session runs on, as `harness:account`. The task's account by default, or `default_account` when there's no task. Only on `write_task` and events                      |
-| `args`      | Message       | Command-line arguments for the harness, one string each, such as `["--model", "opus"]`. `$NAME` and `${NAME}` are filled in at launch, without a shell. Only on `write_task` and events |
-| `switch_to` | `switch_to`   | Moves every task on the limited account to another account                                                                                                                              |
+| Key         | Handler       | Meaning                                                                                                                                                                      |
+| ----------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell`     | Shell command | The command, run by `/bin/sh -c` in the task's folder, with the event as JSON on stdin. Its values are environment variables, such as `"$BARN_TASK"`: keep the double quotes |
+| `skill`     | Message       | A skill or slash command to start with, such as `"/work-on-task"`                                                                                                            |
+| `text`      | Message       | Literal text, with values such as `$BARN_TASK` filled in                                                                                                                     |
+| `file`      | Message       | A file whose contents are sent, with values such as `$BARN_TASK` filled in. A relative path starts from the config's folder                                                  |
+| `session`   | Message       | `"new"` starts a session in the task's folder. `"task"` sends the message to the task's current session. Only on events                                                      |
+| `account`   | Message       | The account a new session runs on, as `harness:account`. The task's account by default, or `default_account` when there's no task. Only on events                            |
+| `args`      | Message       | Command-line arguments for the harness, one string each, such as `["--model", "opus"]`. `$NAME` and `${NAME}` are filled in at launch, without a shell. Only on events       |
+| `switch_to` | `switch_to`   | Moves every task on the limited account to another account                                                                                                                   |
 
 <!-- /generated:handler-keys -->
 

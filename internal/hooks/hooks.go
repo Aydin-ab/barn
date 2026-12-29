@@ -154,11 +154,6 @@ func (h *Hooks) RunStep(step string, event model.Event, def func() (string, erro
 
 // RunStepFor is RunStep with session as the handler's session ("" takes the event's data session).
 func (h *Hooks) RunStepFor(step string, event model.Event, session string, def func() (string, error)) (string, error) {
-	return h.RunStepUntil(step, event, session, def, func(answer string) bool { return answer != "" })
-}
-
-// RunStepUntil is RunStepFor where answered says whether a handler's answer stops the fallback.
-func (h *Hooks) RunStepUntil(step string, event model.Event, session string, def func() (string, error), answered func(string) bool) (string, error) {
 	handlers, err := h.Handlers(step, event.Task)
 	if err != nil {
 		return "", err
@@ -174,7 +169,7 @@ func (h *Hooks) RunStepUntil(step string, event model.Event, session string, def
 			return "", err
 		}
 		answer = answerOf(spec, out)
-		if spec.Session != "" || spec.Kind == "switch_to" || answered(answer) {
+		if spec.Kind == "switch_to" || answer != "" {
 			return answer, nil
 		}
 	}
@@ -232,8 +227,8 @@ func answerOf(spec config.HandlerSpec, out string) string {
 	return answer
 }
 
-// values are the run's values by name, as every field gets them: BARN_TEXT only for write_task, BARN_COMMAND
-// only for check_launch and BARN_ATTACH only for open_session.
+// values are the run's values by name, as every field gets them: BARN_COMMAND only for check_launch and
+// BARN_ATTACH only for open_session.
 func (h *Hooks) values(event model.Event, session, step string) map[string]string {
 	if session == "" {
 		session = dataText(event, "session_id")
@@ -247,8 +242,6 @@ func (h *Hooks) values(event model.Event, session, step string) map[string]strin
 		"BARN_SESSION":   session,
 	}
 	switch event.Kind {
-	case "step.write_task":
-		values["BARN_TEXT"] = dataText(event, "text")
 	case "step.check_launch":
 		values["BARN_COMMAND"] = dataText(event, "command")
 	case "step.open_session":

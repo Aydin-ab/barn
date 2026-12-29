@@ -8,7 +8,6 @@ import (
 
 	"github.com/Aydin-ab/barn/internal/app"
 	"github.com/Aydin-ab/barn/internal/model"
-	"github.com/Aydin-ab/barn/internal/run"
 )
 
 // newStartBarn is tasksBarn on the fake harness, with the accounts work and other.
@@ -79,16 +78,5 @@ func TestNewStartOptionsNeedStart(t *testing.T) {
 	if code, _, stderr := barn(t, "new", "x", "--", "--model", "y"); code != 2 || !strings.HasPrefix(stderr, "usage: barn new ") ||
 		!strings.HasSuffix(stderr, "\nbarn new: error: takes no args after --\n") {
 		t.Errorf("%d %s", code, stderr)
-	}
-}
-
-// A prompt intake writes TASK.md later, so there's nothing to start yet.
-func TestNewStartWithARunningIntakeWarns(t *testing.T) {
-	runner := &run.ScriptedRunner{Script: map[string][]run.Completed{"/bin/sh": {{}}}}
-	tasksBarn(t, runner, "[steps]\nwrite_task = { shell = \"make-task\" }\n")
-	code, stdout, stderr := barn(t, "new", "later", "--start", "--json")
-	if code != 0 || strings.TrimSpace(stdout) != `{"api_version": 1, "task": null, "write_task": "running"}` ||
-		!strings.Contains(stderr, "later isn't started: its TASK.md is still being written") {
-		t.Fatalf("%d %q %q", code, stdout, stderr)
 	}
 }

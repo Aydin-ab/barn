@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `barn new` only makes the task's folder and its `TASK.md`. The `write_task` step and `$BARN_TEXT` are removed, and a config or recipe that still sets `write_task` fails to load until it's deleted. A task's session can flesh out its `TASK.md` when it starts.
 - A step's handler reads the step's session in `data.session_id`, or null.
 - `barn watch` checks an account whose harness is missing, or that's signed out, every 5 minutes instead of every poll.
 - `barn recipe show` fills a recipe's own variables in its args, as a launch does.

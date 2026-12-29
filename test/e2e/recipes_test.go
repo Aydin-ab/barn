@@ -24,7 +24,7 @@ check_finish = { shell = '"$BARN_RECIPE/log.sh" finished' }
 	if err := os.Chmod(filepath.Join(recipes, "logbook", "log.sh"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	w.write(filepath.Join(recipes, "quick", "recipe.toml"), "[steps]\nwrite_task = false\nstart_message = false\n")
+	w.write(filepath.Join(recipes, "quick", "recipe.toml"), "[steps]\nstart_message = false\n")
 	config := w.read(w.config)
 	w.write(w.config, "recipes = [\"logbook\"]\n"+config+"[steps]\nstart_message = { shell = \"echo From the config.\" }\n")
 

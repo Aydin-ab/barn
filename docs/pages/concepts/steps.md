@@ -6,7 +6,6 @@ A step is one decision or action inside a command, such as the account a task st
 
 | Step               | When                                                                                                           | Default                                                                    | Its handler's answer                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| `write_task`       | `barn new`                                                                                                     | Writes `TASK.md` from the command's text                                   | The `TASK.md` it writes                       |
 | `choose_account`   | `barn start` without `--account`                                                                               | `default_account`                                                          | The account it prints                         |
 | `check_launch`     | `barn start`, `switch`, `restart`, `reopen`, `restore` or a switch by `barn watch`, before it changes anything | No check, so every launch goes ahead                                       | Its exit status: non-zero refuses the launch  |
 | `setup_folder`     | `barn start`, and `switch`, `restart`, `reopen` and `restore` when the session's folder is gone                | `--work-dir`, else the task's `work_dir`, else the task folder             | The folder it prints                          |
@@ -16,7 +15,7 @@ A step is one decision or action inside a command, such as the account a task st
 | `on_limit`         | When `barn watch` finds an account at a limit, once for each task *in progress* on it                          | Nothing, so the task stays on its account                                  | Any output, which says it dealt with the task |
 | `check_finish`     | `barn finish`                                                                                                  | No check, so the task always finishes                                      | Its exit status: non-zero refuses the finish  |
 
-An empty answer falls back to the default, or to [the layer before](recipes.md#layers). The exception is `write_task`, whose empty answer means its handler started something that writes `TASK.md` later.
+An empty answer falls back to the default, or to [the layer before](recipes.md#layers).
 
 ## Step types
 
@@ -24,7 +23,7 @@ A step that answers a question takes one handler, since a question has one answe
 
 | Steps                                                                                           | Take                        |
 | ----------------------------------------------------------------------------------------------- | --------------------------- |
-| `write_task`, `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | One handler                 |
+| `choose_account`, `setup_folder`, `start_message`, `continue_message`, `on_limit` | One handler                 |
 | `check_launch`, `open_session`, `check_finish`                                                  | A handler or a list of them |
 
 ## Replacing a step

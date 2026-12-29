@@ -89,19 +89,19 @@ continue_message = { skill = "/x $BARN_INPUT_LATER", text = "y" }
 	}
 }
 
-// doctor checks an agent's message file as it checks a message step's, on a step and on an event.
+// doctor checks an agent's message file as it checks a message step's, in the config and in a recipe.
 func TestDoctorChecksAnAgentsMessage(t *testing.T) {
 	path, _ := configFile(t)
 	dir := filepath.Dir(path)
 	write(t, filepath.Join(dir, "recipes", "r", "sum.md"), "hi")
 	write(t, filepath.Join(dir, "recipes", "r", "recipe.toml"), "[events]\n\"task.finished\" = { skill = \"/s\", file = \"sum.md\", session = \"new\" }\n")
-	write(t, path, "[steps]\nwrite_task = { file = \"nope.md\", session = \"new\" }\n[events]\n\"task.reopened\" = { file = \"gone.md\", session = \"new\" }\n")
+	write(t, path, "[events]\n\"task.created\" = { file = \"nope.md\", session = \"new\" }\n\"task.reopened\" = { file = \"gone.md\", session = \"new\" }\n")
 	_, checks, _ := checksOf(t, "doctor")
 	for name, want := range map[string]struct {
 		ok     bool
 		detail string
 	}{
-		"step write_task":              {false, filepath.Join(dir, "nope.md") + " doesn't exist"},
+		"event task.created":           {false, filepath.Join(dir, "nope.md") + " doesn't exist"},
 		"recipe r event task.finished": {true, filepath.Join(dir, "recipes", "r", "sum.md")},
 	} {
 		if c := checks[name]; c == nil || ok(c) != want.ok || c.Get("detail") != want.detail {
