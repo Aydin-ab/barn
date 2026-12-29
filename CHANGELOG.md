@@ -7,7 +7,9 @@
 - `barn recipe show` fills a recipe's own variables in its args, as a launch does.
 - A Grok Build launch or resume that exits non-zero in its first 2 seconds fails, and the error gives the exit code when grok wrote nothing on stderr.
 - Barn runs each session only with a sign-in folder your config lists, never one the task's `.barn.json` names, which could run the harness with another folder's settings.
-- A message Barn sends into a running Claude Code session keeps only the session's recorded permission flags, and a `--settings` file only when your config, recipes or command line pass it.
+- A message Barn sends into a running Claude Code session keeps only the session's recorded permission flags, and a `--settings` file only when your config or recipes pass it.
+- A handler's message to the task's own session gets your recipes' harness args too, as `barn reopen` does, so a session it resumes keeps them.
+- `barn switch` keeps how an already ended session ended, and no longer calls it still running.
 - Barn doesn't read a `TASK.md` or `.barn.json` over 1 MiB, or an event log line over 16 MiB.
 - A symlink in Barn's state or cache folder no longer makes Barn tighten its target to owner-only.
 - A time with no UTC offset in a hand-edited `.barn.json` keeps its meaning when Barn rewrites the file: a zero time stays unset, and a clock time skipped by a daylight-saving change stays as written.

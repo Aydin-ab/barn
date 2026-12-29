@@ -6,7 +6,6 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -436,8 +435,8 @@ func Reopen(b *app.Barn, name string, fresh, open bool, args []string) (*model.T
 	if err := need(task, "reopen"); err != nil {
 		return nil, err
 	}
-	// Barn can't resume a session it can't reach, nor start a fresh one beside it while it runs.
-	if cur := task.State.Current(); cur != nil && cur.Unreachable && (!fresh || cur.Ended == "") {
+	// Barn can't resume a session it can't reach. checkLaunch refuses a fresh one beside it while it runs.
+	if cur := task.State.Current(); cur != nil && cur.Unreachable && !fresh {
 		return nil, unreachable(*cur)
 	}
 	restore, err := useRecipes(b, task)
@@ -696,10 +695,6 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 	if err := need(task, "switch"); err != nil {
 		return nil, false, err
 	}
-	// A new session beside one Barn can't stop would put two agents in one folder.
-	if cur := task.State.Current(); cur != nil && cur.Ended == "" && cur.Unreachable {
-		return nil, false, unreachable(*cur)
-	}
 	restore, err := useRecipes(b, task)
 	if err != nil {
 		return nil, false, err
@@ -754,7 +749,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 	spec := model.LaunchSpec{Account: account, Folder: at, Prompt: orDefault(prompt, DefaultHandoff, task),
 		Name: task.Name, Args: launch}
 	stopped := false
-	if old != nil {
+	if old != nil && old.Ended == "" {
 		if stopped, err = stop(b, *old, "{code} {message}"); err != nil {
 			return nil, false, err
 		}
@@ -778,7 +773,7 @@ func switchFor(b *app.Barn, command, name, to string, open bool, args []string) 
 		}
 	}
 
-	if old != nil {
+	if old != nil && old.Ended == "" {
 		old.Ended = "switched"
 	}
 	state.On, state.Folder = to, at
@@ -924,6 +919,10 @@ func need(task *model.Task, command string) error {
 // checkLaunch runs the check_launch step before command launches a session on on: every layer's handlers, and the
 // first that exits non-zero refuses the launch.
 func checkLaunch(b *app.Barn, task *model.Task, on, command string) error {
+	// A new session beside one Barn can't stop would put two agents in one folder.
+	if cur := task.State.Current(); cur != nil && cur.Ended == "" && cur.Unreachable {
+		return unreachable(*cur)
+	}
 	if failures := b.Hooks.RunActs("check_launch", stepEvent("check_launch", task, on, "command", command), "", false); len(failures) > 0 {
 		return failures[0]
 	}
@@ -1006,14 +1005,7 @@ func setup(b *app.Barn, task *model.Task, on, session, folder, def string) (stri
 func launchArgs(b *app.Barn, task *model.Task, on string, extra []string) []string {
 	harnessName, _, _ := strings.Cut(on, ":")
 	launch := map[string]string{"BARN_TASK": task.Name, "BARN_TASK_PATH": task.Path, "BARN_ACCOUNT": on}
-	args := run.ExpandArgs(b.Config.HarnessArgs(harnessName), launch)
-	for _, r := range b.Hooks.Recipes {
-		recipeArgs, _ := r.Args.Get(harnessName).([]string)
-		own := r.Env()
-		maps.Copy(own, launch)
-		args = append(args, run.ExpandArgs(recipeArgs, own)...)
-	}
-	return append(args, extra...)
+	return append(b.Hooks.LaunchArgs(harnessName, launch), extra...)
 }
 
 // openStep is the open_session step: the attach command in this terminal, or the open handlers, which get it as

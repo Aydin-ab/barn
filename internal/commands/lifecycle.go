@@ -207,7 +207,7 @@ func Switch(args *Args) (int, error) {
 		from = "-"
 	}
 	text := fmt.Sprintf("Switched %s from %s to %s (session %s).", task.Name, from, task.State.On, session(task))
-	if old != nil && !stopped {
+	if old != nil && old.Ended == "" && !stopped {
 		text += fmt.Sprintf("\nSession %s on %s is still running. Stop it there.", old.ID, old.On())
 	}
 	return Reply(args, model.NewDict("task", task.ToJSON()), text), nil

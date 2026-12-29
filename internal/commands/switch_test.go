@@ -129,3 +129,22 @@ func TestSwitchArgsReachTheLaunch(t *testing.T) {
 		t.Errorf("args: %v", got)
 	}
 }
+
+// A session that already ended needs no stop: the switch keeps how it ended, and says nothing of it, even when
+// Barn couldn't reach it.
+func TestASwitchOverAnEndedSessionSaysNothingOfIt(t *testing.T) {
+	b, _ := switchBarn(t)
+	task, err := b.Store.Find("fix-auth")
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.State.Current().Ended = "stopped"
+	task.State.Current().Extra.Set("config_dir", "/tmp/elsewhere")
+	if err := b.Store.SaveState(task); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, []string{"switch", "fix", "fake:other"}, 0, "Switched fix-auth from fake:work to fake:other (session f0002).\n", "")
+	if got := endeds(t, b); !reflect.DeepEqual(got, []string{"stopped", ""}) {
+		t.Errorf("ended: %v", got)
+	}
+}

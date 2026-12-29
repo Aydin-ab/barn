@@ -130,6 +130,21 @@ func TestSwitchAndAFreshReopenRefuseBesideASessionInAFolderTheConfigDoesntList(t
 	}
 }
 
+// A reset can't stop such a session, so a start after it refuses too.
+func TestStartRefusesBesideASessionInAFolderTheConfigDoesntList(t *testing.T) {
+	f := newFixture(t)
+	b := f.make("", nil)
+	started(t, b)
+	elsewhere(t, b)
+	must[*model.Task](t)(Reset(b, "fix-auth", false))
+	_, err := Start(b, "fix-auth", "", "", nil, false)
+	eq(t, code(t, err, "E008").Message, cantReach)
+	eq(t, f.session("f0001").Get("state"), any("running"))
+	if paths, _ := filepath.Glob(filepath.Join(f.fakeDir, "sessions", "f*.json")); len(paths) != 1 {
+		t.Errorf("sessions: %v", paths)
+	}
+}
+
 func TestRestartRefusesASessionInAFolderTheConfigDoesntList(t *testing.T) {
 	f := newFixture(t)
 	b := f.make("", nil)
