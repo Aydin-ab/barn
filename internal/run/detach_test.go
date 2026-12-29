@@ -80,7 +80,7 @@ func TestDetachStartsANewSessionAndRecordsTheStartTime(t *testing.T) {
 	if pgid, err := syscall.Getpgid(d.Pid); err != nil || pgid != d.Pid {
 		t.Fatalf("pgid %d %v, pid %d", pgid, err, d.Pid)
 	}
-	if sid, err := syscall.Getsid(d.Pid); err != nil || sid != d.Pid {
+	if sid, err := sessionOf(d.Pid); err != nil || sid != d.Pid {
 		t.Fatalf("sid %d %v, pid %d", sid, err, d.Pid)
 	}
 	if d.StartedAt == "" || d.StartedAt != StartTime(SubprocessRunner{}, d.Pid) {
@@ -229,7 +229,9 @@ func TestConverseReturnsWhenTheProcessExits(t *testing.T) {
 
 func TestConverseAGrandchildInAnotherSessionDoesNotHang(t *testing.T) {
 	pidfile := filepath.Join(t.TempDir(), "pid")
-	script := `use POSIX; if (fork) { print "hi\n"; exit 0 } POSIX::setsid(); open(my $f, ">", $ARGV[0]); print $f "$$\n"; close $f; sleep 30`
+	// The parent exits only once the child has left the group, which Converse kills when the parent exits.
+	script := `use POSIX; if (fork) { for (1..250) { last if -s $ARGV[0]; select(undef, undef, undef, 0.02) } print "hi\n"; exit 0 } ` +
+		`POSIX::setsid(); open(my $f, ">", "$ARGV[0].tmp"); print $f "$$\n"; close $f; rename "$ARGV[0].tmp", $ARGV[0]; sleep 30`
 	start := time.Now()
 	done := SubprocessRunner{}.Converse([]string{"perl", "-e", script, pidfile}, Options{}, is("never"))
 	grandchild := readPid(t, pidfile)
