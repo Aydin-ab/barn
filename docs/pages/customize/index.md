@@ -94,7 +94,7 @@ Set a step to `false` in a recipe to go back to Barn's default and ignore any ha
 open_session = false
 ```
 
-The [fast-track recipe](../recipes.md#restore-default-steps) does this for three steps.
+The [fast-track recipe](../recipes.md#restore-default-steps) does this for two steps.
 
 ## React to events
 
