@@ -16,6 +16,8 @@ Fall back to a shell command for anything the built-in handlers don't cover, suc
 
 `{ shell = "cmd" }` runs a command in the task's folder. It reads the event as JSON on stdin and gets the variables in its environment.
 
+A step's command has 10 minutes to finish, and an event's 60 seconds. Barn ends a command that runs longer, and the handler fails.
+
 !!! note "Which shell"
 
     Barn uses `/bin/sh` whatever your own shell is, so a recipe runs the same for everyone. Call a script for anything that needs another shell.

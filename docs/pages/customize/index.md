@@ -110,6 +110,24 @@ These handlers add each finished task to a log and post every event to a webhook
 
 Each handler reads the event as JSON on stdin.
 
+### Shape new tasks
+
+`task.created` comes as soon as `barn new` has written the task's folder and `TASK.md`, and Barn runs its handlers before `barn new` returns. A handler can add files, or header keys to `TASK.md`:
+
+```toml
+[events]
+"task.created" = [
+  { shell = 'mkdir -p "$BARN_TASK_PATH/refs"' },
+  { shell = 'case "$BARN_TASK" in fix-*) touch "$BARN_TASK_PATH/REPRO.md" ;; esac' },
+]
+```
+
+The first gives every task a `refs/` folder, and the second gives each `fix-` task a `REPRO.md`.
+
+`barn start` reads `TASK.md` afresh, so a recipe that [matches](../concepts/recipes.md#matching) a key a handler added applies from the first start. A key you know as you create the task is simpler to pass with `barn new --set`.
+
+A handler has [60 seconds](../concepts/handlers.md#shell-commands). A clone or other slow setup belongs in [`setup_folder`](#choose-the-account-or-the-folder) at start.
+
 ### Start a session on an event
 
 A [message](../concepts/handlers.md#targets) with `session = "new"` starts a new background session:
