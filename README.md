@@ -140,10 +140,10 @@ This recipe moves tasks at a limit to an account that each user picks:
 description = "Move tasks to another account at a limit"
 
 [inputs]
-to = { description = "the account to move tasks to at a limit" }
+account = { description = "the account to move tasks to at a limit" }
 
 [steps]
-on_limit = { switch_to = "$BARN_INPUT_TO" }
+on_limit = { switch_to = "$BARN_INPUT_ACCOUNT" }
 ```
 
 List the recipes every task gets at the top of your config, and set their inputs:
@@ -152,7 +152,7 @@ List the recipes every task gets at the top of your config, and set their inputs
 recipes = ["auto-switch"]
 
 [recipe.auto-switch]
-to = "claude-code:personal"
+account = "claude-code:personal"
 ```
 
 Find a recipe, then add or drop it for a single task:

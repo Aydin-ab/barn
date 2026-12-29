@@ -10,11 +10,11 @@ An input is a value each user of a recipe sets, such as an account. The recipe d
 
 ```toml
 [inputs]
-to = { description = "the account to move tasks to at a limit" }
+account = { description = "the account to move tasks to at a limit" }
 window = { description = "the tmux window name", default = "barn" }
 
 [steps]
-on_limit = { switch_to = "$BARN_INPUT_TO" }
+on_limit = { switch_to = "$BARN_INPUT_ACCOUNT" }
 open_session = { shell = 'tmux new-window -n "$BARN_INPUT_WINDOW" "$BARN_ATTACH"' }
 ```
 
@@ -22,10 +22,10 @@ Each user sets the values in their config, in the recipe's own table:
 
 ```toml
 [recipe."barn-cookbook/auto-switch"]
-to = "claude-code:personal"
+account = "claude-code:personal"
 ```
 
-`to` has no `default`, so it's required. Barn refuses any command that uses the recipe until you set it.
+`account` has no `default`, so it's required. Barn refuses any command that uses the recipe until you set it.
 
 !!! note
 
