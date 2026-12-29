@@ -310,7 +310,7 @@ func TestAnAgentLaunchesOnItsAccount(t *testing.T) {
 	}
 	spec := f.stub.launched[0]
 	path := event.Data.Get("path").(string)
-	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-event" {
+	if spec.Account.On() != "fake:b" || spec.Folder != path || spec.Prompt != "Create fix-auth in "+path+"{nope}$NOPE" || spec.Name != "fix-auth-task-created-20261218-230000" {
 		t.Fatalf("%+v", spec)
 	}
 }
@@ -324,7 +324,7 @@ func TestAnAgentFallsBackToDefaultOnAndTasksDir(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	spec := f.stub.launched[0]
-	if spec.Account.On() != "fake:a" || spec.Folder != filepath.Join(f.dir, "Tasks") || spec.Prompt != "look at " || spec.Name != "barn-event" {
+	if spec.Account.On() != "fake:a" || spec.Folder != filepath.Join(f.dir, "Tasks") || spec.Prompt != "look at " || spec.Name != "harness-limit-20261218-230000" {
 		t.Fatalf("%+v", spec)
 	}
 }

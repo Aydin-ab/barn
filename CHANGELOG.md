@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A session a handler starts is named after its task, event and time, such as `fix-login-task-finished-20261229-143205`, instead of `<task>-event`, which every event session of a task shared. A second session from the same event gets `-2`.
 - `barn new --set key=value` writes a key in the new task's `TASK.md` header, such as one a recipe matches. It's repeatable, takes plain text, and refuses a near miss of `work_dir`.
 - `barn new` only makes the task's folder and its `TASK.md`. The `write_task` step and `$BARN_TEXT` are removed, and a config or recipe that still sets `write_task` fails to load until it's deleted. A task's session can flesh out its `TASK.md` when it starts.
 - A step's handler reads the step's session in `data.session_id`, or null.

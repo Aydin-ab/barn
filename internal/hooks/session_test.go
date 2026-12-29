@@ -43,7 +43,7 @@ func claudeRef() model.SessionRef {
 
 func TestSessionArgvOnClaudeCode(t *testing.T) {
 	for session, want := range map[string][]string{
-		"new":  {"claude", "--bg", "-n", "fix-auth-event", "--verbose", "--model", "haiku"},
+		"new":  {"claude", "--bg", "-n", "fix-auth-task-finished-20261218-230000", "--verbose", "--model", "haiku"},
 		"task": {"claude", "--bg", "--resume", claudeID},
 	} {
 		t.Run(session, func(t *testing.T) {

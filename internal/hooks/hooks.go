@@ -10,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -52,6 +53,9 @@ type Hooks struct {
 	Task func(name string) *model.Task
 	// Resumed records ref, the session a sent message resumed, as the task's current one.
 	Resumed func(task string, ref model.SessionRef) error
+
+	mu    sync.Mutex
+	named map[string]int
 }
 
 // Handler is a step's handler in effect, with where it is configured, as steps.open_session (shell).
@@ -546,13 +550,6 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 	if err != nil {
 		return err
 	}
-	name, stepName := event.Task, step
-	if name == "" {
-		name = "barn"
-	}
-	if stepName == "" {
-		stepName = "event"
-	}
 	adapter, err := h.HarnessFor(harnessName)
 	if err != nil {
 		return err
@@ -578,14 +575,42 @@ func (h *Hooks) send(spec config.HandlerSpec, event model.Event, values map[stri
 		// The task's own session gets the args it launched with, so a resume keeps them.
 		base = h.LaunchArgs(harnessName, launch)
 	}
-	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: prompt, Name: name + "-" + stepName,
-		Args: append(base, args...)}
+	out := model.LaunchSpec{Account: account, Folder: h.folder(event), Prompt: prompt, Args: append(base, args...)}
 	if spec.Session == "task" {
 		out.Folder = h.sessionFolder(task, event)
 		return h.toTask(adapter, harnessName, event.Task, *current, out)
 	}
+	out.Name = h.unique(sessionName(event, step))
 	_, err = adapter.Launch(out)
 	return err
+}
+
+// sessionName names a session a handler starts after its task, its event or step, and the event's time, in the
+// characters a task name uses, so every harness takes it.
+func sessionName(event model.Event, step string) string {
+	what := event.Kind
+	if step != "" {
+		what = step
+	}
+	name := what + "-" + event.At.Format("20060102-150405")
+	if event.Task != "" {
+		name = event.Task + "-" + name
+	}
+	return strings.NewReplacer(".", "-", "_", "-").Replace(name)
+}
+
+// unique tells apart the sessions one event starts under the same name: the second gets -2, the third -3.
+func (h *Hooks) unique(name string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.named == nil {
+		h.named = map[string]int{}
+	}
+	h.named[name]++
+	if n := h.named[name]; n > 1 {
+		return name + "-" + strconv.Itoa(n)
+	}
+	return name
 }
 
 // LaunchArgs are a task's own session's harness arguments: the config's [harness.<h>] args, then each recipe in
