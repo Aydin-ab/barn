@@ -98,7 +98,7 @@ The [fast-track recipe](../recipes.md#restore-default-steps) does this for two s
 
 ## React to events
 
-Barn logs an [event](../concepts/events.md) each time something changes, such as a task finishing. A handler under `[events]` runs after each event of the [kind](../reference/events.md#kinds) it names. A `"*"` handler runs after every event.
+Barn logs an [event](../concepts/events.md) each time something changes, such as a task finishing. A handler under `[events]` runs after each event of the [kind](../concepts/events.md#kinds) it names. A `"*"` handler runs after every event.
 
 These handlers add each finished task to a log and post every event to a webhook:
 
@@ -130,14 +130,14 @@ A handler has [60 seconds](../concepts/handlers.md#shell-commands). A clone or o
 
 ### Start a session on an event
 
-A [message](../concepts/handlers.md#targets) with `session = "new"` starts a new background session:
+A [message](../concepts/handlers.md#send-to-a-new-session) with `session = "new"` starts a new background session:
 
 ```toml
 [events]
 "task.finished" = { text = "Write a short summary of $BARN_TASK in $BARN_TASK_PATH/SUMMARY.md", session = "new", account = "claude-code:work" }
 ```
 
-It runs on the task's account unless you set `account`. Barn doesn't track it, so [open it yourself](../concepts/handlers.md#targets) to follow along.
+It runs on the task's account unless you set `account`. Barn doesn't track it, so [open it yourself](../concepts/handlers.md#send-to-a-new-session) to follow along.
 
 A longer message can live in a file:
 
@@ -157,7 +157,7 @@ Set `session = "task"` to send the message to the task's own session, which alre
 
 !!! note
 
-    `barn finish` stops the session before this handler runs, so it works on every harness. A session kept running with `--keep-session` gets it live on Claude Code only, and [the handler fails](../concepts/handlers.md#task-session) on Codex and Grok Build until the run ends.
+    `barn finish` stops the session before this handler runs, so it works on every harness. A session kept running with `--keep-session` gets it live on Claude Code only, and [the handler fails](../concepts/handlers.md#send-to-the-tasks-session) on Codex and Grok Build until the run ends.
 
 ### Read the event log
 

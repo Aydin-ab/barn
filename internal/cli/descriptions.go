@@ -73,7 +73,7 @@ var descriptions = map[string]string{
 		"- `unknown`: its usage couldn't be read.\n\n" +
 		"A single `Usage` column of `unknown` shows when no account reports a window. " +
 		"Percentages round down, so only a window at its limit reads `100%`. `--json` keeps the exact number.",
-	"events": "It prints [the event log](../events.md), newest last. `--json --follow` prints one event per line.\n\n" +
+	"events": "It prints [the event log](../../concepts/events.md), newest last. `--json --follow` prints one event per line.\n\n" +
 		"[Filter](../../customize/index.md#read-the-event-log) the `--json` output to pick one kind or a time span.",
 	"watch": "Barn [starts a watcher on its own](../../concepts/usage-and-limits.md#watcher) when a task needs one, so you rarely run it yourself. " +
 		"It runs until you end it. It logs each event it sees and runs that event's handlers:\n\n" +

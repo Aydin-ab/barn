@@ -94,7 +94,7 @@ Each key is a [step](../../concepts/steps.md#all-steps), set to a [handler](#han
 
 ### `[events]`
 
-Each key is an [event kind](../events.md#kinds), set to a [handler](#handlers) or a list of them. The key `"*"` matches every kind.
+Each key is an [event kind](../../concepts/events.md#kinds), set to a [handler](#handlers) or a list of them. The key `"*"` matches every kind.
 
 ### `[recipe."<name>"]` and `[view."<name>"]`
 

@@ -59,7 +59,7 @@ Prints the event log.
 barn events [--tail N] [--task TASK] [--follow]
 ```
 
-It prints [the event log](../events.md), newest last. `--json --follow` prints one event per line.
+It prints [the event log](../../concepts/events.md), newest last. `--json --follow` prints one event per line.
 
 [Filter](../../customize/index.md#read-the-event-log) the `--json` output to pick one kind or a time span.
 

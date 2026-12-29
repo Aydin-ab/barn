@@ -37,7 +37,24 @@ open_session = { shell = 'tmux new-window "$BARN_ATTACH"' }
 
 `false` puts a step back to Barn's own default. [Customize Barn](../customize/index.md#replace-a-default) with a handler for each step.
 
-A step's shell handler reads a [step event](../reference/events.md#step-events), which Barn never logs.
+## Step events
+
+A step's shell handler reads an event that Barn makes for it and never logs. For example, `setup_folder` reads this one:
+
+```json
+{"schema_version": 1, "kind": "step.setup_folder", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
+ "task": "fix-login", "account": "claude-code:work",
+ "data": {"path": "/home/you/barn-tasks/fix-login", "session_id": null}}
+```
+
+`account` is null until `choose_account` has picked one. `data` ends with `session_id`, the session the step is about, as [`BARN_SESSION`](../reference/variables.md) gives it, or null.
+
+| Step                                | `data` adds                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------- |
+| `start_message`, `continue_message` | `work_dir`                                                                    |
+| `check_launch`                      | `command`: the launching command, such as `start`                             |
+| `open_session`                      | `work_dir` and `attach`. `attach` is the command that attaches to the session |
+| `on_limit`                          | The `harness.limit` event's `data`                                            |
 
 ## Next
 
