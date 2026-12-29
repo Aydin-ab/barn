@@ -338,6 +338,32 @@ func TestLaunchThatEndsAtOnceWithNoStderr(t *testing.T) {
 	}
 }
 
+func TestLaunchThatEndsAtOnceGivesItsExitCode(t *testing.T) {
+	e := setup(t)
+	r := launchRunner(false)
+	r.Exits = map[int]int{pid: 3}
+	_, err := adapter(e, r).Launch(spec(e, "go"))
+	if code(t, err) != "E014" || err.(*errs.Error).Message != "launch on grok:work failed: grok exited with code 3" {
+		t.Fatal(err)
+	}
+}
+
+// A run that wrote a successful final JSON but exited non-zero failed all the same.
+func TestAFinishedTurnThatExitsNonZeroFails(t *testing.T) {
+	e := setup(t)
+	r := launchRunner(false)
+	r.Exits = map[int]int{pid: 1}
+	_, err := adapter(e, logged(r, fixture(t, "single_turn_json_stdout"), "")).Launch(spec(e, "go"))
+	if code(t, err) != "E014" || err.(*errs.Error).Message != "launch on grok:work failed: grok exited with code 1" {
+		t.Fatal(err)
+	}
+	r = launchRunner(false)
+	r.Exits = map[int]int{pid: 0}
+	if _, err := adapter(e, logged(r, fixture(t, "single_turn_json_stdout"), "")).Launch(spec(e, "go")); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestLaunchThatAlreadyFinishedItsTurnIsFine(t *testing.T) {
 	e := setup(t)
 	ref, err := adapter(e, logged(launchRunner(false), fixture(t, "single_turn_json_stdout"), "some warning\n")).Launch(spec(e, "go"))

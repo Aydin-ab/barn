@@ -57,10 +57,10 @@ A step's shell handler reads an event that Barn makes for it and never logs. For
 ```json
 {"schema_version": 1, "kind": "step.setup_folder", "source": "barn", "time": "2026-12-20T09:00:00+01:00",
  "task": "fix-login", "account": "claude-code:work",
- "data": {"path": "/home/you/barn-tasks/fix-login"}}
+ "data": {"path": "/home/you/barn-tasks/fix-login", "session_id": null}}
 ```
 
-`account` is null until `choose_account` has picked one.
+`account` is null until `choose_account` has picked one. `data` ends with `session_id`, the session the step is about, as [`BARN_SESSION`](variables.md) gives it, or null.
 
 | Step                                | `data` adds                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------- |

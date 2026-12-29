@@ -140,7 +140,7 @@ func TestNewWithAnIntakeHandler(t *testing.T) {
 	if *call.Env["BARN_STEP"] != "write_task" || event.Get("kind") != "step.write_task" || event.Get("task") != "later" {
 		t.Errorf("event: %s", *call.Stdin)
 	}
-	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "path", path)) {
+	if got := model.Dumps(event.Get("data")); got != model.Dumps(model.NewDict("text", "Some idea", "path", path, "session_id", nil)) {
 		t.Errorf("data: %s", got)
 	}
 	if !isDir(path) || isDir(filepath.Join(path, "refs")) || exists(filepath.Join(path, "TASK.md")) {

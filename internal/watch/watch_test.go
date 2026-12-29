@@ -801,3 +801,44 @@ func TestTheDashboardAndWatchReadMoreOftenNearALimit(t *testing.T) {
 		}
 	}
 }
+
+// barn watch probes an account whose harness is missing at most every five minutes, while the dashboard probes it
+// each time, so a fresh sign-in shows there at once.
+func TestWatchRechecksAMissingHarnessEveryFiveMinutes(t *testing.T) {
+	b := makeBarn(t, "installed = false\n")
+	readAt := func() string {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(b.Config.CacheDir, "accounts", "fake-work.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := model.LoadsDict(string(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return model.PyStr(d.Get("read_at"))
+	}
+	poll(t, b)
+	first := readAt()
+	moveClock(1)
+	poll(t, b)
+	if got := readAt(); got != first {
+		t.Errorf("probed again a minute later: %s, then %s", first, got)
+	}
+	account, err := b.Account("fake:work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := accounts.View(b, account, false, true); err != nil {
+		t.Fatal(err)
+	}
+	dashboard := readAt()
+	if dashboard == first {
+		t.Error("the dashboard reused the probe")
+	}
+	moveClock(5)
+	poll(t, b)
+	if got := readAt(); got == dashboard {
+		t.Error("not probed again five minutes after the dashboard's probe")
+	}
+}

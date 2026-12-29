@@ -13,6 +13,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/errs"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/render"
+	"github.com/Aydin-ab/barn/internal/run"
 )
 
 // Recipe is barn recipe list, show <name> or new <name>.
@@ -166,10 +167,11 @@ func showRecipe(args *Args) (int, error) {
 		inputs = append(inputs, model.NewDict("name", in.Name, "description", in.Description, "value", value, "source", in.Source))
 	}
 	harnessArgs := model.NewDict()
+	own := r.Env()
 	for _, item := range r.Args.Items() {
 		list := []any{}
 		for _, a := range item.Value.([]string) {
-			list = append(list, a)
+			list = append(list, run.Preview(a, own))
 		}
 		harnessArgs.Set(item.Key, list)
 	}

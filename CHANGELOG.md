@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A step's handler reads the step's session in `data.session_id`, or null.
+- `barn watch` checks an account whose harness is missing, or that's signed out, every 5 minutes instead of every poll.
+- `barn recipe show` fills a recipe's own variables in its args, as a launch does.
+- A Grok Build launch or resume that exits non-zero in its first 2 seconds fails, and the error gives the exit code when grok wrote nothing on stderr.
+
 ## 0.1.0 (2026-12-29)
 
 The first public release.

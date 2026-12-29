@@ -489,3 +489,26 @@ func TestTaskRemovedHandlerRunsInTheTasksFolder(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// A step's handler reads its session in data.session_id, the id BARN_SESSION gives, or null with none.
+func TestAStepHandlerReadsItsSessionInItsData(t *testing.T) {
+	f := setup(t)
+	runner := scripted(run.Completed{Stdout: "/x\n"}, run.Completed{Stdout: "/y\n"})
+	h := f.make("[steps]\nsetup_folder = { shell = 'make-tree' }\n", runner)
+	if _, err := h.RunStepFor("setup_folder", f.taskEvent("step.setup_folder"), "s-7", none); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.RunStep("setup_folder", f.taskEvent("step.setup_folder"), none); err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []any{"s-7", nil} {
+		d, err := model.LoadsDict(*runner.Calls[i].Stdin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data := d.Get("data").(*model.Dict)
+		if got := data.Get("session_id"); got != want || !data.Has("session_id") {
+			t.Errorf("run %d: %s", i, model.Dumps(data))
+		}
+	}
+}

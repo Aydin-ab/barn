@@ -226,6 +226,9 @@ func Poll(b *app.Barn) ([]model.Event, error) {
 	called := false
 	probes := map[string]model.Probe{}
 	for _, account := range b.Config.AllAccounts() {
+		if accounts.Unusable(b, account) {
+			continue
+		}
 		view, err := accounts.View(b, account, false, true)
 		if err != nil {
 			return nil, err

@@ -422,6 +422,22 @@ func (h *Hooks) folder(event model.Event) string {
 }
 
 // handlerEnv is a shell handler's environment: the run's values as BARN_ variables.
+// withSession is a step's event with its session in data.session_id, the id BARN_SESSION gives, or null with
+// none. A logged event keeps its own.
+func withSession(event model.Event, session string) model.Event {
+	if !strings.HasPrefix(event.Kind, "step.") || event.Data.Has("session_id") {
+		return event
+	}
+	data := event.Data.Copy()
+	var id any
+	if session != "" {
+		id = session
+	}
+	data.Set("session_id", id)
+	event.Data = data
+	return event
+}
+
 func handlerEnv(values map[string]string) map[string]*string {
 	env := map[string]*string{}
 	for name, value := range values {
@@ -431,7 +447,7 @@ func handlerEnv(values map[string]string) map[string]*string {
 }
 
 func (h *Hooks) shell(spec config.HandlerSpec, event model.Event, values map[string]string, timeout time.Duration, step, label string) (string, error) {
-	stdin := model.Dumps(event.ToDict())
+	stdin := model.Dumps(withSession(event, values["BARN_SESSION"]).ToDict())
 	env := handlerEnv(values)
 	for name, value := range spec.Env {
 		env[name] = ptr(value)
