@@ -27,7 +27,7 @@ A [recipe](concepts/recipes.md) bundles your [handlers](customize/index.md) so y
     setup_folder = { shell = '"$BARN_RECIPE/make-folder.sh" "$BARN_TASK"' }
     ```
 
-    This one sets the `setup_folder` [step](concepts/steps.md#replacing-a-step) for each task whose `TASK.md` has a `repo`, and keeps the starter's `check_launch`. See [every key](reference/config/index.md#recipetoml) a recipe takes.
+    This one sets the `setup_folder` [step](concepts/steps.md#replacing-a-step) for each task whose `TASK.md` has a `repo`, and keeps the starter's `check_launch`. See [every key](reference/configuration.md#recipetoml) a recipe takes.
 
 3. Write the script it runs. This one makes a worktree of the task's repo and prints its path so the session starts there:
 

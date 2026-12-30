@@ -28,7 +28,7 @@ A step that answers a question takes one handler, since a question has one answe
 
 ## Replacing a step
 
-Set a step under `[steps]` in your [config](../reference/config/index.md#steps) or a [recipe](recipes.md):
+Set a step under `[steps]` in your [config](../reference/configuration.md#steps) or a [recipe](recipes.md):
 
 ```toml
 [steps]

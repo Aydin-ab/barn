@@ -1,6 +1,6 @@
 # Recipes
 
-A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with any scripts it runs and a `recipe.toml` of [settings](../reference/config/index.md#recipetoml).
+A recipe is a set of [handlers](handlers.md) that you reuse across tasks and share with others. It's a folder with any scripts it runs and a `recipe.toml` of [settings](../reference/configuration.md#recipetoml).
 
 Barn applies the recipes your config lists to the tasks they match. A single task can also take one with `--recipe`.
 

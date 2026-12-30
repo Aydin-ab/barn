@@ -10,7 +10,7 @@ Each account has its own config folder, which holds its sign-in and its sessions
 
 Barn takes each session's folder from your config, never from the task's `.barn.json`. Removing an account, or changing its folder, puts its running sessions out of reach: Barn warns instead of stopping them, and won't start another session beside one. Stop them before the change, or put the folder back in your config to reach them again.
 
-Your [config](../reference/config/index.md#accountsharness) lists your accounts, in one table per harness:
+Your [config](../reference/configuration.md#accountsharness) lists your accounts, in one table per harness:
 
 ```toml
 [accounts.claude-code]
@@ -18,13 +18,13 @@ work = "~/.claude"
 personal = "~/.claude-personal"
 ```
 
-An account whose folder is empty shows as signed out. `barn init` adds a `default` account for each harness it finds, and the `default_account` [setting](../reference/config/index.md#top-level-keys) names the account `barn start` uses.
+An account whose folder is empty shows as signed out. `barn init` adds a `default` account for each harness it finds, and the `default_account` [setting](../reference/configuration.md#top-level-keys) names the account `barn start` uses.
 
 ## Harness arguments
 
 Barn adds a session's arguments in this order:
 
-1. Your config's `args` for the [harness](../reference/config/index.md#harnessharness)
+1. Your config's `args` for the [harness](../reference/configuration.md#harnessharness)
 2. Each recipe's `args`, in the order the recipes apply. Only a task's own session gets them
 3. The command's `-- <args>`, or a message's own `args` for its session
 

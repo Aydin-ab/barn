@@ -24,7 +24,7 @@ A harness can add kinds of its own, and a `"*"` handler gets those too.
 
 ## Event handlers
 
-A [handler](handlers.md) under `[events]` in your [config](../reference/config/index.md#events) runs after every event of one [kind](#kinds):
+A [handler](handlers.md) under `[events]` in your [config](../reference/configuration.md#events) runs after every event of one [kind](#kinds):
 
 ```toml
 [events]

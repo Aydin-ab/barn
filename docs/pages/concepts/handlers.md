@@ -10,7 +10,7 @@ A shell command is the general form of a handler: it runs any command, on any st
 | A [message](#messages)             | Sends text to a session: the one Barn starts, a new one or the task's own | `start_message`, `continue_message` and events              |
 | A [switch](#switches)              | Switches the task to another account                                      | `on_limit`                                                   |
 
-Fall back to a shell command for anything the built-in handlers don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/config/index.md#handlers).
+Fall back to a shell command for anything the built-in handlers don't cover, such as calling the harness itself with `$BARN_SESSION`. Each form has its own [keys](../reference/configuration.md#handlers).
 
 ## Shell commands
 

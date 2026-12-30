@@ -127,7 +127,7 @@ nav:
                   - barn cookbook remove: reference/cli/cookbook-remove.md
                   - barn cookbook check: reference/cli/cookbook-check.md
               # /generated:cli-nav
-          - Configuration files: reference/config/index.md
+          - Configuration files: reference/configuration.md
           - Variables: reference/variables.md
           - Errors: reference/errors.md
           - Files and folders: reference/files.md

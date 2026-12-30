@@ -1,8 +1,8 @@
 # Views
 
-A view is [your own dashboard](../views.md) in place of Barn's. It's a folder with the script it runs and a `view.toml` of [settings](../reference/config/index.md#viewtoml).
+A view is [your own dashboard](../views.md) in place of Barn's. It's a folder with the script it runs and a `view.toml` of [settings](../reference/configuration.md#viewtoml).
 
-`barn` shows the view your `default_view` [setting](../reference/config/index.md#top-level-keys) names, and `barn status --view` shows another.
+`barn` shows the view your `default_view` [setting](../reference/configuration.md#top-level-keys) names, and `barn status --view` shows another.
 
 ## Inputs
 
