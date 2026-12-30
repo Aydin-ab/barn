@@ -9,7 +9,7 @@ var descriptions = map[string]string{
 		"Give only a sentence and Barn names the task after its first words. It adds `-2` when that name is taken.\n\n" +
 		"`--set repo=web` writes a key in the header of its `TASK.md`, which a recipe can [match](../../concepts/recipes.md#matching). " +
 		"It's repeatable, and each value is plain text.\n\n" +
-		"`--start` also [starts the task](sessions.md#barn-start).",
+		"`--start` also [starts the task](start.md).",
 	"list": "It sorts them by status, then oldest first.",
 	"show": "It prints the task's status, account, folder and time since start, the recipes in effect with the reason " +
 		"each applies, and its sessions. The task's `TASK.md` comes last.",
@@ -60,7 +60,7 @@ var descriptions = map[string]string{
 		"- *In progress*: each task with its account, folder and running time, longest first. `(stopped)` marks a task whose session stopped.\n" +
 		"- *To do*: each task, oldest first.\n" +
 		"- *Done*: the last 5 tasks.\n" +
-		"- *Accounts*: each account's sign-in state and [usage](#usage-columns). `Limit` shows `at limit` when the account is at one.\n\n" +
+		"- *Accounts*: each account's sign-in state and [usage](accounts.md#usage-columns). `Limit` shows `at limit` when the account is at one.\n\n" +
 		"A table too wide for the terminal is cut with `…` in its Folder column. Piped output and `--json` are never cut.\n\n" +
 		"`--json` prints Barn's own board, so it doesn't combine with `--view`, `--live` or `--interval`.",
 	"accounts": "It prints whether each account is installed and signed in, its harness's version, and its usage and limits. " +

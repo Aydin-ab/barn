@@ -14,7 +14,7 @@ Barn can start, stop and resume sessions in each of these:
 - Barn sets the sign-in variable to each account's folder, so each account keeps its own sign-in.
 - Live prompts let a [message](../concepts/handlers.md#send-to-the-tasks-session) with `session = "task"` reach a session that's still running.
 - Usage and limits let Barn see when an account hits its limit.
-- Restore lets `barn restore` and the dashboard find [sessions that stopped](cli/sessions.md#barn-restore).
+- Restore lets `barn restore` and the dashboard find [sessions that stopped](cli/restore.md).
 - New args on resume let `barn restart` and `barn reopen` give the session they resume new [arguments](../arguments.md). A harness without them needs `--fresh`, which starts a new session with the arguments.
 
 ## Usage reads

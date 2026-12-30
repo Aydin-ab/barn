@@ -90,12 +90,43 @@ nav:
           - Cookbooks: concepts/cookbooks.md
       - Reference:
           - CLI:
+              # generated:cli-nav
               - Overview: reference/cli/index.md
-              - Setup: reference/cli/setup.md
-              - Tasks: reference/cli/tasks.md
-              - Sessions: reference/cli/sessions.md
-              - Status and usage: reference/cli/status.md
-              - Recipes and cookbooks: reference/cli/recipes.md
+              - Setup:
+                  - barn init: reference/cli/init.md
+                  - barn doctor: reference/cli/doctor.md
+                  - barn config: reference/cli/config.md
+                  - barn completion: reference/cli/completion.md
+              - Tasks:
+                  - barn new: reference/cli/new.md
+                  - barn list: reference/cli/list.md
+                  - barn show: reference/cli/show.md
+                  - barn edit: reference/cli/edit.md
+                  - barn cd: reference/cli/cd.md
+                  - barn remove: reference/cli/remove.md
+              - Sessions:
+                  - barn start: reference/cli/start.md
+                  - barn attach: reference/cli/attach.md
+                  - barn switch: reference/cli/switch.md
+                  - barn restart: reference/cli/restart.md
+                  - barn finish: reference/cli/finish.md
+                  - barn reopen: reference/cli/reopen.md
+                  - barn restore: reference/cli/restore.md
+                  - barn reset: reference/cli/reset.md
+              - Status and usage:
+                  - barn status: reference/cli/status.md
+                  - barn accounts: reference/cli/accounts.md
+                  - barn events: reference/cli/events.md
+                  - barn watch: reference/cli/watch.md
+              - Recipes and cookbooks:
+                  - barn recipe list: reference/cli/recipe-list.md
+                  - barn recipe show: reference/cli/recipe-show.md
+                  - barn recipe new: reference/cli/recipe-new.md
+                  - barn cookbook add: reference/cli/cookbook-add.md
+                  - barn cookbook update: reference/cli/cookbook-update.md
+                  - barn cookbook remove: reference/cli/cookbook-remove.md
+                  - barn cookbook check: reference/cli/cookbook-check.md
+              # /generated:cli-nav
           - Configuration files: reference/config/index.md
           - Variables: reference/variables.md
           - Errors: reference/errors.md

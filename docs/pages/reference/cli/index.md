@@ -6,37 +6,65 @@
 
 ## Commands
 
-| Command                                                   | Does                                          |
-| --------------------------------------------------------- | --------------------------------------------- |
-| [`barn init`](setup.md#barn-init)                         | Writes a starter config                       |
-| [`barn doctor`](setup.md#barn-doctor)                     | Checks your setup, or one task's `TASK.md`    |
-| [`barn config`](setup.md#barn-config)                     | Prints your config                            |
-| [`barn completion`](setup.md#barn-completion)             | Prints a tab-completion script                |
-| [`barn new`](tasks.md#barn-new)                           | Creates a task                                |
-| [`barn list`](tasks.md#barn-list)                         | Lists the tasks to do and in progress         |
-| [`barn show`](tasks.md#barn-show)                         | Shows a task                                  |
-| [`barn edit`](tasks.md#barn-edit)                         | Opens a task's `TASK.md` in your editor       |
-| [`barn cd`](tasks.md#barn-cd)                             | Prints a task's folder                        |
-| [`barn remove`](tasks.md#barn-remove)                     | Deletes a task                                |
-| [`barn start`](sessions.md#barn-start)                    | Starts a task                                 |
-| [`barn attach`](sessions.md#barn-attach)                  | Opens a task's session in this terminal       |
-| [`barn switch`](sessions.md#barn-switch)                  | Moves a task to another account               |
-| [`barn restart`](sessions.md#barn-restart)                | Stops a task's session and resumes it         |
-| [`barn finish`](sessions.md#barn-finish)                  | Marks a task done                             |
-| [`barn reopen`](sessions.md#barn-reopen)                  | Takes a done task back to in progress         |
-| [`barn restore`](sessions.md#barn-restore)                | Brings back sessions that stopped             |
-| [`barn reset`](sessions.md#barn-reset)                    | Puts a task back in to do                     |
-| [`barn status` (`barn`)](status.md#barn-status-barn)      | Prints the dashboard                          |
-| [`barn accounts`](status.md#barn-accounts)                | Shows each account's usage and limits         |
-| [`barn events`](status.md#barn-events)                    | Prints the event log                          |
-| [`barn watch`](status.md#barn-watch)                      | Watches for usage limits and stopped sessions |
-| [`barn recipe list`](recipes.md#barn-recipe-list)         | Lists every recipe with its description       |
-| [`barn recipe show`](recipes.md#barn-recipe-show)         | Shows what a recipe would run                 |
-| [`barn recipe new`](recipes.md#barn-recipe-new)           | Creates a recipe                              |
-| [`barn cookbook add`](recipes.md#barn-cookbook-add)       | Installs a cookbook                           |
-| [`barn cookbook update`](recipes.md#barn-cookbook-update) | Updates cookbooks                             |
-| [`barn cookbook remove`](recipes.md#barn-cookbook-remove) | Deletes a cookbook                            |
-| [`barn cookbook check`](recipes.md#barn-cookbook-check)   | Checks a cookbook before you share it         |
+### Setup
+
+| Command                            | Does                                       |
+| ---------------------------------- | ------------------------------------------ |
+| [`barn init`](init.md)             | Writes a starter config                    |
+| [`barn doctor`](doctor.md)         | Checks your setup, or one task's `TASK.md` |
+| [`barn config`](config.md)         | Prints your config                         |
+| [`barn completion`](completion.md) | Prints a tab-completion script             |
+
+### Tasks
+
+A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.
+
+| Command                    | Does                                    |
+| -------------------------- | --------------------------------------- |
+| [`barn new`](new.md)       | Creates a task                          |
+| [`barn list`](list.md)     | Lists the tasks to do and in progress   |
+| [`barn show`](show.md)     | Shows a task                            |
+| [`barn edit`](edit.md)     | Opens a task's `TASK.md` in your editor |
+| [`barn cd`](cd.md)         | Prints a task's folder                  |
+| [`barn remove`](remove.md) | Deletes a task                          |
+
+### Sessions
+
+A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.
+
+| Command                      | Does                                    |
+| ---------------------------- | --------------------------------------- |
+| [`barn start`](start.md)     | Starts a task                           |
+| [`barn attach`](attach.md)   | Opens a task's session in this terminal |
+| [`barn switch`](switch.md)   | Moves a task to another account         |
+| [`barn restart`](restart.md) | Stops a task's session and resumes it   |
+| [`barn finish`](finish.md)   | Marks a task done                       |
+| [`barn reopen`](reopen.md)   | Takes a done task back to in progress   |
+| [`barn restore`](restore.md) | Brings back sessions that stopped       |
+| [`barn reset`](reset.md)     | Puts a task back in to do               |
+
+### Status and usage
+
+| Command                             | Does                                          |
+| ----------------------------------- | --------------------------------------------- |
+| [`barn status` (`barn`)](status.md) | Prints the dashboard                          |
+| [`barn accounts`](accounts.md)      | Shows each account's usage and limits         |
+| [`barn events`](events.md)          | Prints the event log                          |
+| [`barn watch`](watch.md)            | Watches for usage limits and stopped sessions |
+
+### Recipes and cookbooks
+
+A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.
+
+| Command                                      | Does                                    |
+| -------------------------------------------- | --------------------------------------- |
+| [`barn recipe list`](recipe-list.md)         | Lists every recipe with its description |
+| [`barn recipe show`](recipe-show.md)         | Shows what a recipe would run           |
+| [`barn recipe new`](recipe-new.md)           | Creates a recipe                        |
+| [`barn cookbook add`](cookbook-add.md)       | Installs a cookbook                     |
+| [`barn cookbook update`](cookbook-update.md) | Updates cookbooks                       |
+| [`barn cookbook remove`](cookbook-remove.md) | Deletes a cookbook                      |
+| [`barn cookbook check`](cookbook-check.md)   | Checks a cookbook before you share it   |
 
 ## Global options
 

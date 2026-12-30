@@ -1,34 +1,36 @@
 package cli
 
 import (
+	"regexp"
 	"strings"
 
 	"github.com/Aydin-ab/barn/internal/docgen"
 )
 
-// cliPage is one page of the CLI reference: its file, title and intro, then its commands in order.
-type cliPage struct {
-	file, title, intro string
+// cliGroup is one group of commands: its name in the docs sidebar, its heading in barn --help, its intro on the
+// reference's overview, and its commands in order.
+type cliGroup struct {
+	name, title, intro string
 	commands           []string
 }
 
-// commandGroup is one page's commands, as barn --help lists them.
+// commandGroup is one group's commands, as barn --help lists them.
 type commandGroup struct {
 	title string
 	subs  []*parser
 }
 
-// commandGroups splits commands by their reference page, in the pages' order, so barn --help and the
-// reference always group them alike.
+// commandGroups splits commands by their group, in the groups' order, so barn --help and the reference always
+// group them alike.
 func commandGroups(subs []*parser) []commandGroup {
 	byName := map[string]*parser{}
 	for _, sub := range subs {
 		byName[sub.command()] = sub
 	}
 	var groups []commandGroup
-	for _, page := range cliPages {
-		group := commandGroup{title: strings.ToLower(page.title)}
-		for _, word := range page.commands {
+	for _, g := range cliGroups {
+		group := commandGroup{title: strings.ToLower(g.title)}
+		for _, word := range g.commands {
 			if sub, ok := byName[word]; ok {
 				group.subs = append(group.subs, sub)
 			}
@@ -40,14 +42,14 @@ func commandGroups(subs []*parser) []commandGroup {
 	return groups
 }
 
-var cliPages = []cliPage{
-	{"setup.md", "Setup commands", "", []string{"init", "doctor", "config", "completion"}},
-	{"tasks.md", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
+var cliGroups = []cliGroup{
+	{"Setup", "Setup commands", "", []string{"init", "doctor", "config", "completion"}},
+	{"Tasks", "Task commands", "A [task](../../concepts/tasks.md) is a folder in your [tasks folder](../files.md#tasks-folder) that holds a `TASK.md`.",
 		[]string{"new", "list", "show", "edit", "cd", "remove"}},
-	{"sessions.md", "Session commands", "A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.",
+	{"Sessions", "Session commands", "A [session](../../concepts/sessions.md) is one run of an agent on a task, in a harness.",
 		[]string{"start", "attach", "switch", "restart", "finish", "reopen", "restore", "reset"}},
-	{"status.md", "Status and usage commands", "", []string{"status", "accounts", "events", "watch"}},
-	{"recipes.md", "Recipe and cookbook commands", "A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.",
+	{"Status and usage", "Status and usage commands", "", []string{"status", "accounts", "events", "watch"}},
+	{"Recipes and cookbooks", "Recipe and cookbook commands", "A [recipe](../../concepts/recipes.md) is a folder with a `recipe.toml`. A [cookbook](../../cookbooks.md) is a git repository of recipes and views.",
 		[]string{"recipe", "cookbook"}},
 }
 
@@ -71,8 +73,8 @@ Barn drops bold and dim text when output doesn't go to a terminal. ` + "`--json`
 
 // cliSection is one command, or one action such as cookbook add, as the reference shows it.
 type cliSection struct {
-	title, summary, synopsis, body, sections string
-	args, opts                               [][]string
+	command, title, summary, synopsis, body, sections string
+	args, opts                                        [][]string
 }
 
 // referencePages renders docs/pages/reference/cli from the parsers: the summaries, descriptions, arguments and
@@ -80,20 +82,20 @@ type cliSection struct {
 func referencePages() map[string]string {
 	main, subs := buildParsers(nil)
 	pages := map[string]string{}
-	commands := [][]string{{"Command", "Does"}}
-	for _, page := range cliPages {
-		var b strings.Builder
-		b.WriteString(generatedNote + "# " + page.title + "\n\n")
-		if page.intro != "" {
-			b.WriteString(page.intro + "\n\n")
+	var commands strings.Builder
+	for _, group := range cliGroups {
+		commands.WriteString("### " + group.name + "\n\n")
+		if group.intro != "" {
+			commands.WriteString(group.intro + "\n\n")
 		}
-		for _, word := range page.commands {
+		rows := [][]string{{"Command", "Does"}}
+		for _, word := range group.commands {
 			for _, s := range commandSections(find(subs, word)) {
-				commands = append(commands, []string{"[" + s.title + "](" + page.file + "#" + docgen.Anchor(s.title) + ")", cell(s.summary)})
-				b.WriteString(s.markdown())
+				rows = append(rows, []string{"[" + s.title + "](" + s.file() + ")", cell(s.summary)})
+				pages[s.file()] = generatedNote + s.markdown()
 			}
 		}
-		pages[page.file] = strings.TrimRight(b.String(), "\n") + "\n"
+		commands.WriteString(docgen.Table(rows) + "\n")
 	}
 	globals := [][]string{{"Option", "Does"}}
 	for _, o := range main.opts {
@@ -101,7 +103,7 @@ func referencePages() map[string]string {
 	}
 	pages["index.md"] = generatedNote + "# CLI\n\n" +
 		"`barn <command> --help` prints the same details as these pages.\n\n" +
-		"## Commands\n\n" + docgen.Table(commands) + "\n" +
+		"## Commands\n\n" + commands.String() +
 		"## Global options\n\n" + docgen.Table(globals) + "\n" +
 		"`--json` and `--config` go before or after the command.\n\n" + cliConventions +
 		docgen.Table([][]string{
@@ -114,6 +116,21 @@ func referencePages() map[string]string {
 	return pages
 }
 
+// sidebar is the CLI reference's part of the docs nav: the overview, then each group's command pages.
+func sidebar() string {
+	_, subs := buildParsers(nil)
+	lines := []string{"- Overview: reference/cli/index.md"}
+	for _, group := range cliGroups {
+		lines = append(lines, "- "+group.name+":")
+		for _, word := range group.commands {
+			for _, s := range commandSections(find(subs, word)) {
+				lines = append(lines, "    - barn "+s.command+": reference/cli/"+s.file())
+			}
+		}
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
 func commandSections(p *parser) []cliSection {
 	common := func(o *option) bool { return o.flags[0] == "-h" || o.flags[0] == "--json" || o.flags[0] == "--config" }
 	for _, ps := range p.pos {
@@ -122,7 +139,7 @@ func commandSections(p *parser) []cliSection {
 		}
 		var out []cliSection
 		for _, c := range actions(ps) {
-			s := cliSection{title: "`barn " + p.command() + " " + c.value + "`", summary: c.help}
+			s := cliSection{command: p.command() + " " + c.value, title: "`barn " + p.command() + " " + c.value + "`", summary: c.help}
 			parts := []string{"barn " + p.command() + " " + c.value, c.usage}
 			for _, o := range p.opts {
 				if !common(o) && (len(o.only) == 0 || contains(o.only, c.value)) {
@@ -136,7 +153,7 @@ func commandSections(p *parser) []cliSection {
 		}
 		return out
 	}
-	s := cliSection{title: "`barn " + p.command() + "`", summary: p.help}
+	s := cliSection{command: p.command(), title: "`barn " + p.command() + "`", summary: p.help}
 	if p.command() == defaultCommand {
 		s.title += " (`barn`)"
 	}
@@ -168,9 +185,15 @@ func commandSections(p *parser) []cliSection {
 	return []cliSection{s}
 }
 
+// file is the section's page in the reference: its command's words, joined by -.
+func (s cliSection) file() string { return strings.ReplaceAll(s.command, " ", "-") + ".md" }
+
+// subheading is a description's ### heading, which moves up a level on the command's own page.
+var subheading = regexp.MustCompile(`(?m)^#(#{2,}) `)
+
 func (s cliSection) markdown() string {
 	var b strings.Builder
-	b.WriteString("## " + s.title + "\n\n" + docgen.Code(sentence(s.summary)) + "\n\n```text\n" + s.synopsis + "\n```\n\n")
+	b.WriteString("# " + s.title + "\n\n" + docgen.Code(sentence(s.summary)) + "\n\n```text\n" + s.synopsis + "\n```\n\n")
 	if s.body != "" {
 		b.WriteString(s.body + "\n\n")
 	}
@@ -181,9 +204,9 @@ func (s cliSection) markdown() string {
 		b.WriteString(docgen.Table(append([][]string{{"Option", "Description"}}, s.opts...)) + "\n")
 	}
 	if s.sections != "" {
-		b.WriteString(s.sections + "\n\n")
+		b.WriteString(subheading.ReplaceAllString(s.sections, "$1 ") + "\n\n")
 	}
-	return b.String()
+	return strings.TrimRight(b.String(), "\n") + "\n"
 }
 
 func synopsisOption(o *option) string {

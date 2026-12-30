@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Aydin-ab/barn/internal/docgen"
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
@@ -14,9 +15,6 @@ const cliReference = "../../docs/pages/reference/cli"
 // The CLI reference is generated from the parser, so it says what --help says. make docs rewrites it.
 func TestCLIReferenceMatchesTheParser(t *testing.T) {
 	pages := referencePages()
-	if len(pages) != len(cliPages)+1 {
-		t.Fatalf("%d pages for %d groups", len(pages), len(cliPages))
-	}
 	for name, want := range pages {
 		testutil.Golden(t, filepath.Join(cliReference, name), want)
 	}
@@ -26,9 +24,51 @@ func TestCLIReferenceMatchesTheParser(t *testing.T) {
 	}
 	for _, e := range entries {
 		if _, ok := pages[e.Name()]; !ok {
-			t.Errorf("%s isn't generated: delete it, or give its commands a page in cliPages", e.Name())
+			t.Errorf("%s isn't generated: delete it, or add its command to cliGroups", e.Name())
 		}
 	}
+}
+
+// Each command and action has a page of its own, named and titled after it, so the sidebar can list them all.
+func TestEachCommandHasAPageOfItsOwn(t *testing.T) {
+	_, subs := buildParsers(nil)
+	pages := referencePages()
+	n := 0
+	for _, p := range subs {
+		for _, s := range commandSections(p) {
+			n++
+			words := strings.Fields(strings.ReplaceAll(strings.TrimSuffix(s.title, " (`barn`)"), "`", ""))
+			name := strings.Join(words[1:], "-") + ".md"
+			if !strings.HasPrefix(strings.TrimPrefix(pages[name], generatedNote), "# "+s.title+"\n") {
+				t.Errorf("%s has no page %s titled after it", s.title, name)
+			}
+		}
+	}
+	if len(pages) != n+1 {
+		t.Errorf("%d pages for %d commands and the overview", len(pages), n)
+	}
+}
+
+const mkdocsFile = "../../docs/mkdocs.yml"
+
+// The docs sidebar lists each command's page under its group, in the reference's order. make docs writes it into
+// mkdocs.yml.
+func TestTheSidebarListsEveryReferencePage(t *testing.T) {
+	nav := sidebar()
+	for name := range referencePages() {
+		if !strings.Contains(nav, ": reference/cli/"+name+"\n") {
+			t.Errorf("the sidebar doesn't list reference/cli/%s", name)
+		}
+	}
+	page, err := os.ReadFile(mkdocsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := docgen.YAMLRegion(string(page), "cli-nav", nav)
+	if err != nil {
+		t.Fatal(err)
+	}
+	testutil.Golden(t, mkdocsFile, want)
 }
 
 // Every command, action, argument and option says what it does, for --help and the reference.
@@ -81,22 +121,22 @@ func hasAction(p *parser, action string) bool {
 	return false
 }
 
-// Every command is on exactly one reference page.
-func TestEveryCommandIsOnOneReferencePage(t *testing.T) {
+// Every command is in exactly one group.
+func TestEveryCommandIsInOneReferenceGroup(t *testing.T) {
 	_, subs := buildParsers(nil)
 	seen := map[string]int{}
-	for _, page := range cliPages {
-		for _, word := range page.commands {
+	for _, group := range cliGroups {
+		for _, word := range group.commands {
 			seen[word]++
 		}
 	}
 	for _, p := range subs {
 		if seen[p.command()] != 1 {
-			t.Errorf("%s is on %d pages", p.command(), seen[p.command()])
+			t.Errorf("%s is in %d groups", p.command(), seen[p.command()])
 		}
 		delete(seen, p.command())
 	}
 	for word := range seen {
-		t.Errorf("cliPages lists %s, which isn't a command", word)
+		t.Errorf("cliGroups lists %s, which isn't a command", word)
 	}
 }

@@ -1,6 +1,6 @@
 # Events
 
-An event is a [record](#record-format) of one change, such as a task finishing or an account hitting its limit. Barn appends each event to `events.jsonl` in [the state folder](../reference/files.md#state-folder), and `barn events` [prints](../reference/cli/status.md#barn-events) them.
+An event is a [record](#record-format) of one change, such as a task finishing or an account hitting its limit. Barn appends each event to `events.jsonl` in [the state folder](../reference/files.md#state-folder), and `barn events` [prints](../reference/cli/events.md) them.
 
 ## Kinds
 
