@@ -122,7 +122,7 @@ func TestPlainTextFromMarkdown(t *testing.T) {
 	}
 }
 
-// barn --help groups the commands like the CLI reference: its pages, in order, each command under its page.
+// barn --help groups the commands like the CLI reference: its groups, in order, each command under its group.
 func TestMainHelpGroupsTheCommandsLikeTheReference(t *testing.T) {
 	_, out, _ := call("--help")
 	start, end := strings.Index(out, "\nsetup commands:\n"), strings.Index(out, "\noptions:\n")
@@ -138,9 +138,9 @@ func TestMainHelpGroupsTheCommandsLikeTheReference(t *testing.T) {
 			got = append(got, strings.Fields(line)[0])
 		}
 	}
-	for _, page := range cliPages {
-		want = append(want, strings.ToLower(page.title)+":")
-		want = append(want, page.commands...)
+	for _, group := range cliGroups {
+		want = append(want, strings.ToLower(group.title)+":")
+		want = append(want, group.commands...)
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)

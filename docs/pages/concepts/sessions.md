@@ -23,7 +23,7 @@ A session runs in the background, in the folder the `setup_folder` [step](steps.
 | `barn reopen`  | Resumes with `continue_message`, or `--fresh` replaces it with a new one   |
 | `barn restore` | Resumes after it stopped on its own                                        |
 
-The [session commands](../reference/cli/sessions.md) list each command's options.
+The [session commands](../reference/cli/index.md#sessions) list each command's options.
 
 ## New or resumed sessions
 

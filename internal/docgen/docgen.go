@@ -74,6 +74,21 @@ func Anchor(title string) string {
 	return slugSpace.ReplaceAllString(s, "-")
 }
 
+// YAMLRegion puts content between page's # generated:name and # /generated:name comment lines, indented like them.
+func YAMLRegion(page, name, content string) (string, error) {
+	start := regexp.MustCompile(`(?m)^([ \t]*)# generated:` + regexp.QuoteMeta(name) + `\n`)
+	end := regexp.MustCompile(`(?m)^[ \t]*# /generated:` + regexp.QuoteMeta(name) + `$`)
+	s, e := start.FindStringSubmatchIndex(page), end.FindStringIndex(page)
+	if s == nil || e == nil || e[0] < s[1] {
+		return "", fmt.Errorf("no region %s", name)
+	}
+	var b strings.Builder
+	for _, line := range strings.Split(strings.TrimRight(content, "\n"), "\n") {
+		b.WriteString(page[s[2]:s[3]] + line + "\n")
+	}
+	return page[:s[1]] + b.String() + page[e[0]:], nil
+}
+
 // Region puts content between page's <!-- generated:name --> and <!-- /generated:name --> lines, with a blank line
 // on each side so the docs build sees a table.
 func Region(page, name, content string) (string, error) {

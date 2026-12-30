@@ -45,6 +45,19 @@ func TestAnchorIsTheDocsBuildsHeadingID(t *testing.T) {
 	}
 }
 
+// A YAML region keeps its markers' indentation and indents each line it puts between them to match.
+func TestYAMLRegionIndentsItsContentLikeItsMarkers(t *testing.T) {
+	page := "nav:\n  - A: a.md\n  - CLI:\n      # generated:cli\n      - Old: old.md\n      # /generated:cli\n  - B: b.md\n"
+	got, err := YAMLRegion(page, "cli", "- New: new.md\n- Group:\n    - x: x.md\n")
+	want := "nav:\n  - A: a.md\n  - CLI:\n      # generated:cli\n      - New: new.md\n      - Group:\n          - x: x.md\n      # /generated:cli\n  - B: b.md\n"
+	if err != nil || got != want {
+		t.Errorf("got %q %v", got, err)
+	}
+	if _, err := YAMLRegion(page, "nope", "x"); err == nil {
+		t.Error("a missing region isn't an error")
+	}
+}
+
 func TestRegionReplacesOnlyBetweenItsMarkers(t *testing.T) {
 	page := "# T\n\n<!-- generated:keys -->\n\nold\n\n<!-- /generated:keys -->\n\nkept\n"
 	got, err := Region(page, "keys", "| new |\n")

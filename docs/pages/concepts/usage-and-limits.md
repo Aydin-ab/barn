@@ -4,7 +4,7 @@ A usage limit caps how much an account can use its harness over a window, such a
 
 ## Usage windows
 
-Each account reports its windows, such as `5-hour`, `Weekly` or `Spend limit`, each with how much is used and when it resets. An account is at a limit when one of its windows is. `barn accounts` and the dashboard show each window as a [usage column](../reference/cli/status.md#usage-columns).
+Each account reports its windows, such as `5-hour`, `Weekly` or `Spend limit`, each with how much is used and when it resets. An account is at a limit when one of its windows is. `barn accounts` and the dashboard show each window as a [usage column](../reference/cli/accounts.md#usage-columns).
 
 Grok Build doesn't report usage, so its accounts show `unknown`.
 

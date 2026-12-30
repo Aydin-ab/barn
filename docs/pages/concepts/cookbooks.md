@@ -1,6 +1,6 @@
 # Cookbooks
 
-A cookbook is a git repository of [recipes](recipes.md) and [views](views.md). `barn cookbook add` [clones](../reference/cli/recipes.md#barn-cookbook-add) one into your [cookbooks folder](../reference/files.md#cookbooks-folder), and its recipes and views then work like your own.
+A cookbook is a git repository of [recipes](recipes.md) and [views](views.md). `barn cookbook add` [clones](../reference/cli/cookbook-add.md) one into your [cookbooks folder](../reference/files.md#cookbooks-folder), and its recipes and views then work like your own.
 
 [barn-cookbook](https://aydin-ab.github.io/barn-cookbook/) is Barn's community cookbook, with recipes its users share.
 
@@ -20,7 +20,7 @@ Installing a cookbook runs nothing and installs nothing its recipes need. A reci
 
 ## Updates and links
 
-A cookbook never updates on its own. `barn cookbook update` [pulls](../reference/cli/recipes.md#barn-cookbook-update) it, and Barn uses the new versions from your next command.
+A cookbook never updates on its own. `barn cookbook update` [pulls](../reference/cli/cookbook-update.md) it, and Barn uses the new versions from your next command.
 
 Updates skip a cookbook you link into the folder from your own repo, and `barn cookbook remove` deletes only the link.
 

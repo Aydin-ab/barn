@@ -150,7 +150,7 @@ Remove a cookbook you no longer use:
 barn cookbook remove alice
 ```
 
-Barn refuses while one of its recipes or views [is in use](reference/cli/recipes.md#barn-cookbook-remove).
+Barn refuses while one of its recipes or views [is in use](reference/cli/cookbook-remove.md).
 
 Add `-f` to remove it anyway:
 

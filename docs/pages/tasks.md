@@ -66,7 +66,7 @@ Check that a task's `TASK.md` is valid:
 barn doctor fix-login
 ```
 
-`barn doctor` with no name [checks your whole setup](reference/cli/setup.md#barn-doctor), including every task's `TASK.md`.
+`barn doctor` with no name [checks your whole setup](reference/cli/doctor.md), including every task's `TASK.md`.
 
 ## Start a task
 
