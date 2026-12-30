@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://aydin-ab.github.io/barn/">Docs</a> |
   <a href="https://aydin-ab.github.io/barn/reference/cli/">CLI reference</a> |
-  <a href="https://aydin-ab.github.io/barn/reference/config/">Config reference</a> |
+  <a href="https://aydin-ab.github.io/barn/reference/configuration/">Config reference</a> |
   <a href=".github/CONTRIBUTING.md">Contributing</a>
 </p>
 

@@ -12,7 +12,7 @@ Grok Build doesn't report usage, so its accounts show `unknown`.
 
 Barn reads an account's usage by running its harness, at a [cost](../reference/harnesses.md#usage-reads) that depends on the harness.
 
-The dashboard, `barn accounts` and the watcher share one read per account. They reuse it for the harness's [`usage` interval](../reference/config/index.md#harnessharness), 15 minutes by default. Barn reads every 5 minutes instead, the shortest interval `usage` allows, while a window would reach its limit within 30 minutes.
+The dashboard, `barn accounts` and the watcher share one read per account. They reuse it for the harness's [`usage` interval](../reference/configuration.md#harnessharness), 15 minutes by default. Barn reads every 5 minutes instead, the shortest interval `usage` allows, while a window would reach its limit within 30 minutes.
 
 It reuses a read only for an account that's installed and signed in.
 

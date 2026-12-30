@@ -10,7 +10,7 @@ Barn can start, stop and resume sessions in each of these:
 | Codex       | `codex`       | `CODEX_HOME`, `~/.codex` by default         | ❌           | ✅               | ❌      | ✅                 |
 | Grok Build  | `grok`        | `GROK_HOME`, `~/.grok` by default           | ❌           | ❌               | ❌      | ✅                 |
 
-- The name goes in accounts and [config](config/index.md) tables, as in `claude-code:work` and `[accounts.claude-code]`.
+- The name goes in accounts and [config](configuration.md) tables, as in `claude-code:work` and `[accounts.claude-code]`.
 - Barn sets the sign-in variable to each account's folder, so each account keeps its own sign-in.
 - Live prompts let a [message](../concepts/handlers.md#send-to-the-tasks-session) with `session = "task"` reach a session that's still running.
 - Usage and limits let Barn see when an account hits its limit.

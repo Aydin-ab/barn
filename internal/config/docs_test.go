@@ -10,7 +10,7 @@ import (
 	"github.com/Aydin-ab/barn/internal/testutil"
 )
 
-const configReference = "../../docs/pages/reference/config/index.md"
+const configReference = "../../docs/pages/reference/configuration.md"
 
 // The configuration reference's key tables come from the JSON Schemas, so the docs and the editor hints match.
 // make docs rewrites them.

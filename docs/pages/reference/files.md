@@ -2,7 +2,7 @@
 
 Barn has no database and keeps everything in plain files and folders that you can read, back up or move.
 
-A [config key](config/index.md#top-level-keys) changes each folder's default path.
+A [config key](configuration.md#top-level-keys) changes each folder's default path.
 
 ## Layout
 
@@ -37,7 +37,7 @@ A script that only one recipe runs goes in that recipe's folder instead, so it t
 
 ## Config file
 
-Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](config/index.md), and its first line names the [JSON Schema](config/index.md#editor-schemas) your editor checks it by.
+Your config is `~/.config/barn/config.toml` unless you name another file with `--config` or `BARN_CONFIG`. It holds every [setting](configuration.md), and its first line names the [JSON Schema](configuration.md#editor-schemas) your editor checks it by.
 
 Barn uses the defaults when there's no file at the default path, but a file you name must exist.
 
@@ -47,7 +47,7 @@ Your recipes sit in `recipes/` next to your config unless you set `recipes_dir`:
 
 | Path                 | Holds                                    |
 | -------------------- | ---------------------------------------- |
-| `<name>/recipe.toml` | The [recipe](config/index.md#recipetoml) |
+| `<name>/recipe.toml` | The [recipe](configuration.md#recipetoml) |
 | `<name>/`            | Any scripts and prompt files it needs    |
 
 ## Views folder
@@ -56,7 +56,7 @@ Your views sit in `views/` next to your config unless you set `views_dir`:
 
 | Path               | Holds                                |
 | ------------------ | ------------------------------------ |
-| `<name>/view.toml` | The [view](config/index.md#viewtoml) |
+| `<name>/view.toml` | The [view](configuration.md#viewtoml) |
 | `<name>/`          | The script it runs                   |
 
 ## Cookbooks folder

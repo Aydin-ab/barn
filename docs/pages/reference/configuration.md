@@ -5,11 +5,11 @@ Barn reads these files on every command, so a change applies from the next one:
 | File                         | Holds                                                     |
 | ---------------------------- | --------------------------------------------------------- |
 | [`config.toml`](#configtoml) | Your settings: accounts, steps, events, recipes and views |
-| [`recipe.toml`](#recipetoml) | One [recipe](../../concepts/recipes.md)                   |
-| [`view.toml`](#viewtoml)     | One [view](../../concepts/views.md)                       |
-| [`TASK.md`](#taskmd)         | One [task](../../concepts/tasks.md)                       |
+| [`recipe.toml`](#recipetoml) | One [recipe](../concepts/recipes.md)                   |
+| [`view.toml`](#viewtoml)     | One [view](../concepts/views.md)                       |
+| [`TASK.md`](#taskmd)         | One [task](../concepts/tasks.md)                       |
 
-Barn finds each one in [its own folder](../files.md). It [checks a file](../errors.md#format) before a command changes anything, and `barn doctor` checks them all.
+Barn finds each one in [its own folder](files.md). It [checks a file](errors.md#format) before a command changes anything, and `barn doctor` checks them all.
 
 ## `config.toml`
 
@@ -65,7 +65,7 @@ auto = true
 
 ### `[accounts.<harness>]`
 
-Each line names an [account](../../concepts/accounts.md) and the folder it signs in with, such as `work = "~/.claude"`.
+Each line names an [account](../concepts/accounts.md) and the folder it signs in with, such as `work = "~/.claude"`.
 
 <!-- generated:accounts -->
 
@@ -90,15 +90,15 @@ Each line names an [account](../../concepts/accounts.md) and the folder it signs
 
 ### `[steps]`
 
-Each key is a [step](../../concepts/steps.md#all-steps), set to a [handler](#handlers), or to `false` for Barn's default.
+Each key is a [step](../concepts/steps.md#all-steps), set to a [handler](#handlers), or to `false` for Barn's default.
 
 ### `[events]`
 
-Each key is an [event kind](../../concepts/events.md#kinds), set to a [handler](#handlers) or a list of them. The key `"*"` matches every kind.
+Each key is an [event kind](../concepts/events.md#kinds), set to a [handler](#handlers) or a list of them. The key `"*"` matches every kind.
 
 ### `[recipe."<name>"]` and `[view."<name>"]`
 
-Each table holds the [inputs](../../concepts/recipes.md#inputs) of one recipe or view, such as `[recipe."barn-cookbook/worktree"]`.
+Each table holds the [inputs](../concepts/recipes.md#inputs) of one recipe or view, such as `[recipe."barn-cookbook/worktree"]`.
 
 ### `[watch]`
 
@@ -112,7 +112,7 @@ Each table holds the [inputs](../../concepts/recipes.md#inputs) of one recipe or
 
 ### Handlers
 
-A [handler](../../concepts/handlers.md) is a table in one of three forms: a shell command, a message or `switch_to`.
+A [handler](../concepts/handlers.md) is a table in one of three forms: a shell command, a message or `switch_to`.
 
 <!-- generated:handler-keys -->
 
@@ -131,7 +131,7 @@ A [handler](../../concepts/handlers.md) is a table in one of three forms: a shel
 
 ## `recipe.toml`
 
-The file lives in the recipe's [folder](../files.md#recipes-folder). Its `[steps]`, `[events]` and handlers are written as in `config.toml`.
+The file lives in the recipe's [folder](files.md#recipes-folder). Its `[steps]`, `[events]` and handlers are written as in `config.toml`.
 
 <!-- generated:recipe-keys -->
 
@@ -151,14 +151,14 @@ Each input is `name = { description = "…", default = "…" }`. An input withou
 
 ## `view.toml`
 
-The file lives in the view's [folder](../files.md#views-folder).
+The file lives in the view's [folder](files.md#views-folder).
 
 | Key           | Type     | Meaning                                                                                                |
 | ------------- | -------- | ------------------------------------------------------------------------------------------------------ |
 | `description` | string   | A short summary of what the view shows                                                                 |
 | `shell`       | string   | The command that prints the dashboard, run by `/bin/sh` in the view's folder. Required                 |
 | `interval`    | duration | How often `barn status --live` checks for changes. Default: `"30s"`                                    |
-| `inputs`      | table    | The view's [inputs](../../concepts/views.md#inputs), declared as a [recipe](#recipetoml) declares them |
+| `inputs`      | table    | The view's [inputs](../concepts/views.md#inputs), declared as a [recipe](#recipetoml) declares them |
 
 ## `TASK.md`
 
@@ -168,7 +168,7 @@ The file lives in the view's [folder](../files.md#views-folder).
 | ---------- | ---- | -------------------------------------------------------------- |
 | `work_dir` | path | The folder sessions start in, unless `--work-dir` overrides it |
 
-Every other key is yours, and a recipe can [match](../../concepts/recipes.md#matching) it.
+Every other key is yours, and a recipe can [match](../concepts/recipes.md#matching) it.
 
 ## Formats
 
