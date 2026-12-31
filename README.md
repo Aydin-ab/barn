@@ -1,4 +1,4 @@
-# Barn: A task manager for your agent harnesses
+# Barn: Manage tasks for coding agents on any harness or account
 
 <p align="center">
   <img src="docs/pages/assets/logo.svg" alt="Barn" width="300">
