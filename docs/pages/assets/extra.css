@@ -7,3 +7,32 @@
 .md-typeset :not(pre) > code {
   white-space: nowrap;
 }
+
+/* The mark is too detailed to read at the theme's default size, so it trades padding for size and the header keeps its height. */
+.md-header__button.md-logo {
+  padding: 0.2rem;
+}
+
+.md-header__button.md-logo img {
+  height: 1.6rem;
+}
+
+/* The home page shows the logo in place of its title, and the title stays for screen readers. */
+.md-typeset .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.md-typeset .hero-logo {
+  display: block;
+  width: 16rem;
+  max-width: 70%;
+  margin: 0 0 1.6rem;
+}

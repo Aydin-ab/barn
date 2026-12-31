@@ -1,4 +1,6 @@
-# Barn
+# Barn { .sr-only }
+
+![](assets/logo.svg){ .hero-logo }
 
 A task manager for your agent harnesses.
 { .lead }
