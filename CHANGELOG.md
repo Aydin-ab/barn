@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-31)
 
 - A session a handler starts is named after its task, event and time, such as `fix-login-task-finished-20261229-143205`, instead of `<task>-event`, which every event session of a task shared. A second session from the same event gets `-2`.
 - `barn new --set key=value` writes a key in the new task's `TASK.md` header, such as one a recipe matches. It's repeatable, takes plain text, and refuses a near miss of `work_dir`.

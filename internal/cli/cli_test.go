@@ -189,7 +189,7 @@ func parsed(t *testing.T, argv ...string) (*commands.Args, int, string) {
 func TestVersion(t *testing.T) {
 	for _, args := range [][]string{{"--version"}, {"--json", "--version"}, {"--config", "x.toml", "--version"}, {"--config=x", "--version", "list"}, {"--bogus", "--version"}} {
 		code, out, errOut := call(args...)
-		if code != 0 || out != "barn 0.1.0\n" || errOut != "" {
+		if code != 0 || out != "barn 0.2.0\n" || errOut != "" {
 			t.Errorf("%v: got %d %q %q", args, code, out, errOut)
 		}
 	}
