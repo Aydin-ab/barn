@@ -2,7 +2,7 @@
 
 ![](assets/logo.svg){ .hero-logo }
 
-A task manager for your agent harnesses.
+Manage tasks for coding agents on any harness or account.
 { .lead }
 
 Barn runs coding agents on several tasks at once across your [accounts](concepts/accounts.md) and harnesses. It starts each agent in the background and tracks every task.
