@@ -43,10 +43,6 @@ Save the file and run `barn config` to print the accounts you listed.
 
 ## 3. Validate the setup
 
-!!! note
-
-    Claude Code starts only in a trusted folder, so [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account first.
-
 Validate the setup:
 
 ```sh

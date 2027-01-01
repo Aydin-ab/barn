@@ -107,20 +107,6 @@ Add this function to your shell to move there instead.
     }
     ```
 
-## Trust your tasks folder in Claude Code
-
-Claude Code starts only in a folder the account trusts.
-
-Run `claude` in [your tasks folder](reference/files.md#tasks-folder) once per Claude Code account and accept the trust prompt:
-
-```sh
-cd ~/barn-tasks
-CLAUDE_CONFIG_DIR=~/.claude claude
-CLAUDE_CONFIG_DIR=~/.claude-personal claude
-```
-
-Also trust each folder where `--work-dir` or a `setup_folder` step starts sessions. Trusting one of its parents works too.
-
 ## Uninstall Barn
 
 1. Delete the binary: `brew uninstall barn`, or remove `barn` from `~/go/bin` or `~/.local/bin`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Barn marks each Claude Code session's folder trusted before it launches, on the account it launches on, so a new worktree, repository or account no longer needs Claude Code's trust prompt first. A launch Claude Code still refuses fails with its own reason, which names the folder.
+
 ## 0.2.0 (2026-12-31)
 
 - A session a handler starts is named after its task, event and time, such as `fix-login-task-finished-20261229-143205`, instead of `<task>-event`, which every event session of a task shared. A second session from the same event gets `-2`.

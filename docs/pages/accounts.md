@@ -48,10 +48,6 @@ personal = "~/.claude-personal"
 default_account = "claude-code:work"
 ```
 
-## Trust your tasks folder
-
-Claude Code starts only in a trusted folder, so [trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each new Claude Code account.
-
 ## Check it
 
 `barn doctor` checks that each account is installed and signed in, and `barn accounts` shows its usage:
