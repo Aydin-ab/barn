@@ -9,10 +9,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
-
-	"github.com/Aydin-ab/barn/internal/frontmatter"
 )
 
 // Claude Code runs a background session only in a folder the account trusts, and accepting its trust prompt
@@ -28,17 +27,39 @@ func configFile(configDir string) string {
 	return filepath.Join(expandUser(configDir), ".claude.json")
 }
 
+// realPath is p with its links resolved and each name spelled as on disk, as getcwd reports it. On a
+// case-insensitive disk, Claude Code reads trust under that spelling, not under the one typed.
+func realPath(p string) string {
+	out := string(filepath.Separator)
+	for _, name := range strings.Split(resolve(p), string(filepath.Separator)) {
+		if name == "" {
+			continue
+		}
+		entries, err := os.ReadDir(out)
+		if err == nil && !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return e.Name() == name }) {
+			if i := slices.IndexFunc(entries, func(e fs.DirEntry) bool { return strings.EqualFold(e.Name(), name) }); i >= 0 {
+				name = entries[i].Name()
+			}
+		}
+		out = filepath.Join(out, name)
+	}
+	return out
+}
+
 // trustKey is the folder Claude Code keys folder's trust on: the root of the repository holding it, a
-// worktree's main checkout, or the folder itself outside a repository.
+// worktree's main checkout, or the folder itself outside a repository. A .git that git wouldn't accept, which
+// anything writing in the folder could plant, never leads it to another folder.
 func trustKey(folder string) string {
-	folder = resolve(folder)
+	folder = realPath(folder)
 	for dir := folder; ; dir = filepath.Dir(dir) {
 		dotGit := filepath.Join(dir, ".git")
 		if info, err := os.Stat(dotGit); err == nil {
-			if info.IsDir() {
+			if !info.IsDir() {
+				return fromGitFile(folder, dir, dotGit)
+			}
+			if gitDirOK(dotGit) {
 				return dir
 			}
-			return mainCheckout(dir, dotGit)
 		}
 		if filepath.Dir(dir) == dir {
 			return folder
@@ -46,24 +67,59 @@ func trustKey(folder string) string {
 	}
 }
 
-// mainCheckout is the main checkout of the worktree at dir, whose .git file points at its git dir. A submodule's
-// git dir has no commondir, and a bare repository has no checkout, so each keeps its own root.
-func mainCheckout(dir, dotGit string) string {
+// fromGitFile is the key for folder inside dir, whose .git is a file naming its git dir. Git refuses a git dir
+// that isn't one, so the folder is then in no repository and keys on itself.
+func fromGitFile(folder, dir, dotGit string) string {
 	b, err := os.ReadFile(dotGit)
 	gitDir, ok := strings.CutPrefix(strings.TrimSpace(string(b)), "gitdir:")
 	if err != nil || !ok {
+		return folder
+	}
+	gitDir = realPath(within(dir, strings.TrimSpace(gitDir)))
+	if !gitDirOK(gitDir) {
+		return folder
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, "commondir")); err != nil {
+		// A submodule, or a repository whose git dir lives elsewhere.
 		return dir
 	}
-	gitDir = within(dir, strings.TrimSpace(gitDir))
+	if main, ok := mainCheckout(dir, gitDir); ok {
+		return main
+	}
+	return folder
+}
+
+// mainCheckout is the main checkout of the worktree at dir, whose git dir is gitDir, when every link between
+// them reads as git worktree add writes it: gitDir sits in the main .git's worktrees folder and points back to
+// dir. A bare repository's worktree has no main checkout.
+func mainCheckout(dir, gitDir string) (string, bool) {
 	c, err := os.ReadFile(filepath.Join(gitDir, "commondir"))
 	if err != nil {
-		return dir
+		return "", false
 	}
-	common := resolve(within(gitDir, strings.TrimSpace(string(c))))
-	if filepath.Base(common) != ".git" {
-		return dir
+	back, err := os.ReadFile(filepath.Join(gitDir, "gitdir"))
+	if err != nil {
+		return "", false
 	}
-	return filepath.Dir(common)
+	common := realPath(within(gitDir, strings.TrimSpace(string(c))))
+	main := filepath.Dir(common)
+	ok := filepath.Base(common) == ".git" &&
+		filepath.Dir(gitDir) == filepath.Join(common, "worktrees") &&
+		realPath(within(gitDir, strings.TrimSpace(string(back)))) == realPath(filepath.Join(dir, ".git")) &&
+		gitDirOK(common) && realPath(filepath.Join(main, ".git")) == common
+	return main, ok
+}
+
+// gitDirOK tells whether d has what git looks for in a git dir: a HEAD, and objects or a commondir.
+func gitDirOK(d string) bool {
+	if info, err := os.Stat(filepath.Join(d, "HEAD")); err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	if info, err := os.Stat(filepath.Join(d, "objects")); err == nil && info.IsDir() {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(d, "commondir"))
+	return err == nil
 }
 
 func within(base, p string) string {
@@ -73,12 +129,18 @@ func within(base, p string) string {
 	return filepath.Join(base, p)
 }
 
+// How long markTrusted waits for Claude Code to finish saving its config.
+const (
+	lockPoll  = 20 * time.Millisecond
+	lockTries = 100
+)
+
 // markTrusted trusts folder in the account's config, as accepting the prompt there would. A missing config
 // means Claude Code hasn't run on the account, so there's nothing to mark. Claude Code never saves trust for
 // the home folder, which would cover every folder in it, so Barn doesn't either, nor for a folder above it.
 func markTrusted(configDir, folder string) error {
 	key := trustKey(folder)
-	if h := resolve(home()); key == h || strings.HasPrefix(h, strings.TrimSuffix(key, "/")+"/") {
+	if h := realPath(home()); key == h || strings.HasPrefix(h, strings.TrimSuffix(key, "/")+"/") {
 		return nil
 	}
 	name := configFile(configDir)
@@ -89,6 +151,11 @@ func markTrusted(configDir, folder string) error {
 	if err != nil {
 		return err
 	}
+	unlock, err := lockConfig(path, name)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	var problem error
 	for range 3 {
 		before, err := os.ReadFile(path)
@@ -97,7 +164,7 @@ func markTrusted(configDir, folder string) error {
 		}
 		out, changed, err := withTrust(before, key)
 		if err != nil {
-			// Claude Code may be partway through rewriting it.
+			// A save that doesn't take the lock may be partway through.
 			problem = fmt.Errorf("%s isn't JSON: %w", name, err)
 			sleep(50 * time.Millisecond)
 			continue
@@ -105,22 +172,69 @@ func markTrusted(configDir, folder string) error {
 		if !changed {
 			return nil
 		}
-		info, err := os.Stat(path)
-		if err != nil {
+		swapped, err := swapIfUnchanged(path, before, out)
+		if err != nil || swapped {
 			return err
 		}
-		// Claude Code's sessions save this file too: write only over what was read, so none of theirs is lost.
-		if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, before) {
-			problem = fmt.Errorf("%s kept changing", name)
-			continue
-		}
-		if err := frontmatter.WriteAtomic(path, out); err != nil {
-			return err
-		}
-		return os.Chmod(path, info.Mode().Perm())
+		problem = fmt.Errorf("%s kept changing", name)
 	}
 	return problem
 }
+
+// lockConfig takes the lock Claude Code holds while it saves its config: the folder <config>.lock, which
+// Claude Code's lock library makes. Barn gives up after a while rather than take a lock that may still be
+// someone's, and then leaves it alone.
+func lockConfig(path, name string) (func(), error) {
+	lock := path + ".lock"
+	for range lockTries {
+		err := os.Mkdir(lock, 0o700)
+		if err == nil {
+			return func() { os.Remove(lock) }, nil
+		}
+		if !errors.Is(err, fs.ErrExist) {
+			return nil, err
+		}
+		sleep(lockPoll)
+	}
+	return nil, fmt.Errorf("%s stayed locked", name)
+}
+
+// swapIfUnchanged replaces path's content with out, keeping its mode, unless path no longer holds before. It
+// checks only once its copy is written and on disk, so a save that doesn't take the lock can slip in only
+// between that check and the rename, and the caller starts over from any save it sees.
+func swapIfUnchanged(path string, before, out []byte) (bool, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false, err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return false, err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	_, err = f.Write(out)
+	if err == nil {
+		err = f.Chmod(info.Mode().Perm())
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return false, err
+	}
+	beforeSwap()
+	if now, err := os.ReadFile(path); err != nil || !bytes.Equal(now, before) {
+		return false, err
+	}
+	return true, os.Rename(tmp, path)
+}
+
+// beforeSwap runs just before Barn swaps in its copy of the config. Tests land a save there.
+var beforeSwap = func() {}
 
 type member struct {
 	key string

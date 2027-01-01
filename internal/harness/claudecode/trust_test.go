@@ -3,6 +3,7 @@ package claudecode
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,23 @@ func readFile(t *testing.T, path string) string {
 	return string(b)
 }
 
+// gitRepo makes a main checkout at dir, with a .git folder git would accept.
+func gitRepo(t *testing.T, dir string) {
+	t.Helper()
+	mkdirs(t, filepath.Join(dir, ".git", "objects"), filepath.Join(dir, ".git", "refs"))
+	writeFile(t, filepath.Join(dir, ".git", "HEAD"), "ref: refs/heads/main\n")
+}
+
+// gitWorktree links a worktree at wt to the git dir common, as git worktree add does.
+func gitWorktree(t *testing.T, common, wt, name string) {
+	t.Helper()
+	gitDir := filepath.Join(common, "worktrees", name)
+	writeFile(t, filepath.Join(gitDir, "HEAD"), "ref: refs/heads/"+name+"\n")
+	writeFile(t, filepath.Join(gitDir, "commondir"), "../..\n")
+	writeFile(t, filepath.Join(gitDir, "gitdir"), filepath.Join(wt, ".git")+"\n")
+	writeFile(t, filepath.Join(wt, ".git"), "gitdir: "+gitDir+"\n")
+}
+
 func TestTrustKey(t *testing.T) {
 	root := resolve(t.TempDir())
 	plain := filepath.Join(root, "plain", "sub")
@@ -49,12 +67,14 @@ func TestTrustKey(t *testing.T) {
 	bare := filepath.Join(root, "bare.git")
 	bareWT := filepath.Join(root, "bare-wt")
 	link := filepath.Join(root, "link")
-	mkdirs(t, plain, deep, filepath.Join(repo, ".git", "modules", "lib"))
-	writeFile(t, filepath.Join(repo, ".git", "worktrees", "wt", "commondir"), "../..\n")
-	writeFile(t, filepath.Join(wt, ".git"), "gitdir: "+filepath.Join(repo, ".git", "worktrees", "wt")+"\n")
+	mkdirs(t, plain, deep, filepath.Join(bare, "objects"))
+	gitRepo(t, repo)
+	gitWorktree(t, filepath.Join(repo, ".git"), wt, "wt")
+	mkdirs(t, filepath.Join(repo, ".git", "modules", "lib", "objects"))
+	writeFile(t, filepath.Join(repo, ".git", "modules", "lib", "HEAD"), "ref: refs/heads/main\n")
 	writeFile(t, filepath.Join(sub, ".git"), "gitdir: ../../.git/modules/lib\n")
-	writeFile(t, filepath.Join(bare, "worktrees", "bare-wt", "commondir"), "../..\n")
-	writeFile(t, filepath.Join(bareWT, ".git"), "gitdir: "+filepath.Join(bare, "worktrees", "bare-wt")+"\n")
+	writeFile(t, filepath.Join(bare, "HEAD"), "ref: refs/heads/main\n")
+	gitWorktree(t, bare, bareWT, "bare-wt")
 	if err := os.Symlink(wt, link); err != nil {
 		t.Fatal(err)
 	}
@@ -69,6 +89,74 @@ func TestTrustKey(t *testing.T) {
 	} {
 		if got := trustKey(c.folder); got != c.want {
 			t.Errorf("%s: trustKey(%s) = %s, want %s", c.name, c.folder, got, c.want)
+		}
+	}
+}
+
+// A .git file or folder git wouldn't accept never makes Barn trust a folder other than the session's own.
+func TestTrustKeyIgnoresAForgedGit(t *testing.T) {
+	root := resolve(t.TempDir())
+	target := filepath.Join(root, "target")
+	gitRepo(t, target)
+
+	redirected := filepath.Join(root, "redirected", "sub")
+	mkdirs(t, redirected)
+	writeFile(t, filepath.Join(root, "redirected", ".git"), "gitdir: .x\n")
+	writeFile(t, filepath.Join(root, "redirected", ".x", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(root, "redirected", ".x", "commondir"), filepath.Join(target, ".git")+"\n")
+
+	borrowed := filepath.Join(root, "borrowed")
+	gitWorktree(t, filepath.Join(target, ".git"), filepath.Join(root, "real-wt"), "real-wt")
+	writeFile(t, filepath.Join(borrowed, ".git"), "gitdir: "+filepath.Join(target, ".git", "worktrees", "real-wt")+"\n")
+
+	selfMade := filepath.Join(root, "self-made")
+	writeFile(t, filepath.Join(selfMade, ".git"), "gitdir: .x\n")
+	writeFile(t, filepath.Join(selfMade, ".x", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(selfMade, ".x", "commondir"), filepath.Join(target, ".git")+"\n")
+	writeFile(t, filepath.Join(selfMade, ".x", "gitdir"), filepath.Join(selfMade, ".git")+"\n")
+
+	dangling := filepath.Join(root, "dangling")
+	writeFile(t, filepath.Join(dangling, ".git"), "gitdir: /nowhere/at/all\n")
+
+	hollow := filepath.Join(root, "hollow", "task")
+	mkdirs(t, hollow, filepath.Join(root, "hollow", ".git"))
+
+	for _, c := range []struct{ name, folder string }{
+		{"a .git file whose commondir points at another repository", redirected},
+		{"a .git file borrowing another worktree's git dir", borrowed},
+		{"a .git file with its own back-pointer and another repository's commondir", selfMade},
+		{"a .git file pointing nowhere", dangling},
+		{"an empty .git folder above", hollow},
+	} {
+		if got := trustKey(c.folder); got != c.folder {
+			t.Errorf("%s: trustKey(%s) = %s, want the folder itself", c.name, c.folder, got)
+		}
+	}
+}
+
+// caseInsensitive tells whether dir's disk finds a name spelled in another case, as macOS's usually does.
+func caseInsensitive(t *testing.T, dir string) bool {
+	t.Helper()
+	writeFile(t, filepath.Join(dir, "probe"), "")
+	_, err := os.Stat(filepath.Join(dir, "PROBE"))
+	return err == nil
+}
+
+func TestTrustKeyUsesTheCaseOnDisk(t *testing.T) {
+	root := resolve(t.TempDir())
+	if !caseInsensitive(t, root) {
+		t.Skip("the disk tells names apart by case")
+	}
+	plain := filepath.Join(root, "Plain")
+	repo := filepath.Join(root, "Repo")
+	mkdirs(t, plain, filepath.Join(repo, "Src"))
+	gitRepo(t, repo)
+	for typed, want := range map[string]string{
+		filepath.Join(root, "plain"):       plain,
+		filepath.Join(root, "repo", "src"): repo,
+	} {
+		if got := trustKey(typed); got != want {
+			t.Errorf("trustKey(%s) = %s, want %s", typed, got, want)
 		}
 	}
 }
@@ -226,7 +314,11 @@ func TestMarkTrustedNeverTrustsHomeOrAbove(t *testing.T) {
 	e := setup(t)
 	config := configFile(e.def.ConfigDir)
 	writeFile(t, config, "{}")
-	for _, folder := range []string{e.home, filepath.Dir(e.home), "/"} {
+	folders := []string{e.home, filepath.Dir(e.home), "/"}
+	if caseInsensitive(t, e.tmp) {
+		folders = append(folders, strings.ToUpper(e.home))
+	}
+	for _, folder := range folders {
 		if err := markTrusted(e.def.ConfigDir, folder); err != nil {
 			t.Fatal(err)
 		}
@@ -321,4 +413,124 @@ func TestLaunchRefusedSaysWhyBarnCouldNotTrust(t *testing.T) {
 	_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: e.tmp, Prompt: "p", Name: "n"})
 	barnError(t, err, "E014", untrusted+" Barn couldn't mark it trusted: "+
 		configFile(e.second.ConfigDir)+" isn't JSON: not a JSON object")
+}
+
+func TestMarkTrustedKeepsTheFilesMode(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	if err := os.Chmod(config, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(config); err != nil || info.Mode().Perm() != 0o644 {
+		t.Errorf("mode %v %v, want 0644", info.Mode().Perm(), err)
+	}
+}
+
+// A Claude Code save that lands while Barn writes is kept: Barn starts over from it instead of writing over it.
+func TestMarkTrustedKeepsASaveThatLandsMidWrite(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, `{"projects": {}}`)
+	old := beforeSwap
+	defer func() { beforeSwap = old }()
+	saves := 0
+	beforeSwap = func() {
+		if saves++; saves == 1 {
+			writeFile(t, config, `{"mcpServers": {"docs": {}}, "projects": {}}`)
+		}
+	}
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil {
+		t.Fatal(err)
+	}
+	got := readFile(t, config)
+	if !trusted(t, config, e.tmp) || !strings.Contains(got, `"docs"`) {
+		t.Errorf("lost the save or the mark:\n%s", got)
+	}
+}
+
+func TestMarkTrustedWaitsForClaudeCodesLock(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	lock := config + ".lock"
+	mkdirs(t, lock)
+	old := sleep
+	defer func() { sleep = old }()
+	sleep = func(time.Duration) { os.Remove(lock) }
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil {
+		t.Fatal(err)
+	}
+	if !trusted(t, config, e.tmp) {
+		t.Errorf("not trusted:\n%s", readFile(t, config))
+	}
+	if _, err := os.Stat(lock); !os.IsNotExist(err) {
+		t.Errorf("the lock is still there: %v", err)
+	}
+}
+
+func TestMarkTrustedGivesUpOnALockThatStays(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	lock := config + ".lock"
+	mkdirs(t, lock)
+	old := sleep
+	defer func() { sleep = old }()
+	sleep = func(time.Duration) {}
+	err := markTrusted(e.def.ConfigDir, e.tmp)
+	if err == nil || !strings.Contains(err.Error(), "locked") {
+		t.Errorf("got %v, want a locked error", err)
+	}
+	if got := readFile(t, config); got != "{}" {
+		t.Errorf("the config changed: %q", got)
+	}
+	if _, err := os.Stat(lock); err != nil {
+		t.Errorf("Barn removed a lock it didn't take: %v", err)
+	}
+}
+
+func TestMarkTrustedAtOnceKeepsEveryMark(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	var folders []string
+	for i := range 8 {
+		folders = append(folders, filepath.Join(e.tmp, "task-"+strconv.Itoa(i)))
+	}
+	mkdirs(t, folders...)
+	errs := make(chan error, len(folders))
+	for _, folder := range folders {
+		go func() { errs <- markTrusted(e.def.ConfigDir, folder) }()
+	}
+	for range folders {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, folder := range folders {
+		if !trusted(t, config, folder) {
+			t.Errorf("%s lost its mark", folder)
+		}
+	}
+}
+
+// With $HOME spelled in another case than on disk, the home folder is still never trusted.
+func TestMarkTrustedKnowsHomeInAnyCase(t *testing.T) {
+	e := setup(t)
+	if !caseInsensitive(t, e.tmp) {
+		t.Skip("the disk tells names apart by case")
+	}
+	config := configFile(e.second.ConfigDir)
+	writeFile(t, config, "{}")
+	t.Setenv("HOME", strings.ToUpper(e.home))
+	if err := markTrusted(e.second.ConfigDir, e.home); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, config); got != "{}" {
+		t.Errorf("home was trusted:\n%s", got)
+	}
 }
