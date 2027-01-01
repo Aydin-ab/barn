@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2027-01-01)
 
 - Barn marks each Claude Code session's folder trusted before it launches, on the account it launches on, so a new worktree, repository or account no longer needs Claude Code's trust prompt first. A launch Claude Code still refuses fails with its own reason, which names the folder.
 
