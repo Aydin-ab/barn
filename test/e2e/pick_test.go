@@ -200,7 +200,7 @@ func TestCdWrapper(t *testing.T) {
 	fix := filepath.Join(w.tasks, "fix-login")
 	ship := filepath.Join(w.tasks, "ship-release")
 	work := filepath.Join(w.root, "work")
-	version := "barn 0.2.0\n"
+	version := "barn 0.2.1\n"
 	for _, c := range []struct {
 		shell []string
 		start string
