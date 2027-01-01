@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Aydin-ab/barn/internal/clock"
 	"github.com/Aydin-ab/barn/internal/model"
 	"github.com/Aydin-ab/barn/internal/run"
 )
@@ -115,6 +116,12 @@ func TestTrustKeyIgnoresAForgedGit(t *testing.T) {
 	writeFile(t, filepath.Join(selfMade, ".x", "commondir"), filepath.Join(target, ".git")+"\n")
 	writeFile(t, filepath.Join(selfMade, ".x", "gitdir"), filepath.Join(selfMade, ".git")+"\n")
 
+	linked := filepath.Join(root, "linked")
+	mkdirs(t, linked)
+	if err := os.Symlink(filepath.Join(root, "real-wt", ".git"), filepath.Join(linked, ".git")); err != nil {
+		t.Fatal(err)
+	}
+
 	dangling := filepath.Join(root, "dangling")
 	writeFile(t, filepath.Join(dangling, ".git"), "gitdir: /nowhere/at/all\n")
 
@@ -125,6 +132,7 @@ func TestTrustKeyIgnoresAForgedGit(t *testing.T) {
 		{"a .git file whose commondir points at another repository", redirected},
 		{"a .git file borrowing another worktree's git dir", borrowed},
 		{"a .git file with its own back-pointer and another repository's commondir", selfMade},
+		{"a .git that links to another worktree's .git", linked},
 		{"a .git file pointing nowhere", dangling},
 		{"an empty .git folder above", hollow},
 	} {
@@ -452,12 +460,21 @@ func TestMarkTrustedKeepsASaveThatLandsMidWrite(t *testing.T) {
 	}
 }
 
+// heldLock makes the lock folder Claude Code holds while it saves, last touched at the time given.
+func heldLock(t *testing.T, lock string, at time.Time) {
+	t.Helper()
+	mkdirs(t, lock)
+	if err := os.Chtimes(lock, at, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMarkTrustedWaitsForClaudeCodesLock(t *testing.T) {
 	e := setup(t)
 	config := configFile(e.def.ConfigDir)
 	writeFile(t, config, "{}")
 	lock := config + ".lock"
-	mkdirs(t, lock)
+	heldLock(t, lock, clock.Now())
 	old := sleep
 	defer func() { sleep = old }()
 	sleep = func(time.Duration) { os.Remove(lock) }
@@ -477,7 +494,7 @@ func TestMarkTrustedGivesUpOnALockThatStays(t *testing.T) {
 	config := configFile(e.def.ConfigDir)
 	writeFile(t, config, "{}")
 	lock := config + ".lock"
-	mkdirs(t, lock)
+	heldLock(t, lock, clock.Now())
 	old := sleep
 	defer func() { sleep = old }()
 	sleep = func(time.Duration) {}
@@ -532,5 +549,64 @@ func TestMarkTrustedKnowsHomeInAnyCase(t *testing.T) {
 	}
 	if got := readFile(t, config); got != "{}" {
 		t.Errorf("home was trusted:\n%s", got)
+	}
+}
+
+// A lock no save has touched for a minute was left by one that never finished, so Barn goes ahead, and leaves
+// the lock for Claude Code's own lock library to clear.
+func TestMarkTrustedGoesPastAnAbandonedLock(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	lock := config + ".lock"
+	heldLock(t, lock, clock.Now().Add(-time.Minute))
+	old := sleep
+	defer func() { sleep = old }()
+	waits := 0
+	sleep = func(time.Duration) { waits++ }
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil {
+		t.Fatal(err)
+	}
+	if !trusted(t, config, e.tmp) || waits > 0 {
+		t.Errorf("waited %d times, trusted %v", waits, trusted(t, config, e.tmp))
+	}
+	if _, err := os.Stat(lock); err != nil {
+		t.Errorf("Barn removed a lock it didn't take: %v", err)
+	}
+}
+
+// A folder that's already trusted needs no write, so a held lock doesn't hold up its launch.
+func TestMarkTrustedSkipsTheLockWhenAlreadyTrusted(t *testing.T) {
+	e := setup(t)
+	config := configFile(e.def.ConfigDir)
+	writeFile(t, config, "{}")
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil {
+		t.Fatal(err)
+	}
+	heldLock(t, config+".lock", clock.Now())
+	old := sleep
+	defer func() { sleep = old }()
+	waits := 0
+	sleep = func(time.Duration) { waits++ }
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err != nil || waits > 0 {
+		t.Errorf("err %v after %d waits", err, waits)
+	}
+}
+
+// Through a linked config, Barn takes the lock beside the file the link leads to, as Claude Code's lock
+// library does.
+func TestMarkTrustedLocksALinkedConfigsTarget(t *testing.T) {
+	e := setup(t)
+	target := filepath.Join(e.home, "dotfiles", "claude.json")
+	writeFile(t, target, "{}")
+	if err := os.Symlink(target, filepath.Join(e.home, ".claude.json")); err != nil {
+		t.Fatal(err)
+	}
+	heldLock(t, target+".lock", clock.Now())
+	old := sleep
+	defer func() { sleep = old }()
+	sleep = func(time.Duration) {}
+	if err := markTrusted(e.def.ConfigDir, e.tmp); err == nil || !strings.Contains(err.Error(), "locked") {
+		t.Errorf("got %v, want a locked error", err)
 	}
 }

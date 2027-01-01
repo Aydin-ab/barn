@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Aydin-ab/barn/internal/clock"
 )
 
 // Claude Code runs a background session only in a folder the account trusts, and accepting its trust prompt
@@ -47,13 +49,16 @@ func realPath(p string) string {
 }
 
 // trustKey is the folder Claude Code keys folder's trust on: the root of the repository holding it, a
-// worktree's main checkout, or the folder itself outside a repository. A .git that git wouldn't accept, which
-// anything writing in the folder could plant, never leads it to another folder.
+// worktree's main checkout, or the folder itself outside a repository. A .git that git wouldn't accept, or
+// that's a link, never leads it to another folder: anything writing in the folder could plant one.
 func trustKey(folder string) string {
 	folder = realPath(folder)
 	for dir := folder; ; dir = filepath.Dir(dir) {
 		dotGit := filepath.Join(dir, ".git")
-		if info, err := os.Stat(dotGit); err == nil {
+		if info, err := os.Lstat(dotGit); err == nil {
+			if info.Mode()&fs.ModeSymlink != 0 {
+				return folder
+			}
 			if !info.IsDir() {
 				return fromGitFile(folder, dir, dotGit)
 			}
@@ -105,7 +110,7 @@ func mainCheckout(dir, gitDir string) (string, bool) {
 	main := filepath.Dir(common)
 	ok := filepath.Base(common) == ".git" &&
 		filepath.Dir(gitDir) == filepath.Join(common, "worktrees") &&
-		realPath(within(gitDir, strings.TrimSpace(string(back)))) == realPath(filepath.Join(dir, ".git")) &&
+		realPath(within(gitDir, strings.TrimSpace(string(back)))) == filepath.Join(dir, ".git") &&
 		gitDirOK(common) && realPath(filepath.Join(main, ".git")) == common
 	return main, ok
 }
@@ -129,10 +134,12 @@ func within(base, p string) string {
 	return filepath.Join(base, p)
 }
 
-// How long markTrusted waits for Claude Code to finish saving its config.
+// How long markTrusted waits for Claude Code to finish saving its config, and the age at which a lock was left
+// by a save that never finished, which Claude Code's lock library also treats as stale.
 const (
 	lockPoll  = 20 * time.Millisecond
 	lockTries = 100
+	lockStale = 10 * time.Second
 )
 
 // markTrusted trusts folder in the account's config, as accepting the prompt there would. A missing config
@@ -150,6 +157,12 @@ func markTrusted(configDir, folder string) error {
 	}
 	if err != nil {
 		return err
+	}
+	// Most launches find their folder trusted already, and need neither the lock nor a write.
+	if data, err := os.ReadFile(path); err == nil {
+		if _, changed, err := withTrust(data, key); err == nil && !changed {
+			return nil
+		}
 	}
 	unlock, err := lockConfig(path, name)
 	if err != nil {
@@ -182,8 +195,8 @@ func markTrusted(configDir, folder string) error {
 }
 
 // lockConfig takes the lock Claude Code holds while it saves its config: the folder <config>.lock, which
-// Claude Code's lock library makes. Barn gives up after a while rather than take a lock that may still be
-// someone's, and then leaves it alone.
+// Claude Code's lock library makes. Barn never removes a lock it didn't take. It goes past one that's stale,
+// which Claude Code clears at its next save, and gives up on one that stays held.
 func lockConfig(path, name string) (func(), error) {
 	lock := path + ".lock"
 	for range lockTries {
@@ -193,6 +206,9 @@ func lockConfig(path, name string) (func(), error) {
 		}
 		if !errors.Is(err, fs.ErrExist) {
 			return nil, err
+		}
+		if info, err := os.Stat(lock); err == nil && clock.Now().Sub(info.ModTime()) > lockStale {
+			return func() {}, nil
 		}
 		sleep(lockPoll)
 	}
