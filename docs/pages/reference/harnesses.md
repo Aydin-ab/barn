@@ -35,11 +35,11 @@ Barn can start, stop and resume sessions in each of these:
 
 ## Folder trust
 
-Claude Code starts a background session only in a folder the account trusts. Before each launch, Barn marks the session's folder trusted, as accepting Claude Code's trust prompt there would:
+Claude Code starts a background session only in a folder the account trusts. Barn marks the session's folder trusted before each launch, as accepting Claude Code's trust prompt there would:
 
-- In a repository, the mark goes on the repository's root, or on the main checkout for a worktree, and covers the whole repository.
-- Outside a repository, it goes on the folder itself.
-- It's saved in the account's `.claude.json`: `~/.claude.json` for `~/.claude`, else the one in the account's folder.
+- A repository gets the mark on its root, or on its main checkout for a worktree, and the mark covers the whole repository.
+- A folder outside a repository gets the mark itself.
+- The mark is saved in the account's `.claude.json`: `~/.claude.json` for `~/.claude`, else the one in the account's folder.
 
 Barn never marks your home folder or a folder above it, since Claude Code trusts the home folder for one session at a time. A launch that Claude Code still refuses fails with [`E014`](errors.md) and Claude Code's own reason.
 
