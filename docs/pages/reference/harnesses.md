@@ -32,3 +32,15 @@ Barn can start, stop and resume sessions in each of these:
 | Claude Code | `claude --bg`                      | `claude attach`, or `claude --resume` once stopped | `--bg`, `-n`/`--name`, `-p`/`--print`, `--output-format`, `--input-format`, `-r`/`--resume`, `-c`/`--continue`, `--session-id`, `--fork-session` |
 | Codex       | `codex exec`, in the background    | `codex resume`                                     | `--json`, `--skip-git-repo-check`                                                                                                                |
 | Grok Build  | `grok`, headless in the background | `grok -r`                                          | `--prompt-file`, `--output-format`, `-s`/`--session-id`, `--cwd`, `-r`/`--resume`                                                                |
+
+## Folder trust
+
+Claude Code starts a background session only in a folder the account trusts. Barn marks the session's folder trusted before each launch, as accepting Claude Code's trust prompt there would:
+
+- A repository gets the mark on its root, or on its main checkout for a worktree, and the mark covers the whole repository.
+- A folder outside a repository gets the mark itself.
+- The mark is saved in the account's `.claude.json`: `~/.claude.json` for `~/.claude`, else the one in the account's folder.
+
+Barn never marks your home folder or a folder above it, since Claude Code trusts the home folder for one session at a time. A launch that Claude Code still refuses fails with [`E014`](errors.md) and Claude Code's own reason.
+
+Trust lets a folder's `.claude` settings run, hooks and MCP servers included, so start tasks only in repositories you trust.

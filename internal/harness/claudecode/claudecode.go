@@ -592,6 +592,21 @@ func (c *ClaudeCode) writeMod() (string, error) {
 	return dir, err
 }
 
+// refused tells whether Claude Code turned the launch down because the account doesn't trust its folder.
+func refused(done run.Completed) bool {
+	return !done.TimedOut() && done.Returncode != 0 && refusal(done) != ""
+}
+
+// refusal is Claude Code's line saying the folder isn't trusted, which names the folder to trust.
+func refusal(done run.Completed) string {
+	for _, line := range strings.Split(done.Stdout+"\n"+done.Stderr, "\n") {
+		if strings.Contains(strings.ToLower(line), "not trusted") {
+			return strings.TrimSpace(line)
+		}
+	}
+	return ""
+}
+
 // savedID is the ref's full session id, which --resume takes, or E010 for action when it has no usable one.
 func (c *ClaudeCode) savedID(ref model.SessionRef, action string) (string, error) {
 	sessionID := ref.Extra.Get("session_id")
@@ -611,6 +626,7 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 		env[k] = &v
 	}
 	prompt := spec.Prompt
+	trustErr := markTrusted(pathStr(account.ConfigDir), spec.Folder)
 	done := c.Runner.Run(argv, run.Options{Cwd: spec.Folder, Env: env, Stdin: &prompt, Timeout: bgTimeout})
 	var ids []string
 	for _, m := range backgrounded.FindAllStringSubmatch(done.Stdout, -1) {
@@ -620,9 +636,11 @@ func (c *ClaudeCode) background(argv []string, spec model.LaunchSpec, old *model
 	}
 	if done.Returncode != 0 || len(ids) == 0 {
 		var reason string
-		if !done.TimedOut() && done.Returncode != 0 && strings.Contains(strings.ToLower(done.Stdout+done.Stderr), "not trusted") {
-			reason = "Claude Code doesn't trust " + spec.Folder + ": run claude there once, " +
-				"or in a parent such as your tasks folder, and accept its prompt"
+		if refused(done) {
+			reason = refusal(done)
+			if trustErr != nil {
+				reason += " Barn couldn't mark it trusted: " + trustErr.Error()
+			}
 		} else if reason = firstLine(done.Stderr); reason == "" {
 			reason = "no session id"
 		}

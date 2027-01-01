@@ -193,10 +193,6 @@ Switching to another harness works the same way:
 barn switch fix-login codex:work
 ```
 
-!!! note
-
-    [Trust your tasks folder](install.md#trust-your-tasks-folder-in-claude-code) on each Claude Code account you switch to.
-
 ## Finish a task
 
 Finishing a task moves it to *done* and stops its session:

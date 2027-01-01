@@ -337,20 +337,19 @@ func TestLaunchFails(t *testing.T) {
 	barnError(t, err, "E014", "launch on claude-code:second failed: Error: bad option")
 }
 
-func untrusted(folder string) string {
-	return "launch on claude-code:second failed: Claude Code doesn't trust " + folder + ": run claude there once, " +
-		"or in a parent such as your tasks folder, and accept its prompt"
-}
+// untrusted is E014 for the refusal in bg_untrusted_stderr, whose line names the folder Claude Code wants trusted.
+const untrusted = "launch on claude-code:second failed: Workspace not trusted. " +
+	"Run `claude` in /home/user/Tasks/in-progress/demo once to trust it."
 
-func TestLaunchUntrustedNamesTheFix(t *testing.T) {
+func TestLaunchUntrustedPassesOnClaudeCodesReason(t *testing.T) {
 	e := setup(t)
 	cc, _ := adapter(map[string][]run.Completed{"claude --bg": fail("", fixture(t, "bg_untrusted_stderr"), 1)}, e)
 	folder := filepath.Join(e.tmp, "demo")
 	_, err := cc.Launch(model.LaunchSpec{Account: e.second, Folder: folder, Prompt: "p", Name: "n"})
-	barnError(t, err, "E014", untrusted(folder))
+	barnError(t, err, "E014", untrusted)
 }
 
-func TestResumeUntrustedNamesTheFix(t *testing.T) {
+func TestResumeUntrustedPassesOnClaudeCodesReason(t *testing.T) {
 	e := setup(t)
 	cc, _ := adapter(map[string][]run.Completed{
 		"claude --bg":          fail(strings.ToUpper(fixture(t, "bg_untrusted_stderr")), "", 1),
@@ -361,7 +360,8 @@ func TestResumeUntrustedNamesTheFix(t *testing.T) {
 		model.SessionRef{Harness: "claude-code", Account: "second", ID: "46457969", Extra: model.NewDict("session_id", sessionID)},
 		model.LaunchSpec{Account: e.second, Folder: folder, Prompt: "p", Name: "n"},
 	)
-	barnError(t, err, "E014", untrusted(folder))
+	barnError(t, err, "E014", "launch on claude-code:second failed: WORKSPACE NOT TRUSTED. "+
+		"RUN `CLAUDE` IN /HOME/USER/TASKS/IN-PROGRESS/DEMO ONCE TO TRUST IT.")
 }
 
 func TestLaunchWithoutID(t *testing.T) {

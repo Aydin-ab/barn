@@ -46,7 +46,7 @@ var Fixes = map[string]string{
 	"E010": "Do what the message says, or use a [harness that can](harnesses.md)",
 	"E011": "Fix the task's `TASK.md`, then run `barn doctor <task>`",
 	"E013": "Start the task first, or fix the `--session` id",
-	"E014": "Read the harness's reason, and [trust your tasks folder](../install.md#trust-your-tasks-folder-in-claude-code) on Claude Code",
+	"E014": "Read the harness's reason. On Claude Code, see [folder trust](harnesses.md#folder-trust)",
 	"E015": "Check the space and permissions of the [state folder](files.md#state-folder)",
 	"E016": "Stop the other watcher, or read its log",
 	"E018": "Do what the message says",
